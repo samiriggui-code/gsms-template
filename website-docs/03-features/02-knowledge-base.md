@@ -246,7 +246,7 @@ Upload ou reparse unitaire : dans `process_config` (`KnowledgeProcessOverrides`)
 - Recherche multi-KB : selon l’interrupteur de chaque KB ;
 - Le moteur ne filtre pas par type de source : lignes image non rappelées (vecteurs image KB OFF, hits image BM25) sont écartées après coup. Si le pool vectoriel ou BM25 est plein avec de telles lignes, TopK est doublé jusqu’à assez de candidats texte (et images des KB activées), épuisement d’index ou plafond 500 (pool 50 par défaut, +4 requêtes max par pool). Stores avec beaucoup d’images peuvent multiplier les requêtes ; > ~500 lignes image avant le texte, des hits texte peuvent manquer. Échec de complément : résultat complet du tour précédent.
 
-**QuestionGenerationConfig** : `enabled` ; `question_count` par chunk (défaut 3, max 10) ; `custom_instructions` public / style.
+**QuestionGenerationConfig** : `enabled` ; `question_count` par chunk (défaut 3, max 10) ; `custom_instructions` public / style ; `model_id` : un modèle de conversation de l'espace, choisi à part ; vide, c'est le modèle de résumé qui sert. Un envoi ou une réanalyse peut choisir un autre modèle ; une ancienne surcharge sans modèle reprend celui de la base. Désactiver la génération garde le modèle choisi ; vider le choix revient au modèle de résumé. Ce modèle compte parmi ses utilisations : il faut le retirer avant de pouvoir supprimer le modèle.
 
 **ExtractConfig (graphe)** : `enabled`, `text`, `tags`, `nodes []*GraphNode{...}`, `relations []*GraphRelation{...}`, `custom_instructions`.
 

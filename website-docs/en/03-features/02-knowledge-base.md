@@ -246,7 +246,7 @@ OCR 的模型调用和输出校验分别记录处理状态。失败、截断或�
 - 多知识库联合检索时按知识库各自的开关判断，未开启的知识库不召回图片向量；
 - 检索引擎无法按来源类型过滤，不召回的图片行（未开启知识库的图片向量命中，以及关键词检索命中的任何图片行）只能在结果返回后丢弃。为免它们占满候选池、把文本挤出去，文档向量池或关键词池打满且含这类图片行时，会把 TopK 翻倍重新检索，直到凑够不需丢弃的候选（文本命中，以及开启了图片向量的知识库的图片命中）、索引耗尽或到达 500 条候选上限（以默认的 50 条池计，每个池最多多 4 次查询）。因此含图片行的 store 组可能多出几次检索查询；排在文本前面的图片行超过约 500 条时，文本命中仍可能被漏掉。补检失败或只部分返回时保留上一轮的完整结果。
 
-**QuestionGenerationConfig（问题生成）**：`enabled`；`question_count` 每分块生成问题数（默认 3，上限 10）；`custom_instructions` 目标受众 / 风格说明。
+**QuestionGenerationConfig (question generation)**: `enabled`; `question_count` per chunk (default 3, max 10); `custom_instructions` audience / style; `model_id`: a chat model of the workspace chosen separately; empty falls back to the summary model. A single upload or re-parse can override it; an older override without a model inherits the knowledge base setting. Disabling generation keeps the chosen model; clearing it restores the summary model. The binding counts as a model reference, so it must be removed before the model can be deleted.
 
 **ExtractConfig（知识图谱）**：`enabled`、`text`、`tags`、`nodes []*GraphNode{name, chunks, attributes}`、`relations []*GraphRelation{node1, node2, type}`、`custom_instructions`（领域提取指导）。
 

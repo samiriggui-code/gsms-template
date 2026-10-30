@@ -4678,6 +4678,9 @@ export default {
       title: 'Paramètres avancés',
       description: 'Configurez la génération de questions et d\'autres fonctions avancées',
       questionGeneration: {
+        modelLabel: 'Modèle de génération des questions',
+        modelDescription: 'Laissez vide pour utiliser le modèle de résumé de la base de connaissances.',
+        modelPlaceholder: 'Choisir un modèle pour les questions',
         label: 'Génération de questions par l\'IA',
         description: 'Génère par LLM des questions associées à chaque segment pendant l\'analyse des documents, pour améliorer le rappel de la recherche. L\'activer allonge l\'analyse des documents.',
         countLabel: 'Nombre de questions',
@@ -6326,6 +6329,7 @@ export default {
       bindings: {
         embedding_model: 'Modèle d\'embedding',
         summary_model: 'Modèle de résumé',
+        question_model: 'Modèle de génération des questions',
         image_processing_model: 'Modèle de traitement des images',
         vlm_model: 'Modèle de vision',
         asr_model: 'Modèle de reconnaissance vocale',
