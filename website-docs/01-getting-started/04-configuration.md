@@ -170,6 +170,7 @@ Les quatre formes d’URL et la prise en charge par canal : [Accès public aux i
 | `DB_DRIVER` | postgres | `postgres` / `sqlite` (Lite) |
 | `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | postgres / 5432 / vide / vide / vide | Connexion PostgreSQL (obligatoire) |
 | `DB_PATH` | — | Chemin fichier si `DB_DRIVER=sqlite` |
+| `DB_MAX_OPEN_CONNS` | vide (sans limite) | Nombre maximal de connexions du pool PostgreSQL, à garder sous le `max_connections` de la base (100 par défaut) ; au-delà, les requêtes attendent une connexion libre au lieu d'échouer sur `too many clients already` |
 | `STREAM_MANAGER_TYPE` | vide (compose utilise redis) | `redis` / `memory` |
 | `REDIS_ADDR` / `REDIS_USERNAME` / `REDIS_PASSWORD` / `REDIS_DB` / `REDIS_PREFIX` | redis:6379 / … | Connexion Redis |
 | `REDIS_USE_TLS` | false | **Active TLS** pour Redis managé ; `REDIS_TLS_SERVER_NAME` pour SNI/validation ; `REDIS_TLS_INSECURE_SKIP_VERIFY` pour certificats auto-signés (dev uniquement) |
