@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { ArrowUp, AtSign, Check, ChevronDown, Clock, Globe, ImageIcon, Paperclip, Plus, RefreshCw, Square, X } from '@lucide/vue'
+import { ArrowUp, AtSign, Check, ChevronDown, Clock, Globe, ImageIcon, Mic, Paperclip, Plus, RefreshCw, Square, X } from '@lucide/vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { toast } from 'vue-sonner'
 import { ref, onMounted, onBeforeUnmount, onUnmounted, computed, watch, nextTick, type PropType } from "vue";
@@ -28,7 +28,9 @@ import BrowserIcon from '@/components/icons/BrowserIcon.vue';
 import { useMenuStore } from '@/stores/menu';
 import { listKnowledgeBases, searchKnowledge, batchQueryKnowledge, listKnowledgeTags } from '@/api/knowledge-base';
 import { listMCPServices, type MCPService } from '@/api/mcp-service';
-import { stopSession } from '@/api/chat';
+import { stopSession, transcribeVoice } from '@/api/chat';
+import { isVoiceInputSupported, useVoiceInput, type VoiceInputError } from '@/composables/useVoiceInput';
+import { createHoldToTalk, voiceHotkeyLabel } from '@/utils/voiceHotkey';
 import type { SteerQueueItem } from '@/api/chat/steer';
 import { chatSubmitShortcut } from '@/utils/chatSubmitShortcut';
 import { useOrganizationStore } from '@/stores/organization';
@@ -492,6 +494,127 @@ const showWebSearchButton = computed(() => {
     selectedSharedAgent.value?.web_search_ready,
   );
 });
+
+// Saisie vocale (repris de WeKnora #4804) : réutilise « envoi audio + modèle ASR » de l'agent.
+const voiceInputSupported = isVoiceInputSupported();
+const showVoiceButton = computed(() => {
+  if (props.embeddedMode || !voiceInputSupported || !hasAgentConfig.value) return false;
+  const config = currentAgentConfig.value;
+  return config?.audio_upload_enabled === true && !!config?.asr_model_id;
+});
+const voiceHotkeyText = voiceHotkeyLabel();
+// Le texte dicté s'insère au curseur du début de l'enregistrement, sinon à la fin.
+let voiceInsertRange: { start: number; end: number } | null = null;
+const insertVoiceText = (text: string) => {
+  const current = query.value;
+  const range = voiceInsertRange ?? { start: current.length, end: current.length };
+  const start = Math.min(range.start, current.length);
+  const end = Math.min(Math.max(range.end, start), current.length);
+  const before = current.slice(0, start);
+  const after = current.slice(end);
+  const lead = before && !/\s$/.test(before) ? ' ' : '';
+  const inserted = lead + text;
+  query.value = before + inserted + after;
+  voiceInsertRange = null;
+  nextTick(() => {
+    const textarea = getTextareaEl();
+    if (!textarea) return;
+    textarea.focus({ preventScroll: true });
+    const caret = before.length + inserted.length;
+    textarea.setSelectionRange(caret, caret);
+  });
+};
+const voiceErrorMessages: Record<VoiceInputError, string> = {
+  unsupported: 'input.voiceUnsupported',
+  insecure: 'input.voiceInsecureContext',
+  permission: 'input.voicePermissionDenied',
+  device: 'input.voiceDeviceError',
+  decode: 'input.voiceDecodeError',
+  transcribe: 'input.voiceTranscribeFailed',
+  empty: 'input.voiceEmptyResult',
+  releasedEarly: 'input.voiceReleasedEarly',
+};
+const voiceInput = useVoiceInput({
+  target: () => showVoiceButton.value
+    ? {
+      agentId: selectedAgentId.value,
+      agentSourceTenantId: settingsStore.selectedAgentSourceTenantId ?? undefined,
+      locale: locale.value,
+    }
+    : null,
+  transcribe: async (wav, target) => {
+    const res = await transcribeVoice(wav, target.agentId, target.agentSourceTenantId, target.locale);
+    return res?.data?.text ?? '';
+  },
+  onText: insertVoiceText,
+  onError: (error, detail) => {
+    if (detail) console.warn('[voice input]', error, detail);
+    const message = t(voiceErrorMessages[error]);
+    if (error === 'empty' || error === 'releasedEarly') toast.info(message);
+    else toast.warning(message);
+  },
+});
+const voiceState = voiceInput.state;
+const voiceElapsedText = computed(() => {
+  const seconds = Math.floor(voiceInput.elapsedMs.value / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+});
+const startVoiceInput = () => {
+  if (!showVoiceButton.value || voiceState.value !== 'idle') return;
+  const textarea = getTextareaEl();
+  voiceInsertRange = textarea && document.activeElement === textarea
+    ? { start: textarea.selectionStart, end: textarea.selectionEnd }
+    : null;
+  void voiceInput.start();
+};
+const stopVoiceInput = () => voiceInput.stop();
+// Le raccourci ne vise que ce champ : rien si le champ est caché ou si le focus est ailleurs.
+const voiceHotkeyAllowed = () => {
+  if (!showVoiceButton.value || voiceState.value !== 'idle') return false;
+  const textarea = getTextareaEl();
+  if (!textarea?.isConnected || textarea.offsetParent === null) return false;
+  const active = document.activeElement as HTMLElement | null;
+  if (active && active !== textarea && active !== document.body) {
+    if (active.closest('[role="dialog"]')) return false;
+    if (active.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName)) return false;
+  }
+  return !isComposing.value;
+};
+const voiceHold = createHoldToTalk({
+  enabled: voiceHotkeyAllowed,
+  onStart: startVoiceInput,
+  onStop: stopVoiceInput,
+});
+const onVoiceKeydown = (e: KeyboardEvent) => voiceHold.keydown(e);
+const onVoiceKeyup = (e: KeyboardEvent) => voiceHold.keyup(e);
+const onVoiceWindowBlur = () => voiceHold.release();
+const onVoiceVisibilityChange = () => {
+  if (document.visibilityState === 'hidden') voiceHold.release();
+};
+// Maintenir le bouton micro appuyé fait comme le raccourci clavier.
+const onVoiceButtonPointerDown = (e: PointerEvent) => {
+  if (e.button !== 0) return;
+  e.preventDefault();
+  (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId);
+  startVoiceInput();
+};
+const onVoiceButtonPointerUp = () => stopVoiceInput();
+// Raccourci « maintenir pour dicter » : écouteurs propres à la saisie vocale.
+// Phase de capture : Option+Espace est annulé avant que le champ ne tape un espace insécable.
+const addVoiceListeners = () => {
+  window.addEventListener('keydown', onVoiceKeydown, true);
+  window.addEventListener('keyup', onVoiceKeyup, true);
+  window.addEventListener('blur', onVoiceWindowBlur);
+  document.addEventListener('visibilitychange', onVoiceVisibilityChange);
+};
+const removeVoiceListeners = () => {
+  window.removeEventListener('keydown', onVoiceKeydown, true);
+  window.removeEventListener('keyup', onVoiceKeyup, true);
+  window.removeEventListener('blur', onVoiceWindowBlur);
+  document.removeEventListener('visibilitychange', onVoiceVisibilityChange);
+};
+onMounted(addVoiceListeners);
+onBeforeUnmount(removeVoiceListeners);
 const showImageUploadButton = computed(() => isImageUploadEnabledByAgent.value);
 
 // 模型选择是否被智能体锁定 - 已移除锁定逻辑，允许用户自由切换模型
@@ -2933,6 +3056,30 @@ defineExpose({
             </TooltipContent>
           </Tooltip>
 
+          <!-- Saisie vocale : maintenir appuyé pour dicter (agent avec envoi audio et modèle ASR) -->
+          <Tooltip v-if="showVoiceButton">
+            <TooltipTrigger as-child>
+            <Button type="button" variant="ghost" size="sm" class="control-btn voice-input-btn" :class="{
+              'is-preparing': voiceState === 'preparing',
+              'is-recording': voiceState === 'recording',
+              'is-transcribing': voiceState === 'transcribing',
+            }" :aria-label="$t('input.voiceTooltip', { shortcut: voiceHotkeyText })"
+              :aria-pressed="voiceState === 'preparing' || voiceState === 'recording'" :disabled="voiceState === 'transcribing'"
+              @click.stop @pointerdown="onVoiceButtonPointerDown" @pointerup="onVoiceButtonPointerUp"
+              @pointercancel="onVoiceButtonPointerUp" @lostpointercapture="onVoiceButtonPointerUp">
+              <Spinner v-if="voiceState === 'transcribing'" class="size-4" />
+              <Mic v-else class="control-icon" />
+              <span v-if="voiceState === 'recording'" class="voice-elapsed">{{ voiceElapsedText }}</span>
+            </Button>
+            </TooltipTrigger>
+            <TooltipContent side="top" class="input-field-tooltip max-w-72">
+              <span v-if="voiceState === 'preparing'">{{ $t('input.voicePreparing') }}</span>
+              <span v-else-if="voiceState === 'recording'">{{ $t('input.voiceRecording') }}</span>
+              <span v-else-if="voiceState === 'transcribing'">{{ $t('input.voiceTranscribing') }}</span>
+              <span v-else>{{ $t('input.voiceTooltip', { shortcut: voiceHotkeyText }) }}</span>
+            </TooltipContent>
+          </Tooltip>
+
           <!-- WebSearch 开关按钮（智能体未启用时不显示） -->
           <Tooltip v-if="showWebSearchButton">
             <TooltipTrigger as-child>
@@ -3306,5 +3453,34 @@ const getImgSrc = (url: string) => {
 .model-option.selected {
   color: var(--primary);
   font-weight: 500;
+}
+
+/* Saisie vocale (maintenir pour dicter) */
+.voice-input-btn {
+  touch-action: none;
+}
+.voice-input-btn.is-preparing {
+  background: color-mix(in oklab, var(--warning) 14%, transparent);
+  color: var(--warning);
+  cursor: progress;
+}
+.voice-input-btn.is-recording {
+  background: color-mix(in oklab, var(--destructive) 14%, transparent);
+  color: var(--destructive);
+  animation: voice-input-pulse 1.2s ease-in-out infinite;
+}
+.voice-input-btn.is-transcribing {
+  cursor: progress;
+}
+.voice-input-btn .voice-elapsed {
+  font-size: var(--app-text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes voice-input-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--destructive) 30%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--destructive) 30%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-input-btn.is-recording { animation: none; }
 }
 </style>

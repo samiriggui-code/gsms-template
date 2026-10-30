@@ -1,4 +1,4 @@
-import { get, post, put, del, postChat, getDown } from "../../utils/request";
+import { get, post, put, del, postChat, getDown, postUpload } from "../../utils/request";
 
 export type SessionKind = '' | 'assistant';
 
@@ -19,6 +19,28 @@ export interface CreateSessionRequest {
 
 export async function createSessions(data: CreateSessionRequest = {}) {
   return post("/api/v1/sessions", data);
+}
+
+export interface VoiceTranscription {
+  text: string;
+  duration?: number;
+}
+
+// Transcrit un enregistrement dicté avec le modèle ASR de l'agent (envoi audio activé et modèle ASR choisi).
+export async function transcribeVoice(
+  audio: Blob,
+  agentId: string,
+  agentSourceTenantId?: string,
+  locale?: string,
+): Promise<{ success: boolean; data: VoiceTranscription }> {
+  const form = new FormData();
+  form.append("file", audio, "voice.wav");
+  form.append("agent_id", agentId);
+  if (agentSourceTenantId) form.append("agent_source_tenant_id", agentSourceTenantId);
+  // Le serveur tire de la langue de l'interface l'indice de langue pour l'ASR (fr-FR -> fr).
+  if (locale) form.append("locale", locale);
+  // Upstream ASR services can take a while on long clips.
+  return postUpload("/api/v1/sessions/transcriptions", form, undefined, { timeout: 120000 });
 }
 
 export interface SessionListFilters {

@@ -2211,6 +2211,14 @@ func (h *InitializationHandler) CheckASRModel(c *gin.Context) {
 		case strings.Contains(errMsg, "401") || strings.Contains(errMsg, "Unauthorized") || strings.Contains(errMsg, "authentication"):
 			available = false
 			message = fmt.Sprintf("Échec d'authentification ; vérifiez la clé API : %s", errMsg)
+		case strings.Contains(errMsg, "403") || strings.Contains(errMsg, "Forbidden"):
+			// C'est aussi ce que répondent les proxys et logiciels de sécurité qui bloquent
+			// la requête : le point d'accès n'a alors jamais été atteint.
+			available = false
+			message = fmt.Sprintf("Accès refusé ; vérifiez les droits de la clé API ou un blocage par un proxy ou un logiciel de sécurité : %s", errMsg)
+		case strings.Contains(errMsg, "timeout") || strings.Contains(errMsg, "context deadline exceeded"):
+			available = false
+			message = fmt.Sprintf("Délai de connexion dépassé ; vérifiez la connexion réseau : %s", errMsg)
 		case strings.Contains(errMsg, "404") || strings.Contains(errMsg, "Not Found"):
 			available = false
 			message = fmt.Sprintf("Le point d'accès de l'API n'existe pas ; vérifiez la Base URL : %s", errMsg)

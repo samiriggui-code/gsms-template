@@ -3702,6 +3702,18 @@ export default {
     kbDisabledByAgent: 'La base de connaissances est désactivée par l\'agent actuel',
     modelLockedByAgent: 'Le choix du modèle est verrouillé par l\'agent actuel',
     imageUploadDisabledByAgent: 'L\'envoi d\'images n\'est pas activé pour cet agent',
+    voiceTooltip: 'Maintenir pour dicter ({shortcut})',
+    voicePreparing: 'Ouverture du micro : parlez quand le bouton devient rouge',
+    voiceRecording: 'Enregistrement en cours, relâchez pour terminer',
+    voiceReleasedEarly: 'Le micro n\'était pas encore prêt. Maintenez jusqu\'à ce que le bouton devienne rouge, puis parlez.',
+    voiceTranscribing: 'Transcription…',
+    voiceUnsupported: 'Ce navigateur ne permet pas d\'enregistrer le son',
+    voiceInsecureContext: 'La saisie vocale demande HTTPS ou localhost',
+    voicePermissionDenied: 'L\'accès au micro a été refusé. Autorisez-le dans les réglages du navigateur.',
+    voiceDeviceError: 'Aucun micro disponible',
+    voiceDecodeError: 'Impossible de traiter l\'enregistrement. Réessayez.',
+    voiceTranscribeFailed: 'La transcription a échoué. Vérifiez le modèle de reconnaissance vocale (ASR) de l\'agent.',
+    voiceEmptyResult: 'Aucune parole détectée',
     goToAgentSettings: 'Aller aux paramètres de l\'agent'
   },
   createChat: {
