@@ -270,6 +270,99 @@
         </div>
       </div>
 
+      <!-- Layer 2: project briefs and automatic themes, each turned on separately. -->
+      <div class="section-header shared-header">
+        <h3>{{ t('memoryLayer2.settingsTitle') }}</h3>
+        <p class="section-description">{{ t('memoryLayer2.settingsDescription') }}</p>
+      </div>
+      <div class="settings-group">
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>{{ t('memoryLayer2.projectsLabel') }}</label>
+            <p class="desc">{{ t('memoryLayer2.projectsHint') }}</p>
+          </div>
+          <div class="setting-control">
+            <t-switch v-model="config.projects.enabled" :disabled="!canEdit" @change="debouncedSave" />
+          </div>
+        </div>
+        <div v-if="config.projects.enabled" class="setting-row sub-row">
+          <div class="setting-info">
+            <label>{{ t('memoryLayer2.autoUpdateLabel') }}</label>
+            <p class="desc">{{ t('memoryLayer2.autoUpdateHint') }}</p>
+          </div>
+          <div class="setting-control">
+            <t-switch v-model="config.projects.auto_update" :disabled="!canEdit" @change="debouncedSave" />
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>{{ t('memoryLayer2.themesLabel') }}</label>
+            <p class="desc">{{ t('memoryLayer2.themesHint') }}</p>
+          </div>
+          <div class="setting-control">
+            <t-switch v-model="config.themes.enabled" :disabled="!canEdit" @change="debouncedSave" />
+          </div>
+        </div>
+        <template v-if="config.themes.enabled">
+          <div class="setting-row sub-row">
+            <div class="setting-info">
+              <label>{{ t('memoryLayer2.maxThemesLabel') }}</label>
+              <p class="desc">{{ t('memoryLayer2.maxThemesHint') }}</p>
+            </div>
+            <div class="setting-control">
+              <t-input-number
+                v-model="config.themes.max_themes"
+                :min="1"
+                :max="30"
+                :disabled="!canEdit"
+                @change="debouncedSave"
+              />
+            </div>
+          </div>
+          <div class="setting-row sub-row">
+            <div class="setting-info">
+              <label>{{ t('memoryLayer2.rebuildHoursLabel') }}</label>
+              <p class="desc">{{ t('memoryLayer2.rebuildHoursHint') }}</p>
+            </div>
+            <div class="setting-control">
+              <t-input-number
+                v-model="config.themes.rebuild_hours"
+                :min="1"
+                :max="720"
+                suffix="h"
+                :disabled="!canEdit"
+                @change="debouncedSave"
+              />
+            </div>
+          </div>
+        </template>
+        <div v-if="config.projects.enabled || config.themes.enabled" class="setting-row">
+          <div class="setting-info">
+            <label>{{ t('memoryLayer2.sceneModelLabel') }}</label>
+            <p class="desc">{{ t('memoryLayer2.sceneModelHint') }}</p>
+          </div>
+          <div class="setting-control" style="min-width: 280px">
+            <ModelSelector
+              model-type="KnowledgeQA"
+              :selected-model-id="config.scene_model_id"
+              :disabled="!canEdit"
+              :clearable="true"
+              @update:selected-model-id="handleSceneModelChange"
+              @add-model="handleAddModel('chat')"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div v-if="config.projects.enabled && canEdit" class="manager-block">
+        <MemoryProjectsManager />
+      </div>
+
+      <MemoryThemesPanel
+        v-if="config.themes.enabled && config.scopes.workspace.mode !== 'off' && canEdit"
+        team
+      />
+
       <div v-if="enabledSharedScopes.length > 0 && canEdit" class="manager-block">
         <div class="section-header shared-header">
           <h3>{{ t('sharedMemory.managerTitle') }}</h3>
@@ -287,13 +380,17 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ModelSelector from '@/components/ModelSelector.vue'
 import SharedMemoryManager from '@/views/settings/SharedMemoryManager.vue'
+import MemoryProjectsManager from '@/views/settings/MemoryProjectsManager.vue'
+import MemoryThemesPanel from '@/views/settings/MemoryThemesPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import {
   getTenantMemoryConfig,
   updateTenantMemoryConfig,
   type MemoryConfig,
+  type MemoryProjectsPolicy,
   type MemoryScopePolicy,
+  type MemoryThemesPolicy,
   type SharedMemoryScope,
 } from '@/api/memory'
 
@@ -311,7 +408,22 @@ const defaultScopePolicy = (): MemoryScopePolicy => ({
   recall_rune_budget: 800,
 })
 
-const config = reactive<MemoryConfig & { scopes: Record<SharedMemoryScope, MemoryScopePolicy> }>({
+const defaultProjects = (): MemoryProjectsPolicy => ({ enabled: false, auto_update: true, brief_rune_budget: 1500 })
+const defaultThemes = (): MemoryThemesPolicy => ({
+  enabled: false,
+  max_themes: 8,
+  rebuild_hours: 24,
+  recall_max_themes: 2,
+})
+
+const config = reactive<
+  MemoryConfig & {
+    scopes: Record<SharedMemoryScope, MemoryScopePolicy>
+    projects: MemoryProjectsPolicy
+    themes: MemoryThemesPolicy
+    scene_model_id: string
+  }
+>({
   enabled: false,
   write_mode: 'explicit_only',
   extract_model_id: '',
@@ -324,6 +436,9 @@ const config = reactive<MemoryConfig & { scopes: Record<SharedMemoryScope, Memor
   embedding_model_id: '',
   vector_recall: true,
   scopes: { workspace: defaultScopePolicy(), agent: defaultScopePolicy() },
+  projects: defaultProjects(),
+  themes: defaultThemes(),
+  scene_model_id: '',
 })
 
 const enabledSharedScopes = computed(() => sharedScopes.filter((s) => config.scopes[s].mode !== 'off'))
@@ -349,6 +464,9 @@ const loadConfig = async () => {
       for (const scope of sharedScopes) {
         config.scopes[scope] = { ...defaultScopePolicy(), ...(response.data.scopes?.[scope] || {}) }
       }
+      config.projects = { ...defaultProjects(), ...(response.data.projects || {}) }
+      config.themes = { ...defaultThemes(), ...(response.data.themes || {}) }
+      config.scene_model_id = response.data.scene_model_id || ''
     }
   } catch (error: any) {
     console.error('Failed to load memory config:', error)
@@ -363,7 +481,12 @@ const loadConfig = async () => {
 
 const saveConfig = async () => {
   try {
-    await updateTenantMemoryConfig({ ...config, scopes: { ...config.scopes } })
+    await updateTenantMemoryConfig({
+      ...config,
+      scopes: { ...config.scopes },
+      projects: { ...config.projects },
+      themes: { ...config.themes },
+    })
     MessagePlugin.success(t('memoryWorkspaceSettings.toasts.saveSuccess'))
   } catch (error: any) {
     MessagePlugin.error(
@@ -383,6 +506,11 @@ const debouncedSave = () => {
 
 const handleModelChange = (modelId: string) => {
   config.extract_model_id = modelId
+  debouncedSave()
+}
+
+const handleSceneModelChange = (modelId: string) => {
+  config.scene_model_id = modelId || ''
   debouncedSave()
 }
 

@@ -65,6 +65,22 @@ Shared memory is independent of the personal memory mode: for example, keep pers
 
 "Manage shared notes" lets admins add, edit, approve, reject or delete notes; for the agent scope, pick the agent first. API: `/api/v1/memory/shared/{workspace|agent}/items` (Admin role, `?ref=<agent id>` for the agent scope).
 
+## Projects and themes {#projects-and-themes}
+
+Two independent options, in "Settings → Long-term memory → Projects and themes" (admin), give the assistant the big picture beyond single notes.
+
+**Projects.** An admin creates a project (name, description) and may link an agent: every conversation with that agent is linked to the project. The assistant keeps a Markdown **project brief** (goal, decisions, current status, next steps, open questions), updated after conversations when "Update briefs automatically" is on. The brief can be edited by hand, regenerated from all conversations, and is added to the context of every conversation of the project. An agent feeds only one project; deleting a project keeps its conversations.
+
+**Automatic themes.** Like Agent Memory's "scenes", the assistant groups the notes of a memory space (each person, and the team when the Team scope is on) into a few themes, each with a short summary. Regrouping happens at most once per configured interval (24 h by default) or on demand ("Regroup now"). Themes related to the question are added to the context. Everyone sees their own themes in their personal memory; admins see the team's.
+
+| Setting | Effect |
+| --- | --- |
+| Projects / Update automatically | Turns projects on; updates briefs after conversations |
+| Automatic themes / Maximum / Interval | Turns themes on; caps them per space; minimum time between two regroupings |
+| Model for briefs and themes | Empty: the memory extraction model, otherwise the workspace's |
+
+API: `/api/v1/memory/projects` (read for members, changes for admins), `/api/v1/memory/themes` (personal themes), `/api/v1/memory/shared/workspace/themes` (team themes, admin).
+
 ## Workspace configuration
 Workspace admin manages switch, extraction mode, and model in settings. Config in `memory_config`, read/updated via `GET/PUT /tenants/kv/memory-config`; full fields in the [Memory API](../04-api/02-api-memory.md).
 

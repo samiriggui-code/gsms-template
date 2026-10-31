@@ -70,6 +70,22 @@ La mémoire partagée fonctionne indépendamment du mode de la mémoire personne
 
 Le gestionnaire « Gérer les notes partagées » permet d'ajouter, modifier, valider, refuser ou supprimer les notes ; pour la portée agent, choisissez d'abord l'agent. API : `/api/v1/memory/shared/{workspace|agent}/items` (rôle Admin, `?ref=<id agent>` pour la portée agent).
 
+## Projets et thèmes {#projets-et-themes}
+
+Deux options indépendantes, dans « Paramètres → Mémoire à long terme → Projets et thèmes » (admin), donnent à l'assistant une vue d'ensemble au-delà des notes isolées.
+
+**Projets.** Un admin crée un projet (nom, description) et peut y rattacher un agent : toutes les conversations avec cet agent sont rattachées au projet. L'assistant tient une **fiche de projet** en Markdown (objectif, décisions, état actuel, prochaines étapes, points ouverts), mise à jour après les conversations si « Mise à jour automatique » est active. La fiche est modifiable à la main, peut être régénérée depuis toutes les conversations, et est ajoutée au contexte de chaque conversation du projet. Un agent n'alimente qu'un seul projet ; supprimer un projet conserve ses conversations.
+
+**Thèmes automatiques.** Comme les « scènes » d'Agent Memory, l'assistant regroupe seul les notes d'un espace de mémoire (chaque personne, et l'équipe si la portée Équipe est active) en quelques thèmes, chacun avec une courte synthèse. Le regroupement se fait au plus une fois par intervalle configuré (24 h par défaut) ou à la demande (« Regrouper maintenant »). Les thèmes liés à la question sont ajoutés au contexte. Chacun voit ses thèmes dans sa mémoire personnelle ; les admins voient ceux de l'équipe.
+
+| Réglage | Effet |
+| --- | --- |
+| Projets / Mise à jour automatique | Active les projets ; met à jour les fiches après les conversations |
+| Thèmes automatiques / Nombre maximum / Intervalle | Active les thèmes ; limite leur nombre par espace ; délai minimum entre deux regroupements |
+| Modèle pour les fiches et les thèmes | Vide : le modèle d'extraction de la mémoire, sinon celui de l'espace |
+
+API : `/api/v1/memory/projects` (lecture pour les membres, modification pour les admins), `/api/v1/memory/themes` (thèmes personnels), `/api/v1/memory/shared/workspace/themes` (thèmes de l'équipe, admin).
+
 ## Configuration de l’espace
 
 L’admin espace gère interrupteur, mode d’extraction et modèle dans les paramètres. Config dans `memory_config`, lue/mise à jour via `GET/PUT /tenants/kv/memory-config` ; champs complets dans l’[API Mémoire](../04-api/02-api-memory.md).

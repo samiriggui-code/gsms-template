@@ -372,4 +372,25 @@ type MemoryService interface {
 	DeleteSharedItem(ctx context.Context, ref types.SharedMemoryScopeRef, id string) error
 	ConfirmSharedItem(ctx context.Context, ref types.SharedMemoryScopeRef, id string) (*types.MemoryItem, error)
 	RejectSharedItem(ctx context.Context, ref types.SharedMemoryScopeRef, id string) error
+
+	// Layer 2, projects: hand-made projects whose brief the assistant keeps up to date.
+	ListProjects(ctx context.Context) ([]*types.MemoryProject, error)
+	GetProject(ctx context.Context, id string) (*types.MemoryProject, []string, error)
+	CreateProject(ctx context.Context, req *types.MemoryProjectRequest) (*types.MemoryProject, error)
+	UpdateProject(ctx context.Context, id string, req *types.MemoryProjectRequest) (*types.MemoryProject, error)
+	DeleteProject(ctx context.Context, id string) error
+	LinkProjectSession(ctx context.Context, projectID, sessionID string) error
+	UnlinkProjectSession(ctx context.Context, projectID, sessionID string) error
+	RebuildProjectBrief(ctx context.Context, projectID string) error
+	// ObserveProjectTurn links a finished turn to its project and schedules a brief update.
+	ObserveProjectTurn(ctx context.Context, sessionID string)
+	HandleProjectBrief(ctx context.Context, task *asynq.Task) error
+
+	// Layer 2, themes: automatic groupings of a memory space's notes.
+	ListThemes(ctx context.Context) ([]*types.MemoryTheme, error)
+	ListSharedThemes(ctx context.Context) ([]*types.MemoryTheme, error)
+	RebuildThemes(ctx context.Context, shared bool) error
+	// MaybeScheduleThemes queues a regrouping when the last one is old enough.
+	MaybeScheduleThemes(ctx context.Context)
+	HandleThemes(ctx context.Context, task *asynq.Task) error
 }
