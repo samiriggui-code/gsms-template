@@ -1,68 +1,80 @@
-# Handoff — Global-IT-SS AI Engine (31 oct. 2026)
+# Handoff — Global-IT-SS AI Engine (1er nov. 2026)
 
 Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora). Forks sources (lecture seule) : `samiriggui-code/WeKnora`, `samiriggui-code/TencentDB-Agent-Memory` (branche `feat/server_team@ecc01a5`).
 
 ## 1. En bref
 
-- **Fait (dans main, commit `082a128`)** : base WeKnora importée, audit, interface et serveur en **français par défaut / anglais en second** (#25), homepage unifiée dans `website-docs/` avec suppression de `landing/`, workflow `deploy-vps.yml` et script `clone-research.sh` (#27, remplace #24), retrait de `textract` et d'ebooklib (#28), images `app`, `docreader`, `frontend` et `site` toujours construites depuis ce repo (#29), infos de build sur la page système (#30).
-- **Déployé** : le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne sur `082a128` ; www, /docs/ et app.global-it-ss.com répondent 200.
-- **Pas commencé** : le cœur de la stratégie A, c'est-à-dire porter en Go la mémoire d'équipe/projet (L2/L3) et l'apprentissage de skills de TencentDB Agent Memory (aucun paquet `internal/gis/` pour l'instant).
-- **Points de vigilance** : le workflow GitHub « Build and Push Docker Image » échoue faute de secrets Docker Hub (sans effet sur le VPS, qui construit ses images lui-même) ; le workflow `deploy-vps.yml` n'a jamais tourné et n'a pas de secrets, le déploiement restant fait depuis le PC de samir.
+- **Dans main :**
+  - **Base (jusqu'à #30)** : WeKnora importé, audit, interface et serveur en français par défaut et anglais en second (#25), homepage unifiée dans `website-docs/` (#27), retrait de `textract`/ebooklib (#28), images construites depuis ce repo (#29), infos de build (#30).
+  - **#31 — Réunions** : connecteurs **Microsoft Teams, Zoom et Google Meet** à la place de Tencent Meeting, qui a été retiré parce que c'est un service chinois que personne n'utilise ici. Voir [ADR 002](docs/adr/002-meetings-connectors.md).
+  - **#32 — Mémoire, lot 1** : **mémoire partagée d'équipe et d'agent**, réglable par espace.
+  - **#33 — Mémoire, lot 2** : **fiches de projet et thèmes automatiques**.
+- **Déployé :** le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne encore sur `024fa667a`, c'est-à-dire **avant #31, #32 et #33**. Rien n'a été redéployé cette nuit. `SYSTEM_AES_KEY` est bien défini dans le `.env` du VPS.
+- **À faire en priorité :** voir §6.
 
-## 2. Travail de Cursor (30 oct.)
+## 2. Travail du 31 oct. au 1er nov. (avec Claude)
 
-Cursor a fusionné lui-même les PR #6 à #22 dans main sans relecture humaine.
-
-| PR | Contenu | Remarque |
+| Sujet | Ce qui a été fait | Reste à faire |
 | --- | --- | --- |
-| #6 | Retrait d'ebooklib du parseur EPUB | Complété par #28 (retrait de `textract`) |
-| #7, #9 | Landing dans Compose + middleware Traefik `gsms-secure` | OK |
-| #11 | Build local du frontend FR/EN sur le VPS (`gsms-weknora-ui`) | Étendu à `app` et `docreader` par #29 |
-| #9 / bootstrap | Script qui génère le `.env` du VPS | Il écrase le `.env`, invente `admin@gsms-security.com` et ignore la clé OpenRouter, les LLM, le SMTP et le compte admin déjà en place pour Qualiopi. **Ne pas l'utiliser tel quel** |
-| #12 | Branding auth Global-IT-SS | OK |
-| #14, #15, #17 | Landing visible sans JS, alignée sur Qualiopi | OK |
-| #18 à #22 | Responsive mobile (menu, paramètres) | Avait cassé la CI frontend (garde de style). Corrigé dans #25 |
+| **Ménage des PR** | #3 et #10 fusionnées ; #8, #13 et #16 fermées (obsolètes) ; handoff mis à jour (#26) | — |
+| **Réunions (#31)** | Paquet `internal/meetings/` avec une interface `Provider` et trois clients (Teams via Graph délégué : agenda → `onlineMeetings` → `transcripts` ; Zoom : enregistrements cloud ; Google Meet : Meet REST API v2). OAuth standard, jetons chiffrés, import horaire sans doublon. Écran **Paramètres → Intégrations → Réunions** sur le modèle des canaux de messagerie : panneau en 4 étapes (plateforme, application, compte, import), identifiants d'application saisis dans l'interface, connexion dans une fenêtre surgissante. Doc : `website-docs/03-features/29-meetings.md` | Déclarer une vraie application chez Microsoft, Zoom ou Google et **tester avec de vrais comptes** : les trois clients n'ont été testés que contre des serveurs simulés |
+| **Mémoire lot 1 (#32)** | Portées partagées **Équipe** et **Par agent**, chacune désactivée, sur demande ou automatique, avec validation admin optionnelle, capacité et budget de rappel. « Retiens pour l'équipe : … » et « Retiens pour cet agent : … » dans le chat. Gestionnaire admin (ajouter, modifier, valider, refuser). Stockage : sujet mémoire réservé (`scope_workspace:<tenant>`, `scope_agent:<agent>`), donc sans migration | Tester l'extraction automatique avec un vrai modèle |
+| **Mémoire lot 2 (#33)** | **Projets** créés à la main, avec un agent rattaché dont toutes les conversations alimentent le projet ; fiche Markdown tenue à jour par le modèle, modifiable et régénérable, injectée dans les conversations du projet. **Thèmes automatiques** façon Agent Memory, par personne et pour l'équipe. Migration `000136` (SQLite `000053`) | Choisir le projet depuis l'écran de chat (pour l'instant, le rattachement se fait par l'agent). Tester les fiches et les thèmes avec un vrai modèle |
 
-Revue détaillée : fichier `revue-cursor-2026-10-31.md` dans les fichiers du projet Claude (pas dans ce repo).
+Méthode retenue avec samir : **expliquer concrètement une fonctionnalité avant de la coder** (la confusion sur Tencent Meeting a coûté des heures), donner des nouvelles à chaque étape, et rendre les fonctions **réglables par espace** plutôt que figées sur une seule façon de faire.
 
 ## 3. PR ouvertes
 
-| PR | Sujet | État |
-| --- | --- | --- |
-| #16 | Avertissement conteneur dupliqué + Reveal mobile | Porte sur `landing/`, supprimé par #27, et en conflit : à fermer |
-| #13 | Backoffice FR (`WEKNORA_LANGUAGE`) | Base obsolète (branche Cursor déjà fusionnée), conflits, CI rouge. Couvert par #25 : à fermer |
-| #10 | Pas de port hôte pour `app` derrière Traefik | 3 lignes, mergeable. Le VPS retire déjà ce port via `traefik.gsms.yml` |
-| #8 | Note de vérification post-merge | Cite `landing/`, supprimé par #27 : à fermer |
-| #3 | Dependabot go-runewidth | CI verte, sans risque |
+Aucune après la fusion de #33, sauf celle de ce handoff.
 
-## 4. Dossier `research/` (nouveaux dépôts)
+## 4. Environnement local (PC Windows de samir)
 
-Arrivé dans main avec #27. Les clones ne sont pas versionnés (~700 Mo). On les récupère avec `./scripts/clone-research.sh`, qui les épingle :
+Il permet de tester sans toucher au VPS.
 
-| Dépôt | Commit | Usage prévu |
-| --- | --- | --- |
-| TencentDB Agent Memory | `ecc01a5` | Mémoire L0→L3, skills, offload Mermaid → **cœur stratégie A** |
-| tencentcloud-sdk-go | `779c9a6` | Appels API Tencent Cloud en Go (wrapper `internal/tencentcloud/`) |
-| tencentmeeting-cli | `bd9ab53` | Plus utilisé : le connecteur Tencent Meeting a été retiré (ADR 002) |
-| tencentcloud-speech-sdk-go | `257f9f5` | ASR/TTS comme fournisseur dans `internal/models/` |
-| TIMSDK | `00fb559` | Canal chat Tencent dans `internal/im/` (le plus gros chantier) |
-
-Ordre prévu par le plan doc 12 : Meeting → SDK → Speech → TIM. Ce plan **exclut volontairement** le portage mémoire L2/L3, qui reste un chantier séparé. **Licences des 4 nouveaux dépôts (SDK Go, Meeting CLI, Speech SDK, TIMSDK) non vérifiées** ; Agent Memory a déjà été audité (composant `tea-component` sans licence dans son panel) : à faire avant d'en copier du code.
+- **Go** : Laragon fournit Go 1.26 (`C:\laragon\bin\go\go1.26.0`), mais le backend a besoin de cgo (`pg_query`, duckdb, sqlite-vec), donc il ne compile pas sous Windows. On compile et on teste dans **WSL Ubuntu**, où sont installés Go 1.26 (`/usr/local/go`), `build-essential`, `libsqlite3-dev` et golangci-lint v2.12.2 (`~/bin`).
+  - Tests : `CGO_ENABLED=1 go test -tags sqlite_fts5 ./internal/<paquet>/` depuis `/mnt/c/laragon/www/gsms-template`.
+  - Lint comme la CI : `~/bin/golangci-lint run --build-tags sqlite_fts5 --new-from-merge-base=$(git merge-base HEAD origin/main) ./internal/...`
+  - Ne pas lancer `go build ./...` à la racine : ça parcourt `frontend/node_modules`. Cibler `./cmd/... ./internal/...`.
+  - Ne pas lancer `golangci-lint fmt` sur un dossier entier : il reformate des fichiers sans rapport. Cibler les fichiers modifiés.
+- **Backend Lite**, dans WSL :
+  - Compilation : `go build -tags sqlite_fts5 -o ~/weknora-lite/WeKnora-lite ./cmd/server`.
+  - Lancement : depuis le dossier du repo, avec `ENV_FILE=~/weknora-lite/.env.lite`, `SERVER_PORT=8090` (le 8080 est pris par le nginx de Laragon) et `MEETINGS_PUBLIC_URL=http://127.0.0.1:5173`.
+  - Base SQLite dans `~/weknora-lite/data`. Le `.env.lite` local contient des clés générées pour cette machine seulement.
+- **Frontend** : Node 24 de Laragon, `npm run dev`, avec `VITE_DEV_PROXY_TARGET=http://<IP de WSL>:8090`. `localhost` ne relaie pas vers WSL sur ce PC ; on obtient l'IP avec `wsl hostname -I`, et elle peut changer au redémarrage de WSL.
+- **Compte de test local** : `demo@doculens.ai` / `gsms-local-2026`, seulement dans la base SQLite locale. Aucun modèle d'IA n'y est configuré : il faut en ajouter un dans Paramètres → Gestion des modèles pour voir les fiches, les thèmes et l'extraction tourner.
+- **Test qui échoue seulement dans WSL** : `TestSkillPythonPackageRecoveryInstallsWithoutPip`, parce que le paquet `python3-venv` manque. Il passe en CI.
 
 ## 5. Règles à respecter
 
-- Tout passe par branche + PR. Changements additifs par défaut ; une suppression n'est permise qu'avec l'accord explicite de samir. CodeRabbit relit, son Autofix reste désactivé, et Claude fait les corrections.
-- Déploiement sur le VPS global-it-ss.com : il se fait depuis le PC de samir (Omarchy, Claude local). **Aucune nouvelle instance LLM.** On réutilise les 2 LLM de Qualiopi, la même clé OpenRouter, le même utilisateur SMTP et le même compte admin, renseignés uniquement dans le `.env` du VPS. Base de données séparée, projet Compose isolé `globalitss`.
+- Tout passe par branche + PR. Changements additifs par défaut ; une suppression n'est permise qu'avec l'accord explicite de samir. CodeRabbit relit, son Autofix reste désactivé, et Claude fait les corrections. La CI doit être verte, golangci-lint compris (lignes ≤ 120 caractères, gofumpt, errcheck).
+- Déploiement sur le VPS global-it-ss.com : depuis le PC de samir, jamais depuis GitHub Actions. **Aucune nouvelle instance LLM.** On réutilise les 2 LLM de Qualiopi, la même clé OpenRouter, le même utilisateur SMTP et le même compte admin, renseignés uniquement dans le `.env` du VPS, qu'il ne faut jamais écraser. Base de données séparée, projet Compose isolé `globalitss`.
 - Ne jamais écrire de secret dans le repo ou la mémoire.
-- Langues : français principal, anglais secondaire. Les autres locales frontend (ja, ko, ru, zh-TW) existent encore pour l'audit de clés.
+- Langues : français principal, anglais secondaire. Les autres locales frontend (zh, ja, ko, ru) reçoivent les textes anglais, pour l'audit des clés.
+- Les PR empilées (une branche construite sur une autre) sont fusionnées en squash : après chaque fusion, intégrer `main` dans la branche suivante par une fusion normale, sans push forcé, et vérifier qu'aucun bloc n'est dupliqué.
 
-## 6. Priorités (révisées le 31 oct. 2026)
+## 6. Priorités pour la suite
 
-Détail : [docs/gsms-audit/12-integration-plan-tencent-extensions.md §0](docs/gsms-audit/12-integration-plan-tencent-extensions.md).
+1. **Nom de l'assistant unifié** (demandé par samir le 1er nov.) : le nom choisi est bien enregistré (`assistant-config.display_name`, par ex. « Eve ») et le panneau assistant l'affiche, mais l'accueil du chat dit « Bonjour, je suis WeKnora… », texte écrit en dur (`frontend/src/i18n/locales/*.ts`, clé `title` vers la ligne 3404 de fr-FR). Utiliser `display_name` dans l'accueil, puis relire les autres textes visibles qui disent « WeKnora ».
+   - **Réglages « non persistants » signalés le même soir :** aucune écriture n'a échoué (toutes en 200). Les pertes venaient d'une remise à zéro de la base de test locale et de tests par l'API de Claude qui ont réécrit la config mémoire. Ne plus réinitialiser la base locale ni réécrire les réglages de samir sans le prévenir. Si un réglage précis revient encore à son ancienne valeur, le traiter comme un vrai bug.
+   - **Instance locale en mode Lite (SQLite)** : la prod tourne sur PostgreSQL (ParadeDB) + Redis. Proposer d'aligner le local sur la prod (Postgres et Redis de Laragon + extensions pgvector/pg_search, ou le `docker compose` du VPS).
+2. **Déployer #31 à #33 sur le VPS** (`git pull` + reconstruction des images `app` et `frontend`) une fois samir d'accord. Les migrations 135 et 136 s'appliquent toutes seules. Vérifier ensuite www, /docs/ et app.global-it-ss.com.
+3. **Tester avec de vrais comptes et un vrai modèle** :
+   - une application Teams, Zoom ou Google, avec le guide de l'étape 2 du panneau ;
+   - l'extraction automatique vers la mémoire d'équipe ;
+   - les fiches de projet et les thèmes.
+4. **Mémoire, lot 3** : profil de long terme (persona), par personne et éventuellement par équipe, réglable par espace.
+5. **Mémoire, lot 4** : skills appris, proposés à partir des conversations, avec versions, et jamais actifs sans validation humaine.
+6. **Mémoire, compléments** : choix du projet dans l'écran de chat ; outil de recherche mémoire de l'agent étendu aux portées partagées.
+7. **En continu** : réparer ou désactiver le workflow Docker Hub (secrets manquants) ; scan de licences + SBOM en CI ; remplacer le script bootstrap `.env` par un modèle qui réutilise les accès existants.
 
-1. **Connecteurs Réunions** Teams / Zoom / Google Meet, à la place de Tencent Meeting (branche `feat/meetings-connectors`, [ADR 002](docs/adr/002-meetings-connectors.md)). Reste : créer les applications chez Microsoft, Zoom et Google, et tester avec de vrais comptes.
-2. **Cœur Agent Memory** (stratégie A) : phases 1 à 4 de la [feuille de route](docs/gsms-audit/09-migration-roadmap.md), soit portées mémoire, L2/L3, Skills, UI.
-3. **Speech** : ASR Tencent comme fournisseur de modèles.
-4. **TIM** : seulement si un besoin métier est validé.
+## 7. Dossier `research/`
 
-En continu : réparer ou désactiver le workflow Docker Hub, scan de licences + SBOM en CI, remplacer le script bootstrap `.env` par un modèle qui réutilise les accès existants.
+Les clones ne sont pas versionnés ; on les récupère avec `./scripts/clone-research.sh`.
+
+| Dépôt | Commit | Usage |
+| --- | --- | --- |
+| TencentDB Agent Memory | `ecc01a5` | Référence du cœur stratégie A (L2/L3, skills) ; on porte des idées, pas de code (composant UI `tea-component` sans licence) |
+| tencentcloud-sdk-go | `779c9a6` | Pas utilisé pour l'instant |
+| tencentmeeting-cli | `bd9ab53` | Plus utilisé (ADR 002) |
+| tencentcloud-speech-sdk-go | `257f9f5` | Piste ASR/TTS, non prioritaire |
+| TIMSDK | `00fb559` | Sans licence : lecture seule ; pas prioritaire |
