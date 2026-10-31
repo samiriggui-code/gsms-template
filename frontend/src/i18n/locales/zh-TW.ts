@@ -6388,6 +6388,7 @@ export default {
   },
   createChat: {
     title: 'Hi，我是 WeKnora，讓你的知識觸手可及',
+    titleNamed: 'Hi, I am {name} — your knowledge, within reach',
     newSessionTitle: '新會話',
     openProject: '選擇專案',
     clearProject: '取消綁定',

@@ -2,7 +2,7 @@
     <div class="dialogue-wrap">
         <div class="dialogue-answers">
             <div class="dialogue-title" style="--wails-draggable: drag">
-                <span style="--wails-draggable: drag">{{ $t('createChat.title') }}</span>
+                <span style="--wails-draggable: drag">{{ welcomeTitle }}</span>
             </div>
             <!-- 推荐问题 -->
             <div ref="sqContainerRef" class="suggested-questions-container">
@@ -80,6 +80,7 @@ import { getSuggestedQuestions } from "@/api/agent/index";
 import type { SuggestedQuestion } from "@/api/agent/index";
 import { questionOriginFromSuggestion, type SendMessageOptions } from '@/utils/questionOrigin';
 import { useMenuStore } from '@/stores/menu';
+import { useAssistantStore } from '@/stores/assistant';
 import { useSettingsStore } from '@/stores/settings';
 import { useUIStore } from '@/stores/ui';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
@@ -103,6 +104,17 @@ onBeforeRouteLeave((to) => {
 const uiStore = useUIStore();
 const deploymentCapabilities = useDeploymentCapabilitiesStore();
 const { t } = useI18n();
+// The welcome line uses the name the workspace gave its assistant, so the
+// product never introduces itself as "WeKnora" once it has been renamed.
+const assistantStore = useAssistantStore();
+const welcomeTitle = computed(() =>
+    assistantStore.displayName
+        ? t('createChat.titleNamed', { name: assistantStore.displayName })
+        : t('createChat.title'),
+);
+onMounted(() => {
+    if (!assistantStore.workspaceConfig) void assistantStore.loadWorkspaceConfig();
+});
 const { navigateToKnowledgeBaseList } = useKnowledgeBaseCreationNavigation();
 
 const hostSandboxEnabled = computed(() =>

@@ -6387,6 +6387,7 @@ export default {
   },
   createChat: {
     title: 'Привет, я WeKnora — ваши знания всегда под рукой',
+    titleNamed: 'Hi, I am {name} — your knowledge, within reach',
     newSessionTitle: 'Новая сессия',
     openProject: 'Выбрать проект',
     clearProject: 'Снять привязку',
