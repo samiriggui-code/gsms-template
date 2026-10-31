@@ -60,7 +60,9 @@ func (z *zoom) Account(ctx context.Context, hc *http.Client) (Account, error) {
 // zoomMaxRange is the longest from/to window the recordings endpoint accepts.
 const zoomMaxRange = 30 * 24 * time.Hour
 
-func (z *zoom) ListRecordings(ctx context.Context, hc *http.Client, _ Account, since, until time.Time) ([]Recording, error) {
+func (z *zoom) ListRecordings(
+	ctx context.Context, hc *http.Client, _ Account, since, until time.Time,
+) ([]Recording, error) {
 	var out []Recording
 	for from := since; from.Before(until); from = from.Add(zoomMaxRange) {
 		to := from.Add(zoomMaxRange)
@@ -148,7 +150,7 @@ func do(ctx context.Context, hc *http.Client, rawURL string, accept string) ([]b
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody))
 	if err != nil {
 		return nil, err

@@ -19,7 +19,9 @@ type MeetingsService interface {
 	// CompleteAuth handles the OAuth callback; it returns the provider that was connected.
 	CompleteAuth(ctx context.Context, state, code, requestBase string) (string, error)
 	Disconnect(ctx context.Context, provider string) error
-	UpdateSettings(ctx context.Context, provider string, req *types.MeetingSettingsRequest) (types.MeetingProviderStatus, error)
+	UpdateSettings(
+		ctx context.Context, provider string, req *types.MeetingSettingsRequest,
+	) (types.MeetingProviderStatus, error)
 	EnqueuePull(ctx context.Context, provider string) (*types.MeetingPullResult, error)
 	ProcessPull(ctx context.Context, t *asynq.Task) error
 	StartScheduler(ctx context.Context) error

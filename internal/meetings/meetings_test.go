@@ -81,21 +81,27 @@ func (f *fakeProvider) EnvCredentials() AppCredentials { return AppCredentials{}
 func (f *fakeProvider) OAuthConfig(app AppCredentials, redirect string) *oauth2.Config {
 	return &oauth2.Config{
 		ClientID: app.ClientID, ClientSecret: app.ClientSecret, RedirectURL: redirect,
-		Endpoint: oauth2.Endpoint{AuthURL: "https://platform.example/authorize", TokenURL: f.tokenURL, AuthStyle: oauth2.AuthStyleInParams},
+		Endpoint: oauth2.Endpoint{
+			AuthURL: "https://platform.example/authorize", TokenURL: f.tokenURL, AuthStyle: oauth2.AuthStyleInParams,
+		},
 	}
 }
 func (f *fakeProvider) AuthCodeOptions() []oauth2.AuthCodeOption { return nil }
-func (f *fakeProvider) Account(ctx context.Context, hc *http.Client) (Account, error) {
+func (f *fakeProvider) Account(_ context.Context, _ *http.Client) (Account, error) {
 	return Account{ID: "acct-1", Label: "alice@example.com"}, nil
 }
-func (f *fakeProvider) ListRecordings(ctx context.Context, hc *http.Client, _ Account, since, until time.Time) ([]Recording, error) {
+
+func (f *fakeProvider) ListRecordings(
+	_ context.Context, hc *http.Client, _ Account, _, _ time.Time,
+) ([]Recording, error) {
 	// Force a real request so the token source refreshes when needed.
 	if _, err := hc.Get(f.tokenURL + "/ping"); err != nil {
 		return nil, err
 	}
 	return f.recordings, f.listErr
 }
-func (f *fakeProvider) Transcript(ctx context.Context, hc *http.Client, _ Account, rec Recording) (string, error) {
+
+func (f *fakeProvider) Transcript(_ context.Context, _ *http.Client, _ Account, rec Recording) (string, error) {
 	return f.texts[rec.ExternalID], nil
 }
 
@@ -105,7 +111,7 @@ type fakeKnowledge struct {
 }
 
 func (f *fakeKnowledge) CreateKnowledgeFromManual(
-	ctx context.Context, kbID string, p *types.ManualKnowledgePayload, channel string,
+	_ context.Context, _ string, p *types.ManualKnowledgePayload, _ string,
 ) (*types.Knowledge, error) {
 	f.created = append(f.created, p)
 	return &types.Knowledge{ID: "k" + p.Title}, nil
@@ -127,6 +133,17 @@ type recordingEnqueuer struct{ tasks []*asynq.Task }
 func (r *recordingEnqueuer) Enqueue(t *asynq.Task, _ ...asynq.Option) (*asynq.TaskInfo, error) {
 	r.tasks = append(r.tasks, t)
 	return &asynq.TaskInfo{ID: "task-1"}, nil
+}
+
+var (
+	autoSettings = &types.MeetingSettingsRequest{KnowledgeBaseID: "kb1", AutoSync: true}
+	testApp      = &types.MeetingAppRequest{ClientID: "id", ClientSecret: "secret"}
+)
+
+const selectTokens = "SELECT refresh_token FROM meeting_connections WHERE tenant_id = 7"
+
+func tokenJSON(access, refresh string) string {
+	return `{"access_token":"` + access + `","refresh_token":"` + refresh + `","expires_in":3600,"token_type":"Bearer"}`
 }
 
 type tokenServer struct {
@@ -151,10 +168,10 @@ func newTokenServer(t *testing.T) *tokenServer {
 		switch r.Form.Get("grant_type") {
 		case "authorization_code":
 			assert.Equal(t, "the-code", r.Form.Get("code"))
-			_, _ = w.Write([]byte(`{"access_token":"at1","refresh_token":"rt1","expires_in":3600,"token_type":"Bearer"}`))
+			_, _ = w.Write([]byte(tokenJSON("at1", "rt1")))
 		case "refresh_token":
 			ts.refreshes.Add(1)
-			_, _ = w.Write([]byte(`{"access_token":"at2","refresh_token":"rt2","expires_in":3600,"token_type":"Bearer"}`))
+			_, _ = w.Write([]byte(tokenJSON("at2", "rt2")))
 		}
 	}))
 	t.Cleanup(ts.srv.Close)
@@ -195,7 +212,7 @@ func pullTask(t *testing.T, tenantID uint64) *asynq.Task {
 // connect saves the app, then runs StartAuth and CompleteAuth like the browser would.
 func connect(t *testing.T, svc *Service, tenantID uint64) {
 	t.Helper()
-	_, err := svc.SaveApp(tenantCtx(tenantID), "zoom", &types.MeetingAppRequest{ClientID: "id", ClientSecret: "secret"})
+	_, err := svc.SaveApp(tenantCtx(tenantID), "zoom", testApp)
 	require.NoError(t, err)
 	start, err := svc.StartAuth(tenantCtx(tenantID), "zoom", "http://localhost:5173")
 	require.NoError(t, err)
@@ -228,7 +245,7 @@ func TestConnectImportOnceAndRotateTokens(t *testing.T) {
 	assert.Equal(t, "alice@example.com", st.Providers[0].AccountLabel)
 	assert.True(t, st.EncryptionActive)
 
-	_, err := svc.UpdateSettings(tenantCtx(7), "zoom", &types.MeetingSettingsRequest{KnowledgeBaseID: "kb1", AutoSync: true})
+	_, err := svc.UpdateSettings(tenantCtx(7), "zoom", autoSettings)
 	require.NoError(t, err)
 
 	// Expire the access token so the pull must refresh it.
@@ -250,7 +267,7 @@ func TestConnectImportOnceAndRotateTokens(t *testing.T) {
 	assert.Equal(t, "rt2", conn.RefreshToken, "the rotated refresh token is persisted")
 
 	var raw struct{ RefreshToken string }
-	require.NoError(t, svc.repo.db.Raw("SELECT refresh_token FROM meeting_connections WHERE tenant_id = 7").Scan(&raw).Error)
+	require.NoError(t, svc.repo.db.Raw(selectTokens).Scan(&raw).Error)
 	assert.True(t, strings.HasPrefix(raw.RefreshToken, "enc:v1:"), "tokens are encrypted at rest")
 
 	require.NoError(t, svc.ProcessPull(context.Background(), pullTask(t, 7)))
@@ -279,7 +296,7 @@ func TestOAuthStateIsSingleUseAndExpires(t *testing.T) {
 	ts := newTokenServer(t)
 	svc, _, _ := newTestService(t, &fakeProvider{tokenURL: ts.srv.URL})
 	for _, tenant := range []uint64{7, 8} {
-		_, err := svc.SaveApp(tenantCtx(tenant), "zoom", &types.MeetingAppRequest{ClientID: "id", ClientSecret: "secret"})
+		_, err := svc.SaveApp(tenantCtx(tenant), "zoom", testApp)
 		require.NoError(t, err)
 	}
 	start, err := svc.StartAuth(tenantCtx(7), "zoom", "http://localhost")
@@ -330,7 +347,7 @@ func TestSettingsValidationAndScheduler(t *testing.T) {
 	svc.enqueueAutoSync(context.Background())
 	assert.Empty(t, enq.tasks, "auto import is off")
 
-	_, err = svc.UpdateSettings(tenantCtx(7), "zoom", &types.MeetingSettingsRequest{KnowledgeBaseID: "kb1", AutoSync: true})
+	_, err = svc.UpdateSettings(tenantCtx(7), "zoom", autoSettings)
 	require.NoError(t, err)
 	svc.enqueueAutoSync(context.Background())
 	require.Len(t, enq.tasks, 1)
@@ -362,7 +379,8 @@ func TestSaveApp(t *testing.T) {
 	assert.Equal(t, "id", st.ClientID)
 
 	var raw struct{ ClientSecret string }
-	require.NoError(t, svc.repo.db.Raw("SELECT client_secret FROM meeting_connections WHERE tenant_id = 7").Scan(&raw).Error)
+	q := "SELECT client_secret FROM meeting_connections WHERE tenant_id = 7"
+	require.NoError(t, svc.repo.db.Raw(q).Scan(&raw).Error)
 	assert.True(t, strings.HasPrefix(raw.ClientSecret, "enc:v1:"), "the client secret is encrypted at rest")
 
 	st, err = svc.SaveApp(tenantCtx(7), "zoom", &types.MeetingAppRequest{ClientID: "other", ClientSecret: "s2"})

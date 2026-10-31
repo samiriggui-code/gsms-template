@@ -64,7 +64,9 @@ func (g *googleMeet) Account(ctx context.Context, hc *http.Client) (Account, err
 	return Account{ID: info.Sub, Label: info.Email}, nil
 }
 
-func (g *googleMeet) ListRecordings(ctx context.Context, hc *http.Client, _ Account, since, until time.Time) ([]Recording, error) {
+func (g *googleMeet) ListRecordings(
+	ctx context.Context, hc *http.Client, _ Account, since, until time.Time,
+) ([]Recording, error) {
 	filter := fmt.Sprintf(`start_time>="%s" AND start_time<="%s"`,
 		since.UTC().Format(time.RFC3339), until.UTC().Format(time.RFC3339))
 	var out []Recording
@@ -102,7 +104,9 @@ func (g *googleMeet) ListRecordings(ctx context.Context, hc *http.Client, _ Acco
 }
 
 // transcripts lists the ready transcripts of one conference record.
-func (g *googleMeet) transcripts(ctx context.Context, hc *http.Client, record, space string, started time.Time) ([]Recording, error) {
+func (g *googleMeet) transcripts(
+	ctx context.Context, hc *http.Client, record, space string, started time.Time,
+) ([]Recording, error) {
 	var out []Recording
 	title := ""
 	token := ""

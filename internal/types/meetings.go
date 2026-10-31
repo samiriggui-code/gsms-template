@@ -20,24 +20,24 @@ const (
 // and the account connected through it. The client secret and tokens are
 // encrypted at rest (AES-256-GCM) when SYSTEM_AES_KEY is set and never serialized.
 type MeetingConnection struct {
-	ID                  string     `json:"id"                gorm:"type:varchar(36);primaryKey"`
-	TenantID            uint64     `json:"tenant_id"         gorm:"not null;uniqueIndex:idx_meeting_connections_tenant_provider"`
-	Provider            string     `json:"provider"          gorm:"type:varchar(32);not null;uniqueIndex:idx_meeting_connections_tenant_provider"`
-	ClientID            string     `json:"client_id"         gorm:"type:varchar(512)"`
-	ClientSecret        string     `json:"-"                 gorm:"type:text"`
-	AppTenant           string     `json:"app_tenant"        gorm:"type:varchar(128)"`
-	AccountID           string     `json:"-"                 gorm:"type:varchar(256)"`
-	AccountLabel        string     `json:"account_label"     gorm:"type:varchar(256)"`
-	AccessToken         string     `json:"-"                 gorm:"type:text"`
-	RefreshToken        string     `json:"-"                 gorm:"type:text"`
+	ID                  string     `json:"id" gorm:"type:varchar(36);primaryKey"`
+	TenantID            uint64     `json:"tenant_id" gorm:"not null;uniqueIndex:idx_meeting_conn_tp"`
+	Provider            string     `json:"provider" gorm:"type:varchar(32);not null;uniqueIndex:idx_meeting_conn_tp"`
+	ClientID            string     `json:"client_id" gorm:"type:varchar(512)"`
+	ClientSecret        string     `json:"-" gorm:"type:text"`
+	AppTenant           string     `json:"app_tenant" gorm:"type:varchar(128)"`
+	AccountID           string     `json:"-" gorm:"type:varchar(256)"`
+	AccountLabel        string     `json:"account_label" gorm:"type:varchar(256)"`
+	AccessToken         string     `json:"-" gorm:"type:text"`
+	RefreshToken        string     `json:"-" gorm:"type:text"`
 	TokenExpiry         *time.Time `json:"-"`
-	OAuthState          string     `json:"-"                 gorm:"column:oauth_state;type:varchar(128);index"`
-	OAuthStateExpiresAt *time.Time `json:"-"                 gorm:"column:oauth_state_expires_at"`
+	OAuthState          string     `json:"-" gorm:"column:oauth_state;type:varchar(128);index"`
+	OAuthStateExpiresAt *time.Time `json:"-" gorm:"column:oauth_state_expires_at"`
 	KnowledgeBaseID     string     `json:"knowledge_base_id" gorm:"type:varchar(36)"`
-	AutoSync            bool       `json:"auto_sync"         gorm:"not null;default:false"`
-	Publish             bool       `json:"publish"           gorm:"not null;default:false"`
+	AutoSync            bool       `json:"auto_sync" gorm:"not null;default:false"`
+	Publish             bool       `json:"publish" gorm:"not null;default:false"`
 	LastSyncedAt        *time.Time `json:"last_synced_at"`
-	LastSyncError       string     `json:"last_sync_error"   gorm:"type:text"`
+	LastSyncError       string     `json:"last_sync_error" gorm:"type:text"`
 	CreatedAt           time.Time  `json:"created_at"`
 	UpdatedAt           time.Time  `json:"updated_at"`
 }
@@ -51,7 +51,7 @@ func (c *MeetingConnection) Connected() bool {
 }
 
 // BeforeCreate sets the primary key and encrypts the tokens.
-func (c *MeetingConnection) BeforeCreate(tx *gorm.DB) error {
+func (c *MeetingConnection) BeforeCreate(_ *gorm.DB) error {
 	if c.ID == "" {
 		c.ID = uuid.New().String()
 	}
@@ -60,13 +60,13 @@ func (c *MeetingConnection) BeforeCreate(tx *gorm.DB) error {
 }
 
 // BeforeSave re-encrypts the tokens on update paths.
-func (c *MeetingConnection) BeforeSave(tx *gorm.DB) error {
+func (c *MeetingConnection) BeforeSave(_ *gorm.DB) error {
 	c.encryptSecrets()
 	return nil
 }
 
 // AfterFind decrypts the tokens after loading.
-func (c *MeetingConnection) AfterFind(tx *gorm.DB) error {
+func (c *MeetingConnection) AfterFind(_ *gorm.DB) error {
 	c.ClientSecret = decryptOrBlank(c.ClientSecret)
 	c.AccessToken = decryptOrBlank(c.AccessToken)
 	c.RefreshToken = decryptOrBlank(c.RefreshToken)
@@ -97,13 +97,13 @@ func (c *MeetingConnection) encryptSecrets() {
 
 // MeetingImport records a transcript already written to a knowledge base.
 type MeetingImport struct {
-	ID              string    `json:"id"                gorm:"type:varchar(36);primaryKey"`
-	TenantID        uint64    `json:"tenant_id"         gorm:"not null;uniqueIndex:idx_meeting_imports_tenant_external"`
-	Provider        string    `json:"provider"          gorm:"type:varchar(32);not null;uniqueIndex:idx_meeting_imports_tenant_external"`
-	ExternalID      string    `json:"external_id"       gorm:"type:varchar(512);not null;uniqueIndex:idx_meeting_imports_tenant_external"`
-	MeetingID       string    `json:"meeting_id"        gorm:"type:varchar(512)"`
+	ID              string    `json:"id" gorm:"type:varchar(36);primaryKey"`
+	TenantID        uint64    `json:"tenant_id" gorm:"not null;uniqueIndex:idx_meeting_imp_te"`
+	Provider        string    `json:"provider" gorm:"type:varchar(32);not null;uniqueIndex:idx_meeting_imp_te"`
+	ExternalID      string    `json:"external_id" gorm:"type:varchar(512);not null;uniqueIndex:idx_meeting_imp_te"`
+	MeetingID       string    `json:"meeting_id" gorm:"type:varchar(512)"`
 	KnowledgeBaseID string    `json:"knowledge_base_id" gorm:"type:varchar(36);not null"`
-	KnowledgeID     string    `json:"knowledge_id"      gorm:"type:varchar(36)"`
+	KnowledgeID     string    `json:"knowledge_id" gorm:"type:varchar(36)"`
 	CreatedAt       time.Time `json:"created_at"`
 }
 
@@ -111,7 +111,7 @@ type MeetingImport struct {
 func (MeetingImport) TableName() string { return "meeting_imports" }
 
 // BeforeCreate sets the primary key.
-func (i *MeetingImport) BeforeCreate(tx *gorm.DB) error {
+func (i *MeetingImport) BeforeCreate(_ *gorm.DB) error {
 	if i.ID == "" {
 		i.ID = uuid.New().String()
 	}

@@ -89,7 +89,10 @@ func appFor(p Provider, conn *types.MeetingConnection) AppCredentials {
 	return p.EnvCredentials()
 }
 
-var errAppMissing = werrors.NewBadRequestError("enter the application client ID and secret first")
+var (
+	errAppMissing = werrors.NewBadRequestError("enter the application client ID and secret first")
+	errKBRequired = werrors.NewBadRequestError("choose a knowledge base before enabling automatic import")
+)
 
 func requireTenant(ctx context.Context) (uint64, error) {
 	tenantID, ok := types.TenantIDFromContext(ctx)
@@ -123,7 +126,9 @@ func (s *Service) Status(ctx context.Context, requestBase string) types.Meetings
 	return st
 }
 
-func (s *Service) providerStatus(ctx context.Context, p Provider, c *types.MeetingConnection) types.MeetingProviderStatus {
+func (s *Service) providerStatus(
+	ctx context.Context, p Provider, c *types.MeetingConnection,
+) types.MeetingProviderStatus {
 	ps := types.MeetingProviderStatus{
 		Provider:         p.ID(),
 		Added:            true,
@@ -324,7 +329,7 @@ func (s *Service) UpdateSettings(
 			return types.MeetingProviderStatus{}, err
 		}
 	} else if req.AutoSync {
-		return types.MeetingProviderStatus{}, werrors.NewBadRequestError("choose a knowledge base before enabling automatic import")
+		return types.MeetingProviderStatus{}, errKBRequired
 	}
 	conn.KnowledgeBaseID = kbID
 	conn.AutoSync = req.AutoSync
@@ -362,7 +367,9 @@ func (s *Service) EnqueuePull(ctx context.Context, providerID string) (*types.Me
 	return &types.MeetingPullResult{TaskID: info.ID}, nil
 }
 
-func (s *Service) enqueuePull(tenantID uint64, providerID string, initiator types.TaskInitiator, taskID string) (*asynq.TaskInfo, error) {
+func (s *Service) enqueuePull(
+	tenantID uint64, providerID string, initiator types.TaskInitiator, taskID string,
+) (*asynq.TaskInfo, error) {
 	raw, err := json.Marshal(&types.MeetingPullPayload{TenantID: tenantID, Provider: providerID, Initiator: initiator})
 	if err != nil {
 		return nil, err
@@ -396,7 +403,8 @@ func (s *Service) ProcessPull(ctx context.Context, t *asynq.Task) error {
 		return err
 	}
 	if !appFor(p, conn).Complete() || !conn.Connected() || conn.KnowledgeBaseID == "" {
-		logger.Infof(ctx, "meetings: pull skipped, tenant %d has no %s account or KB", payload.TenantID, payload.Provider)
+		logger.Infof(ctx, "meetings: pull skipped, tenant %d has no %s account or KB",
+			payload.TenantID, payload.Provider)
 		return nil
 	}
 	runStart := s.now()
@@ -525,9 +533,10 @@ func (s *Service) importRecording(
 	if strings.TrimSpace(text) == "" {
 		return false, nil
 	}
-	knowledge, err := s.knowledgeService.CreateKnowledgeFromManual(ctx, conn.KnowledgeBaseID, &types.ManualKnowledgePayload{
+	manual := &types.ManualKnowledgePayload{
 		Title: documentTitle(p.ID(), rec), Content: documentMarkdown(p.ID(), rec, text), Status: status,
-	}, IngestionChannel)
+	}
+	knowledge, err := s.knowledgeService.CreateKnowledgeFromManual(ctx, conn.KnowledgeBaseID, manual, IngestionChannel)
 	if err != nil {
 		return false, err
 	}

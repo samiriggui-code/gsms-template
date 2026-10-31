@@ -27,7 +27,9 @@ func (r *repository) first(ctx context.Context, query string, args ...any) (*typ
 }
 
 // getConnection returns the tenant's connection to provider, or (nil, nil).
-func (r *repository) getConnection(ctx context.Context, tenantID uint64, provider string) (*types.MeetingConnection, error) {
+func (r *repository) getConnection(
+	ctx context.Context, tenantID uint64, provider string,
+) (*types.MeetingConnection, error) {
 	return r.first(ctx, "tenant_id = ? AND provider = ?", tenantID, provider)
 }
 

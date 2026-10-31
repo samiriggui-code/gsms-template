@@ -58,7 +58,9 @@ func (t *teams) OAuthConfig(app AppCredentials, redirectURL string) *oauth2.Conf
 			"https://graph.microsoft.com/OnlineMeetings.Read",
 			"https://graph.microsoft.com/OnlineMeetingTranscript.Read.All",
 		},
-		Endpoint: oauth2.Endpoint{AuthURL: base + "/authorize", TokenURL: base + "/token", AuthStyle: oauth2.AuthStyleInParams},
+		Endpoint: oauth2.Endpoint{
+			AuthURL: base + "/authorize", TokenURL: base + "/token", AuthStyle: oauth2.AuthStyleInParams,
+		},
 	}
 }
 
@@ -80,7 +82,9 @@ func (t *teams) Account(ctx context.Context, hc *http.Client) (Account, error) {
 	return Account{ID: me.ID, Label: label}, nil
 }
 
-func (t *teams) ListRecordings(ctx context.Context, hc *http.Client, _ Account, since, until time.Time) ([]Recording, error) {
+func (t *teams) ListRecordings(
+	ctx context.Context, hc *http.Client, _ Account, since, until time.Time,
+) ([]Recording, error) {
 	q := url.Values{}
 	q.Set("startDateTime", since.UTC().Format(time.RFC3339))
 	q.Set("endDateTime", until.UTC().Format(time.RFC3339))
@@ -105,7 +109,8 @@ func (t *teams) ListRecordings(ctx context.Context, hc *http.Client, _ Account, 
 			return nil, err
 		}
 		for _, ev := range page.Value {
-			if ev.OnlineMeetingProvider != "teamsForBusiness" || ev.OnlineMeeting == nil || ev.OnlineMeeting.JoinURL == "" {
+			if ev.OnlineMeetingProvider != "teamsForBusiness" ||
+				ev.OnlineMeeting == nil || ev.OnlineMeeting.JoinURL == "" {
 				continue
 			}
 			// Recurring meetings repeat the same join URL: list their transcripts once.

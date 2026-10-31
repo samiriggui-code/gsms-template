@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS meeting_connections (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_meeting_connections_tenant_provider
+CREATE UNIQUE INDEX IF NOT EXISTS idx_meeting_conn_tp
     ON meeting_connections(tenant_id, provider);
 CREATE INDEX IF NOT EXISTS idx_meeting_connections_oauth_state
     ON meeting_connections(oauth_state);
@@ -42,5 +42,5 @@ CREATE TABLE IF NOT EXISTS meeting_imports (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS idx_meeting_imports_tenant_external
+CREATE UNIQUE INDEX IF NOT EXISTS idx_meeting_imp_te
     ON meeting_imports(tenant_id, provider, external_id);
