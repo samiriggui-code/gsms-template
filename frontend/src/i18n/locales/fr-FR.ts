@@ -3451,7 +3451,8 @@ export default {
     goToAgentSettings: 'Aller aux paramètres de l\'agent'
   },
   createChat: {
-    title: 'Bonjour, je suis WeKnora : vos connaissances, à portée de main',
+    title: 'Bonjour, je suis votre assistant : vos connaissances, à portée de main',
+    titleNamed: 'Bonjour, je suis {name} : vos connaissances, à portée de main',
     newSessionTitle: 'Nouvelle session',
     openProject: 'Choisir un projet',
     clearProject: 'Effacer',

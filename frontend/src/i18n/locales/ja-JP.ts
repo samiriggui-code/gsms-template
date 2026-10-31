@@ -3461,6 +3461,7 @@ export default {
   },
   createChat: {
     title: 'こんにちは、WeKnoraです。あなたのナレッジを、すぐそばに',
+    titleNamed: 'Hi, I am {name} — your knowledge, within reach',
     newSessionTitle: '新しいセッション',
     openProject: 'プロジェクトを選択',
     clearProject: '解除',
