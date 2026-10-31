@@ -58,6 +58,56 @@ export interface MemoryConfig {
   vector_recall: boolean
   /** Shared memory scopes; missing scopes are off. */
   scopes?: Partial<Record<SharedMemoryScope, MemoryScopePolicy>>
+  /** Layer 2: hand-made projects with an auto-maintained brief. */
+  projects?: MemoryProjectsPolicy
+  /** Layer 2: automatic themes grouping each memory space's notes. */
+  themes?: MemoryThemesPolicy
+  /** Model writing briefs and themes; blank falls back to the extraction model. */
+  scene_model_id?: string
+}
+
+export interface MemoryProjectsPolicy {
+  enabled: boolean
+  auto_update: boolean
+  brief_rune_budget: number
+}
+
+export interface MemoryThemesPolicy {
+  enabled: boolean
+  max_themes: number
+  rebuild_hours: number
+  recall_max_themes: number
+}
+
+export interface MemoryProject {
+  id: string
+  name: string
+  description: string
+  agent_id: string
+  brief: string
+  brief_updated_at: string | null
+  brief_edited_at: string | null
+  pending_since: string | null
+  last_error: string
+  session_count: number
+  created_at: string
+  updated_at: string
+}
+
+export interface MemoryProjectRequest {
+  name: string
+  description: string
+  agent_id: string
+  /** Omit to leave the brief untouched. */
+  brief?: string
+}
+
+export interface MemoryTheme {
+  id: string
+  title: string
+  summary: string
+  item_count: number
+  updated_at: string
 }
 
 /** Shared scopes next to personal memory: the whole team, or one agent's users. */
@@ -280,4 +330,56 @@ export function rejectSharedMemoryItem(scope: SharedMemoryScope, ref: string | u
     `${sharedPath(scope, `/${encodeURIComponent(id)}/reject`)}${query ? `?${query}` : ''}`,
     {},
   )
+}
+
+// ---------------------------------------------------------------------------
+// Layer 2: projects (workspace) and themes (personal, and team for admins).
+// ---------------------------------------------------------------------------
+
+export function listMemoryProjects() {
+  return get<{ success: boolean; data: MemoryProject[] }>('/api/v1/memory/projects')
+}
+
+export function getMemoryProject(id: string) {
+  return get<{ success: boolean; data: { project: MemoryProject; session_ids: string[] } }>(
+    `/api/v1/memory/projects/${encodeURIComponent(id)}`,
+  )
+}
+
+export function createMemoryProject(data: MemoryProjectRequest) {
+  return post<{ success: boolean; data: MemoryProject }>('/api/v1/memory/projects', data)
+}
+
+export function updateMemoryProject(id: string, data: MemoryProjectRequest) {
+  return put<{ success: boolean; data: MemoryProject }>(`/api/v1/memory/projects/${encodeURIComponent(id)}`, data)
+}
+
+export function deleteMemoryProject(id: string) {
+  return del<{ success: boolean }>(`/api/v1/memory/projects/${encodeURIComponent(id)}`)
+}
+
+export function rebuildMemoryProjectBrief(id: string) {
+  return post<{ success: boolean }>(`/api/v1/memory/projects/${encodeURIComponent(id)}/rebuild`, {})
+}
+
+export function unlinkMemoryProjectSession(id: string, sessionId: string) {
+  return del<{ success: boolean }>(
+    `/api/v1/memory/projects/${encodeURIComponent(id)}/sessions/${encodeURIComponent(sessionId)}`,
+  )
+}
+
+export function listMemoryThemes() {
+  return get<{ success: boolean; data: MemoryTheme[] }>('/api/v1/memory/themes')
+}
+
+export function rebuildMemoryThemes() {
+  return post<{ success: boolean }>('/api/v1/memory/themes/rebuild', {})
+}
+
+export function listTeamMemoryThemes() {
+  return get<{ success: boolean; data: MemoryTheme[] }>('/api/v1/memory/shared/workspace/themes')
+}
+
+export function rebuildTeamMemoryThemes() {
+  return post<{ success: boolean }>('/api/v1/memory/shared/workspace/themes/rebuild', {})
 }
