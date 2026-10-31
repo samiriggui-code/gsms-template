@@ -195,6 +195,89 @@
         </div>
       </div>
     </div>
+
+    <!-- Shared memory: every scope is configured on its own, so a workspace can
+         run personal memory only, shared memory only, or any mix. -->
+    <template v-if="config.enabled">
+      <div class="section-header shared-header">
+        <h3>{{ t('sharedMemory.title') }}</h3>
+        <p class="section-description">{{ t('sharedMemory.description') }}</p>
+      </div>
+
+      <div class="settings-group">
+        <div v-for="scope in sharedScopes" :key="scope" class="scope-block">
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>{{ t(`sharedMemory.scopes.${scope}`) }}</label>
+              <p class="desc">{{ t(`sharedMemory.scopeDescriptions.${scope}`) }}</p>
+              <p class="desc hint">{{ t(`sharedMemory.modeHints.${config.scopes[scope].mode}`) }}</p>
+            </div>
+            <div class="setting-control">
+              <t-radio-group v-model="config.scopes[scope].mode" :disabled="!canEdit" @change="debouncedSave">
+                <t-radio-button value="off">{{ t('sharedMemory.modes.off') }}</t-radio-button>
+                <t-radio-button value="explicit_only">{{ t('sharedMemory.modes.explicit_only') }}</t-radio-button>
+                <t-radio-button value="auto">{{ t('sharedMemory.modes.auto') }}</t-radio-button>
+              </t-radio-group>
+            </div>
+          </div>
+          <template v-if="config.scopes[scope].mode !== 'off'">
+            <div class="setting-row sub-row">
+              <div class="setting-info">
+                <label>{{ t('sharedMemory.approvalLabel') }}</label>
+                <p class="desc">{{ t('sharedMemory.approvalDescription') }}</p>
+              </div>
+              <div class="setting-control">
+                <t-switch
+                  v-model="config.scopes[scope].require_approval"
+                  :disabled="!canEdit"
+                  @change="debouncedSave"
+                />
+              </div>
+            </div>
+            <div class="setting-row sub-row">
+              <div class="setting-info">
+                <label>{{ t('sharedMemory.maxItemsLabel') }}</label>
+                <p class="desc">{{ t('sharedMemory.maxItemsDescription') }}</p>
+              </div>
+              <div class="setting-control">
+                <t-input-number
+                  v-model="config.scopes[scope].max_items"
+                  :min="10"
+                  :max="5000"
+                  :step="50"
+                  :disabled="!canEdit"
+                  @change="debouncedSave"
+                />
+              </div>
+            </div>
+            <div class="setting-row sub-row">
+              <div class="setting-info">
+                <label>{{ t('sharedMemory.recallLabel') }}</label>
+                <p class="desc">{{ t('sharedMemory.recallDescription') }}</p>
+              </div>
+              <div class="setting-control">
+                <t-input-number
+                  v-model="config.scopes[scope].recall_max_items"
+                  :min="1"
+                  :max="20"
+                  :step="1"
+                  :disabled="!canEdit"
+                  @change="debouncedSave"
+                />
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <div v-if="enabledSharedScopes.length > 0 && canEdit" class="manager-block">
+        <div class="section-header shared-header">
+          <h3>{{ t('sharedMemory.managerTitle') }}</h3>
+          <p class="section-description">{{ t('sharedMemory.managerDescription') }}</p>
+        </div>
+        <SharedMemoryManager :scopes="enabledSharedScopes" />
+      </div>
+    </template>
   </div>
 </template>
 
@@ -203,15 +286,32 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ModelSelector from '@/components/ModelSelector.vue'
+import SharedMemoryManager from '@/views/settings/SharedMemoryManager.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
-import { getTenantMemoryConfig, updateTenantMemoryConfig, type MemoryConfig } from '@/api/memory'
+import {
+  getTenantMemoryConfig,
+  updateTenantMemoryConfig,
+  type MemoryConfig,
+  type MemoryScopePolicy,
+  type SharedMemoryScope,
+} from '@/api/memory'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
 const uiStore = useUIStore()
 
-const config = reactive<MemoryConfig>({
+const sharedScopes: SharedMemoryScope[] = ['workspace', 'agent']
+
+const defaultScopePolicy = (): MemoryScopePolicy => ({
+  mode: 'off',
+  require_approval: true,
+  max_items: 300,
+  recall_max_items: 5,
+  recall_rune_budget: 800,
+})
+
+const config = reactive<MemoryConfig & { scopes: Record<SharedMemoryScope, MemoryScopePolicy> }>({
   enabled: false,
   write_mode: 'explicit_only',
   extract_model_id: '',
@@ -223,7 +323,10 @@ const config = reactive<MemoryConfig>({
   retrieval_conditioning: true,
   embedding_model_id: '',
   vector_recall: true,
+  scopes: { workspace: defaultScopePolicy(), agent: defaultScopePolicy() },
 })
+
+const enabledSharedScopes = computed(() => sharedScopes.filter((s) => config.scopes[s].mode !== 'off'))
 const isInitializing = ref(true)
 
 const canEdit = computed(() => authStore.hasRole('admin'))
@@ -243,6 +346,9 @@ const loadConfig = async () => {
       config.retrieval_conditioning = response.data.retrieval_conditioning !== false
       config.embedding_model_id = response.data.embedding_model_id || ''
       config.vector_recall = response.data.vector_recall !== false
+      for (const scope of sharedScopes) {
+        config.scopes[scope] = { ...defaultScopePolicy(), ...(response.data.scopes?.[scope] || {}) }
+      }
     }
   } catch (error: any) {
     console.error('Failed to load memory config:', error)
@@ -257,7 +363,7 @@ const loadConfig = async () => {
 
 const saveConfig = async () => {
   try {
-    await updateTenantMemoryConfig({ ...config })
+    await updateTenantMemoryConfig({ ...config, scopes: { ...config.scopes } })
     MessagePlugin.success(t('memoryWorkspaceSettings.toasts.saveSuccess'))
   } catch (error: any) {
     MessagePlugin.error(
@@ -369,6 +475,29 @@ onMounted(loadConfig)
     padding-right: 0;
     margin-bottom: 10px;
   }
+}
+
+.shared-header {
+  margin-top: 24px;
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: var(--app-text-lg);
+    font-weight: 600;
+    color: var(--td-text-color-primary);
+  }
+}
+
+.scope-block + .scope-block {
+  border-top: 1px solid var(--td-component-stroke);
+}
+
+.sub-row {
+  padding-left: 16px;
+}
+
+.manager-block {
+  margin-top: 8px;
 }
 
 .instructions-control {

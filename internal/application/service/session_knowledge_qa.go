@@ -185,6 +185,7 @@ func (s *sessionService) KnowledgeQA(
 	// plugin reads.
 	if req.CustomAgent != nil {
 		ctx = types.ApplyAgentMemoryPreference(ctx, req.CustomAgent.Config.MemoryEnabled)
+		ctx = types.WithMemoryAgentID(ctx, req.CustomAgent.ID)
 	}
 
 	// Determine pipeline based on the effective knowledge retrieval scope and

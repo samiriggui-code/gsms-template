@@ -37,4 +37,17 @@ func RegisterMemoryRoutes(r *gin.RouterGroup, memoryHandler *handler.MemoryHandl
 		memoryGroup.GET("/export", memoryHandler.Export)
 		memoryGroup.POST("/consolidate", memoryHandler.Consolidate)
 	}
+
+	// Shared scopes (team, agent) belong to the workspace, not to a person:
+	// only admins review them. The scope is a path segment and the agent id a
+	// query parameter; the service confines both to the caller's tenant.
+	sharedGroup := g.apiKeyGroup(r.Group("/memory/shared", g.Admin()), apiKeyFullAccess())
+	{
+		sharedGroup.GET("/:scope/items", memoryHandler.ListSharedItems)
+		sharedGroup.POST("/:scope/items", memoryHandler.CreateSharedItem)
+		sharedGroup.PUT("/:scope/items/:id", memoryHandler.UpdateSharedItem)
+		sharedGroup.DELETE("/:scope/items/:id", memoryHandler.DeleteSharedItem)
+		sharedGroup.POST("/:scope/items/:id/confirm", memoryHandler.ConfirmSharedItem)
+		sharedGroup.POST("/:scope/items/:id/reject", memoryHandler.RejectSharedItem)
+	}
 }

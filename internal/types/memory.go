@@ -320,9 +320,12 @@ type MemoryItem struct {
 	UseCount     int        `json:"use_count"          gorm:"column:use_count;not null;default:0"`
 	// Inferred marks a memory the system deduced rather than was told. It is
 	// runtime-only: the durable record of that decision is the pending status.
-	Inferred  bool      `json:"-" gorm:"-"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	Inferred bool `json:"-" gorm:"-"`
+	// ForcePending holds a note for approval whatever its origin; set for
+	// shared scopes whose policy requires an admin to confirm proposals.
+	ForcePending bool      `json:"-" gorm:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 func (MemoryItem) TableName() string { return "memory_items" }
@@ -378,6 +381,9 @@ type MemoryConfig struct {
 	// per-document ranking — rather than only being appended to the answer
 	// prompt. This is where memory earns its keep in a knowledge-base product.
 	RetrievalConditioning *bool `json:"retrieval_conditioning"`
+	// Scopes configures the shared memory scopes (workspace, agent). Missing
+	// scopes are off, so existing workspaces keep personal memory only.
+	Scopes map[string]MemoryScopePolicy `json:"scopes,omitempty"`
 }
 
 // Interest promotion bounds.
@@ -479,6 +485,7 @@ func (c *MemoryConfig) Normalize() {
 	if runes := []rune(c.ExtractInstructions); len(runes) > MaxMemoryExtractInstructionsRunes {
 		c.ExtractInstructions = strings.TrimSpace(string(runes[:MaxMemoryExtractInstructionsRunes]))
 	}
+	c.Scopes = normalizeScopes(c.Scopes)
 }
 
 // Bounds for the distillation timers. The lower bound on the delay is not a
@@ -1088,6 +1095,8 @@ type UsedMemory struct {
 	ID      string `json:"id"`
 	Kind    string `json:"kind"`
 	Content string `json:"content"`
+	// Scope is "workspace" or "agent" for shared notes; empty for personal memory.
+	Scope string `json:"scope,omitempty"`
 }
 
 // UsedMemories is the persisted per-message list.
@@ -1129,7 +1138,7 @@ func UsedMemoriesFromItems(items []*MemoryItem) UsedMemories {
 		if item == nil {
 			continue
 		}
-		used = append(used, UsedMemory{ID: item.ID, Kind: item.Kind, Content: item.Content})
+		used = append(used, UsedMemory{ID: item.ID, Kind: item.Kind, Content: item.Content, Scope: sharedScopeOf(item)})
 	}
 	return used
 }
@@ -1448,4 +1457,12 @@ func CosineSimilarity(a, b []float32) float64 {
 		return 0
 	}
 	return dot / (math.Sqrt(normA) * math.Sqrt(normB))
+}
+
+// sharedScopeOf is the shared scope an item belongs to, or "" for personal memory.
+func sharedScopeOf(item *MemoryItem) string {
+	if scope := MemoryScopeOfSubject(item.SubjectID); scope != MemoryScopeUser {
+		return scope
+	}
+	return ""
 }

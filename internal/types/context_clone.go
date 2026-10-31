@@ -86,6 +86,10 @@ var contextCloneAcrossDetach = map[ContextKey]bool{
 	// writing to it.
 	MemoryDisabledContextKey: true,
 
+	// The agent answering the request, used to read and write agent-scoped
+	// shared memory from the same cloned contexts as above.
+	MemoryAgentIDContextKey: true,
+
 	// Marks model calls as coming from an asynq worker so the per-model chat
 	// concurrency governor throttles them, leaving interactive chat latency
 	// alone. Document ingestion detaches mid-flight — knowledge_create hands

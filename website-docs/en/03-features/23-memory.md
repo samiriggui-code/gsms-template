@@ -42,6 +42,29 @@ With retrieval personalization enabled, themes help interpret the question and o
 | Stops citing a document | Remove in document preferences; KB rights remain independent |
 | Immediate consolidation merges nothing | `skipped` reason in response (few items, no candidates) |
 
+## Shared memory: team and agent {#shared-memory}
+
+Besides each person's own memory, a workspace can keep shared knowledge. There are two scopes, each configured separately in "Settings → Long-term memory → Shared memory" (admin):
+
+| Scope | Content | Who benefits |
+| --- | --- | --- |
+| Team | Decisions, conventions, customer or project context | Every member of the workspace |
+| Per agent | An agent's own rules and knowledge | Everyone who talks to that agent |
+
+For each scope:
+
+| Setting | Effect |
+| --- | --- |
+| Off | Nothing is read or stored (default) |
+| On request | Only notes added by an admin, or asked for in a conversation, are stored: "Remember for the team: …", "Remember for this agent: …" (or « Retiens pour l'équipe : … », « Retiens pour cet agent : … ») |
+| Automatic | In addition, background extraction proposes shared notes from conversations |
+| Admin approval | Proposed notes wait for approval before being used; a rejected note is not proposed again |
+| Maximum notes / notes per answer | The scope's capacity and how many relevant notes are added to each question |
+
+Shared memory is independent of the personal memory mode: for example, keep personal memory explicit-only while letting the assistant propose team notes automatically. Notes written by an admin are standing rules, added to every answer; other notes are added only when they concern the question. They are shown to the model separately from personal memory. An agent with memory turned off neither reads nor writes shared memory.
+
+"Manage shared notes" lets admins add, edit, approve, reject or delete notes; for the agent scope, pick the agent first. API: `/api/v1/memory/shared/{workspace|agent}/items` (Admin role, `?ref=<agent id>` for the agent scope).
+
 ## Workspace configuration
 Workspace admin manages switch, extraction mode, and model in settings. Config in `memory_config`, read/updated via `GET/PUT /tenants/kv/memory-config`; full fields in the [Memory API](../04-api/02-api-memory.md).
 

@@ -280,6 +280,9 @@ type MemoryExtractPayload struct {
 	// is what the settings UI promises.
 	ChatModelID string `json:"chat_model_id,omitempty"`
 	Language    string `json:"language,omitempty"`
+	// AgentID is the agent that answered, so extraction can propose notes for
+	// its shared scope; the worker context has no other way to know it.
+	AgentID string `json:"agent_id,omitempty"`
 }
 
 // ExtractChunkPayload represents the extract chunk task payload
