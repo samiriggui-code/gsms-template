@@ -92,7 +92,7 @@ func (s *Service) ScheduleExtraction(ctx context.Context, sessionID, messageID, 
 	if !ok {
 		return
 	}
-	if !cfg.AutoExtractEnabled() {
+	if !cfg.AutoExtractEnabled() && len(s.autoSharedTargets(ctx)) == 0 {
 		return
 	}
 	if sessionID == "" || messageID == "" {
@@ -155,6 +155,7 @@ func (s *Service) enqueueExtraction(
 		MessageID:   messageID,
 		ChatModelID: chatModelID,
 		Language:    types.LanguageNameFromContext(ctx),
+		AgentID:     types.MemoryAgentIDFromContext(ctx),
 	}
 	langfuse.InjectTracing(ctx, &payload)
 	body, err := json.Marshal(payload)
@@ -207,6 +208,9 @@ type extractionDecision struct {
 	ExpiresAt string `json:"expires_at"`
 	// Inferred marks a deduction about the user rather than a restatement.
 	Inferred bool `json:"inferred"`
+	// Share is "team" or "agent" for a note proposed to a shared scope; only
+	// offered when such a scope accepts automatic proposals.
+	Share string `json:"share,omitempty"`
 }
 
 // resolveSource maps a decision back to the message it came from. A missing or
@@ -271,9 +275,10 @@ func (s *Service) Handle(ctx context.Context, task *asynq.Task) error {
 	if payload.Language != "" {
 		ctx = context.WithValue(ctx, types.LanguageContextKey, payload.Language)
 	}
+	ctx = types.WithMemoryAgentID(ctx, payload.AgentID)
 
 	cfg := s.workspaceConfig(ctx, payload.TenantID)
-	if !cfg.AutoExtractEnabled() {
+	if !cfg.AutoExtractEnabled() && len(s.autoSharedTargets(ctx)) == 0 {
 		s.releaseSlot(ctx, scope)
 		return nil
 	}
@@ -403,7 +408,9 @@ func (s *Service) extractSegment(ctx context.Context, scope interfaces.MemorySco
 	if err := s.applyDecisions(ctx, scope, cfg, segment, existing, parsed.Memories); err != nil {
 		return err
 	}
-	s.observeTopics(ctx, scope, cfg, s.extractionModelID(ctx, cfg, payload), parsed.Topics)
+	if cfg.AutoExtractEnabled() {
+		s.observeTopics(ctx, scope, cfg, s.extractionModelID(ctx, cfg, payload), parsed.Topics)
+	}
 	return nil
 }
 
@@ -930,8 +937,9 @@ func (s *Service) callExtractionModel(
 	}
 
 	userPrompt := buildExtractionPrompt(segment, existing, forgotten, knownTopics, cfg.ExtractInstructions)
+	system, format := extractionRequestFor(s.autoSharedTargets(ctx))
 
-	response, err := s.completeExtraction(ctx, chatModel, userPrompt, extractBudgetTokens)
+	response, err := s.completeExtraction(ctx, chatModel, system, format, userPrompt, extractBudgetTokens)
 	if err != nil {
 		return extractionResponse{}, err
 	}
@@ -947,7 +955,7 @@ func (s *Service) callExtractionModel(
 		logger.Warnf(ctx,
 			"memory: extraction hit the token ceiling with %d chars of content, retrying with %d tokens",
 			len(strings.TrimSpace(response.Content)), extractBudgetRetryTokens)
-		response, err = s.completeExtraction(ctx, chatModel, userPrompt, extractBudgetRetryTokens)
+		response, err = s.completeExtraction(ctx, chatModel, system, format, userPrompt, extractBudgetRetryTokens)
 		if err != nil {
 			return extractionResponse{}, err
 		}
@@ -973,17 +981,17 @@ func (s *Service) callExtractionModel(
 // reasoning buys nothing, and on a model that reasons by default it consumes
 // the entire completion budget and returns an empty string.
 func (s *Service) completeExtraction(
-	ctx context.Context, chatModel chat.Chat, userPrompt string, budget int,
+	ctx context.Context, chatModel chat.Chat, system string, format json.RawMessage, userPrompt string, budget int,
 ) (*types.ChatResponse, error) {
 	thinking := false
 	response, err := chatModel.Chat(ctx, []chat.Message{
-		{Role: "system", Content: extractionSystemPrompt},
+		{Role: "system", Content: system},
 		{Role: "user", Content: userPrompt},
 	}, &chat.ChatOptions{
 		Temperature:         0,
 		MaxCompletionTokens: budget,
 		Thinking:            &thinking,
-		Format:              extractionSchema,
+		Format:              format,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("extraction model call: %w", err)
@@ -1047,6 +1055,8 @@ func (s *Service) applyDecisions(
 	// Two decisions about the same topic inside one response would otherwise
 	// supersede each other, leaving a superseded row from a single run.
 	seenTopics := make(map[string]struct{}, len(decisions))
+	shared := s.autoSharedTargets(ctx)
+	personalAuto := cfg.AutoExtractEnabled()
 
 	for _, decision := range decisions {
 		if applied >= extractMaxItemsPerRun {
@@ -1054,6 +1064,25 @@ func (s *Service) applyDecisions(
 		}
 		action := strings.ToLower(strings.TrimSpace(decision.Action))
 		if action == "" || action == "none" || action == "noop" {
+			continue
+		}
+		if share := strings.ToLower(strings.TrimSpace(decision.Share)); share != "" && share != "null" {
+			// A shared proposal only ever adds; it never lands in personal memory.
+			t, ok := shared[shareToScope[share]]
+			if !ok || (action != "add" && action != "update") {
+				continue
+			}
+			stored, err := s.applySharedDecision(ctx, t, cfg, segment, decision)
+			if err != nil {
+				return fmt.Errorf("apply shared memory decision: %w", err)
+			}
+			if stored {
+				applied++
+			}
+			continue
+		}
+		if !personalAuto {
+			// Personal memory is explicit-only: the run exists for shared scopes.
 			continue
 		}
 

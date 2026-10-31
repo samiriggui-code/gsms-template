@@ -354,4 +354,22 @@ type MemoryService interface {
 	GetSettings(ctx context.Context) (*types.MemorySettings, error)
 	// SetEnabled flips the per-user opt out.
 	SetEnabled(ctx context.Context, enabled bool) error
+
+	// RememberShared stores a statement a user explicitly asked to share with
+	// the team or the answering agent ("remember for the team: ...").
+	RememberShared(ctx context.Context, scope string, item types.MemoryItem) (*types.MemoryItem, error)
+	// Shared scope manager, for workspace admins. Every call is confined to
+	// the caller's tenant.
+	ListSharedItems(
+		ctx context.Context, ref types.SharedMemoryScopeRef, status string, limit, offset int,
+	) ([]*types.MemoryItem, int64, error)
+	CreateSharedItem(
+		ctx context.Context, ref types.SharedMemoryScopeRef, kind, content string, importance int,
+	) (*types.MemoryItem, error)
+	UpdateSharedItem(
+		ctx context.Context, ref types.SharedMemoryScopeRef, id, content string, importance int,
+	) (*types.MemoryItem, error)
+	DeleteSharedItem(ctx context.Context, ref types.SharedMemoryScopeRef, id string) error
+	ConfirmSharedItem(ctx context.Context, ref types.SharedMemoryScopeRef, id string) (*types.MemoryItem, error)
+	RejectSharedItem(ctx context.Context, ref types.SharedMemoryScopeRef, id string) error
 }

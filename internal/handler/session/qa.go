@@ -785,6 +785,7 @@ func (h *Handler) setupSSEStream(reqCtx *qaRequestContext, generateTitle bool, m
 	// agent that cannot read the memory must not keep writing to it.
 	if reqCtx.customAgent != nil {
 		baseCtx = types.ApplyAgentMemoryPreference(baseCtx, reqCtx.customAgent.Config.MemoryEnabled)
+		baseCtx = types.WithMemoryAgentID(baseCtx, reqCtx.customAgent.ID)
 	}
 
 	eventBus := event.NewEventBus()
@@ -2204,10 +2205,25 @@ func (h *Handler) recordTurnMemory(
 	if h.memoryService == nil {
 		return
 	}
-	// An explicit "remember ..." directive is stored verbatim and immediately,
-	// with no model in the loop. This is what makes the default explicit_only
-	// mode useful rather than merely safe.
-	if statement, ok := types.DetectExplicitMemory(userQuery); ok {
+	// "Remember for the team / for this assistant ..." goes to a shared scope
+	// instead, when the workspace turned that scope on. It is checked first
+	// because the personal directives share some prefixes.
+	if scope, statement, ok := types.DetectExplicitSharedMemory(userQuery); ok {
+		if _, err := h.memoryService.RememberShared(ctx, scope, types.MemoryItem{
+			Kind:            types.MemoryKindFact,
+			Content:         statement,
+			Importance:      4,
+			Origin:          types.MemoryOriginExplicit,
+			SourceSessionID: assistantMessage.SessionID,
+			SourceMessageID: userMessageID,
+		}); err != nil {
+			logger.Warnf(ctx, "memory: shared remember (%s) failed for message %s: %v",
+				scope, assistantMessage.ID, err)
+		}
+	} else if statement, ok := types.DetectExplicitMemory(userQuery); ok {
+		// An explicit "remember ..." directive is stored verbatim and immediately,
+		// with no model in the loop. This is what makes the default explicit_only
+		// mode useful rather than merely safe.
 		if _, err := h.memoryService.Remember(ctx, types.MemoryItem{
 			Kind:            types.MemoryKindFact,
 			Content:         statement,

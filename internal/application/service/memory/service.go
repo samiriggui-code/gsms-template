@@ -111,6 +111,19 @@ func (s *Service) enabledScope(ctx context.Context) (interfaces.MemoryScope, *ty
 // and never returns an error: memory is an enhancement, so any failure has to
 // degrade into an ordinary answer rather than into a failed request.
 func (s *Service) Recall(ctx context.Context, query string) interfaces.MemoryRecall {
+	personal := s.recallPersonal(ctx, query)
+	shared := s.recallShared(ctx, query)
+	if shared.Prompt == "" {
+		return personal
+	}
+	return interfaces.MemoryRecall{
+		Prompt: personal.Prompt + shared.Prompt,
+		Items:  append(append([]*types.MemoryItem(nil), personal.Items...), shared.Items...),
+	}
+}
+
+// recallPersonal assembles the caller's own memory for one turn.
+func (s *Service) recallPersonal(ctx context.Context, query string) interfaces.MemoryRecall {
 	recallCtx, recallSpan := langfuse.GetManager().StartSpan(ctx, langfuse.SpanOptions{
 		Name: "memory.recall",
 		Input: map[string]interface{}{
@@ -478,6 +491,9 @@ func (s *Service) findContainedDuplicate(
 // is: a wrong guess asserted silently is how a memory feature loses trust for
 // good, and unlike ChatGPT's background layer this one stays auditable.
 func statusForWrite(item types.MemoryItem) string {
+	if item.ForcePending {
+		return types.MemoryStatusPending
+	}
 	if item.Inferred && item.Origin != types.MemoryOriginExplicit && item.Origin != types.MemoryOriginManual {
 		return types.MemoryStatusPending
 	}
@@ -756,6 +772,13 @@ func (s *Service) UpdateItem(
 	if err != nil {
 		return nil, err
 	}
+	return s.updateItemIn(ctx, scope, id, content, importance)
+}
+
+// updateItemIn edits one item of an already authorized scope.
+func (s *Service) updateItemIn(
+	ctx context.Context, scope interfaces.MemoryScope, id, content string, importance int,
+) (*types.MemoryItem, error) {
 	existing, err := s.repo.GetItem(ctx, scope, id)
 	if err != nil {
 		return nil, err
@@ -796,6 +819,12 @@ func (s *Service) DeleteItem(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	return s.deleteItemIn(ctx, scope, id)
+}
+
+// deleteItemIn forgets one item of an already authorized scope, leaving a
+// tombstone so extraction does not propose it again.
+func (s *Service) deleteItemIn(ctx context.Context, scope interfaces.MemoryScope, id string) error {
 	existing, err := s.repo.GetItem(ctx, scope, id)
 	if err != nil {
 		return err
@@ -1312,6 +1341,13 @@ func (s *Service) ConfirmItem(ctx context.Context, id string) (*types.MemoryItem
 	if err != nil {
 		return nil, err
 	}
+	return s.confirmItemIn(ctx, scope, s.workspaceConfig(ctx, scope.TenantID), id)
+}
+
+// confirmItemIn accepts a pending item of an already authorized scope.
+func (s *Service) confirmItemIn(
+	ctx context.Context, scope interfaces.MemoryScope, cfg *types.MemoryConfig, id string,
+) (*types.MemoryItem, error) {
 	existing, err := s.repo.GetItem(ctx, scope, id)
 	if err != nil {
 		return nil, err
@@ -1322,7 +1358,7 @@ func (s *Service) ConfirmItem(ctx context.Context, id string) (*types.MemoryItem
 	if err := s.repo.ConfirmPendingItem(ctx, scope, id); err != nil {
 		return nil, err
 	}
-	s.enforceCapacity(ctx, scope, s.workspaceConfig(ctx, scope.TenantID))
+	s.enforceCapacity(ctx, scope, cfg)
 	s.rebuildBlock(ctx, scope)
 	return s.repo.GetItem(ctx, scope, id)
 }
