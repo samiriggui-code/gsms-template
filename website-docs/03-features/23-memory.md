@@ -47,6 +47,29 @@ Avec personnalisation de recherche activée, les thèmes aident à comprendre la
 | Ne plus citer un document | Retirer dans préférences document ; droits KB restent indépendants |
 | Consolidation immédiate sans fusion | Raison skipped dans la réponse (peu d’entrées, pas de candidats) |
 
+## Mémoire partagée : équipe et agent {#memoire-partagee}
+
+En plus de la mémoire personnelle de chacun, l'espace peut garder des connaissances communes. Deux portées existent, chacune réglée séparément dans « Paramètres → Mémoire à long terme → Mémoire partagée » (admin) :
+
+| Portée | Contenu | Qui en profite |
+| --- | --- | --- |
+| Équipe | Décisions, conventions, contexte client ou projet | Tous les membres de l'espace |
+| Par agent | Consignes et connaissances propres à un agent | Tous ceux qui parlent à cet agent |
+
+Pour chaque portée :
+
+| Réglage | Effet |
+| --- | --- |
+| Désactivée | Rien n'est lu ni enregistré (valeur par défaut) |
+| Sur demande | Seules les notes ajoutées par un admin, ou demandées en conversation, sont enregistrées : « Retiens pour l'équipe : … », « Retiens pour cet agent : … » (ou « Remember for the team: … », « Remember for this agent: … ») |
+| Automatique | En plus, l'extraction en arrière-plan propose des notes partagées à partir des conversations |
+| Validation par un administrateur | Les notes proposées attendent une validation avant d'être utilisées ; une note refusée n'est plus reproposée |
+| Nombre maximum / notes par réponse | Capacité de la portée et nombre de notes pertinentes ajoutées à chaque question |
+
+La mémoire partagée fonctionne indépendamment du mode de la mémoire personnelle : on peut, par exemple, garder la mémoire personnelle en « explicite uniquement » et laisser l'assistant proposer automatiquement des notes d'équipe. Les notes écrites par un admin sont des consignes permanentes, ajoutées à chaque réponse ; les autres ne sont ajoutées que si elles concernent la question. Dans la réponse, elles sont présentées au modèle séparément de la mémoire personnelle. Un agent dont la mémoire est désactivée ne lit ni n'écrit de mémoire partagée.
+
+Le gestionnaire « Gérer les notes partagées » permet d'ajouter, modifier, valider, refuser ou supprimer les notes ; pour la portée agent, choisissez d'abord l'agent. API : `/api/v1/memory/shared/{workspace|agent}/items` (rôle Admin, `?ref=<id agent>` pour la portée agent).
+
 ## Configuration de l’espace
 
 L’admin espace gère interrupteur, mode d’extraction et modèle dans les paramètres. Config dans `memory_config`, lue/mise à jour via `GET/PUT /tenants/kv/memory-config` ; champs complets dans l’[API Mémoire](../04-api/02-api-memory.md).

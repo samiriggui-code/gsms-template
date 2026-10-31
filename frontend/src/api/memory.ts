@@ -56,6 +56,21 @@ export interface MemoryConfig {
   embedding_model_id: string
   /** Whether recall also matches on meaning, not only on wording. */
   vector_recall: boolean
+  /** Shared memory scopes; missing scopes are off. */
+  scopes?: Partial<Record<SharedMemoryScope, MemoryScopePolicy>>
+}
+
+/** Shared scopes next to personal memory: the whole team, or one agent's users. */
+export type SharedMemoryScope = 'workspace' | 'agent'
+export type MemoryScopeMode = 'off' | 'explicit_only' | 'auto'
+
+export interface MemoryScopePolicy {
+  mode: MemoryScopeMode
+  /** Proposed notes wait for an admin before being used. */
+  require_approval: boolean
+  max_items: number
+  recall_max_items: number
+  recall_rune_budget: number
 }
 
 // ---------------------------------------------------------------------------
@@ -197,4 +212,72 @@ export function getTenantMemoryConfig() {
 
 export function updateTenantMemoryConfig(config: MemoryConfig) {
   return put<{ success: boolean; data: MemoryConfig }>('/api/v1/tenants/kv/memory-config', config)
+}
+
+// ---------------------------------------------------------------------------
+// Shared memory (team, agent), for workspace admins. The server confines every
+// call to the caller's workspace; ref is the agent id for the agent scope.
+// ---------------------------------------------------------------------------
+
+function sharedPath(scope: SharedMemoryScope, suffix = '') {
+  return `/api/v1/memory/shared/${scope}/items${suffix}`
+}
+
+function refQuery(ref?: string) {
+  return ref ? `ref=${encodeURIComponent(ref)}` : ''
+}
+
+export function listSharedMemoryItems(
+  scope: SharedMemoryScope,
+  params: { ref?: string; status?: MemoryStatus | ''; limit?: number; offset?: number } = {},
+) {
+  const q = new URLSearchParams()
+  if (params.ref) q.set('ref', params.ref)
+  if (params.status) q.set('status', params.status)
+  q.set('limit', String(params.limit ?? 50))
+  q.set('offset', String(params.offset ?? 0))
+  return get<{ success: boolean; data: MemoryItem[]; total: number }>(`${sharedPath(scope)}?${q.toString()}`)
+}
+
+export function createSharedMemoryItem(
+  scope: SharedMemoryScope,
+  ref: string | undefined,
+  data: { kind: MemoryKind; content: string; importance: number },
+) {
+  const query = refQuery(ref)
+  return post<{ success: boolean; data: MemoryItem }>(`${sharedPath(scope)}${query ? `?${query}` : ''}`, data)
+}
+
+export function updateSharedMemoryItem(
+  scope: SharedMemoryScope,
+  ref: string | undefined,
+  id: string,
+  data: { content: string; importance: number },
+) {
+  const query = refQuery(ref)
+  return put<{ success: boolean; data: MemoryItem }>(
+    `${sharedPath(scope, `/${encodeURIComponent(id)}`)}${query ? `?${query}` : ''}`,
+    data,
+  )
+}
+
+export function deleteSharedMemoryItem(scope: SharedMemoryScope, ref: string | undefined, id: string) {
+  const query = refQuery(ref)
+  return del<{ success: boolean }>(`${sharedPath(scope, `/${encodeURIComponent(id)}`)}${query ? `?${query}` : ''}`)
+}
+
+export function confirmSharedMemoryItem(scope: SharedMemoryScope, ref: string | undefined, id: string) {
+  const query = refQuery(ref)
+  return post<{ success: boolean; data: MemoryItem }>(
+    `${sharedPath(scope, `/${encodeURIComponent(id)}/confirm`)}${query ? `?${query}` : ''}`,
+    {},
+  )
+}
+
+export function rejectSharedMemoryItem(scope: SharedMemoryScope, ref: string | undefined, id: string) {
+  const query = refQuery(ref)
+  return post<{ success: boolean }>(
+    `${sharedPath(scope, `/${encodeURIComponent(id)}/reject`)}${query ? `?${query}` : ''}`,
+    {},
+  )
 }

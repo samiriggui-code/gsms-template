@@ -2833,6 +2833,68 @@ export default {
       saveFailed: 'L\'enregistrement a échoué : {message}'
     }
   },
+  sharedMemory: {
+    title: 'Mémoire partagée',
+    description: 'En plus de la mémoire personnelle de chacun, l\'assistant peut retenir des connaissances communes. Chaque portée se règle séparément.',
+    scopes: {
+      workspace: 'Équipe',
+      agent: 'Par agent',
+    },
+    scopeDescriptions: {
+      workspace: 'Connaissances utiles à tout l\'espace : décisions, conventions, contexte client ou projet.',
+      agent: 'Consignes et connaissances propres à un agent, utilisées pour tous ceux qui lui parlent.',
+    },
+    modes: {
+      off: 'Désactivée',
+      explicit_only: 'Sur demande',
+      auto: 'Automatique',
+    },
+    modeHints: {
+      off: 'Rien n\'est lu ni enregistré pour cette portée.',
+      explicit_only: 'Seules les notes ajoutées ici, ou demandées dans la conversation (« Retiens pour l\'équipe : … », « Retiens pour cet agent : … »), sont enregistrées.',
+      auto: 'En plus, l\'assistant propose de lui-même des notes à partir des conversations.',
+    },
+    approvalLabel: 'Validation par un administrateur',
+    approvalDescription: 'Les notes proposées (par un membre ou automatiquement) attendent votre validation avant d\'être utilisées.',
+    maxItemsLabel: 'Nombre maximum de notes',
+    maxItemsDescription: 'Au-delà, les notes les moins importantes sont archivées.',
+    recallLabel: 'Notes injectées par réponse',
+    recallDescription: 'Nombre maximum de notes pertinentes ajoutées à chaque question (les notes écrites ici sont toujours incluses).',
+    managerTitle: 'Gérer les notes partagées',
+    managerDescription: 'Ajoutez, modifiez, validez ou refusez les notes de chaque portée.',
+    chooseAgent: 'Choisir un agent',
+    pickAgentHint: 'Choisissez un agent pour voir ses notes.',
+    statusActive: 'Actives',
+    statusPending: 'En attente',
+    statusArchived: 'Archivées',
+    addPlaceholder: {
+      workspace: 'Ex. : Les mises en production ont lieu le jeudi après validation du client.',
+      agent: 'Ex. : Toujours demander le numéro de commande avant de répondre.',
+    },
+    add: 'Ajouter',
+    approve: 'Valider',
+    reject: 'Refuser',
+    approved: 'Note validée.',
+    deleteConfirm: 'Supprimer cette note ? Elle ne sera plus proposée automatiquement.',
+    empty: {
+      active: 'Aucune note pour le moment.',
+      pending: 'Aucune note en attente de validation.',
+      archived: 'Aucune note archivée.',
+    },
+    kinds: {
+      fact: 'Fait',
+      preference: 'Préférence',
+      task: 'Tâche',
+      profile: 'Profil',
+      interest: 'Intérêt',
+    },
+    origins: {
+      explicit: 'Ajoutée manuellement',
+      manual: 'Modifiée',
+      extracted: 'Proposée automatiquement',
+    },
+    genericError: 'Une erreur est survenue.',
+  },
   memoryWorkspaceSettings: {
     title: 'Mémoire à long terme',
     description: 'Permet à l\'assistant de retenir, d\'une conversation à l\'autre, ce que les membres lui disent : qui ils sont, leur façon de travailler, des faits stables et leurs projets en cours.',
