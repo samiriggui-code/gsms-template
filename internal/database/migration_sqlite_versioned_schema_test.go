@@ -47,8 +47,8 @@ var versionedSQLiteTables = []string{
 	"notifications",
 	"session_sandbox_assignments",
 	"sandbox_user_machines",
-	"meeting_connections", // 000135
-	"meeting_imports",     // 000135
+	"meeting_connections",     // 000135
+	"meeting_imports",         // 000135
 	"memory_projects",         // 000136
 	"memory_project_sessions", // 000136
 	"memory_themes",           // 000136
