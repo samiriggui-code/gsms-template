@@ -36,6 +36,19 @@ func RegisterMemoryRoutes(r *gin.RouterGroup, memoryHandler *handler.MemoryHandl
 		memoryGroup.DELETE("/documents/:id", memoryHandler.DeleteDocument)
 		memoryGroup.GET("/export", memoryHandler.Export)
 		memoryGroup.POST("/consolidate", memoryHandler.Consolidate)
+
+		// Layer 2. Themes of the caller's own memory.
+		memoryGroup.GET("/themes", memoryHandler.ListThemes)
+		memoryGroup.POST("/themes/rebuild", memoryHandler.RebuildThemes)
+		// Projects belong to the workspace: members read, admins change.
+		memoryGroup.GET("/projects", memoryHandler.ListProjects)
+		memoryGroup.GET("/projects/:id", memoryHandler.GetProject)
+		memoryGroup.POST("/projects", g.Admin(), memoryHandler.CreateProject)
+		memoryGroup.PUT("/projects/:id", g.Admin(), memoryHandler.UpdateProject)
+		memoryGroup.DELETE("/projects/:id", g.Admin(), memoryHandler.DeleteProject)
+		memoryGroup.POST("/projects/:id/rebuild", g.Admin(), memoryHandler.RebuildProjectBrief)
+		memoryGroup.PUT("/projects/:id/sessions/:sessionId", g.Admin(), memoryHandler.LinkProjectSession)
+		memoryGroup.DELETE("/projects/:id/sessions/:sessionId", g.Admin(), memoryHandler.UnlinkProjectSession)
 	}
 
 	// Shared scopes (team, agent) belong to the workspace, not to a person:
@@ -49,5 +62,7 @@ func RegisterMemoryRoutes(r *gin.RouterGroup, memoryHandler *handler.MemoryHandl
 		sharedGroup.DELETE("/:scope/items/:id", memoryHandler.DeleteSharedItem)
 		sharedGroup.POST("/:scope/items/:id/confirm", memoryHandler.ConfirmSharedItem)
 		sharedGroup.POST("/:scope/items/:id/reject", memoryHandler.RejectSharedItem)
+		sharedGroup.GET("/:scope/themes", memoryHandler.ListSharedThemes)
+		sharedGroup.POST("/:scope/themes/rebuild", memoryHandler.RebuildSharedThemes)
 	}
 }

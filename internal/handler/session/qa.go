@@ -2241,6 +2241,8 @@ func (h *Handler) recordTurnMemory(
 	}
 	h.recordAnswerSources(ctx, assistantMessage)
 	h.memoryService.ScheduleExtraction(ctx, assistantMessage.SessionID, assistantMessage.ID, assistantMessage.ModelID)
+	h.memoryService.ObserveProjectTurn(ctx, assistantMessage.SessionID)
+	h.memoryService.MaybeScheduleThemes(ctx)
 }
 
 // recordAnswerSources notes which documents this answer drew on, so the

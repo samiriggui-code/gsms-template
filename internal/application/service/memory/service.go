@@ -13,6 +13,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 // ErrMemoryDisabled is returned by write operations when memory is off at the
@@ -46,6 +47,8 @@ type Service struct {
 	modelService interfaces.ModelService
 	enqueuer     interfaces.TaskEnqueuer
 	config       *config.Config
+	// scenes stores layer 2 (projects and themes); nil disables it.
+	scenes *sceneRepository
 }
 
 // NewMemoryService builds the long-term memory service.
@@ -56,6 +59,7 @@ func NewMemoryService(
 	modelService interfaces.ModelService,
 	enqueuer interfaces.TaskEnqueuer,
 	cfg *config.Config,
+	db *gorm.DB,
 ) interfaces.MemoryService {
 	return &Service{
 		repo:         repo,
@@ -64,6 +68,7 @@ func NewMemoryService(
 		modelService: modelService,
 		enqueuer:     enqueuer,
 		config:       cfg,
+		scenes:       &sceneRepository{db: db},
 	}
 }
 
@@ -113,11 +118,13 @@ func (s *Service) enabledScope(ctx context.Context) (interfaces.MemoryScope, *ty
 func (s *Service) Recall(ctx context.Context, query string) interfaces.MemoryRecall {
 	personal := s.recallPersonal(ctx, query)
 	shared := s.recallShared(ctx, query)
-	if shared.Prompt == "" {
+	project, _ := s.recallProject(ctx)
+	themes := s.recallThemes(ctx, query)
+	if shared.Prompt == "" && project == "" && themes == "" {
 		return personal
 	}
 	return interfaces.MemoryRecall{
-		Prompt: personal.Prompt + shared.Prompt,
+		Prompt: personal.Prompt + shared.Prompt + project + themes,
 		Items:  append(append([]*types.MemoryItem(nil), personal.Items...), shared.Items...),
 	}
 }

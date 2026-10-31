@@ -384,6 +384,13 @@ type MemoryConfig struct {
 	// Scopes configures the shared memory scopes (workspace, agent). Missing
 	// scopes are off, so existing workspaces keep personal memory only.
 	Scopes map[string]MemoryScopePolicy `json:"scopes,omitempty"`
+	// Projects and Themes configure layer 2: hand-made project briefs and
+	// automatic themes. Both are off when unset.
+	Projects *MemoryProjectsPolicy `json:"projects,omitempty"`
+	Themes   *MemoryThemesPolicy   `json:"themes,omitempty"`
+	// SceneModelID writes project briefs and themes. Empty falls back to the
+	// extraction model, then to the workspace model.
+	SceneModelID string `json:"scene_model_id,omitempty"`
 }
 
 // Interest promotion bounds.
@@ -486,6 +493,11 @@ func (c *MemoryConfig) Normalize() {
 		c.ExtractInstructions = strings.TrimSpace(string(runes[:MaxMemoryExtractInstructionsRunes]))
 	}
 	c.Scopes = normalizeScopes(c.Scopes)
+	projects := c.ProjectsPolicy()
+	c.Projects = &projects
+	themes := c.ThemesPolicy()
+	c.Themes = &themes
+	c.SceneModelID = strings.TrimSpace(c.SceneModelID)
 }
 
 // Bounds for the distillation timers. The lower bound on the delay is not a
