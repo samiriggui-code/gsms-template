@@ -12,7 +12,7 @@ Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé 
   - **#35 — Nom de l'assistant** : l'accueil du chat affiche le nom choisi (`assistant-config.display_name`, ex. « Eve ») au lieu de « WeKnora ».
   - **#36 — Avatars et illustrations** : bibliothèque de médias, avatar utilisateur (photo chargée ou avatar de la galerie), illustrations claires et sombres dans les états vides.
   - **#37 — `.env` en anglais** : commentaires de `.env.example` et `.env.lite.example` traduits, plus de chinois.
-- **Déployé :** le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne encore sur `024fa667a`, c'est-à-dire **avant #31 à #37**. Rien n'a été redéployé cette nuit. `SYSTEM_AES_KEY` est bien défini dans le `.env` du VPS.
+- **Déployé :** le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne sur `473bd9d81`, donc **avec #31 à #37** : images reconstruites le 1er nov. vers 02:25 (heure de Paris), base migrée de 134 à 137, sauvegarde préalable dans `backups/globalitss-20261101T012131Z.sql.gz`. Vérifié le 1er nov. après-midi : www, /docs/ et app.global-it-ss.com répondent 200, médias servis, aucune erreur fatale dans les journaux. `SYSTEM_AES_KEY` est bien défini dans le `.env` du VPS.
 - **Accès du VPS au dépôt privé :** clé de déploiement en lecture seule `/root/.ssh/gsms_template_deploy`, déclarée sur GitHub (« VPS global-it-ss (lecture seule) »). L'alias SSH `github-gsms-template` est dans `/root/.ssh/config`, et le remote `origin` de `/opt/global-it-ss` pointe sur `git@github-gsms-template:samiriggui-code/gsms-template.git`. `git ls-remote` testé OK : le prochain `git pull` fonctionnera.
 - **À faire en priorité :** voir §6.
 
@@ -66,7 +66,7 @@ Il permet de tester sans toucher au VPS.
 ## 6. Priorités pour la suite
 
 1. ~~**Aligner l'instance locale sur la prod**~~ : fait le 1er nov., voir §4 (ParadeDB + Redis dans le Docker de WSL). Reste à ajouter docreader en local si besoin.
-2. **Déployer #31 à #37 sur le VPS** (`git pull` + reconstruction des images `app` et `frontend`) une fois samir d'accord. Les migrations 135 à 137 s'appliquent toutes seules. Vérifier ensuite www, /docs/ et app.global-it-ss.com.
+2. ~~**Déployer #31 à #37 sur le VPS**~~ : fait dans la nuit du 1er nov., vérifié l'après-midi (voir §1). Prochains déploiements : `VPS_SSH=hostinger ./scripts/deploy-vps.sh` (l'alias `vps` n'existe pas sur le PC de samir).
 3. **Tester avec de vrais comptes et un vrai modèle** :
    - une application Teams, Zoom ou Google, avec le guide de l'étape 2 du panneau ;
    - l'extraction automatique vers la mémoire d'équipe ;
