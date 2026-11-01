@@ -7224,6 +7224,18 @@ export default {
     notesCount: '{count} notes',
     genericError: 'Something went wrong.',
   },
+  avatarPicker: {
+    label: 'Avatar',
+    description: 'Your picture, shown in the menu and in the members list.',
+    upload: 'Upload a photo',
+    remove: 'Remove avatar',
+    hint: 'PNG, JPG or WebP. The photo is cropped to a square.',
+    gallery: 'Or pick an avatar',
+    choose: 'Choose this avatar',
+    saved: 'Avatar updated.',
+    failed: 'Could not save the avatar.',
+    badFile: 'Choose a PNG, JPG or WebP image under 10 MB.',
+  },
   memoryWorkspaceSettings: {
     title: '長期記憶',
     description: '讓助手跨會話記住成員說過的個人資料、偏好、事實與在辦事項。',

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { MAX_FILE_SIZE_MB } from '@/utils'
+import ThemedIllustration from '@/components/ThemedIllustration.vue'
 </script>
 <template>
     <div class="empty">
-        <img class="empty-img" src="@/assets/img/upload.svg" alt="">
+        <ThemedIllustration name="4" width="240px" height="180px" />
         <span class="empty-txt">{{ $t('knowledgeBase.emptyKnowledgeDragDrop') }}</span>
         <span class="empty-type-txt">{{ $t('knowledgeBase.pdfDocFormat', { size: MAX_FILE_SIZE_MB }) }}</span>
         <span class="empty-type-txt">{{ $t('knowledgeBase.textMarkdownFormat', { size: MAX_FILE_SIZE_MB }) }}</span>

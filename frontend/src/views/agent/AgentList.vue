@@ -571,7 +571,7 @@
         </div>
 
         <!-- 空状态：全部（保留创建 CTA） -->
-        <EmptyState v-if="!keyword.trim() && spaceSelection === 'all' && filteredAgents.length === 0 && !loading" :title="$t('agent.empty.title')"
+        <EmptyState illustration="1" v-if="!keyword.trim() && spaceSelection === 'all' && filteredAgents.length === 0 && !loading" :title="$t('agent.empty.title')"
           :description="$t('agent.empty.description')">
           <template #icon><ResourceIcon type="agent" :size="32" /></template>
           <t-button v-if="authStore.hasRole('contributor')" theme="primary" class="agent-create-btn"
@@ -612,7 +612,7 @@
         <EmptyState v-if="!keyword.trim() && spaceSelection === 'recents' && filteredAgents.length === 0 && !loading" icon="history" :title="$t('agent.empty.recentsTitle')"
           :description="$t('agent.empty.recentsDescription')" />
         <!-- 空状态：我的 -->
-        <EmptyState v-if="!keyword.trim() && spaceSelection === 'mine' && agents.length === 0 && !loading" :title="$t('agent.empty.title')"
+        <EmptyState illustration="1" v-if="!keyword.trim() && spaceSelection === 'mine' && agents.length === 0 && !loading" :title="$t('agent.empty.title')"
           :description="$t('agent.empty.description')">
           <template #icon><ResourceIcon type="agent" :size="32" /></template>
           <t-button v-if="authStore.hasRole('contributor')" theme="primary" class="agent-create-btn"
@@ -647,7 +647,7 @@
           </t-button>
         </EmptyState>
         <!-- 空状态：空间下 -->
-        <EmptyState v-if="!keyword.trim() && spaceSelectionOrgId && !spaceAgentsLoading && spaceAgentsList.length === 0" :title="$t('agent.empty.sharedTitle')"
+        <EmptyState illustration="31" v-if="!keyword.trim() && spaceSelectionOrgId && !spaceAgentsLoading && spaceAgentsList.length === 0" :title="$t('agent.empty.sharedTitle')"
           :description="$t('agent.empty.sharedDescription')">
           <template #icon><ResourceIcon type="agent" :size="32" /></template>
         </EmptyState>

@@ -22,6 +22,17 @@
 
     <!-- Content -->
     <div v-else class="settings-group">
+      <!-- Avatar shown in the user menu and the members list. -->
+      <div class="setting-row avatar-row">
+        <div class="setting-info">
+          <label>{{ $t('avatarPicker.label') }}</label>
+          <p class="desc">{{ $t('avatarPicker.description') }}</p>
+        </div>
+        <div class="setting-control">
+          <AvatarPicker />
+        </div>
+      </div>
+
       <!-- 用户 ID -->
       <div class="setting-row">
         <div class="setting-info">
@@ -182,6 +193,7 @@ import {
   type UserInfo,
 } from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
+import AvatarPicker from '@/components/AvatarPicker.vue'
 import { useI18n } from 'vue-i18n'
 import { newPasswordRules } from '@/utils/passwordPolicy'
 
@@ -334,6 +346,13 @@ onMounted(loadInfo)
 </script>
 
 <style lang="less" scoped>
+// The avatar grid needs the full width rather than a narrow right column.
+.setting-row.avatar-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
 @import (reference) '@/components/css/settings-section.less';
 
 .user-profile {

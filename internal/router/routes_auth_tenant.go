@@ -237,6 +237,7 @@ func RegisterAuthRoutes(r *gin.RouterGroup, handler *handler.AuthHandler, g *rba
 	// leaving it default-deny was why scoped keys got a 403 here.
 	g.apiKeyRoute(r, http.MethodGet, "/auth/me", apiKeyAny(), handler.GetCurrentUser)
 	r.PUT("/auth/me/preferences", handler.UpdateMyPreferences)
+	r.PUT("/auth/me/avatar", handler.UpdateMyAvatar)
 	r.POST("/auth/change-password", handler.ChangePassword)
 }
 

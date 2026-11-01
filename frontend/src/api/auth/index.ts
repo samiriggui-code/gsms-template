@@ -381,6 +381,16 @@ export async function updateMyPreferences(
   }
 }
 
+/** Sets the caller's avatar to a library image (/media/avatars/...); '' clears it. */
+export async function updateMyAvatar(avatar: string): Promise<{ success: boolean; message?: string }> {
+  try {
+    const response = await put('/api/v1/auth/me/avatar', { avatar })
+    return response as unknown as { success: boolean; message?: string }
+  } catch (error: any) {
+    return { success: false, message: error.message }
+  }
+}
+
 /**
  * 获取当前空间信息
  */

@@ -116,7 +116,7 @@ type User struct {
 	// Hashed password of the user
 	PasswordHash string `json:"-"          gorm:"type:varchar(255);not null"`
 	// Avatar URL of the user
-	Avatar string `json:"avatar"     gorm:"type:varchar(500)"`
+	Avatar string `json:"avatar"     gorm:"type:text"`
 	// Workspace ID that the user belongs to
 	TenantID uint64 `json:"tenant_id"  gorm:"index"`
 	// Whether the user is active

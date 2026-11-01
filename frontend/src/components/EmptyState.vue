@@ -1,6 +1,13 @@
 <template>
   <div class="wk-empty-state" :class="{ 'wk-empty-state--compact': compact }">
-    <div v-if="$slots.icon || icon || image" class="wk-empty-state__icon">
+    <ThemedIllustration
+      v-if="illustration && !$slots.icon"
+      :name="illustration"
+      class="wk-empty-state__illustration"
+      :width="compact ? '160px' : '220px'"
+      :height="compact ? '120px' : '170px'"
+    />
+    <div v-else-if="$slots.icon || icon || image" class="wk-empty-state__icon">
       <slot name="icon">
         <img v-if="image" :src="image" alt="" aria-hidden="true" />
         <t-icon v-else :name="icon" />
@@ -17,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import ThemedIllustration from '@/components/ThemedIllustration.vue'
 /**
  * 统一的空状态：图标 / 标题 / 描述 / 操作区。
  * 列表页用 `icon`（TDesign 图标名），需要插图时用 `image`；`compact` 用于抽屉、卡片等小容器。
@@ -27,9 +35,11 @@ withDefaults(
     description?: string
     icon?: string
     image?: string
+    /** Name of a /media/illustrations SVG; follows the light/dark theme and replaces the icon. */
+    illustration?: string | number
     compact?: boolean
   }>(),
-  { description: '', icon: '', image: '', compact: false },
+  { description: '', icon: '', image: '', illustration: '', compact: false },
 )
 </script>
 
@@ -46,6 +56,10 @@ withDefaults(
   &--compact {
     padding: 32px 16px;
   }
+}
+
+.wk-empty-state__illustration {
+  margin-bottom: 18px;
 }
 
 .wk-empty-state__icon {

@@ -1,6 +1,7 @@
 <template>
     <div class="dialogue-wrap">
         <div class="dialogue-answers">
+            <ThemedIllustration name="1" class="dialogue-hero" width="260px" height="170px" />
             <div class="dialogue-title" style="--wails-draggable: drag">
                 <span style="--wails-draggable: drag">{{ welcomeTitle }}</span>
             </div>
@@ -81,6 +82,7 @@ import type { SuggestedQuestion } from "@/api/agent/index";
 import { questionOriginFromSuggestion, type SendMessageOptions } from '@/utils/questionOrigin';
 import { useMenuStore } from '@/stores/menu';
 import { useAssistantStore } from '@/stores/assistant';
+import ThemedIllustration from '@/components/ThemedIllustration.vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useUIStore } from '@/stores/ui';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
@@ -328,6 +330,10 @@ async function openProjectDir() {
 
 </script>
 <style lang="less" scoped>
+.dialogue-hero {
+    margin-bottom: 8px;
+}
+
 .dialogue-wrap {
     flex: 1;
     display: flex;

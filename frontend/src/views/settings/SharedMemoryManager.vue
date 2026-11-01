@@ -44,7 +44,12 @@
       </div>
 
       <t-loading :loading="loading" size="small">
-        <t-empty v-if="!loading && items.length === 0" :description="t(`sharedMemory.empty.${status}`)" />
+        <EmptyState
+          v-if="!loading && items.length === 0"
+          compact
+          illustration="31"
+          :title="t(`sharedMemory.empty.${status}`)"
+        />
         <ul v-else class="item-list">
           <li v-for="item in items" :key="item.id" class="item">
             <div class="item-body">
@@ -101,6 +106,7 @@ import {
   type SharedMemoryScope,
 } from '@/api/memory'
 import { listAgents, type CustomAgent } from '@/api/agent'
+import EmptyState from '@/components/EmptyState.vue'
 
 const props = defineProps<{
   /** Shared scopes the workspace turned on. */
