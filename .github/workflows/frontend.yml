@@ -32,6 +32,9 @@ jobs:
     name: Test, type-check, and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # vue-tsc and the Vite build each exceed Node's default ~2 GB heap on runners.
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     defaults:
       run:
         working-directory: frontend
@@ -51,9 +54,6 @@ jobs:
         run: npm test
 
       - name: Type-check
-        # vue-tsc over the whole app exceeds Node's default ~2 GB heap on runners.
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run type-check
 
       - name: Build
