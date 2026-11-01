@@ -15,6 +15,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/embedding"
 	"github.com/Tencent/WeKnora/internal/models/providers"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
+	"github.com/Tencent/WeKnora/internal/models/tts"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
 	"github.com/Tencent/WeKnora/internal/models/vlm"
 	"github.com/Tencent/WeKnora/internal/types"
@@ -810,6 +811,37 @@ func (s *modelService) GetASRModel(ctx context.Context, modelId string) (asr.ASR
 	}
 
 	return sttModel, nil
+}
+
+// GetTTSModel retrieves and initializes a text-to-speech model instance.
+func (s *modelService) GetTTSModel(ctx context.Context, modelID string) (tts.TTS, error) {
+	if modelID == "" {
+		return nil, errors.New("model ID cannot be empty")
+	}
+	tenantID := types.MustTenantIDFromContext(ctx)
+	model, err := s.repo.GetByID(ctx, tenantID, modelID)
+	if err != nil {
+		logger.ErrorWithFields(ctx, err, map[string]interface{}{
+			"model_id":  modelID,
+			"tenant_id": tenantID,
+		})
+		return nil, err
+	}
+	if model == nil {
+		return nil, ErrModelNotFound
+	}
+	if model.Type != types.ModelTypeTTS {
+		return nil, fmt.Errorf("model %s is not a TTS model", model.ID)
+	}
+	speech, err := tts.NewTTS(tts.ConfigFromModel(model))
+	if err != nil {
+		logger.ErrorWithFields(ctx, err, map[string]interface{}{
+			"model_id":   model.ID,
+			"model_name": model.Name,
+		})
+		return nil, err
+	}
+	return speech, nil
 }
 
 func formatModelInUseMessage(kbCount, agentCount int64, memory bool) string {

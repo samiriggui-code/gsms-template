@@ -3894,6 +3894,9 @@ export default {
       desc: '設定用於語音辨識和音訊轉錄的語音轉文字模型（如 OpenAI Whisper）',
       empty: '暫無 ASR 語音模型'
     },
+    tts: {
+      empty: 'No text-to-speech model. Add one to read answers aloud.',
+    },
     vllm: {
       title: 'VLLM 視覺模型',
       desc: '設定用於視覺理解和多模態的視覺語言模型',
@@ -3928,7 +3931,8 @@ export default {
       embedding: 'Embedding',
       rerank: 'ReRank',
       vllm: '視覺',
-      asr: '語音'
+      asr: '語音',
+      tts: 'Text to speech'
     }
   },
   mcpSettings: {
@@ -4295,6 +4299,7 @@ export default {
       baseUrlPlaceholder: '例如：https://api.openai.com/v1',
       baseUrlPlaceholderVllm: '例如：http://localhost:11434/v1',
       baseUrlPlaceholderAsr: '例如：https://api.openai.com/v1',
+      baseUrlPlaceholderTts: 'e.g. https://api.openai.com/v1',
       apiKeyOptional: 'API Key（可選）',
       apiKeyPlaceholder: '輸入 API Key',
       customHeadersLabel: '自定義請求頭（可選）',
@@ -4363,7 +4368,8 @@ export default {
         remote: '例如：gpt-4, claude-3-opus',
         localVllm: '例如：llava:latest',
         remoteVllm: '例如：gpt-4-vision-preview',
-        remoteAsr: '例如：whisper-1'
+        remoteAsr: '例如：whisper-1',
+        remoteTts: 'e.g. gpt-4o-mini-tts, eleven_multilingual_v2'
       },
       description: {
         chat: '設定用於對話的大型語言模型',
@@ -4371,6 +4377,7 @@ export default {
         rerank: '設定用於結果重排序的模型',
         vllm: '設定用於視覺理解和多模態的視覺語言模型',
         asr: '設定用於語音辨識和音訊轉錄的語音轉文字模型',
+        tts: 'Configure text-to-speech models to read answers aloud',
         default: '設定模型資訊'
       }
     }
@@ -7059,6 +7066,7 @@ export default {
     readOnly: '僅空間管理員可以修改，你可以查看目前生效的預設值。',
     modelGroup: '模型',
     webSearchGroup: '網路搜尋',
+    voiceGroup: 'Voice in the chat',
     unsetPlaceholder: '未設定（使用系統預設）',
     followChatPlaceholder: '未設定（跟隨預設對話模型）',
     slots: {
@@ -7091,6 +7099,38 @@ export default {
         label: '預設語音辨識模型',
         description: '用於影音轉寫的預設選擇。',
         none: '空間內沒有可用的語音辨識模型，影音轉寫不可用。',
+      },
+      tts: {
+        label: 'Default text-to-speech model',
+        description: 'Used to read chat answers aloud.',
+        none: 'No text-to-speech model available: reading aloud is unavailable.',
+      },
+    },
+    voice: {
+      intro: 'Dictation transcribes with the speech recognition model above; reading aloud uses the text-to-speech model. No recording is kept.',
+      languageAuto: 'Automatic detection',
+      dictation: {
+        label: 'Dictation',
+        description: 'Shows a microphone button in the chat input.',
+        noModel: 'No speech recognition model available: the microphone button stays hidden.',
+      },
+      language: {
+        label: 'Dictation language',
+        description: 'Helps transcription; keep automatic detection if members speak several languages.',
+      },
+      readAloud: {
+        label: 'Read aloud',
+        description: 'Shows a “Read aloud” button under each answer.',
+        noModel: 'No text-to-speech model available: the button stays hidden.',
+      },
+      autoRead: {
+        label: 'Automatic reading',
+        description: 'Reads each new answer as soon as it is complete. Old conversations are never read by themselves.',
+      },
+      voiceName: {
+        label: 'Voice',
+        description: 'OpenAI voice name (alloy, nova…) or ElevenLabs voice id. Empty: the model\'s default voice.',
+        placeholder: 'Model\'s default voice',
       },
     },
     hints: {
@@ -9491,6 +9531,20 @@ export default {
         },
       },
       description: '先觀察圖片特徵並進行圖片描述，再根據圖片特徵決定是否呼叫 OCR 對圖片進行辨識，以節省模型呼叫次數並提升解析速度。當辨識到圖片為可校正的文件或標籤頁照片時，會在辨識前自動擺正並裁切頁面，以提升 OCR 準確率；若校正失敗則直接使用原圖。',
+    },
+  },
+  voice: {
+    readAloud: 'Read aloud',
+    stopReading: 'Stop reading',
+    readFailed: 'Reading aloud failed: {message}',
+    dictate: 'Dictate',
+    stopDictation: 'Stop and transcribe',
+    transcribing: 'Transcribing…',
+    dictationErrors: {
+      unsupported: 'This browser cannot record the microphone.',
+      denied: 'Microphone access denied. Allow it in the browser to dictate.',
+      tooLarge: 'The recording is too long. Dictate in several parts.',
+      failed: 'Transcription failed: {message}',
     },
   },
 }

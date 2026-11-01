@@ -275,7 +275,8 @@ const drawerVisible = computed({
   set: value => emit('update:visible', value),
 })
 
-type DebugModelType = ModelConfig['type']
+// TTS is checked with the editor's connection test; the debug drawer has no audio output.
+type DebugModelType = Exclude<ModelConfig['type'], 'TTS'>
 
 const selectedModelType = ref<DebugModelType>('KnowledgeQA')
 const selectedModelId = ref('')

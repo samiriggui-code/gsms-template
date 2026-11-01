@@ -32,6 +32,10 @@ func WithLanguage(ctx context.Context, language string) context.Context {
 	return context.WithValue(ctx, languageKey{}, language)
 }
 
+// LanguageFromContext returns the language hint WithLanguage attached, empty
+// for auto-detection.
+func LanguageFromContext(ctx context.Context) string { return languageFrom(ctx) }
+
 func languageFrom(ctx context.Context) string {
 	language, _ := ctx.Value(languageKey{}).(string)
 	language = strings.TrimSpace(language)

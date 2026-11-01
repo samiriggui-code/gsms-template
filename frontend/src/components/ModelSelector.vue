@@ -74,7 +74,7 @@ import {
 } from '@/utils/contextWindow'
 
 interface Props {
-  modelType: 'KnowledgeQA' | 'Embedding' | 'Rerank' | 'VLLM' | 'ASR'
+  modelType: 'KnowledgeQA' | 'Embedding' | 'Rerank' | 'VLLM' | 'ASR' | 'TTS'
   selectedModelId?: string
   disabled?: boolean
   placeholder?: string

@@ -95,6 +95,9 @@ func normalizeProvider(p *Provider) {
 	if p.TranscriptionAPI == "" && p.SupportsType(types.ModelTypeASR) {
 		p.TranscriptionAPI = api.TranscriptionOpenAI
 	}
+	if p.SpeechAPI == "" && p.SupportsType(types.ModelTypeTTS) {
+		p.SpeechAPI = api.SpeechOpenAI
+	}
 	entries := p.Models()
 	for i := range entries {
 		if entries[i].Type == "" {

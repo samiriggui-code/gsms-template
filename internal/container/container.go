@@ -550,6 +550,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	must(container.Provide(service.NewDataSourceService))
 	must(container.Invoke(startDataSourceScheduler))
 	must(container.Provide(meetings.NewService))
+	must(container.Provide(service.NewVoiceService))
 	must(container.Invoke(startMeetingsScheduler))
 	logger.Debugf(ctx, "[Container] Data source sync framework registered")
 	must(container.Invoke(startAuditLogRetention))
@@ -777,6 +778,7 @@ func BuildContainer(container *dig.Container) *dig.Container {
 	// Data source handler
 	must(container.Provide(handler.NewDataSourceHandler))
 	must(container.Provide(handler.NewMeetingsHandler))
+	must(container.Provide(handler.NewVoiceHandler))
 	// Wiki page handler
 	must(container.Provide(handler.NewWikiPageHandler))
 	// IM integration

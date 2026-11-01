@@ -18,11 +18,15 @@ const (
 	// assistant message. Alibaba's qwen3-asr-flash and Xiaomi's mimo-v2.5-asr
 	// take no instruction; the model only transcribes.
 	TranscriptionChatAudio TranscriptionAPI = "openai-chat-audio"
+	// TranscriptionElevenLabs is POST {base}/speech-to-text as a multipart
+	// form carrying file and model_id, answering {text, language_code,
+	// words}.
+	TranscriptionElevenLabs TranscriptionAPI = "elevenlabs-stt"
 )
 
 // Known reports whether the value names a protocol this build implements.
 func (a TranscriptionAPI) Known() bool {
-	return a == TranscriptionOpenAI || a == TranscriptionChatAudio
+	return a == TranscriptionOpenAI || a == TranscriptionChatAudio || a == TranscriptionElevenLabs
 }
 
 // TranscriptionSegment is one timed stretch of a transcript.

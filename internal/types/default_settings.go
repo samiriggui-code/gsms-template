@@ -27,6 +27,50 @@ type DefaultSettings struct {
 	VLMModelID string `json:"vlm_model_id"`
 	// ASRModelID is the default ASR model.
 	ASRModelID string `json:"asr_model_id"`
+	// TTSModelID is the default TTS model, used to read answers aloud.
+	TTSModelID string `json:"tts_model_id"`
+	// Voice configures dictation and reading aloud in the chat. Nil keeps
+	// both off.
+	Voice *VoiceSettings `json:"voice,omitempty"`
+}
+
+// VoiceSettings is the workspace's voice policy for the chat. Dictation
+// transcribes with the ASR default; reading aloud speaks with the TTS
+// default. Neither keeps the audio.
+type VoiceSettings struct {
+	// Dictation shows the microphone button in the chat input.
+	Dictation bool `json:"dictation"`
+	// ReadAloud shows the read-aloud button on answers.
+	ReadAloud bool `json:"read_aloud"`
+	// AutoRead reads each new answer aloud without a click.
+	AutoRead bool `json:"auto_read"`
+	// VoiceName is the vendor's voice: an OpenAI voice name ("alloy") or
+	// an ElevenLabs voice id. Empty uses the vendor default.
+	VoiceName string `json:"voice_name"`
+	// Language is the dictation hint (ISO-639-1, "fr"); empty detects it.
+	Language string `json:"language"`
+}
+
+// MaxVoiceNameLength bounds VoiceSettings.VoiceName.
+const MaxVoiceNameLength = 100
+
+// Normalize trims the free-text fields and drops auto-read when reading
+// aloud is off.
+func (v *VoiceSettings) Normalize() {
+	if v == nil {
+		return
+	}
+	v.VoiceName = strings.TrimSpace(v.VoiceName)
+	if len(v.VoiceName) > MaxVoiceNameLength {
+		v.VoiceName = v.VoiceName[:MaxVoiceNameLength]
+	}
+	v.Language = strings.ToLower(strings.TrimSpace(v.Language))
+	if v.Language == "auto" {
+		v.Language = ""
+	}
+	if !v.ReadAloud {
+		v.AutoRead = false
+	}
 }
 
 // Normalize trims every ID.
@@ -37,6 +81,8 @@ func (c *DefaultSettings) Normalize() {
 	c.RerankModelID = strings.TrimSpace(c.RerankModelID)
 	c.VLMModelID = strings.TrimSpace(c.VLMModelID)
 	c.ASRModelID = strings.TrimSpace(c.ASRModelID)
+	c.TTSModelID = strings.TrimSpace(c.TTSModelID)
+	c.Voice.Normalize()
 }
 
 // ModelSlots maps each model-type slot to the capability its model must support. The
@@ -52,6 +98,7 @@ func (c *DefaultSettings) ModelSlots() map[ModelType]string {
 		ModelTypeRerank:      c.RerankModelID,
 		ModelTypeVLLM:        c.VLMModelID,
 		ModelTypeASR:         c.ASRModelID,
+		ModelTypeTTS:         c.TTSModelID,
 	}
 }
 
@@ -172,4 +219,23 @@ func (c *DefaultSettings) Scan(value interface{}) error {
 		return nil
 	}
 	return json.Unmarshal(b, c)
+}
+
+// VoiceStatus is what the chat may offer in a workspace: a feature is
+// available when the workspace turned it on and its default model is set.
+type VoiceStatus struct {
+	Dictation bool   `json:"dictation"`
+	ReadAloud bool   `json:"read_aloud"`
+	AutoRead  bool   `json:"auto_read"`
+	Language  string `json:"language,omitempty"`
+	// MaxAudioBytes is the largest dictation recording accepted.
+	MaxAudioBytes int `json:"max_audio_bytes"`
+}
+
+// VoiceSpeech is one answer read aloud.
+type VoiceSpeech struct {
+	Audio       []byte
+	ContentType string
+	// Truncated is set when the text was cut to the model's limit.
+	Truncated bool
 }

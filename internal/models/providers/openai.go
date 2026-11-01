@@ -84,6 +84,7 @@ func newOpenaiProvider() *Definition {
 			types.ModelTypeEmbedding:   OpenaiBaseURL,
 			types.ModelTypeVLLM:        OpenaiBaseURL,
 			types.ModelTypeASR:         OpenaiBaseURL,
+			types.ModelTypeTTS:         OpenaiBaseURL,
 		},
 		// No rerank: OpenAI's API has no rerank endpoint — the reference
 		// index (https://developers.openai.com/api/llms.txt) does not mention
@@ -94,8 +95,28 @@ func newOpenaiProvider() *Definition {
 			types.ModelTypeEmbedding,
 			types.ModelTypeVLLM,
 			types.ModelTypeASR,
+			types.ModelTypeTTS,
 		},
+		ExtraFields: []ExtraField{{
+			Key:         models.ExtraVoice,
+			Label:       "Default voice",
+			Labels:      map[string]string{"fr-FR": "Voix par défaut", "zh-CN": "默认音色"},
+			Type:        "string",
+			Placeholder: "alloy (default), ash, coral, echo, nova, sage, shimmer...",
+			Placeholders: map[string]string{
+				"fr-FR": "alloy (par défaut), ash, coral, echo, nova, sage, shimmer…",
+				"zh-CN": "alloy（默认）、ash、coral、echo、nova、sage、shimmer…",
+			},
+			ModelTypes: []types.ModelType{types.ModelTypeTTS},
+		}},
 		Compat: VendorCompat{
+			// The speech reference (URL in openaispeech): model, input (at
+			// most 4096 characters), voice (alloy, ash, ballad, coral, echo,
+			// fable, onyx, nova, sage, shimmer, verse) and response_format,
+			// mp3 by default.
+			Speech: api.SpeechCompat{
+				MaxInputChars: api.Ptr(4096),
+			},
 			Transcriptions: api.TranscriptionsCompat{
 				// The transcription reference (URL in openaitranscriptions):
 				// response_format differs per model — "For gpt-4o-transcribe

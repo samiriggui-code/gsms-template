@@ -15,4 +15,6 @@ type VendorCompat struct {
 	Embeddings api.EmbeddingsCompat `json:"embeddings,omitempty"`
 	// Transcriptions is the speech-to-text overlay, likewise one per vendor.
 	Transcriptions api.TranscriptionsCompat `json:"transcriptions,omitempty"`
+	// Speech is the text-to-speech overlay, likewise one per vendor.
+	Speech api.SpeechCompat `json:"speech,omitempty"`
 }

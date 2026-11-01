@@ -3894,6 +3894,9 @@ export default {
       desc: '配置用于语音识别和音频转录的语音转文本模型（如 OpenAI Whisper）',
       empty: '暂无 ASR 语音模型'
     },
+    tts: {
+      empty: 'No text-to-speech model. Add one to read answers aloud.',
+    },
     vllm: {
       title: 'VLLM 视觉模型',
       desc: '配置用于视觉理解和多模态的视觉语言模型',
@@ -3928,7 +3931,8 @@ export default {
       embedding: 'Embedding',
       rerank: 'ReRank',
       vllm: '视觉',
-      asr: '语音'
+      asr: '语音',
+      tts: 'Text to speech'
     }
   },
   mcpSettings: {
@@ -4295,6 +4299,7 @@ export default {
       baseUrlPlaceholder: '例如：https://api.openai.com/v1',
       baseUrlPlaceholderVllm: '例如：http://localhost:11434/v1',
       baseUrlPlaceholderAsr: '例如：https://api.openai.com/v1',
+      baseUrlPlaceholderTts: 'e.g. https://api.openai.com/v1',
       apiKeyOptional: 'API Key（可选）',
       apiKeyPlaceholder: '输入 API Key',
       customHeadersLabel: '自定义请求头（可选）',
@@ -4363,7 +4368,8 @@ export default {
         remote: '例如：gpt-4, claude-3-opus',
         localVllm: '例如：llava:latest',
         remoteVllm: '例如：gpt-4-vision-preview',
-        remoteAsr: '例如：whisper-1'
+        remoteAsr: '例如：whisper-1',
+        remoteTts: 'e.g. gpt-4o-mini-tts, eleven_multilingual_v2'
       },
       description: {
         chat: '配置用于对话的大语言模型',
@@ -4371,6 +4377,7 @@ export default {
         rerank: '配置用于结果重排序的模型',
         vllm: '配置用于视觉理解和多模态的视觉语言模型',
         asr: '配置用于语音识别和音频转录的语音转文本模型',
+        tts: 'Configure text-to-speech models to read answers aloud',
         default: '配置模型信息'
       }
     }
@@ -7059,6 +7066,7 @@ export default {
     readOnly: '仅空间管理员可以修改，你可以查看当前生效的默认值。',
     modelGroup: '模型',
     webSearchGroup: '网络搜索',
+    voiceGroup: 'Voice in the chat',
     unsetPlaceholder: '未设置（使用系统默认）',
     followChatPlaceholder: '未设置（跟随默认对话模型）',
     slots: {
@@ -7091,6 +7099,38 @@ export default {
         label: '默认语音识别模型',
         description: '用于音视频转写的默认选择。',
         none: '空间内没有可用的语音识别模型，音视频转写不可用。',
+      },
+      tts: {
+        label: 'Default text-to-speech model',
+        description: 'Used to read chat answers aloud.',
+        none: 'No text-to-speech model available: reading aloud is unavailable.',
+      },
+    },
+    voice: {
+      intro: 'Dictation transcribes with the speech recognition model above; reading aloud uses the text-to-speech model. No recording is kept.',
+      languageAuto: 'Automatic detection',
+      dictation: {
+        label: 'Dictation',
+        description: 'Shows a microphone button in the chat input.',
+        noModel: 'No speech recognition model available: the microphone button stays hidden.',
+      },
+      language: {
+        label: 'Dictation language',
+        description: 'Helps transcription; keep automatic detection if members speak several languages.',
+      },
+      readAloud: {
+        label: 'Read aloud',
+        description: 'Shows a “Read aloud” button under each answer.',
+        noModel: 'No text-to-speech model available: the button stays hidden.',
+      },
+      autoRead: {
+        label: 'Automatic reading',
+        description: 'Reads each new answer as soon as it is complete. Old conversations are never read by themselves.',
+      },
+      voiceName: {
+        label: 'Voice',
+        description: 'OpenAI voice name (alloy, nova…) or ElevenLabs voice id. Empty: the model\'s default voice.',
+        placeholder: 'Model\'s default voice',
       },
     },
     hints: {
@@ -9495,5 +9535,19 @@ export default {
       },
       description: '先观察图片特征并进行图片描述，再根据图片特征决定是否调用OCR对图片进行识别，以节省模型调用次数并提升解析速度。当识别到图片为可校正的文档或标签页照片时，会在识别前自动摆正并裁剪页面，以提升 OCR 准确率；若校正失败则直接使用原图。'
     }
-  }
+  },
+  voice: {
+    readAloud: 'Read aloud',
+    stopReading: 'Stop reading',
+    readFailed: 'Reading aloud failed: {message}',
+    dictate: 'Dictate',
+    stopDictation: 'Stop and transcribe',
+    transcribing: 'Transcribing…',
+    dictationErrors: {
+      unsupported: 'This browser cannot record the microphone.',
+      denied: 'Microphone access denied. Allow it in the browser to dictate.',
+      tooLarge: 'The recording is too long. Dictate in several parts.',
+      failed: 'Transcription failed: {message}',
+    },
+  },
 }

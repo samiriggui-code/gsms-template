@@ -63,6 +63,11 @@ type Resolved struct {
 	// reference.
 	TranscriptionAPI api.TranscriptionAPI
 	Transcriptions   api.TranscriptionsSettings
+
+	// SpeechAPI and Speech are filled only for a TTS reference. omitzero
+	// keeps every other reference's serialized form as it was.
+	SpeechAPI api.SpeechAPI      `json:",omitzero"`
+	Speech    api.SpeechSettings `json:",omitzero"`
 }
 
 // Resolve merges the vendor, catalog entry, extra-config and per-row
@@ -109,6 +114,9 @@ func resolveWithVendor(ref Ref, vendor *Provider) (*Resolved, error) {
 	}
 	if modelType == types.ModelTypeASR {
 		return resolveTranscriptions(ref, vendor, spec, cataloged, baseURL)
+	}
+	if modelType == types.ModelTypeTTS {
+		return resolveSpeech(ref, vendor, spec, cataloged, baseURL)
 	}
 
 	resolvedAPI := spec.API
@@ -568,6 +576,54 @@ func resolveTranscriptions(
 		RemoteModel:      ref.Model,
 		TranscriptionAPI: protocol,
 		Transcriptions:   settings,
+	}
+	if override := strings.TrimSpace(ref.Extra[models.ExtraRemoteModelName]); override != "" {
+		out.RemoteModel = override
+	}
+	return out, nil
+}
+
+// resolveSpeech merges the text-to-speech layers, in the same order as
+// resolveTranscriptions: protocol default, vendor compat, the catalog entry,
+// the row's own compat, then remote_model_name.
+func resolveSpeech(
+	ref Ref, vendor *Provider, spec models.ModelSpec, cataloged bool, baseURL string,
+) (*Resolved, error) {
+	protocol := vendor.SpeechAPI
+	if protocol == "" {
+		protocol = api.SpeechOpenAI
+	}
+	settings := api.DefaultSpeech()
+	ApplyCompat(&settings, &vendor.Compat.Speech)
+	for _, raw := range []json.RawMessage{spec.Compat, ref.Override.CompatJSON()} {
+		if len(raw) == 0 {
+			continue
+		}
+		overlay := &api.SpeechCompat{}
+		if err := DecodeCompat(raw, overlay); err != nil {
+			return nil, fmt.Errorf("speech compat: %w", err)
+		}
+		ApplyCompat(&settings, overlay)
+	}
+	if settings.API != "" {
+		protocol = settings.API
+	}
+	if !protocol.Known() {
+		return nil, fmt.Errorf("catalog: unknown speech api %q for %s/%s", protocol, vendor.ID, spec.ID)
+	}
+	settings.API = protocol
+	if settings.UnsupportedReason != "" {
+		return nil, &UnsupportedModelError{Provider: vendor.ID, Model: spec.ID, Reason: settings.UnsupportedReason}
+	}
+
+	out := &Resolved{
+		Vendor:      configcopy.Clone(vendor.Definition),
+		Spec:        spec,
+		Cataloged:   cataloged,
+		BaseURL:     baseURL,
+		RemoteModel: ref.Model,
+		SpeechAPI:   protocol,
+		Speech:      settings,
 	}
 	if override := strings.TrimSpace(ref.Extra[models.ExtraRemoteModelName]); override != "" {
 		out.RemoteModel = override

@@ -9,6 +9,18 @@ export interface DefaultSettings {
   rerank_model_id: string
   vlm_model_id: string
   asr_model_id: string
+  tts_model_id: string
+  voice?: VoiceSettings | null
+}
+
+// VoiceSettings is the workspace's voice policy for the chat: dictation uses
+// the ASR default, reading aloud the TTS default.
+export interface VoiceSettings {
+  dictation: boolean
+  read_aloud: boolean
+  auto_read: boolean
+  voice_name: string
+  language: string
 }
 
 export function getTenantDefaultSettings() {

@@ -22,6 +22,8 @@ const (
 	AuthXAPIKey AuthStyle = "x-api-key"
 	// AuthGoogleAPIKey sends x-goog-api-key: <key> (Gemini native).
 	AuthGoogleAPIKey AuthStyle = "x-goog-api-key"
+	// AuthXIAPIKey sends xi-api-key: <key> (ElevenLabs).
+	AuthXIAPIKey AuthStyle = "xi-api-key"
 	// AuthNone sends nothing (local deployments).
 	AuthNone AuthStyle = "none"
 	// AuthSigned delegates to the vendor's Signer hook (WeKnora Cloud).
@@ -169,6 +171,9 @@ type Definition struct {
 	// TranscriptionAPI is the speech-to-text protocol. Register defaults it
 	// to the OpenAI shape for any vendor that serves ASR.
 	TranscriptionAPI api.TranscriptionAPI
+	// SpeechAPI is the text-to-speech protocol. Register defaults it to the
+	// OpenAI shape for any vendor that serves TTS.
+	SpeechAPI api.SpeechAPI
 	// DefaultBaseURLs by model type; GetDefaultURL falls back to chat.
 	DefaultBaseURLs map[types.ModelType]string
 	ModelTypes      []types.ModelType
@@ -285,6 +290,8 @@ func (v *Definition) AuthFunc(protocol api.API, creds api.Credentials) api.AuthF
 		return api.HeaderAuth("x-api-key", creds.APIKey)
 	case AuthGoogleAPIKey:
 		return api.HeaderAuth("x-goog-api-key", creds.APIKey)
+	case AuthXIAPIKey:
+		return api.HeaderAuth("xi-api-key", creds.APIKey)
 	case AuthNone:
 		return api.NoAuth()
 	case AuthSigned:

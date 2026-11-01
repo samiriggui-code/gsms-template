@@ -9,6 +9,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/embedding"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
+	"github.com/Tencent/WeKnora/internal/models/tts"
 	"github.com/Tencent/WeKnora/internal/models/vlm"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/stretchr/testify/assert"
@@ -132,6 +133,10 @@ func (s *stubModelService) GetChatModel(context.Context, string) (chat.Chat, err
 }
 
 func (s *stubModelService) GetVLMModel(context.Context, string) (vlm.VLM, error) {
+	return nil, nil
+}
+
+func (s *stubModelService) GetTTSModel(context.Context, string) (tts.TTS, error) {
 	return nil, nil
 }
 

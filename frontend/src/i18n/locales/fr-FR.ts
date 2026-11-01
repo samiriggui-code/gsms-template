@@ -2780,6 +2780,7 @@ export default {
     readOnly: 'Seuls les administrateurs de l\'espace de travail peuvent les modifier. Vous pouvez voir quelles valeurs par défaut sont en vigueur.',
     modelGroup: 'Modèles',
     webSearchGroup: 'Recherche web',
+    voiceGroup: 'Voix dans le chat',
     unsetPlaceholder: 'Non défini (valeur système par défaut)',
     followChatPlaceholder: 'Non défini (suit le modèle de chat par défaut)',
     slots: {
@@ -2812,7 +2813,39 @@ export default {
         label: 'Modèle de reconnaissance vocale par défaut',
         description: 'Choix par défaut pour la transcription audio et vidéo.',
         none: 'Aucun modèle de reconnaissance vocale disponible : la transcription est indisponible.'
-      }
+      },
+      tts: {
+        label: 'Modèle de synthèse vocale par défaut',
+        description: 'Utilisé pour lire les réponses du chat à voix haute.',
+        none: 'Aucun modèle de synthèse vocale disponible : la lecture à voix haute est indisponible.',
+      },
+    },
+    voice: {
+      intro: 'La dictée transcrit avec le modèle de reconnaissance vocale ci-dessus ; la lecture utilise le modèle de synthèse vocale. Aucun enregistrement n\'est conservé.',
+      languageAuto: 'Détection automatique',
+      dictation: {
+        label: 'Dictée',
+        description: 'Affiche un bouton micro dans la zone de saisie du chat.',
+        noModel: 'Aucun modèle de reconnaissance vocale disponible : le bouton micro restera masqué.',
+      },
+      language: {
+        label: 'Langue de la dictée',
+        description: 'Aide la transcription ; laissez la détection automatique si les membres parlent plusieurs langues.',
+      },
+      readAloud: {
+        label: 'Lecture à voix haute',
+        description: 'Affiche un bouton « Lire à voix haute » sous chaque réponse.',
+        noModel: 'Aucun modèle de synthèse vocale disponible : le bouton restera masqué.',
+      },
+      autoRead: {
+        label: 'Lecture automatique',
+        description: 'Lit chaque nouvelle réponse dès qu\'elle est terminée. Les anciennes conversations ne sont jamais lues d\'elles-mêmes.',
+      },
+      voiceName: {
+        label: 'Voix',
+        description: 'Nom de voix OpenAI (alloy, nova…) ou identifiant de voix ElevenLabs. Vide : la voix par défaut du modèle.',
+        placeholder: 'Voix par défaut du modèle',
+      },
     },
     hints: {
       workspace: 'Utilise le paramètre de l\'espace de travail.',
@@ -5576,6 +5609,7 @@ export default {
         rerank: 'Configurez les modèles de reclassement des résultats',
         vllm: 'Configurez les modèles vision-langage pour la compréhension multimodale',
         asr: 'Configurez les modèles de reconnaissance vocale pour la transcription audio',
+        tts: 'Configurez les modèles de synthèse vocale pour lire les réponses à voix haute',
         default: 'Configurez les informations du modèle'
       },
       modelNamePlaceholder: {
@@ -5583,7 +5617,8 @@ export default {
         remote: 'par ex. gpt-4, claude-3-opus',
         localVllm: 'par ex. llava:latest',
         remoteVllm: 'par ex. gpt-4-vision-preview',
-        remoteAsr: 'par ex. whisper-1'
+        remoteAsr: 'par ex. whisper-1',
+        remoteTts: 'par ex. gpt-4o-mini-tts, eleven_multilingual_v2'
       },
       baseUrlLabel: 'URL de base',
       displayNameLabel: 'Nom affiché (facultatif)',
@@ -5592,6 +5627,7 @@ export default {
       baseUrlPlaceholder: 'par ex. https://api.openai.com/v1',
       baseUrlPlaceholderVllm: 'par ex. http://localhost:11434/v1',
       baseUrlPlaceholderAsr: 'par ex. https://api.openai.com/v1',
+      baseUrlPlaceholderTts: 'par ex. https://api.openai.com/v1',
       apiKeyOptional: 'Clé d\'API (facultative)',
       apiKeyPlaceholder: 'Saisissez la clé d\'API',
       customHeadersLabel: 'En-têtes de requête personnalisés (facultatif)',
@@ -5934,7 +5970,8 @@ export default {
       embedding: 'Embedding',
       rerank: 'Reclassement',
       vllm: 'Vision',
-      asr: 'Parole'
+      asr: 'Parole',
+      tts: 'Synthèse vocale'
     },
     actions: {
       addModel: 'Ajouter un modèle',
@@ -5969,6 +6006,9 @@ export default {
       title: 'Modèles de reconnaissance vocale ASR',
       desc: 'Configurez les modèles de reconnaissance vocale pour la transcription audio (par ex. OpenAI Whisper)',
       empty: 'Aucun modèle ASR'
+    },
+    tts: {
+      empty: 'Aucun modèle de synthèse vocale. Ajoutez-en un pour lire les réponses à voix haute.',
     },
     toasts: {
       nameRequired: 'Le nom du modèle ne peut pas être vide',
@@ -9505,5 +9545,19 @@ export default {
       },
       description: 'Observe d\'abord les attributs de l\'image et la décrit, puis décide d\'après ces attributs s\'il faut lancer l\'OCR, ce qui économise des appels au modèle et accélère l\'analyse. Quand l\'image est reconnue comme la photo d\'une page ou d\'une étiquette corrigeable, elle est redressée et recadrée avant la reconnaissance pour améliorer la précision de l\'OCR ; en cas d\'échec, l\'image originale est utilisée.'
     }
-  }
+  },
+  voice: {
+    readAloud: 'Lire à voix haute',
+    stopReading: 'Arrêter la lecture',
+    readFailed: 'Échec de la lecture à voix haute : {message}',
+    dictate: 'Dicter',
+    stopDictation: 'Arrêter et transcrire',
+    transcribing: 'Transcription en cours…',
+    dictationErrors: {
+      unsupported: 'Ce navigateur ne permet pas d\'enregistrer le micro.',
+      denied: 'Accès au micro refusé. Autorisez-le dans le navigateur pour dicter.',
+      tooLarge: 'L\'enregistrement est trop long. Dictez en plusieurs fois.',
+      failed: 'Échec de la transcription : {message}',
+    },
+  },
 }

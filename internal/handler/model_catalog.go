@@ -85,6 +85,8 @@ func modelTypeToFrontend(mt types.ModelType) string {
 		return "vllm"
 	case types.ModelTypeASR:
 		return "asr"
+	case types.ModelTypeTTS:
+		return "tts"
 	default:
 		return string(mt)
 	}
