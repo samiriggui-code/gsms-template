@@ -51,6 +51,9 @@ jobs:
         run: npm test
 
       - name: Type-check
+        # vue-tsc over the whole app exceeds Node's default ~2 GB heap on runners.
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
         run: npm run type-check
 
       - name: Build
