@@ -43,13 +43,16 @@ Il permet de tester sans toucher au VPS.
   - Lint comme la CI : `~/bin/golangci-lint run --build-tags sqlite_fts5 --new-from-merge-base=$(git merge-base HEAD origin/main) ./internal/...`
   - Ne pas lancer `go build ./...` à la racine : ça parcourt `frontend/node_modules`. Cibler `./cmd/... ./internal/...`.
   - Ne pas lancer `golangci-lint fmt` sur un dossier entier : il reformate des fichiers sans rapport. Cibler les fichiers modifiés.
-- **Backend Lite**, dans WSL :
-  - Compilation : `go build -tags sqlite_fts5 -o ~/weknora-lite/WeKnora-lite ./cmd/server`.
-  - Lancement : depuis le dossier du repo, avec `ENV_FILE=~/weknora-lite/.env.lite`, `SERVER_PORT=8090` (le 8080 est pris par le nginx de Laragon) et `MEETINGS_PUBLIC_URL=http://127.0.0.1:5173`.
-  - Base SQLite dans `~/weknora-lite/data`. Le `.env.lite` local contient des clés générées pour cette machine seulement.
+- **Backend local, aligné sur la prod (depuis le 1er nov.)** : PostgreSQL ParadeDB `v0.25.11-pg17` (pgvector, pg_search) et Redis 7, comme sur le VPS, dans le Docker de WSL.
+  - Bases : `docker compose --env-file .env -f docker-compose.dev.yml up -d postgres redis` depuis le dossier du repo dans WSL (conteneurs `WeKnora-postgres-dev` et `WeKnora-redis-dev`, ports 5432 et 6379). Ne pas utiliser `./scripts/dev.sh start` : il démarre aussi docreader et Langfuse.
+  - `.env` local à la racine du repo (ignoré par git) : copie de `.env.example` avec des mots de passe générés pour ce PC, `SERVER_PORT=8090` (le 8080 est pris par le nginx de Laragon), `MEETINGS_PUBLIC_URL=http://127.0.0.1:5173` et `LANGFUSE_ENABLED=false`. Il doit être en fins de ligne LF, sinon le backend plante (`strconv.Atoi: "5\r"`).
+  - Compilation : `go build -o ~/weknora-pg/WeKnora ./cmd/server`.
+  - Lancement : `~/weknora-pg/start.sh` (charge `.env`, remplace les noms des services par `127.0.0.1`, journal dans `~/weknora-pg/server.log`). Le lancer dans une session WSL qui reste ouverte : un `nohup` s'arrête avec la session.
+  - Docreader n'est pas lancé : l'import de documents ne fonctionne pas en local tant qu'on ne l'ajoute pas.
+- **Ancien backend Lite (SQLite)** : conservé comme sauvegarde, sans être utilisé. Binaire `~/weknora-lite/WeKnora-lite`, `ENV_FILE=~/weknora-lite/.env.lite`, base `~/weknora-lite/data` au niveau de migration 54.
 - **Frontend** : Node 24 de Laragon, `npm run dev`, avec `VITE_DEV_PROXY_TARGET=http://<IP de WSL>:8090`. `localhost` ne relaie pas vers WSL sur ce PC ; on obtient l'IP avec `wsl hostname -I`, et elle peut changer au redémarrage de WSL.
-- **Compte de test local** : `demo@doculens.ai` / `gsms-local-2026`, seulement dans la base SQLite locale. Aucun modèle d'IA n'y est configuré : il faut en ajouter un dans Paramètres → Gestion des modèles pour voir les fiches, les thèmes et l'extraction tourner.
-- **Serveurs locaux** : arrêtés en fin de session (frontend Vite et backend Lite dans WSL). Pour relancer, suivre les deux points ci-dessus. La base de test (`~/weknora-lite/data`) est conservée, au niveau de migration 54.
+- **Compte de test local** : `demo@doculens.ai` / `gsms-local-2026`, recréé dans la base PostgreSQL locale. Aucun modèle d'IA n'y est configuré : il faut en ajouter un dans Paramètres → Gestion des modèles pour voir les fiches, les thèmes et l'extraction tourner.
+- **Ne jamais réinitialiser la base locale ni réécrire les réglages de samir sans le prévenir.**
 - **Test qui échoue seulement dans WSL** : `TestSkillPythonPackageRecoveryInstallsWithoutPip`, parce que le paquet `python3-venv` manque. Il passe en CI.
 
 ## 5. Règles à respecter
@@ -62,7 +65,7 @@ Il permet de tester sans toucher au VPS.
 
 ## 6. Priorités pour la suite
 
-1. **Aligner l'instance locale sur la prod** (proposition à valider avec samir) : la prod tourne sur PostgreSQL (ParadeDB) + Redis, le local en mode Lite (SQLite). Options : Postgres et Redis de Laragon + extensions pgvector/pg_search, ou le `docker compose` du VPS. Ne plus réinitialiser la base locale ni réécrire les réglages de samir sans le prévenir (des réglages « perdus » le 1er nov. venaient de là, aucune écriture n'avait échoué).
+1. ~~**Aligner l'instance locale sur la prod**~~ : fait le 1er nov., voir §4 (ParadeDB + Redis dans le Docker de WSL). Reste à ajouter docreader en local si besoin.
 2. **Déployer #31 à #37 sur le VPS** (`git pull` + reconstruction des images `app` et `frontend`) une fois samir d'accord. Les migrations 135 à 137 s'appliquent toutes seules. Vérifier ensuite www, /docs/ et app.global-it-ss.com.
 3. **Tester avec de vrais comptes et un vrai modèle** :
    - une application Teams, Zoom ou Google, avec le guide de l'étape 2 du panneau ;
