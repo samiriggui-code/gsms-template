@@ -168,7 +168,7 @@
         </div>
 
         <!-- 空状态（按筛选显示不同文案） -->
-        <EmptyState v-if="!keyword.trim() && !loading && filteredOrganizations.length === 0" :title="emptyStateTitle"
+        <EmptyState illustration="32" v-if="!keyword.trim() && !loading && filteredOrganizations.length === 0" :title="emptyStateTitle"
           :description="emptyStateDesc">
           <template #icon><ResourceIcon type="organization" :size="32" /></template>
           <t-tooltip :content="noPermissionTip" placement="top" :disabled="canManageOrg">

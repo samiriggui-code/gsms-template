@@ -2945,6 +2945,18 @@ export default {
     notesCount: '{count} notes',
     genericError: 'Une erreur est survenue.',
   },
+  avatarPicker: {
+    label: 'Avatar',
+    description: 'Votre photo, affichée dans le menu et dans la liste des membres.',
+    upload: 'Charger une photo',
+    remove: 'Retirer l\'avatar',
+    hint: 'PNG, JPG ou WebP. La photo est recadrée en carré.',
+    gallery: 'Ou choisir un avatar',
+    choose: 'Choisir cet avatar',
+    saved: 'Avatar mis à jour.',
+    failed: 'Impossible d\'enregistrer l\'avatar.',
+    badFile: 'Choisissez une image PNG, JPG ou WebP de moins de 10 Mo.',
+  },
   memoryWorkspaceSettings: {
     title: 'Mémoire à long terme',
     description: 'Permet à l\'assistant de retenir, d\'une conversation à l\'autre, ce que les membres lui disent : qui ils sont, leur façon de travailler, des faits stables et leurs projets en cours.',

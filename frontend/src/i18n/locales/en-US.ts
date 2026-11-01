@@ -2954,6 +2954,18 @@ export default {
     notesCount: '{count} notes',
     genericError: 'Something went wrong.',
   },
+  avatarPicker: {
+    label: 'Avatar',
+    description: 'Your picture, shown in the menu and in the members list.',
+    upload: 'Upload a photo',
+    remove: 'Remove avatar',
+    hint: 'PNG, JPG or WebP. The photo is cropped to a square.',
+    gallery: 'Or pick an avatar',
+    choose: 'Choose this avatar',
+    saved: 'Avatar updated.',
+    failed: 'Could not save the avatar.',
+    badFile: 'Choose a PNG, JPG or WebP image under 10 MB.',
+  },
   memoryWorkspaceSettings: {
     title: 'Long-term memory',
     description: 'Let the assistant remember what members tell it — who they are, how they like to work, stable facts and what they are working on — across conversations.',

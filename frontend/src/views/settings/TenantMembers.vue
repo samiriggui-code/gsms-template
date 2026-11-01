@@ -311,9 +311,15 @@
           <div class="data-table-shell__scroll">
             <t-table row-key="user_id" :data="members" :columns="columns" size="medium" hover :loading="loading">
               <template #member="{ row }">
-                <div class="member-cell">
-                  <span class="member-name">{{ memberPrimary(row) }}</span>
-                  <span v-if="memberSecondary(row)" class="member-email">{{ memberSecondary(row) }}</span>
+                <div class="member-identity">
+                  <span class="member-avatar" aria-hidden="true">
+                    <img v-if="row.avatar" :src="row.avatar" alt="" />
+                    <template v-else>{{ memberPrimary(row).charAt(0).toUpperCase() }}</template>
+                  </span>
+                  <div class="member-cell">
+                    <span class="member-name">{{ memberPrimary(row) }}</span>
+                    <span v-if="memberSecondary(row)" class="member-email">{{ memberSecondary(row) }}</span>
+                  </div>
                 </div>
               </template>
               <template #role="{ row }">
@@ -1554,6 +1560,34 @@ watch(
 .tenant-members {
   .settings-list-page();
   container-type: inline-size;
+}
+
+.member-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.member-avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--td-brand-color-light);
+  color: var(--td-brand-color);
+  font-weight: 600;
+  font-size: var(--app-text-base);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
 .member-cell {

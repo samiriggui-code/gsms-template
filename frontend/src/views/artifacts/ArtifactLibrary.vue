@@ -42,7 +42,7 @@
         </div>
       </div>
 
-      <EmptyState
+      <EmptyState illustration="3"
         v-else-if="loadError && !items.length"
         icon="error-circle"
         :title="$t('artifactLibrary.loadFailed')"
@@ -50,7 +50,7 @@
         <t-button variant="outline" @click="reload">{{ $t('artifactLibrary.retry') }}</t-button>
       </EmptyState>
 
-      <EmptyState
+      <EmptyState illustration="3"
         v-else-if="!items.length && isFiltered"
         icon="search"
         :title="$t('artifactLibrary.noMatches.title')"
@@ -59,7 +59,7 @@
         <t-button variant="outline" @click="clearFilters">{{ $t('artifactLibrary.clearFilters') }}</t-button>
       </EmptyState>
 
-      <EmptyState
+      <EmptyState illustration="3"
         v-else-if="!items.length"
         icon="folder-open"
         :title="$t('artifactLibrary.empty.title')"
