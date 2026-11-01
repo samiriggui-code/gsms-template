@@ -11,3 +11,9 @@ export function isHiddenProvider(id: string | null | undefined): boolean {
 export function isHiddenParserEngine(name: string | null | undefined): boolean {
   return name === WEKNORA_CLOUD_ID
 }
+
+// Only the screens where an engine is chosen or configured hide it. Upload
+// checks keep the full list: a rule stored before the hiding still parses.
+export function selectableParserEngines<T extends { Name: string }>(engines: T[] | null | undefined): T[] {
+  return (engines ?? []).filter((e) => !isHiddenParserEngine(e.Name))
+}
