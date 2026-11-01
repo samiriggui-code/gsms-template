@@ -1,4 +1,5 @@
 import { get, post, put } from '../../utils/request';
+import { isHiddenProvider } from '@/config/hiddenFeatures'
 import i18n from '@/i18n'
 import type { ModelCapabilities, ModelSpecOverride, ReasoningEffortLevel } from '../model'
 
@@ -709,7 +710,7 @@ export function listModelProviders(modelType?: string): Promise<ModelProviderOpt
         if (!Array.isArray(data)) {
             return Promise.reject(new Error('model providers response is not a list'));
         }
-        return data as ModelProviderOption[];
+        return (data as ModelProviderOption[]).filter((p) => !isHiddenProvider(p.value));
     });
 }
 

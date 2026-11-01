@@ -412,6 +412,7 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUIStore } from '@/stores/ui'
+import { selectableParserEngines } from '@/config/hiddenFeatures'
 import { useAuthStore } from '@/stores/auth'
 import { MessagePlugin } from 'tdesign-vue-next'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
@@ -567,7 +568,7 @@ function openDrawer(engine: ParserEngineInfo) {
 async function loadEngines() {
   try {
     const res = await getParserEngines()
-    engines.value = res?.data ?? []
+    engines.value = selectableParserEngines(res?.data)
     docreaderAddrEnv.value = res?.docreader_addr ?? ''
     const transport = (res?.docreader_transport ?? 'grpc').toLowerCase()
     docreaderTransport.value = transport === 'http' ? 'http' : 'grpc'
@@ -663,7 +664,7 @@ async function onCheck() {
   saveMessage.value = ''
   try {
     const res = await checkParserEngines(buildConfigPayload())
-    engines.value = res?.data ?? []
+    engines.value = selectableParserEngines(res?.data)
     if (res?.connected !== undefined) {
       connected.value = res.connected
     }
