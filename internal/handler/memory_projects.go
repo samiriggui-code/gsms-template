@@ -17,7 +17,8 @@ import (
 
 func (h *MemoryHandler) failScenes(c *gin.Context, err error, message string) {
 	switch {
-	case errors.Is(err, memory.ErrProjectsDisabled), errors.Is(err, memory.ErrThemesDisabled):
+	case errors.Is(err, memory.ErrProjectsDisabled), errors.Is(err, memory.ErrThemesDisabled),
+		errors.Is(err, memory.ErrPersonaDisabled):
 		_ = c.Error(apperrors.NewBadRequestError(err.Error()))
 	case errors.Is(err, memory.ErrProjectNotFound):
 		_ = c.Error(apperrors.NewNotFoundError("project not found"))

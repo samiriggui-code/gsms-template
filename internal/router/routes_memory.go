@@ -40,6 +40,11 @@ func RegisterMemoryRoutes(r *gin.RouterGroup, memoryHandler *handler.MemoryHandl
 		// Layer 2. Themes of the caller's own memory.
 		memoryGroup.GET("/themes", memoryHandler.ListThemes)
 		memoryGroup.POST("/themes/rebuild", memoryHandler.RebuildThemes)
+		// Layer 3. The caller's own long-term profile.
+		memoryGroup.GET("/persona", memoryHandler.GetPersona)
+		memoryGroup.PUT("/persona", memoryHandler.UpdatePersona)
+		memoryGroup.POST("/persona/rebuild", memoryHandler.RebuildPersona)
+		memoryGroup.DELETE("/persona", memoryHandler.DeletePersona)
 		// Projects belong to the workspace: members read, admins change.
 		memoryGroup.GET("/projects", memoryHandler.ListProjects)
 		memoryGroup.GET("/projects/:id", memoryHandler.GetProject)
@@ -64,5 +69,9 @@ func RegisterMemoryRoutes(r *gin.RouterGroup, memoryHandler *handler.MemoryHandl
 		sharedGroup.POST("/:scope/items/:id/reject", memoryHandler.RejectSharedItem)
 		sharedGroup.GET("/:scope/themes", memoryHandler.ListSharedThemes)
 		sharedGroup.POST("/:scope/themes/rebuild", memoryHandler.RebuildSharedThemes)
+		sharedGroup.GET("/:scope/persona", memoryHandler.GetSharedPersona)
+		sharedGroup.PUT("/:scope/persona", memoryHandler.UpdateSharedPersona)
+		sharedGroup.POST("/:scope/persona/rebuild", memoryHandler.RebuildSharedPersona)
+		sharedGroup.DELETE("/:scope/persona", memoryHandler.DeleteSharedPersona)
 	}
 }

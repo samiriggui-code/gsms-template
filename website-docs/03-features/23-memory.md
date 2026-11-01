@@ -86,6 +86,19 @@ Deux options indépendantes, dans « Paramètres → Mémoire à long terme → 
 
 API : `/api/v1/memory/projects` (lecture pour les membres, modification pour les admins), `/api/v1/memory/themes` (thèmes personnels), `/api/v1/memory/shared/workspace/themes` (thèmes de l'équipe, admin).
 
+## Profil long terme {#profil-long-terme}
+
+Repris d'Agent Memory (couche 3, « persona »), réglé dans « Paramètres → Mémoire à long terme → Profil long terme » (admin). Deux options indépendantes, désactivées par défaut :
+
+- **Profil de chaque personne** : une fiche de 2 000 caractères au plus, en quatre couches : faits de base, centres d'intérêt, façon de lui répondre, façon de décider. Elle est rédigée à partir des thèmes et des souvenirs de la personne, sans rien inventer ni retenir de données sensibles.
+- **Charte de l'équipe** : 1 200 caractères au plus. Ce sont les principes, routines, règles de décision et limites que l'équipe applique, tirés de la mémoire d'équipe. Les faits propres à un projet, les versions et l'avancement n'y figurent pas. Elle demande que la mémoire d'équipe soit active.
+
+**Quand le texte est rédigé.** Une première fois quand l'espace contient au moins 4 souvenirs. Ensuite, après chaque lot de nouveaux souvenirs (10 par défaut, réglable). Avant de réécrire, un contrôle rapide compare les nouveaux souvenirs au texte actuel. Il ne réécrit que si les nouveautés **contredisent** le texte, **changent la portée** d'une règle ou **ajoutent** une règle. Si elles le confirment ou n'apportent rien de durable, le texte reste tel quel, sans réécriture payante.
+
+**Où le voir.** Chacun voit, corrige ou efface son profil dans « Ma mémoire ». Les admins gèrent la charte d'équipe dans les réglages. Un texte **modifié à la main** n'est plus réécrit automatiquement, jusqu'à ce qu'on clique sur « Régénérer ». Le profil et la charte sont ajoutés en tête du contexte de chaque conversation.
+
+API : `GET/PUT/DELETE /api/v1/memory/persona` et `POST /api/v1/memory/persona/rebuild` pour son propre profil ; les mêmes routes sous `/api/v1/memory/shared/workspace/persona` pour la charte d'équipe (admin).
+
 ## Configuration de l’espace
 
 L’admin espace gère interrupteur, mode d’extraction et modèle dans les paramètres. Config dans `memory_config`, lue/mise à jour via `GET/PUT /tenants/kv/memory-config` ; champs complets dans l’[API Mémoire](../04-api/02-api-memory.md).

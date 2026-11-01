@@ -354,9 +354,60 @@
         </div>
       </div>
 
+      <!-- Layer 3: each person's long-term profile and the team's operating doctrine. -->
+      <div class="section-header shared-header">
+        <h3>{{ t('memoryLayer3.settingsTitle') }}</h3>
+        <p class="section-description">{{ t('memoryLayer3.settingsDescription') }}</p>
+      </div>
+      <div class="settings-group">
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>{{ t('memoryLayer3.personalLabel') }}</label>
+            <p class="desc">{{ t('memoryLayer3.personalHint') }}</p>
+          </div>
+          <div class="setting-control">
+            <t-switch v-model="config.persona.enabled" :disabled="!canEdit" @change="debouncedSave" />
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-info">
+            <label>{{ t('memoryLayer3.teamLabel') }}</label>
+            <p class="desc">{{ t('memoryLayer3.teamHint') }}</p>
+            <p v-if="config.scopes.workspace.mode === 'off'" class="desc warn">{{ t('memoryLayer3.teamNeedsScope') }}</p>
+          </div>
+          <div class="setting-control">
+            <t-switch
+              v-model="config.persona.team"
+              :disabled="!canEdit || config.scopes.workspace.mode === 'off'"
+              @change="debouncedSave"
+            />
+          </div>
+        </div>
+        <div v-if="config.persona.enabled || config.persona.team" class="setting-row sub-row">
+          <div class="setting-info">
+            <label>{{ t('memoryLayer3.minNewNotesLabel') }}</label>
+            <p class="desc">{{ t('memoryLayer3.minNewNotesHint') }}</p>
+          </div>
+          <div class="setting-control">
+            <t-input-number
+              v-model="config.persona.min_new_notes"
+              :min="1"
+              :max="200"
+              :disabled="!canEdit"
+              @change="debouncedSave"
+            />
+          </div>
+        </div>
+      </div>
+
       <div v-if="config.projects.enabled && canEdit" class="manager-block">
         <MemoryProjectsManager />
       </div>
+
+      <MemoryPersonaPanel
+        v-if="config.persona.team && config.scopes.workspace.mode !== 'off' && canEdit"
+        team
+      />
 
       <MemoryThemesPanel
         v-if="config.themes.enabled && config.scopes.workspace.mode !== 'off' && canEdit"
@@ -382,12 +433,14 @@ import ModelSelector from '@/components/ModelSelector.vue'
 import SharedMemoryManager from '@/views/settings/SharedMemoryManager.vue'
 import MemoryProjectsManager from '@/views/settings/MemoryProjectsManager.vue'
 import MemoryThemesPanel from '@/views/settings/MemoryThemesPanel.vue'
+import MemoryPersonaPanel from '@/views/settings/MemoryPersonaPanel.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import {
   getTenantMemoryConfig,
   updateTenantMemoryConfig,
   type MemoryConfig,
+  type MemoryPersonaPolicy,
   type MemoryProjectsPolicy,
   type MemoryScopePolicy,
   type MemoryThemesPolicy,
@@ -416,11 +469,14 @@ const defaultThemes = (): MemoryThemesPolicy => ({
   recall_max_themes: 2,
 })
 
+const defaultPersona = (): MemoryPersonaPolicy => ({ enabled: false, team: false, min_new_notes: 10 })
+
 const config = reactive<
   MemoryConfig & {
     scopes: Record<SharedMemoryScope, MemoryScopePolicy>
     projects: MemoryProjectsPolicy
     themes: MemoryThemesPolicy
+    persona: MemoryPersonaPolicy
     scene_model_id: string
   }
 >({
@@ -438,6 +494,7 @@ const config = reactive<
   scopes: { workspace: defaultScopePolicy(), agent: defaultScopePolicy() },
   projects: defaultProjects(),
   themes: defaultThemes(),
+  persona: defaultPersona(),
   scene_model_id: '',
 })
 
@@ -466,6 +523,7 @@ const loadConfig = async () => {
       }
       config.projects = { ...defaultProjects(), ...(response.data.projects || {}) }
       config.themes = { ...defaultThemes(), ...(response.data.themes || {}) }
+      config.persona = { ...defaultPersona(), ...(response.data.persona || {}) }
       config.scene_model_id = response.data.scene_model_id || ''
     }
   } catch (error: any) {
@@ -486,6 +544,7 @@ const saveConfig = async () => {
       scopes: { ...config.scopes },
       projects: { ...config.projects },
       themes: { ...config.themes },
+      persona: { ...config.persona },
     })
     MessagePlugin.success(t('memoryWorkspaceSettings.toasts.saveSuccess'))
   } catch (error: any) {
@@ -581,6 +640,11 @@ onMounted(loadConfig)
 
 .setting-info {
   .setting-info();
+
+  .warn {
+    margin-top: 4px !important;
+    color: var(--td-warning-color);
+  }
 
   .hint {
     margin-top: 4px !important;

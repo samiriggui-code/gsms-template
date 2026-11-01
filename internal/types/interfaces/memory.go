@@ -393,4 +393,14 @@ type MemoryService interface {
 	// MaybeScheduleThemes queues a regrouping when the last one is old enough.
 	MaybeScheduleThemes(ctx context.Context)
 	HandleThemes(ctx context.Context, task *asynq.Task) error
+
+	// Layer 3, long-term profile: a person's profile, or the team's operating
+	// doctrine when shared is true.
+	GetPersona(ctx context.Context, shared bool) (*types.MemoryPersona, error)
+	UpdatePersona(ctx context.Context, shared bool, content string) (*types.MemoryPersona, error)
+	RebuildPersona(ctx context.Context, shared bool) error
+	DeletePersona(ctx context.Context, shared bool) error
+	// MaybeSchedulePersona queues a profile when a space has none or gained enough notes.
+	MaybeSchedulePersona(ctx context.Context)
+	HandlePersona(ctx context.Context, task *asynq.Task) error
 }

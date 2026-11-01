@@ -388,6 +388,9 @@ type MemoryConfig struct {
 	// automatic themes. Both are off when unset.
 	Projects *MemoryProjectsPolicy `json:"projects,omitempty"`
 	Themes   *MemoryThemesPolicy   `json:"themes,omitempty"`
+	// Persona configures layer 3: each person's long-term profile and the
+	// team's operating doctrine. Off when unset.
+	Persona *MemoryPersonaPolicy `json:"persona,omitempty"`
 	// SceneModelID writes project briefs and themes. Empty falls back to the
 	// extraction model, then to the workspace model.
 	SceneModelID string `json:"scene_model_id,omitempty"`
@@ -497,6 +500,8 @@ func (c *MemoryConfig) Normalize() {
 	c.Projects = &projects
 	themes := c.ThemesPolicy()
 	c.Themes = &themes
+	persona := c.PersonaPolicy()
+	c.Persona = &persona
 	c.SceneModelID = strings.TrimSpace(c.SceneModelID)
 }
 
