@@ -35,7 +35,7 @@ func (h *VoiceHandler) fail(c *gin.Context, err error, msg string) {
 		return
 	}
 	logger.Error(c.Request.Context(), msg, err)
-	_ = c.Error(errors.NewBadRequestError(msg + " : " + err.Error()))
+	_ = c.Error(errors.NewInternalServerError(msg))
 }
 
 // GetStatus reports what the chat may offer in the workspace.

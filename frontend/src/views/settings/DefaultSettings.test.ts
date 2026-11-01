@@ -64,7 +64,7 @@ test('voice settings load with the slots and save without touching them', async 
   assert.equal(saved.chat_model_id, 'chat')
   await vm.onVoiceChange('read_aloud', false)
   const off = api.updateTenantDefaultSettings.mock.calls[1].arguments[0]
-  assert.equal(off.voice.auto_read, false, 'turning reading off also turns automatic reading off')
+  assert.equal(off.voice?.auto_read, false, 'turning reading off also turns automatic reading off')
 })
 
 test('a failed initial load stays read-only until a successful retry', async t => {

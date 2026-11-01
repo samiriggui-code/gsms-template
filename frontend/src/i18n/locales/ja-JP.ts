@@ -5622,6 +5622,7 @@ export default {
           rerank: '検索結果のリランクに使うモデルを設定します',
           vllm: 'マルチモーダル理解に使う視覚言語モデルを設定します',
           asr: '音声の文字起こしに使う音声認識モデルを設定します',
+          tts: 'Configure text-to-speech models to read answers aloud',
           default: 'モデル情報を設定します'
         },
         modelNamePlaceholder: {

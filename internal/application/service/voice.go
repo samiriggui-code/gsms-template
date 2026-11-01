@@ -2,11 +2,15 @@ package service
 
 import (
 	"context"
+	stderrors "errors"
+	"net/http"
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/Tencent/WeKnora/internal/errors"
+	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/models/api"
 	"github.com/Tencent/WeKnora/internal/models/asr"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -111,7 +115,7 @@ func (s *voiceService) Transcribe(ctx context.Context, audio []byte, fileName st
 	}
 	res, err := model.Transcribe(ctx, audio, fileName)
 	if err != nil {
-		return "", err
+		return "", providerError(ctx, "transcription", err)
 	}
 	return strings.TrimSpace(res.Text), nil
 }
@@ -141,9 +145,43 @@ func (s *voiceService) Speak(ctx context.Context, text string) (*types.VoiceSpee
 	spoken, truncated := truncateSpeech(spoken, limit)
 	out, err := model.Synthesize(ctx, spoken, voice.VoiceName)
 	if err != nil {
-		return nil, err
+		return nil, providerError(ctx, "speech", err)
 	}
 	return &types.VoiceSpeech{Audio: out.Audio, ContentType: out.ContentType, Truncated: truncated}, nil
+}
+
+// providerError turns a speech vendor failure into a message a member can
+// act on. The vendor's reply stays in the server log: it may name the
+// account, the plan or the request, and members are not administrators.
+func providerError(ctx context.Context, action string, err error) error {
+	logger.Warnf(ctx, "voice %s failed: %v", action, err)
+	return errors.NewServiceUnavailableError(ProviderErrorMessage(err))
+}
+
+// ProviderErrorMessage says in French why a speech vendor refused a call.
+func ProviderErrorMessage(err error) string {
+	var httpErr *api.HTTPError
+	if !stderrors.As(err, &httpErr) {
+		return "Le fournisseur de voix est injoignable. Réessayez dans un instant."
+	}
+	body := strings.ToLower(httpErr.Body)
+	switch {
+	case httpErr.StatusCode == http.StatusPaymentRequired ||
+		strings.Contains(body, "payment") || strings.Contains(body, "credit") || strings.Contains(body, "quota"):
+		return "Le compte du fournisseur de voix n'a plus de crédit ou a une facture impayée. " +
+			"Un administrateur doit le régulariser chez le fournisseur."
+	case httpErr.StatusCode == http.StatusUnauthorized || httpErr.StatusCode == http.StatusForbidden:
+		return "Le fournisseur de voix refuse la clé d'API. " +
+			"Un administrateur doit la vérifier dans la gestion des modèles."
+	case httpErr.StatusCode == http.StatusTooManyRequests:
+		return "Le fournisseur de voix reçoit trop de demandes. Réessayez dans un instant."
+	case httpErr.StatusCode == http.StatusNotFound:
+		return "Le fournisseur de voix ne connaît pas ce modèle ou cette voix. " +
+			"Un administrateur doit vérifier le nom du modèle et l'identifiant de voix."
+	default:
+		return "Le fournisseur de voix a refusé la demande. " +
+			"Réessayez, ou demandez à un administrateur de vérifier le modèle."
+	}
 }
 
 var (

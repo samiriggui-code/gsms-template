@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/Tencent/WeKnora/internal/models/api"
 	"github.com/Tencent/WeKnora/internal/models/asr"
 	"github.com/Tencent/WeKnora/internal/models/tts"
 	"github.com/Tencent/WeKnora/internal/types"
@@ -144,4 +146,17 @@ func TestSpeakableText(t *testing.T) {
 	got := SpeakableText(md)
 	assert.Equal(t, "Résultat\n\nVoir la doc\ncode et italique\ncitation\n\nFin :", got)
 	assert.False(t, strings.Contains(got, "rm -rf"))
+}
+
+func TestProviderErrorMessageHidesVendorReply(t *testing.T) {
+	payment := fmt.Errorf("ASR transcription request failed: %w", &api.HTTPError{
+		StatusCode: 401, Body: `{"detail":{"code":"payment_issue","message":"invoice for acct 42"}}`,
+	})
+	msg := ProviderErrorMessage(payment)
+	assert.Contains(t, msg, "plus de crédit ou a une facture impayée")
+	assert.NotContains(t, msg, "acct 42")
+	assert.Contains(t, ProviderErrorMessage(&api.HTTPError{StatusCode: 402}), "crédit")
+	assert.Contains(t, ProviderErrorMessage(&api.HTTPError{StatusCode: 401, Body: "bad key"}), "refuse la clé")
+	assert.Contains(t, ProviderErrorMessage(&api.HTTPError{StatusCode: 429}), "trop de demandes")
+	assert.Contains(t, ProviderErrorMessage(fmt.Errorf("dial tcp: timeout")), "injoignable")
 }

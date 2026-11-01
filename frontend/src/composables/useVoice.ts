@@ -36,7 +36,13 @@ let audioURL = ''
 // them twice.
 const autoReadKeys = new Set<string>()
 
+// Every speak() call takes a new number; stopping or starting another one
+// moves it on, so a reply that arrives late is dropped instead of played.
+let generation = 0
+
 export function stopSpeaking() {
+  generation += 1
+  loadingKey.value = null
   if (audio) {
     audio.pause()
     audio.src = ''
@@ -51,22 +57,24 @@ export function stopSpeaking() {
 
 export async function speak(key: string, text: string): Promise<void> {
   stopSpeaking()
+  const mine = generation
   loadingKey.value = key
   try {
     const blob = await speakText(text)
-    if (loadingKey.value !== key) return
+    if (mine !== generation) return
+    loadingKey.value = null
     audioURL = URL.createObjectURL(blob)
     audio = new Audio(audioURL)
     audio.onended = () => {
-      if (playingKey.value === key) stopSpeaking()
+      if (mine === generation) stopSpeaking()
     }
     playingKey.value = key
     await audio.play()
   } catch (error) {
-    if (playingKey.value === key || loadingKey.value === key) stopSpeaking()
+    // A stale request was stopped or replaced: its failure is nobody's.
+    if (mine !== generation) return
+    stopSpeaking()
     throw error
-  } finally {
-    if (loadingKey.value === key) loadingKey.value = null
   }
 }
 

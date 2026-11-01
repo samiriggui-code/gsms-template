@@ -4375,6 +4375,7 @@ export default {
         rerank: '결과 재정렬용 모델 설정',
         vllm: '시각 이해 및 멀티모달용 비전 언어 모델 설정',
         asr: '음성 인식 및 오디오 전사를 위한 음성 인식 모델 설정',
+        tts: 'Configure text-to-speech models to read answers aloud',
         default: '모델 정보 설정'
       }
     }

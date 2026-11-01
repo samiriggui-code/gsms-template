@@ -5622,6 +5622,7 @@ export default {
           rerank: 'Configure models for result re-ranking',
           vllm: 'Configure vision-language models for multimodal understanding',
           asr: 'Configure speech-to-text models for audio transcription',
+          tts: 'Configure text-to-speech models to read answers aloud',
           default: 'Configure model information'
         },
         modelNamePlaceholder: {

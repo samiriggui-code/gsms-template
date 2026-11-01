@@ -5609,6 +5609,7 @@ export default {
         rerank: 'Configurez les modèles de reclassement des résultats',
         vllm: 'Configurez les modèles vision-langage pour la compréhension multimodale',
         asr: 'Configurez les modèles de reconnaissance vocale pour la transcription audio',
+        tts: 'Configurez les modèles de synthèse vocale pour lire les réponses à voix haute',
         default: 'Configurez les informations du modèle'
       },
       modelNamePlaceholder: {

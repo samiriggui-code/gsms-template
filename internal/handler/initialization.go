@@ -2382,6 +2382,10 @@ func (h *InitializationHandler) CheckTTSModel(c *gin.Context) {
 		switch {
 		case strings.Contains(errMsg, "voice id is required"):
 			reply(false, "Indiquez un identifiant de voix par défaut pour tester ce modèle")
+		case strings.Contains(errMsg, "402") || strings.Contains(errMsg, "payment") ||
+			strings.Contains(errMsg, "credit"):
+			reply(false, fmt.Sprintf(
+				"Clé reconnue, mais le compte n'a plus de crédit ou a une facture impayée : %s", errMsg))
 		case strings.Contains(errMsg, "401") || strings.Contains(errMsg, "Unauthorized"):
 			reply(false, fmt.Sprintf("Échec d'authentification ; vérifiez la clé API : %s", errMsg))
 		case strings.Contains(errMsg, "404") || strings.Contains(errMsg, "Not Found"):

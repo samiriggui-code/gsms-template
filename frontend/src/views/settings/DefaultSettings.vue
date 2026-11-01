@@ -317,6 +317,12 @@ const onVoiceChange = async <K extends keyof VoiceSettings>(key: K, value: Voice
   if (key === 'read_aloud' && !value) voice.auto_read = false
   saving.value = true
   try {
+    // The endpoint replaces every default: start from what is stored now,
+    // so another administrator's model choice made meanwhile is kept.
+    const latest = await getTenantDefaultSettings()
+    if (latest.data) {
+      for (const slot of modelSlots) settings[slot.field] = latest.data[slot.field] || ''
+    }
     await updateTenantDefaultSettings(payload())
     MessagePlugin.success(t('defaultSettings.toasts.saveSuccess'))
   } catch (error: any) {

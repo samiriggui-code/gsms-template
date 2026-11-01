@@ -4377,6 +4377,7 @@ export default {
         rerank: '配置用于结果重排序的模型',
         vllm: '配置用于视觉理解和多模态的视觉语言模型',
         asr: '配置用于语音识别和音频转录的语音转文本模型',
+        tts: 'Configure text-to-speech models to read answers aloud',
         default: '配置模型信息'
       }
     }
