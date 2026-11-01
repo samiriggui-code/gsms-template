@@ -10,6 +10,7 @@ func Builtins() []*Definition {
 		newAzureOpenaiProvider(),
 		newCohereProvider(),
 		newDeepseekProvider(),
+		newElevenlabsProvider(),
 		newGeminiProvider(),
 		newGenericProvider(),
 		newGpustackProvider(),

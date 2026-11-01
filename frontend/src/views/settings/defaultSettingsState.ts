@@ -1,6 +1,6 @@
 import { isDefaultModelForType, modelSupportsType, type ModelDefaultCandidate } from '../../utils/modelDefaults'
 
-export type DefaultModelType = 'KnowledgeQA' | 'Embedding' | 'Rerank' | 'VLLM' | 'ASR'
+export type DefaultModelType = 'KnowledgeQA' | 'Embedding' | 'Rerank' | 'VLLM' | 'ASR' | 'TTS'
 
 export type DefaultModelLike = ModelDefaultCandidate
 

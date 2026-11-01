@@ -3892,6 +3892,9 @@ export default {
       desc: '음성 인식 및 오디오 전사를 위한 음성 인식 모델 설정 (예: OpenAI Whisper)',
       empty: 'ASR 음성 모델 없음'
     },
+    tts: {
+      empty: 'No text-to-speech model. Add one to read answers aloud.',
+    },
     vllm: {
       title: 'VLLM 비전 모델',
       desc: '시각 이해 및 멀티모달용 비전 언어 모델 설정',
@@ -3926,7 +3929,8 @@ export default {
       embedding: 'Embedding',
       rerank: 'ReRank',
       vllm: '비전',
-      asr: '음성'
+      asr: '음성',
+      tts: 'Text to speech'
     }
   },
   mcpSettings: {
@@ -4293,6 +4297,7 @@ export default {
       baseUrlPlaceholder: '예: https://api.openai.com/v1',
       baseUrlPlaceholderVllm: '예: http://localhost:11434/v1',
       baseUrlPlaceholderAsr: '예: https://api.openai.com/v1',
+      baseUrlPlaceholderTts: 'e.g. https://api.openai.com/v1',
       apiKeyOptional: 'API 키 (선택)',
       apiKeyPlaceholder: 'API 키 입력',
       customHeadersLabel: '사용자 정의 요청 헤더 (선택)',
@@ -4361,7 +4366,8 @@ export default {
         remote: '예: gpt-4, claude-3-opus',
         localVllm: '예: llava:latest',
         remoteVllm: '예: gpt-4-vision-preview',
-        remoteAsr: '예: whisper-1'
+        remoteAsr: '예: whisper-1',
+        remoteTts: 'e.g. gpt-4o-mini-tts, eleven_multilingual_v2'
       },
       description: {
         chat: '대화용 대규모 언어 모델 설정',
@@ -7058,6 +7064,7 @@ export default {
     readOnly: '워크스페이스 관리자만 변경할 수 있습니다. 현재 적용 중인 기본값은 확인할 수 있습니다.',
     modelGroup: '모델',
     webSearchGroup: '웹 검색',
+    voiceGroup: 'Voice in the chat',
     unsetPlaceholder: '설정 안 함(시스템 기본값)',
     followChatPlaceholder: '설정 안 함(기본 대화 모델 따름)',
     slots: {
@@ -7090,6 +7097,38 @@ export default {
         label: '기본 음성 인식 모델',
         description: '오디오·비디오 전사의 기본 선택입니다.',
         none: '사용 가능한 음성 인식 모델이 없어 전사를 사용할 수 없습니다.',
+      },
+      tts: {
+        label: 'Default text-to-speech model',
+        description: 'Used to read chat answers aloud.',
+        none: 'No text-to-speech model available: reading aloud is unavailable.',
+      },
+    },
+    voice: {
+      intro: 'Dictation transcribes with the speech recognition model above; reading aloud uses the text-to-speech model. No recording is kept.',
+      languageAuto: 'Automatic detection',
+      dictation: {
+        label: 'Dictation',
+        description: 'Shows a microphone button in the chat input.',
+        noModel: 'No speech recognition model available: the microphone button stays hidden.',
+      },
+      language: {
+        label: 'Dictation language',
+        description: 'Helps transcription; keep automatic detection if members speak several languages.',
+      },
+      readAloud: {
+        label: 'Read aloud',
+        description: 'Shows a “Read aloud” button under each answer.',
+        noModel: 'No text-to-speech model available: the button stays hidden.',
+      },
+      autoRead: {
+        label: 'Automatic reading',
+        description: 'Reads each new answer as soon as it is complete. Old conversations are never read by themselves.',
+      },
+      voiceName: {
+        label: 'Voice',
+        description: 'OpenAI voice name (alloy, nova…) or ElevenLabs voice id. Empty: the model\'s default voice.',
+        placeholder: 'Model\'s default voice',
       },
     },
     hints: {
@@ -9496,5 +9535,19 @@ export default {
       description:
         '먼저 이미지 특징을 관찰하여 설명을 생성하고, 그 특징을 바탕으로 OCR 실행 여부를 결정합니다. 모델 호출을 절약하고 분석 속도를 높입니다 이미지가 보정 가능한 문서나 라벨 사진으로 인식되면 인식 전에 페이지를 자동으로 정렬하고 잘라내어 OCR 정확도를 높입니다. 보정에 실패하면 원본 이미지를 사용합니다.'
     }
-  }
+  },
+  voice: {
+    readAloud: 'Read aloud',
+    stopReading: 'Stop reading',
+    readFailed: 'Reading aloud failed: {message}',
+    dictate: 'Dictate',
+    stopDictation: 'Stop and transcribe',
+    transcribing: 'Transcribing…',
+    dictationErrors: {
+      unsupported: 'This browser cannot record the microphone.',
+      denied: 'Microphone access denied. Allow it in the browser to dictate.',
+      tooLarge: 'The recording is too long. Dictate in several parts.',
+      failed: 'Transcription failed: {message}',
+    },
+  },
 }

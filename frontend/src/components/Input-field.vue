@@ -34,6 +34,7 @@ import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import { hostSkillsOnly, mentionSkillTargetId } from '@/utils/skillTarget';
 import { useI18n } from 'vue-i18n';
 import AttachmentUpload, { type AttachmentFile } from './AttachmentUpload.vue';
+import DictationButton from './DictationButton.vue';
 import {
   kbSatisfiesAgentRequirements,
   deriveKbFilterForAgent,
@@ -1651,6 +1652,14 @@ const getTextareaEl = () => {
   return el.querySelector('textarea');
 };
 
+// Dictation appends the transcript to what is already typed, then focuses
+// the input so the user can review it before sending.
+const appendDictation = (text: string) => {
+  const current = query.value.trimEnd();
+  query.value = current ? `${current} ${text}` : text;
+  void focusInput();
+};
+
 const focusInput = async () => {
   await nextTick();
   const textarea = getTextareaEl();
@@ -3101,6 +3110,7 @@ defineExpose({
 
         <!-- 右侧控制：回复中且输入为空是停止，一旦输入新内容同一位置变成发送 -->
         <div class="control-right">
+          <DictationButton v-if="!embeddedMode" :disabled="composerLocked" @text="appendDictation" />
           <t-tooltip v-if="isReplying && (!canSteer || !query.trim())" :content="$t('input.stopGeneration')" placement="top">
             <button type="button" @click="handleStop" class="control-btn stop-btn" :aria-label="$t('input.stopGeneration')">
               <t-icon name="stop" />

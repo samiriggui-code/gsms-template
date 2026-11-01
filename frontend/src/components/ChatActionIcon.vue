@@ -44,11 +44,20 @@
     <template v-else-if="name === 'delete'">
       <path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7" />
     </template>
+    <template v-else-if="name === 'volume'">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </template>
+    <template v-else-if="name === 'volume-stop'">
+      <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+      <rect x="15" y="9" width="6" height="6" rx="1" />
+    </template>
   </svg>
 </template>
 
 <script setup lang="ts">
 defineProps<{
-  name: 'copy' | 'git-branch' | 'rollback' | 'bookmark-add' | 'folder' | 'info-circle' | 'play' | 'resume' | 'pause' | 'edit' | 'delete'
+  name: 'copy' | 'git-branch' | 'rollback' | 'bookmark-add' | 'folder' | 'info-circle' | 'play' | 'resume' | 'pause'
+    | 'edit' | 'delete' | 'volume' | 'volume-stop'
 }>()
 </script>

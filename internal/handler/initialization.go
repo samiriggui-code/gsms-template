@@ -28,6 +28,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/embedding"
 	"github.com/Tencent/WeKnora/internal/models/providers"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
+	"github.com/Tencent/WeKnora/internal/models/tts"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
@@ -2329,6 +2330,69 @@ func (h *InitializationHandler) CheckASRModel(c *gin.Context) {
 			"message":   message,
 		},
 	})
+}
+
+// CheckTTSModel reads a short text aloud with the submitted TTS model to
+// check that the endpoint answers audio.
+//
+// @Summary      Check a TTS model
+// @Tags         初始化
+// @Accept       json
+// @Produce      json
+// @Param        request  body      handler.ModelTestRequest  true  "TTS check request"
+// @Success      200      {object}  map[string]interface{}  "check result"
+// @Failure      400      {object}  errors.AppError         "invalid request"
+// @Security     Bearer
+// @Security     ApiKeyAuth
+// @Router       /initialization/tts/check [post]
+func (h *InitializationHandler) CheckTTSModel(c *gin.Context) {
+	ctx := c.Request.Context()
+
+	var req ModelTestRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		logger.Error(ctx, "Failed to parse TTS model check request", err)
+		_ = c.Error(errors.NewBadRequestError(err.Error()))
+		return
+	}
+	h.fillSecretsFromStoredModel(ctx, &req)
+	if req.BaseURL != "" {
+		if err := utils.ValidateURLForSSRF(req.BaseURL); err != nil {
+			logger.Warnf(ctx, "SSRF validation failed for TTS BaseURL: %v", err)
+			_ = c.Error(errors.NewBadRequestError(utils.FormatSSRFError("Base URL", req.BaseURL, err)))
+			return
+		}
+	}
+
+	model := h.buildTestModel(&req, types.ModelTypeTTS, types.ModelSourceRemote)
+	reply := func(available bool, message string) {
+		logger.Infof(ctx, "TTS model check completed, available: %v, message: %s", available, message)
+		c.JSON(http.StatusOK, gin.H{
+			"success": true,
+			"data":    gin.H{"available": available, "message": message},
+		})
+	}
+	instance, err := tts.NewTTS(tts.ConfigFromModel(model))
+	if err != nil {
+		reply(false, fmt.Sprintf("Échec de création de l'instance TTS : %v", err))
+		return
+	}
+	speech, err := instance.Synthesize(ctx, "Bonjour.", "")
+	if err != nil {
+		errMsg := err.Error()
+		switch {
+		case strings.Contains(errMsg, "voice id is required"):
+			reply(false, "Indiquez un identifiant de voix par défaut pour tester ce modèle")
+		case strings.Contains(errMsg, "401") || strings.Contains(errMsg, "Unauthorized"):
+			reply(false, fmt.Sprintf("Échec d'authentification ; vérifiez la clé API : %s", errMsg))
+		case strings.Contains(errMsg, "404") || strings.Contains(errMsg, "Not Found"):
+			reply(false, fmt.Sprintf("Le point d'accès de l'API n'existe pas ; vérifiez la Base URL : %s", errMsg))
+		default:
+			reply(false, fmt.Sprintf("Échec de la synthèse vocale : %s", errMsg))
+		}
+		return
+	}
+	sizeKB := (len(speech.Audio) + 1023) / 1024
+	reply(true, fmt.Sprintf("Connexion TTS réussie (%d Ko d'audio, %s)", sizeKB, speech.ContentType))
 }
 
 // 使用结构体解析表单数据

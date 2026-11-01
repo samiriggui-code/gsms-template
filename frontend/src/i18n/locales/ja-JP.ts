@@ -2789,6 +2789,7 @@ export default {
     readOnly: '変更できるのはワークスペース管理者のみです。現在有効な既定値は確認できます。',
     modelGroup: 'モデル',
     webSearchGroup: 'ウェブ検索',
+    voiceGroup: 'Voice in the chat',
     unsetPlaceholder: '未設定（システム既定）',
     followChatPlaceholder: '未設定（既定のチャットモデルに従う）',
     slots: {
@@ -2821,6 +2822,38 @@ export default {
         label: '既定の音声認識モデル',
         description: '音声・動画の文字起こしの既定の選択です。',
         none: '利用可能な音声認識モデルがないため、文字起こしは使えません。',
+      },
+      tts: {
+        label: 'Default text-to-speech model',
+        description: 'Used to read chat answers aloud.',
+        none: 'No text-to-speech model available: reading aloud is unavailable.',
+      },
+    },
+    voice: {
+      intro: 'Dictation transcribes with the speech recognition model above; reading aloud uses the text-to-speech model. No recording is kept.',
+      languageAuto: 'Automatic detection',
+      dictation: {
+        label: 'Dictation',
+        description: 'Shows a microphone button in the chat input.',
+        noModel: 'No speech recognition model available: the microphone button stays hidden.',
+      },
+      language: {
+        label: 'Dictation language',
+        description: 'Helps transcription; keep automatic detection if members speak several languages.',
+      },
+      readAloud: {
+        label: 'Read aloud',
+        description: 'Shows a “Read aloud” button under each answer.',
+        noModel: 'No text-to-speech model available: the button stays hidden.',
+      },
+      autoRead: {
+        label: 'Automatic reading',
+        description: 'Reads each new answer as soon as it is complete. Old conversations are never read by themselves.',
+      },
+      voiceName: {
+        label: 'Voice',
+        description: 'OpenAI voice name (alloy, nova…) or ElevenLabs voice id. Empty: the model\'s default voice.',
+        placeholder: 'Model\'s default voice',
       },
     },
     hints: {
@@ -5596,7 +5629,8 @@ export default {
           remote: '例: gpt-4, claude-3-opus',
           localVllm: '例: llava:latest',
           remoteVllm: '例: gpt-4-vision-preview',
-          remoteAsr: '例: whisper-1'
+          remoteAsr: '例: whisper-1',
+          remoteTts: 'e.g. gpt-4o-mini-tts, eleven_multilingual_v2'
         },
         baseUrlLabel: 'ベースURL',
         displayNameLabel: '表示名（任意）',
@@ -5605,6 +5639,7 @@ export default {
         baseUrlPlaceholder: '例: https://api.openai.com/v1',
         baseUrlPlaceholderVllm: '例: http://localhost:11434/v1',
         baseUrlPlaceholderAsr: '例: https://api.openai.com/v1',
+        baseUrlPlaceholderTts: 'e.g. https://api.openai.com/v1',
         apiKeyOptional: 'APIキー（任意）',
         apiKeyPlaceholder: 'APIキーを入力してください',
         customHeadersLabel: 'カスタムリクエストヘッダー（任意）',
@@ -5947,7 +5982,8 @@ export default {
         embedding: '埋め込み',
         rerank: 'リランク',
         vllm: '視覚',
-        asr: '音声'
+        asr: '音声',
+        tts: 'Text to speech'
       },
       actions: {
         addModel: 'モデルを追加',
@@ -5982,6 +6018,9 @@ export default {
         title: 'ASR音声モデル',
         desc: '音声の文字起こしに使用する音声認識モデルを設定します（例: OpenAI Whisper）',
         empty: 'ASRモデルがありません'
+      },
+      tts: {
+        empty: 'No text-to-speech model. Add one to read answers aloud.',
       },
       toasts: {
         nameRequired: 'モデル名を入力してください',
@@ -9496,5 +9535,19 @@ export default {
       description:
         'まず画像の特徴を観察して説明を生成し、その特徴に基づいて OCR を実行するかどうかを判断します。モデル呼び出しを節約し、解析速度を向上させます 画像が補正可能な書類やラベルの写真と判定された場合、認識前にページを傾き補正・トリミングして OCR 精度を高めます。補正に失敗した場合は元の画像を使用します。'
     }
-  }
+  },
+  voice: {
+    readAloud: 'Read aloud',
+    stopReading: 'Stop reading',
+    readFailed: 'Reading aloud failed: {message}',
+    dictate: 'Dictate',
+    stopDictation: 'Stop and transcribe',
+    transcribing: 'Transcribing…',
+    dictationErrors: {
+      unsupported: 'This browser cannot record the microphone.',
+      denied: 'Microphone access denied. Allow it in the browser to dictate.',
+      tooLarge: 'The recording is too long. Dictate in several parts.',
+      failed: 'Transcription failed: {message}',
+    },
+  },
 }

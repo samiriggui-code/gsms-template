@@ -63,6 +63,9 @@ func newGenericProvider() *Definition {
 			types.ModelTypeRerank,
 			types.ModelTypeVLLM,
 			types.ModelTypeASR,
+			// OpenAI's /audio/speech shape, which local speech servers
+			// (Kokoro-FastAPI, openedai-speech, LocalAI) copy.
+			types.ModelTypeTTS,
 		},
 		ExtraFields: []ExtraField{{
 			Key:    models.ExtraScoreScale,
@@ -99,6 +102,17 @@ func newGenericProvider() *Definition {
 			Placeholder:  "empty unless the backend rejects long documents",
 			Placeholders: map[string]string{"zh-CN": "留空，除非后端因文档过长而报错"},
 			ModelTypes:   []types.ModelType{types.ModelTypeRerank},
+		}, {
+			Key:         models.ExtraVoice,
+			Label:       "Default voice",
+			Labels:      map[string]string{"fr-FR": "Voix par défaut", "zh-CN": "默认音色"},
+			Type:        "string",
+			Placeholder: "voice name of the server; alloy when empty",
+			Placeholders: map[string]string{
+				"fr-FR": "nom de voix du serveur ; alloy si vide",
+				"zh-CN": "服务端音色名称；留空为 alloy",
+			},
+			ModelTypes: []types.ModelType{types.ModelTypeTTS},
 		}},
 		Compat: VendorCompat{
 			// Transcriptions keeps the baseline, json by default. The

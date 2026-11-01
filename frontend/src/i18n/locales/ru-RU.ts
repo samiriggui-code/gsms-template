@@ -3892,6 +3892,9 @@ export default {
       desc: 'Модели распознавания речи для транскрибации аудио (например, OpenAI Whisper)',
       empty: 'Нет ASR моделей'
     },
+    tts: {
+      empty: 'No text-to-speech model. Add one to read answers aloud.',
+    },
     vllm: {
       title: 'VLLM модели зрения',
       desc: 'Визуально-языковые модели для мультимодального понимания',
@@ -3926,7 +3929,8 @@ export default {
       embedding: 'Embedding',
       rerank: 'ReRank',
       vllm: 'Зрение',
-      asr: 'Речь'
+      asr: 'Речь',
+      tts: 'Text to speech'
     }
   },
   mcpSettings: {
@@ -4293,6 +4297,7 @@ export default {
       baseUrlPlaceholder: 'например: https://api.openai.com/v1',
       baseUrlPlaceholderVllm: 'например: http://localhost:11434/v1',
       baseUrlPlaceholderAsr: 'например: https://api.openai.com/v1',
+      baseUrlPlaceholderTts: 'e.g. https://api.openai.com/v1',
       apiKeyOptional: 'API Key (опционально)',
       apiKeyPlaceholder: 'Введите API Key',
       customHeadersLabel: 'Пользовательские заголовки запроса (опционально)',
@@ -4361,7 +4366,8 @@ export default {
         remote: 'например: gpt-4, claude-3-opus',
         localVllm: 'например: llava:latest',
         remoteVllm: 'например: gpt-4-vision-preview',
-        remoteAsr: 'например: whisper-1'
+        remoteAsr: 'например: whisper-1',
+        remoteTts: 'e.g. gpt-4o-mini-tts, eleven_multilingual_v2'
       },
       description: {
         chat: 'Настройте языковую модель для диалогов',
@@ -7058,6 +7064,7 @@ export default {
     readOnly: 'Изменять может только администратор пространства. Вы можете посмотреть, какие значения действуют сейчас.',
     modelGroup: 'Модели',
     webSearchGroup: 'Веб-поиск',
+    voiceGroup: 'Voice in the chat',
     unsetPlaceholder: 'Не задано (системное значение)',
     followChatPlaceholder: 'Не задано (как модель чата по умолчанию)',
     slots: {
@@ -7090,6 +7097,38 @@ export default {
         label: 'Модель распознавания речи по умолчанию',
         description: 'Выбор по умолчанию для транскрипции аудио и видео.',
         none: 'Нет доступной модели распознавания речи: транскрипция недоступна.',
+      },
+      tts: {
+        label: 'Default text-to-speech model',
+        description: 'Used to read chat answers aloud.',
+        none: 'No text-to-speech model available: reading aloud is unavailable.',
+      },
+    },
+    voice: {
+      intro: 'Dictation transcribes with the speech recognition model above; reading aloud uses the text-to-speech model. No recording is kept.',
+      languageAuto: 'Automatic detection',
+      dictation: {
+        label: 'Dictation',
+        description: 'Shows a microphone button in the chat input.',
+        noModel: 'No speech recognition model available: the microphone button stays hidden.',
+      },
+      language: {
+        label: 'Dictation language',
+        description: 'Helps transcription; keep automatic detection if members speak several languages.',
+      },
+      readAloud: {
+        label: 'Read aloud',
+        description: 'Shows a “Read aloud” button under each answer.',
+        noModel: 'No text-to-speech model available: the button stays hidden.',
+      },
+      autoRead: {
+        label: 'Automatic reading',
+        description: 'Reads each new answer as soon as it is complete. Old conversations are never read by themselves.',
+      },
+      voiceName: {
+        label: 'Voice',
+        description: 'OpenAI voice name (alloy, nova…) or ElevenLabs voice id. Empty: the model\'s default voice.',
+        placeholder: 'Model\'s default voice',
       },
     },
     hints: {
@@ -9496,5 +9535,19 @@ export default {
       description:
         'Сначала наблюдаются признаки изображения и создаётся его описание, затем по этим признакам решается, вызывать ли OCR. Экономит вызовы модели и ускоряет разбор Если изображение распознано как фотография выравниваемой страницы или этикетки, перед распознаванием оно автоматически выравнивается и обрезается для повышения точности OCR; при неудаче используется исходное изображение.'
     }
-  }
+  },
+  voice: {
+    readAloud: 'Read aloud',
+    stopReading: 'Stop reading',
+    readFailed: 'Reading aloud failed: {message}',
+    dictate: 'Dictate',
+    stopDictation: 'Stop and transcribe',
+    transcribing: 'Transcribing…',
+    dictationErrors: {
+      unsupported: 'This browser cannot record the microphone.',
+      denied: 'Microphone access denied. Allow it in the browser to dictate.',
+      tooLarge: 'The recording is too long. Dictate in several parts.',
+      failed: 'Transcription failed: {message}',
+    },
+  },
 }

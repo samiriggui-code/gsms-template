@@ -100,6 +100,7 @@ type RouterParams struct {
 	OperationDispatcher          *operations.HandlerDispatcher
 	MeetingsService              interfaces.MeetingsService
 	MeetingsHandler              *handler.MeetingsHandler
+	VoiceHandler                 *handler.VoiceHandler
 }
 
 // NewRouter 创建新的路由
@@ -331,6 +332,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 		RegisterMCPEndpointRoutes(v1, params.MCPEndpointHandler, rbacGuards)
 		RegisterDataSourceRoutes(v1, params.DataSourceHandler, params.DataSourceCredentialsHandler, rbacGuards)
 		RegisterMeetingsRoutes(v1, params.MeetingsHandler, rbacGuards)
+		RegisterVoiceRoutes(v1, params.VoiceHandler, rbacGuards)
 		RegisterWeKnoraCloudRoutes(v1, params.WeKnoraCloudHandler, rbacGuards)
 		RegisterWikiPageRoutes(v1, params.WikiPageHandler, rbacGuards)
 		RegisterMemoryRoutes(v1, params.MemoryHandler, rbacGuards)

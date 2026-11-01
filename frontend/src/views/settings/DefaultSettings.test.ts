@@ -8,7 +8,7 @@ import type { WebSearchProviderEntity } from '../../api/web-search-provider'
 
 const initial: DefaultSettings = {
   chat_model_id: 'chat', utility_model_id: 'utility', embedding_model_id: 'embed',
-  rerank_model_id: 'rerank', vlm_model_id: 'vision', asr_model_id: 'asr',
+  rerank_model_id: 'rerank', vlm_model_id: 'vision', asr_model_id: 'asr', tts_model_id: 'tts',
 }
 
 function setup(t: TestContext, read = async () => ({ data: { ...initial } })) {
@@ -47,7 +47,24 @@ test('blocks saves until all persisted slots have loaded', async t => {
   assert.equal(vm.settingsLoaded, true)
   await vm.onModelChange('chat_model_id', 'new-chat')
   const saved = api.updateTenantDefaultSettings.mock.calls[0].arguments[0]
-  assert.deepEqual({ ...saved }, { ...initial, chat_model_id: 'new-chat' })
+  // The voice policy rides along so a model change never resets it.
+  const voice = { dictation: false, read_aloud: false, auto_read: false, voice_name: '', language: '' }
+  assert.deepEqual(JSON.parse(JSON.stringify(saved)), { ...initial, chat_model_id: 'new-chat', voice })
+})
+
+test('voice settings load with the slots and save without touching them', async t => {
+  const stored = { ...initial, voice: { dictation: true, read_aloud: true, auto_read: false, voice_name: 'nova', language: 'fr' } }
+  const { vm, api } = setup(t, async () => ({ data: { ...stored } }))
+  await flush()
+  assert.equal(vm.voice.dictation, true)
+  assert.equal(vm.voiceNameDraft, 'nova')
+  await vm.onVoiceChange('auto_read', true)
+  const saved = api.updateTenantDefaultSettings.mock.calls[0].arguments[0]
+  assert.deepEqual(JSON.parse(JSON.stringify(saved.voice)), { ...stored.voice, auto_read: true })
+  assert.equal(saved.chat_model_id, 'chat')
+  await vm.onVoiceChange('read_aloud', false)
+  const off = api.updateTenantDefaultSettings.mock.calls[1].arguments[0]
+  assert.equal(off.voice.auto_read, false, 'turning reading off also turns automatic reading off')
 })
 
 test('a failed initial load stays read-only until a successful retry', async t => {

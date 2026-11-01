@@ -4326,6 +4326,24 @@
         "compat": {
           "dimensions_field": ""
         }
+      },
+      {
+        "id": "gpt-4o-mini-tts",
+        "name": "GPT-4o mini TTS",
+        "type": "TTS",
+        "source": "https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create"
+      },
+      {
+        "id": "tts-1",
+        "name": "TTS-1",
+        "type": "TTS",
+        "source": "https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create"
+      },
+      {
+        "id": "tts-1-hd",
+        "name": "TTS-1 HD",
+        "type": "TTS",
+        "source": "https://developers.openai.com/api/reference/resources/audio/subresources/speech/methods/create"
       }
     ],
     "openrouter": [
@@ -6190,6 +6208,32 @@
         ],
         "context_window": 4096,
         "source": "https://docs.cohere.com/docs/models#rerank"
+      }
+    ],
+    "elevenlabs": [
+      {
+        "id": "eleven_multilingual_v2",
+        "name": "Eleven Multilingual v2",
+        "type": "TTS",
+        "source": "https://elevenlabs.io/docs/api-reference/text-to-speech/convert"
+      },
+      {
+        "id": "eleven_flash_v2_5",
+        "name": "Eleven Flash v2.5",
+        "type": "TTS",
+        "source": "https://elevenlabs.io/docs/api-reference/text-to-speech/convert"
+      },
+      {
+        "id": "eleven_turbo_v2_5",
+        "name": "Eleven Turbo v2.5",
+        "type": "TTS",
+        "source": "https://elevenlabs.io/docs/api-reference/text-to-speech/convert"
+      },
+      {
+        "id": "scribe_v1",
+        "name": "Scribe v1",
+        "type": "ASR",
+        "source": "https://elevenlabs.io/docs/api-reference/speech-to-text/convert"
       }
     ]
   }

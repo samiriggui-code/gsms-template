@@ -525,6 +525,8 @@
                   :title="$t('agent.copy')" :aria-label="$t('agent.copy')">
                   <ChatActionIcon name="copy" />
                 </t-button>
+                <ReadAloudButton v-if="!embeddedMode" :message-key="`${voiceKey}:${getEventKey(event, index)}`"
+                  :text="getActualContent(event)" :live="sawLive" />
                 <t-button v-if="!embeddedMode" size="small" variant="outline" shape="round" @click.stop="handleAddToKnowledge(event)"
                   :title="$t('agent.addToKnowledgeBase')">
                   <ChatActionIcon name="bookmark-add" />
@@ -787,6 +789,7 @@ import PageEditCard from './PageEditCard.vue';
 import { isAssistantPageLink } from '@/utils/assistantPageLink';
 import AskUserCard from './AskUserCard.vue';
 import ChatActionIcon from '@/components/ChatActionIcon.vue';
+import ReadAloudButton from '@/components/ReadAloudButton.vue';
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue';
 import HostApprovalCard from './HostApprovalCard.vue';
 import { isHostApprovalEvent } from './hostApproval';
@@ -1830,6 +1833,13 @@ const collaborationWait = computed(() => collaborationWaitState(eventStream.valu
 const childActivity = computed(() => props.ragMode ? undefined : collaborationActivity(eventStream.value, props.session.collaborationStatus, isSegmentDone.value));
 
 const streamingMermaidSvgCache = ref<string[]>([]);
+// Read aloud: "live" once this page saw the turn in progress, so opening an
+// old conversation reads nothing by itself.
+const voiceKey = computed(() => persistedAssistantId(props.session) || String(props.session?.id || ''));
+const sawLive = ref(false);
+watch(isConversationDone, (done) => {
+  if (!done) sawLive.value = true;
+}, { immediate: true });
 useStreamingHeightFloor(rootElement, computed(() => !isSegmentDone.value));
 let streamingMermaidRenderTask: Promise<void> | null = null;
 

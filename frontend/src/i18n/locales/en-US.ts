@@ -2789,6 +2789,7 @@ export default {
     readOnly: 'Only workspace admins can change these. You can see which defaults are in effect.',
     modelGroup: 'Models',
     webSearchGroup: 'Web search',
+    voiceGroup: 'Voice in the chat',
     unsetPlaceholder: 'Not set (system default)',
     followChatPlaceholder: 'Not set (follow default chat model)',
     slots: {
@@ -2821,6 +2822,38 @@ export default {
         label: 'Default speech recognition model',
         description: 'Default choice for audio and video transcription.',
         none: 'No speech recognition model is available, so transcription is unavailable.',
+      },
+      tts: {
+        label: 'Default text-to-speech model',
+        description: 'Used to read chat answers aloud.',
+        none: 'No text-to-speech model available: reading aloud is unavailable.',
+      },
+    },
+    voice: {
+      intro: 'Dictation transcribes with the speech recognition model above; reading aloud uses the text-to-speech model. No recording is kept.',
+      languageAuto: 'Automatic detection',
+      dictation: {
+        label: 'Dictation',
+        description: 'Shows a microphone button in the chat input.',
+        noModel: 'No speech recognition model available: the microphone button stays hidden.',
+      },
+      language: {
+        label: 'Dictation language',
+        description: 'Helps transcription; keep automatic detection if members speak several languages.',
+      },
+      readAloud: {
+        label: 'Read aloud',
+        description: 'Shows a “Read aloud” button under each answer.',
+        noModel: 'No text-to-speech model available: the button stays hidden.',
+      },
+      autoRead: {
+        label: 'Automatic reading',
+        description: 'Reads each new answer as soon as it is complete. Old conversations are never read by themselves.',
+      },
+      voiceName: {
+        label: 'Voice',
+        description: 'OpenAI voice name (alloy, nova…) or ElevenLabs voice id. Empty: the model\'s default voice.',
+        placeholder: 'Model\'s default voice',
       },
     },
     hints: {
@@ -5596,7 +5629,8 @@ export default {
           remote: 'e.g. gpt-4, claude-3-opus',
           localVllm: 'e.g. llava:latest',
           remoteVllm: 'e.g. gpt-4-vision-preview',
-          remoteAsr: 'e.g. whisper-1'
+          remoteAsr: 'e.g. whisper-1',
+          remoteTts: 'e.g. gpt-4o-mini-tts, eleven_multilingual_v2'
         },
         baseUrlLabel: 'Base URL',
         displayNameLabel: 'Display name (optional)',
@@ -5605,6 +5639,7 @@ export default {
         baseUrlPlaceholder: 'e.g. https://api.openai.com/v1',
         baseUrlPlaceholderVllm: 'e.g. http://localhost:11434/v1',
         baseUrlPlaceholderAsr: 'e.g. https://api.openai.com/v1',
+        baseUrlPlaceholderTts: 'e.g. https://api.openai.com/v1',
         apiKeyOptional: 'API Key (optional)',
         apiKeyPlaceholder: 'Enter API Key',
         customHeadersLabel: 'Custom Request Headers (optional)',
@@ -5947,7 +5982,8 @@ export default {
         embedding: 'Embedding',
         rerank: 'ReRank',
         vllm: 'Vision',
-        asr: 'Speech'
+        asr: 'Speech',
+        tts: 'Text to speech'
       },
       actions: {
         addModel: 'Add Model',
@@ -5982,6 +6018,9 @@ export default {
         title: 'ASR Speech Models',
         desc: 'Configure speech-to-text models for audio transcription (e.g. OpenAI Whisper)',
         empty: 'No ASR models'
+      },
+      tts: {
+        empty: 'No text-to-speech model. Add one to read answers aloud.',
       },
       toasts: {
         nameRequired: 'Model name cannot be empty',
@@ -9502,5 +9541,19 @@ export default {
       description:
         'Observe the image attributes and describe the image first, then decide from the attributes whether to run OCR, saving model calls and speeding up parsing. When the image is recognised as a photograph of a correctable page or label, it is straightened and cropped before recognition to improve OCR accuracy; if that fails, the original image is used.'
     }
-  }
+  },
+  voice: {
+    readAloud: 'Read aloud',
+    stopReading: 'Stop reading',
+    readFailed: 'Reading aloud failed: {message}',
+    dictate: 'Dictate',
+    stopDictation: 'Stop and transcribe',
+    transcribing: 'Transcribing…',
+    dictationErrors: {
+      unsupported: 'This browser cannot record the microphone.',
+      denied: 'Microphone access denied. Allow it in the browser to dictate.',
+      tooLarge: 'The recording is too long. Dictate in several parts.',
+      failed: 'Transcription failed: {message}',
+    },
+  },
 }

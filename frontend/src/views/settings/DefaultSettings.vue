@@ -44,6 +44,89 @@
       </div>
     </div>
 
+    <h3 class="group-title">{{ t('defaultSettings.voiceGroup') }}</h3>
+    <p class="group-desc">{{ t('defaultSettings.voice.intro') }}</p>
+    <div class="settings-group">
+      <div class="setting-row">
+        <div class="setting-info">
+          <label>{{ t('defaultSettings.voice.dictation.label') }}</label>
+          <p class="desc">{{ t('defaultSettings.voice.dictation.description') }}</p>
+          <p v-if="settingsLoaded && voice.dictation && effective.asr_model_id.source === 'none'" class="desc hint warn">
+            {{ t('defaultSettings.voice.dictation.noModel') }}
+          </p>
+        </div>
+        <div class="setting-control">
+          <t-switch
+            :value="voice.dictation"
+            :disabled="!canEdit || saving || !settingsLoaded"
+            @change="(v: boolean) => onVoiceChange('dictation', v)"
+          />
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <label>{{ t('defaultSettings.voice.language.label') }}</label>
+          <p class="desc">{{ t('defaultSettings.voice.language.description') }}</p>
+        </div>
+        <div class="setting-control model-control">
+          <t-select
+            :value="voice.language"
+            :options="voiceLanguageOptions"
+            :disabled="!canEdit || saving || !settingsLoaded || !voice.dictation"
+            style="width: 100%"
+            @change="(v: unknown) => onVoiceChange('language', typeof v === 'string' ? v : '')"
+          />
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <label>{{ t('defaultSettings.voice.readAloud.label') }}</label>
+          <p class="desc">{{ t('defaultSettings.voice.readAloud.description') }}</p>
+          <p v-if="settingsLoaded && voice.read_aloud && effective.tts_model_id.source === 'none'" class="desc hint warn">
+            {{ t('defaultSettings.voice.readAloud.noModel') }}
+          </p>
+        </div>
+        <div class="setting-control">
+          <t-switch
+            :value="voice.read_aloud"
+            :disabled="!canEdit || saving || !settingsLoaded"
+            @change="(v: boolean) => onVoiceChange('read_aloud', v)"
+          />
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <label>{{ t('defaultSettings.voice.autoRead.label') }}</label>
+          <p class="desc">{{ t('defaultSettings.voice.autoRead.description') }}</p>
+        </div>
+        <div class="setting-control">
+          <t-switch
+            :value="voice.auto_read"
+            :disabled="!canEdit || saving || !settingsLoaded || !voice.read_aloud"
+            @change="(v: boolean) => onVoiceChange('auto_read', v)"
+          />
+        </div>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <label>{{ t('defaultSettings.voice.voiceName.label') }}</label>
+          <p class="desc">{{ t('defaultSettings.voice.voiceName.description') }}</p>
+        </div>
+        <div class="setting-control model-control">
+          <t-input
+            v-model="voiceNameDraft"
+            :maxlength="100"
+            :disabled="!canEdit || saving || !settingsLoaded || !voice.read_aloud"
+            :placeholder="t('defaultSettings.voice.voiceName.placeholder')"
+            clearable
+            @blur="onVoiceChange('voice_name', voiceNameDraft.trim())"
+            @enter="onVoiceChange('voice_name', voiceNameDraft.trim())"
+            @clear="onVoiceChange('voice_name', '')"
+          />
+        </div>
+      </div>
+    </div>
+
     <template v-if="webSearchSupported">
       <h3 class="group-title">{{ t('defaultSettings.webSearchGroup') }}</h3>
       <div class="settings-group">
@@ -81,6 +164,7 @@ import {
   getTenantDefaultSettings,
   updateTenantDefaultSettings,
   type DefaultSettings,
+  type VoiceSettings,
 } from '@/api/default-settings'
 import { patchWebSearchProvider } from '@/api/web-search-provider'
 import { useAuthStore } from '@/stores/auth'
@@ -94,7 +178,7 @@ import {
   type EffectiveDefault,
 } from './defaultSettingsState'
 
-type ModelField = keyof DefaultSettings
+type ModelField = Exclude<keyof DefaultSettings, 'voice'>
 
 interface ModelSlot {
   field: ModelField
@@ -109,6 +193,7 @@ const modelSlots: ModelSlot[] = [
   { field: 'rerank_model_id', key: 'rerank', type: 'Rerank' },
   { field: 'vlm_model_id', key: 'vlm', type: 'VLLM' },
   { field: 'asr_model_id', key: 'asr', type: 'ASR' },
+  { field: 'tts_model_id', key: 'tts', type: 'TTS' },
 ]
 
 const { t } = useI18n()
@@ -122,14 +207,24 @@ const saving = ref(false)
 const settingsLoaded = ref(false)
 const settingsLoadFailed = ref(false)
 
-const settings = reactive<DefaultSettings>({
+const settings = reactive<Record<ModelField, string>>({
   chat_model_id: '',
   utility_model_id: '',
   embedding_model_id: '',
   rerank_model_id: '',
   vlm_model_id: '',
   asr_model_id: '',
+  tts_model_id: '',
 })
+
+const voice = reactive<VoiceSettings>({
+  dictation: false,
+  read_aloud: false,
+  auto_read: false,
+  voice_name: '',
+  language: '',
+})
+const voiceNameDraft = ref('')
 
 const models = computed<ModelConfig[]>(() => chatResources.allModels.filter((m) => m.status === 'active'))
 
@@ -180,6 +275,11 @@ const loadSettings = async () => {
     for (const slot of modelSlots) {
       settings[slot.field] = response.data[slot.field] || ''
     }
+    Object.assign(voice, {
+      dictation: false, read_aloud: false, auto_read: false, voice_name: '', language: '',
+      ...(response.data.voice || {}),
+    })
+    voiceNameDraft.value = voice.voice_name
     settingsLoaded.value = true
   } catch (error) {
     settingsLoadFailed.value = true
@@ -193,7 +293,7 @@ const onModelChange = async (field: ModelField, id: string) => {
   settings[field] = id || ''
   saving.value = true
   try {
-    await updateTenantDefaultSettings({ ...settings })
+    await updateTenantDefaultSettings(payload())
     // Refresh every picker. A failed refresh must not undo an already saved choice.
     await chatResources.ensureModels(true).catch((error) => {
       console.error('Failed to refresh models after saving defaults:', error)
@@ -206,6 +306,38 @@ const onModelChange = async (field: ModelField, id: string) => {
     saving.value = false
   }
 }
+
+const payload = (): DefaultSettings => ({ ...settings, voice: { ...voice } })
+
+// Voice changes save on their own; a failed save restores the previous value.
+const onVoiceChange = async <K extends keyof VoiceSettings>(key: K, value: VoiceSettings[K]) => {
+  if (!canEdit.value || !settingsLoaded.value || saving.value || voice[key] === value) return
+  const previous = { ...voice }
+  voice[key] = value
+  if (key === 'read_aloud' && !value) voice.auto_read = false
+  saving.value = true
+  try {
+    await updateTenantDefaultSettings(payload())
+    MessagePlugin.success(t('defaultSettings.toasts.saveSuccess'))
+  } catch (error: any) {
+    Object.assign(voice, previous)
+    voiceNameDraft.value = voice.voice_name
+    MessagePlugin.error(t('defaultSettings.toasts.saveFailed', { message: error?.message || '' }))
+  } finally {
+    saving.value = false
+  }
+}
+
+const voiceLanguageOptions = computed(() => [
+  { label: t('defaultSettings.voice.languageAuto'), value: '' },
+  { label: 'Français', value: 'fr' },
+  { label: 'English', value: 'en' },
+  { label: 'Español', value: 'es' },
+  { label: 'Deutsch', value: 'de' },
+  { label: 'Italiano', value: 'it' },
+  { label: 'Português', value: 'pt' },
+  { label: 'العربية', value: 'ar' },
+])
 
 const webSearchSupported = computed(() => deploymentCapabilities.isSupported('settings.websearch'))
 const webSearchProviders = computed(() => chatResources.webSearchProviders)
@@ -320,6 +452,13 @@ onMounted(() => {
   font-size: var(--app-text-base);
   font-weight: 600;
   color: var(--td-text-color-primary);
+}
+
+.group-desc {
+  margin: 4px 0 0;
+  font-size: var(--app-text-md);
+  line-height: 1.6;
+  color: var(--td-text-color-secondary);
 }
 
 .settings-group {

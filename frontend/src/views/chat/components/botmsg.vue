@@ -86,6 +86,7 @@
                     :title="$t('agent.copy')">
                     <ChatActionIcon name="copy" />
                 </t-button>
+                <ReadAloudButton v-if="!embeddedMode" :message-key="voiceKey" :text="getActualContent()" :live="sawLive" />
                 <t-button size="small" variant="outline" shape="round" @click.stop="handleAddToKnowledge"
                     :title="$t('agent.addToKnowledgeBase')">
                     <ChatActionIcon name="bookmark-add" />
@@ -153,6 +154,7 @@ import deepThink from './deepThink.vue';
 import AgentStreamDisplay from './AgentStreamDisplay.vue';
 import RagPipelineProgress from './RagPipelineProgress.vue';
 import ChatActionIcon from '@/components/ChatActionIcon.vue';
+import ReadAloudButton from '@/components/ReadAloudButton.vue';
 import AssistantActionsButton from '@/components/assistant/AssistantActionsButton.vue';
 import ChatRequestInfoButton from '@/components/ChatRequestInfoButton.vue';
 import ChatCitationFloat from '@/components/ChatCitationFloat.vue';
@@ -438,6 +440,13 @@ const { displayed: typedAnswer } = useTypewriter(
 const answerFullyRendered = computed(() =>
     Boolean(props.session?.is_completed) && typedAnswer.value.length >= answerText.value.length
 );
+// Read aloud: one key per answer, and "live" once this page saw the answer
+// being written, so opening an old conversation reads nothing by itself.
+const voiceKey = computed(() => String(persistedAssistantId(props.session) || props.session?.id || ''));
+const sawLive = ref(false);
+watch(() => props.session?.is_completed, (done) => {
+    if (done === false) sawLive.value = true;
+}, { immediate: true });
 useProtectedImageRecovery(() => parentMd.value, () => protectedFileAccess.value,
     () => !props.session?.isAgentMode && !props.session?.persistence_error && answerFullyRendered.value);
 
