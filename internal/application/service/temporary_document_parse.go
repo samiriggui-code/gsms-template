@@ -185,7 +185,13 @@ func (s *temporaryDocumentService) parse(
 		if err != nil {
 			return "", nil, nil, fmt.Errorf("transcribe audio: %w", err)
 		}
-		return result.Text, nil, map[string]string{"parser": "asr"}, nil
+		// A transcript that names its speakers keeps them; otherwise the
+		// plain text, as before.
+		text := result.Text
+		if hasSpeakers(result) {
+			text, _ = transcriptWithSegments(result)
+		}
+		return text, nil, map[string]string{"parser": "asr"}, nil
 	}
 
 	parserEngine := strings.TrimSpace(options.ParserEngine)

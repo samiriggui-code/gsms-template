@@ -34,6 +34,9 @@ type TranscriptionSegment struct {
 	Start float64
 	End   float64
 	Text  string
+	// Speaker is the vendor's speaker label ("speaker_0") when the
+	// transcription separated speakers; empty otherwise.
+	Speaker string
 }
 
 // Transcription is what a protocol client returns.

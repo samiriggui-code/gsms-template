@@ -11,7 +11,8 @@
 //     flash and turbo v2.5 models 40,000; the vendor-level ceiling is the
 //     lower one;
 //   - speech to text is POST /speech-to-text, a multipart form with model_id
-//     (scribe_v1) and file, and an optional language_code;
+//     (scribe_v1) and file, an optional language_code, and diarize=true to
+//     label each word with a speaker_id;
 //   - there are no chat, embedding or rerank APIs.
 package providers
 
@@ -73,6 +74,9 @@ func newElevenlabsProvider() *Definition {
 			Transcriptions: api.TranscriptionsCompat{
 				Path:          api.Ptr("/speech-to-text"),
 				LanguageParam: api.Ptr(api.LanguageForm),
+				// Scribe labels every word with a speaker_id when asked; the
+				// transcript then says who speaks.
+				Diarize: api.Ptr(true),
 			},
 			Speech: api.SpeechCompat{
 				Path:           api.Ptr("/text-to-speech"),

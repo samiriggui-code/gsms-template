@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -58,6 +59,26 @@ func TestTranscriptWithSegments(t *testing.T) {
 	text, blocks = transcriptWithSegments(&asr.TranscriptionResult{Text: "plain"})
 	assert.Equal(t, "plain", text)
 	assert.Nil(t, blocks)
+}
+
+func TestTranscriptWithSpeakers(t *testing.T) {
+	result := &asr.TranscriptionResult{
+		Text: "Bonjour. Bonjour, ça va ? Oui.",
+		Segments: []asr.Segment{
+			{Start: 0, End: 0.5, Text: "Bonjour.", Speaker: "speaker_3"},
+			{Start: 0.7, End: 1.6, Text: "Bonjour, ça va ?", Speaker: "speaker_0"},
+			{Start: 2, End: 2.3, Text: "Oui.", Speaker: "speaker_3"},
+		},
+	}
+	require.True(t, hasSpeakers(result))
+	text, blocks := transcriptWithSegments(result)
+	assert.Equal(t, "Intervenant 1 : Bonjour.\nIntervenant 2 : Bonjour, ça va ?\nIntervenant 1 : Oui.", text)
+	require.Len(t, blocks, 3)
+	assert.Equal(t, int64(700), blocks[1].Locator.StartMs)
+	lines := strings.Split(text, "\n")
+	assert.Equal(t, len([]rune(lines[0]))+1, blocks[1].Start, "blocks cover the labelled lines")
+
+	assert.False(t, hasSpeakers(&asr.TranscriptionResult{Segments: []asr.Segment{{Text: "x"}}}))
 }
 
 func TestBuildSourceIndexFollowsRewritesAndPlacesImages(t *testing.T) {

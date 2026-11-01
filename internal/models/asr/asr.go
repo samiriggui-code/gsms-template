@@ -12,6 +12,8 @@ type Segment struct {
 	Start float64 `json:"start"`
 	End   float64 `json:"end"`
 	Text  string  `json:"text"`
+	// Speaker is the vendor's speaker label when speakers were separated.
+	Speaker string `json:"speaker,omitempty"`
 }
 
 // TranscriptionResult holds the full text and its segments.

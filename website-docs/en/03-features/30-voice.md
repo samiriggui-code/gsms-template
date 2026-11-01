@@ -45,6 +45,17 @@ Still under **Defaults**, group **Voice in the chat**:
 
 A button stays hidden while its feature is off or no model of its type is available.
 
+## Who is speaking: speaker separation
+
+With an **ElevenLabs** speech recognition model (`scribe_v1`), the transcript of an audio file imported into a knowledge base, or attached in the chat, says who is speaking:
+
+```
+Intervenant 1 : Bonjour, on fait le point sur le chantier ?
+Intervenant 2 : Oui, la livraison est prévue lundi.
+```
+
+Speakers are numbered in order of appearance ("Intervenant" is the French label written into the transcript). Each line stays linked to its place in the recording, and a long turn is split into one-minute parts. Other providers give the text without speaker names. Chat dictation is not affected.
+
 ## Limits
 
 - Dictation recording: 10 MB at most, several minutes of speech.
