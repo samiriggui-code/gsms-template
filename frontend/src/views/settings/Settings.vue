@@ -423,7 +423,8 @@ const navGroups = computed<NavGroup[]>(() => {
     {
       key: 'models_runtime',
       label: t('settings.navGroups.modelsRuntime'),
-      items: pickItems(['models', 'ollama', 'weknoracloud']),
+      // WeKnora Cloud is hidden from this deployment (config/hiddenFeatures.ts).
+      items: pickItems(['models', 'ollama']),
     },
     {
       key: 'integrations',

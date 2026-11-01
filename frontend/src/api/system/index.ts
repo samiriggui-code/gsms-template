@@ -1,4 +1,5 @@
 import { get, post, put, del, patch, postUpload } from '@/utils/request'
+import { isHiddenParserEngine } from '@/config/hiddenFeatures'
 import type { CreatedTenantAPIKey, TenantAPIKey, TenantAPIKeyCapability } from '@/api/tenant'
 
 export interface CreatePlatformAPIKeyPayload {
@@ -153,13 +154,18 @@ export interface ParserEnginesResponse {
   connected?: boolean
 }
 
+// Engines hidden from this deployment are dropped from every list.
+const withoutHiddenEngines = (res: ParserEnginesResponse): ParserEnginesResponse =>
+  Array.isArray(res?.data) ? { ...res, data: res.data.filter((e) => !isHiddenParserEngine(e.Name)) } : res
+
 export function getParserEngines(): Promise<ParserEnginesResponse> {
-  return get('/api/v1/system/parser-engines')
+  return (get('/api/v1/system/parser-engines') as Promise<ParserEnginesResponse>).then(withoutHiddenEngines)
 }
 
 /** 使用当前填写的参数检测引擎可用性（不保存），用于填写新参数后即时测试 */
 export function checkParserEngines(config: ParserEngineConfig): Promise<ParserEnginesResponse> {
-  return post('/api/v1/system/parser-engines/check', config)
+  return (post('/api/v1/system/parser-engines/check', config) as Promise<ParserEnginesResponse>)
+    .then(withoutHiddenEngines)
 }
 
 export function getParserEngineConfig(): Promise<{ data: ParserEngineConfig }> {
