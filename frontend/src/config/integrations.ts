@@ -1,4 +1,5 @@
 import type { DeploymentCapabilityKey } from './deploymentCapabilities'
+import { isHiddenIntegration } from './hiddenFeatures'
 
 export const CHROME_EXTENSION_URL =
   'https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd?utm_source=item-share-cb'
@@ -24,7 +25,7 @@ export const INTEGRATION_TABS: IntegrationTab[] = [
   'cli',
   'chrome',
   'claw',
-]
+].filter((tab) => !isHiddenIntegration(tab)) as IntegrationTab[]
 
 /** Aligns with Settings.vue SECTION_MIN_ROLE.api and router.go g.Owner() on /api-principal-config. */
 export type IntegrationTabRole = 'viewer' | 'contributor' | 'admin' | 'owner'
@@ -46,11 +47,12 @@ export type IntegrationPreviewIcon =
   | { type: 'icon'; name: string }
   | { type: 'emoji'; value: string }
 
-/** Sidebar hover preview + Integrations modal nav — add new entries here. */
-export const INTEGRATION_PREVIEW_ITEMS: Array<{
+type IntegrationPreviewItem = {
   key: IntegrationTab
   icon: IntegrationPreviewIcon
-}> = [
+}
+
+const ALL_INTEGRATION_PREVIEW_ITEMS: IntegrationPreviewItem[] = [
   { key: 'im', icon: { type: 'icon', name: 'chat-message' } },
   { key: 'embed', icon: { type: 'icon', name: 'code' } },
   { key: 'api', icon: { type: 'icon', name: 'secured' } },
@@ -60,3 +62,8 @@ export const INTEGRATION_PREVIEW_ITEMS: Array<{
   { key: 'chrome', icon: { type: 'icon', name: 'extension' } },
   { key: 'claw', icon: { type: 'emoji', value: '🦞' } },
 ]
+
+/** Sidebar hover preview + Integrations modal nav — add new entries here. */
+export const INTEGRATION_PREVIEW_ITEMS: IntegrationPreviewItem[] = ALL_INTEGRATION_PREVIEW_ITEMS.filter(
+  (item) => !isHiddenIntegration(item.key),
+)

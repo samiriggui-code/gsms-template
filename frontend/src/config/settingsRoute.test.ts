@@ -57,7 +57,7 @@ test('settings nav writes section, and keeps a system-settings panel only there'
 
 test('legacy api / integrations / bare-tab query strings normalize to nav keys', () => {
   assert.equal(normalizeSettingsSection('api'), 'integration-api')
-  assert.equal(normalizeSettingsSection('claw'), 'integration-claw')
+  assert.equal(normalizeSettingsSection('chrome'), 'integration-chrome')
   assert.equal(normalizeSettingsSection('cli'), 'integration-cli')
   assert.equal(normalizeSettingsSection('mcpserver'), 'integration-mcpserver')
   // 'mcp' is the MCP-client settings page, not the MCP server integration tab.
@@ -71,6 +71,8 @@ test('legacy api / integrations / bare-tab query strings normalize to nav keys',
   assert.equal(isIntegrationSection('integration-cli'), true)
   assert.equal(isIntegrationSection('models'), false)
   assert.equal(isIntegrationSection('integration-unknown'), false)
+  // Claw Skill is hidden in this deployment (config/hiddenFeatures.ts).
+  assert.equal(isIntegrationSection('integration-claw'), false)
 })
 
 test('canonical settings query skips a redundant replace', () => {
