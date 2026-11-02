@@ -333,6 +333,9 @@ func NewRouter(params RouterParams) *gin.Engine {
 		RegisterDataSourceRoutes(v1, params.DataSourceHandler, params.DataSourceCredentialsHandler, rbacGuards)
 		RegisterMeetingsRoutes(v1, params.MeetingsHandler, rbacGuards)
 		RegisterVoiceRoutes(v1, params.VoiceHandler, rbacGuards)
+		// The command-line client built into the image (public, see auth.go).
+		v1.GET("/cli/downloads", handler.ListCLIDownloads)
+		v1.GET("/cli/download", handler.DownloadCLI)
 		RegisterWeKnoraCloudRoutes(v1, params.WeKnoraCloudHandler, rbacGuards)
 		RegisterWikiPageRoutes(v1, params.WikiPageHandler, rbacGuards)
 		RegisterMemoryRoutes(v1, params.MemoryHandler, rbacGuards)
