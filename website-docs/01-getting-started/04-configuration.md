@@ -145,7 +145,7 @@ Variables issues de la section `environment` app/docreader dans `docker-compose.
 | `TZ` | Asia/Shanghai | Fuseau horaire |
 | `DEFAULT_LOCALE` | vide | Langue par défaut de l’interface (conteneur frontend) : `zh-CN` / `en-US` / `ru-RU` / `ko-KR` / `ja-JP`, valeurs invalides ignorées. Utilisateurs n’ayant pas changé la langue : langue choisie > cette variable > `zh-CN` ; redémarrer le conteneur frontend, pas de rebuild |
 | `WEKNORA_LANGUAGE` | vide | Langue de traitement documentaire (questions/résumés). Priorité : cette variable > `Accept-Language` > `zh-CN` intégré. Indépendant de la langue UI (ex. UI anglais, documents coréens). Canaux IM sans langue de réponse utilisent aussi cette variable (sinon `zh-CN`) |
-| `AUTO_MIGRATE` | true | Migrations DB au démarrage |
+| `AUTO_MIGRATE` | true | Migrations DB au démarrage. Sous PostgreSQL, commande aussi la création en arrière-plan d’un index HNSW par dimension ; à `false`, ni l’un ni l’autre (voir [Moteurs de recherche](../03-features/05-retrieval-engines.md)) |
 | `AUTO_RECOVER_DIRTY` | true | Répare l’état dirty de golang-migrate. Pour diagnostic manuel, mettre temporairement false, sinon le démarrage réécrit la version — voir [Base de données et migrations](../06-development/02-database-schema.md) |
 | `WEKNORA_TRUSTED_PROXIES` | vide | CIDR de proxies de confiance gin (séparés par virgules) |
 | `MAX_SKILL_BUNDLE_SIZE_MB` | 256 MiB (min MAX_FILE_SIZE_MB, max 512 MiB) | Limite upload/téléchargement ZIP de skills ; le proxy doit accepter la même taille de corps |

@@ -129,6 +129,15 @@ Constantes dans `internal/types/retriever.go` : `postgres`, `elasticsearch`, `op
 `internal/application/repository/retriever/postgres/repository.go`. Même base que le métier (`embeddings`, GORM).
 
 - **Vectoriel** : pgvector `halfvec`. Index HNSW sur `(embedding::halfvec(dim)) halfvec_cosine_ops` — **ORDER BY doit matcher l’index** (cast explicite), sinon scan séquentiel (issues [#702](https://github.com/pgvector/pgvector/issues/702)/[#835](https://github.com/pgvector/pgvector/issues/835)). Sous-requête `expandedTopK`, filtre `distance <= 1-threshold`, `score = 1 - distance`. `SET LOCAL hnsw.ef_search`, `hnsw.iterative_scan = strict_order` si pgvector ≥ 0.8.
+- **Index HNSW automatique par dimension** : les migrations ne créent l’index que pour 3584, 798 et 1024 dimensions ; les autres faisaient un scan séquentiel à chaque recherche. Désormais, à la **première écriture ou recherche** d’une dimension, un index partiel `embeddings_embedding_idx_<dim>` (`WHERE dimension = <dim>`) est créé en arrière-plan par `CREATE INDEX CONCURRENTLY` ; la requête n’attend pas et n’échoue pas pour autant. Un index HNSW **valide** de même expression couvrant toute la dimension (quel que soit son nom) est réutilisé. Désactivé si `AUTO_MIGRATE=false`.
+
+  > **À la mise à jour** : la **première recherche** d’une dimension suffit à lancer la construction, sur la base de production. Avec beaucoup de données dans cette dimension, elle consomme CPU et disque un moment (dépend beaucoup de `maintenance_work_mem`). Mettre à jour en heure creuse, ou créer l’index à l’avance avec la même requête :
+  >
+  > ```sql
+  > CREATE INDEX CONCURRENTLY IF NOT EXISTS embeddings_embedding_idx_<dim> ON embeddings
+  >   USING hnsw ((embedding::halfvec(<dim>)) halfvec_cosine_ops)
+  >   WITH (m = 16, ef_construction = 64) WHERE (dimension = <dim>);
+  > ```
 - **Mots-clés** : BM25 `pg_search`, `content ||| query`. Détection `paradedb.score` ou `pgsearch.score`.
 - **Filtres** : `knowledge_base_id` / `knowledge_id` / `tag_id` IN ; `is_enabled` NULL ou true.
 - **Indexation** : `BatchSave` + `ON CONFLICT DO NOTHING` ; suppression physique par chunk/source/knowledge.
