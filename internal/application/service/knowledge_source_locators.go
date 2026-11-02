@@ -58,9 +58,10 @@ func passThroughTextBlocks(content string) []types.SourceBlock {
 
 // transcriptWithSegments renders an ASR result with one line per timed
 // segment, and the time blocks that point each line back into the audio.
-// When the vendor separated speakers, each line starts with the speaker
-// ("Intervenant 1 : …"), numbered in order of appearance. Without segments
-// the plain transcript is returned and no blocks.
+// When the vendor separated speakers, each line starts with its time and
+// the speaker ("[01:23] Intervenant 1 : …"), numbered in order of
+// appearance. Without segments the plain transcript is returned and no
+// blocks.
 func transcriptWithSegments(result *asr.TranscriptionResult) (string, []types.SourceBlock) {
 	if result == nil {
 		return "", nil
@@ -85,7 +86,7 @@ func transcriptWithSegments(result *asr.TranscriptionResult) (string, []types.So
 				n = len(speakers) + 1
 				speakers[seg.Speaker] = n
 			}
-			text = fmt.Sprintf("Intervenant %d : %s", n, text)
+			text = fmt.Sprintf("[%s] Intervenant %d : %s", clockTime(seg.Start), n, text)
 		}
 		if sb.Len() > 0 {
 			sb.WriteByte('\n')
@@ -155,4 +156,17 @@ func hasSpeakers(result *asr.TranscriptionResult) bool {
 		}
 	}
 	return false
+}
+
+// clockTime writes a position in the recording as mm:ss, or h:mm:ss past an hour.
+func clockTime(seconds float64) string {
+	total := int(seconds)
+	if total < 0 {
+		total = 0
+	}
+	h, m, sec := total/3600, total%3600/60, total%60
+	if h > 0 {
+		return fmt.Sprintf("%d:%02d:%02d", h, m, sec)
+	}
+	return fmt.Sprintf("%02d:%02d", m, sec)
 }

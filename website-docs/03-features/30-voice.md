@@ -50,11 +50,11 @@ Un bouton reste masqué tant que sa fonction est désactivée ou qu'aucun modèl
 Avec un modèle de reconnaissance vocale **ElevenLabs** (`scribe_v1`), la transcription d'un fichier audio importé dans une base de connaissances, ou joint au chat, indique qui parle :
 
 ```
-Intervenant 1 : Bonjour, on fait le point sur le chantier ?
-Intervenant 2 : Oui, la livraison est prévue lundi.
+[00:04] Intervenant 1 : Bonjour, on fait le point sur le chantier ?
+[00:09] Intervenant 2 : Oui, la livraison est prévue lundi.
 ```
 
-Les intervenants sont numérotés dans leur ordre d'apparition. Chaque ligne reste reliée à son passage dans l'enregistrement, et une longue prise de parole est coupée par tranches d'une minute. Les autres fournisseurs donnent le texte sans les noms d'intervenants. La dictée du chat n'est pas concernée.
+Chaque ligne commence par son heure dans l'enregistrement. Les intervenants sont numérotés dans leur ordre d'apparition. Chaque ligne reste reliée à son passage dans l'enregistrement, et une longue prise de parole est coupée par tranches d'une minute. Les autres fournisseurs donnent le texte sans les noms d'intervenants. La dictée du chat n'est pas concernée.
 
 ## Limites
 
