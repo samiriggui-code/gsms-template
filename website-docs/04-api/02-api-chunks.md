@@ -46,11 +46,12 @@ Rôle : Modifier le contenu ou l’état activé/désactivé d’un fragment (mi
 
 Contraintes et effets de bord :
 
-- Seuls les fragments de type `text` sont modifiables ; les autres types renvoient 400 ;
+- Fragments modifiables : `text`, `image_ocr` et `image_caption` ; les autres types (`image_vector`, etc.) renvoient 400 ;
 - si `expected_revision` diffère du `content_revision` courant → **409** (`Chunk was modified by another user; refresh and retry`) ;
 - interdiction d’introduire des URL d’images absentes du contenu source ; supprimer une image Markdown désactive aussi les sous-fragments OCR/légende associés ;
 - après édition réussie, `content_revision` +1, l’ancienne version est enregistrée dans `chunk_revisions`, `index_status` passe par `processing` → `ready` ; si la reconstruction de l’index échoue, la ligne est conservée avec `index_status = failed` — renvoyer le même contenu relance une tentative ;
-- l’édition d’un sous-fragment réécrit le contenu du fragment parent selon les décalages (`source_content` du parent reste immuable) ;
+- l’édition d’un sous-fragment texte réécrit le contenu du fragment parent selon les décalages (`source_content` du parent reste immuable) ; corriger l’OCR ou la description d’une image ne réécrit pas le texte source et ne recalcule pas le vecteur de l’image ;
+- la correction d’une image met à jour, dans la même transaction, les copies `image_info` de cette image dans le même document : la galerie et la recherche utilisent le texte corrigé. Les images des autres documents se corrigent séparément ;
 - tout changement de contenu ou d’état activé enfile un rafraîchissement du résumé document.
 
 Réponse : 200 `{"success":true,"data":{Chunk},"summary_status":"pending","description":"..."}`
@@ -59,6 +60,10 @@ Réponse : 200 `{"success":true,"data":{Chunk},"summary_status":"pending","descr
 curl -X PUT $BASE/api/v1/chunks/k-1/c-1 -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"content":"Contenu corrigé","expected_revision":2}'
 ```
+
+在画廊打开图片详情后，有编辑权限的用户可在已有的「图片描述」或「图片文字」下选择「编辑」。保存会复用上述版本检查与索引同步流程；索引失败时可重试索引，版本冲突时需先重新读取。该入口用于纠正已有 OCR／描述，不会创建尚未生成的图片分块。
+
+![画廊中的图片描述编辑（示例图片与本地预览接口）](/screenshots/gallery-image-edit.png)
 
 ### GET /api/v1/chunks/:knowledge_id/:id/revisions
 
