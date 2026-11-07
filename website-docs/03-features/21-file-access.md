@@ -12,13 +12,13 @@ Les images et pièces jointes de la base de connaissances sont stockées dans le
 | --- | --- | --- | --- |
 | **Référence interne** | `resource://<handle>` | Handle stable résolu côté serveur, pas utilisable directement comme URL | — |
 | **Proxy authentifié** | `/files`, `/api/v1/knowledge-bases/:id/files`, `/api/v1/embed/:channel_id/files`, niveau message `/api/v1/sessions/:id/messages/:message_id/files` | Client avec identifiants adaptés (session / droit KB / token Embed) | Tant que l’identifiant est valide |
-| **Lien court signé** | `/r/<token>` | Toute personne disposant du lien (**lecture anonyme**) | Grant émis par WeKnora, 2 h |
+| **Lien court signé** | `/r/<token>` | Toute personne disposant du lien (**lecture anonyme**) | Grant émis par GsKnora, 2 h |
 | **Présignature stockage** | Lien http(s) du backend | Toute personne disposant du lien (**lecture anonyme**) | Dépend du stockage ; MinIO par défaut 24 h |
 
 Les liens courts signés et les URL présignées permettent une lecture anonyme pendant leur validité. Lors du partage ou de l’archivage de ces liens, traitez-les selon la sensibilité du fichier. Révoquer un partage organisationnel ou quitter une organisation n’invalide pas les liens déjà émis : ils restent valides jusqu’à expiration (lien court 2 h, présignature stockage jusqu’à 24 h).
 
 ::: tip Mode d’accès par défaut
-Par défaut le système renvoie des références internes ; les clients authentifiés les lisent via le proxy. Les liens externes exigent un endpoint stockage reachable depuis Internet, ou `APP_EXTERNAL_URL` pour que WeKnora émette des liens d’accès. L’adresse MinIO par défaut `minio:9000` n’est reachable que dans le réseau des conteneurs.
+Par défaut le système renvoie des références internes ; les clients authentifiés les lisent via le proxy. Les liens externes exigent un endpoint stockage reachable depuis Internet, ou `APP_EXTERNAL_URL` pour que GsKnora émette des liens d’accès. L’adresse MinIO par défaut `minio:9000` n’est reachable que dans le réseau des conteneurs.
 :::
 
 ## Accès aux fichiers par canal {#_2-acces-par-canal}
@@ -46,7 +46,7 @@ Pour les images dans les réponses d’un Agent partagé ou d’une KB partagée
 
 ### Bot IM {#im-bot-cas-frequents}
 
-Les plateformes IM ne peuvent pas transporter les identifiants WeKnora : il faut des URL HTTP(S) publiquement accessibles. Avant l’envoi du message, le système génère un lien externe selon le stockage et le déploiement :
+Les plateformes IM ne peuvent pas transporter les identifiants GsKnora : il faut des URL HTTP(S) publiquement accessibles. Avant l’envoi du message, le système génère un lien externe selon le stockage et le déploiement :
 
 `resource://` utilise l’instance de stockage réellement liée à la ressource ; une ressource partagée utilise l’instance de l’espace propriétaire. Si la KB est déjà liée à OSS ou autre objet, inutile de modifier globalement `STORAGE_TYPE`. Si l’instance liée est indisponible, la référence originale est conservée avec alerte ; aucune autre instance ni le stockage global ne la remplace.
 

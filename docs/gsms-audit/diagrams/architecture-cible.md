@@ -1,4 +1,4 @@
-# Architecture cible — Global-IT-SS AI Engine (stratégie A)
+# Architecture cible — GsKnora (stratégie A)
 
 Un seul produit, une API, une identité, une base de référence ; un processus Go principal issu de WeKnora et des modules internes spécialisés.
 

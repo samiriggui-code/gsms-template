@@ -37,10 +37,10 @@ const withAvailability = (slide: SlideSource): GallerySlide => {
   return { name: slide.name, icon: slide.icon, title: slide.title, description: slide.description, link: slide.link, external: slide.external, shots: shots.map(shot => ({ ...shot, available: productShotExists(`${homeAssets}/product/${shot.image}.png`) })) };
 };
 const releaseSlides = [
-  { name: "Assistant WeKnora", icon: "agent", shots: [
-    { label: "Questions produit", icon: "file", image: "assistant-release-guide", alt: "Demander à l’assistant WeKnora les nouveautés de la v0.9.0 à partir de la documentation produit" },
+  { name: "Assistant GsKnora", icon: "agent", shots: [
+    { label: "Questions produit", icon: "file", image: "assistant-release-guide", alt: "Demander à l’assistant GsKnora les nouveautés de la v0.9.0 à partir de la documentation produit" },
     { label: "Aide aux tâches", icon: "agent", image: "assistant-overview", alt: "Vue cartes de la base : l’assistant lit les documents d’un événement et propose des actions concrètes" },
-  ], title: "Comprendre WeKnora, et avancer sur vos tâches", description: "Questions sur les versions, les fonctionnalités et la configuration. L’assistant s’appuie sur la page courante, agit en votre nom pour consulter, créer des agents, planifier des tâches ou modifier ce que vous êtes autorisé à gérer.", link: guide("03-features/26-weknora-assistant") },
+  ], title: "Comprendre GsKnora, et avancer sur vos tâches", description: "Questions sur les versions, les fonctionnalités et la configuration. L’assistant s’appuie sur la page courante, agit en votre nom pour consulter, créer des agents, planifier des tâches ou modifier ce que vous êtes autorisé à gérer.", link: guide("03-features/26-weknora-assistant") },
   { name: "Collaboration multi-agents", icon: "channels", image: "agent-collaboration", title: "Plusieurs agents en parallèle", description: "Répartissez collecte, synthèse et vérification entre plusieurs agents. Chaque sous-tâche a son fil de dialogue ; progression et résultats restent visibles.", alt: "Plusieurs agents organisent des notes de club de lecture puis fusionnent le résultat", link: guide("03-features/26-weknora-assistant") + "#collaboration" },
   { name: "Automatisations", icon: "history", shots: [
     { label: "Configuration en une phrase", icon: "agent", image: "automation-conversation", alt: "Demander en une phrase à l’assistant de créer une automatisation et valider tâche et horaire" },
@@ -71,7 +71,7 @@ const wikiSlides = [
   { name: "Historique des versions", icon: "history", image: "wiki-revision-history", title: "Éditez, retrouvez chaque changement", description: "Révision directe ou aide de l’agent. Consultez les différences de version et revenez à un contenu antérieur si besoin.", alt: "Historique Wiki : liste des versions, différences de version et retour arrière" },
 ].map(withAvailability);
 const sandboxSlides = [
-  { name: "Sandbox par session", icon: "sandbox", image: "skill-sandbox-chat", title: "Poursuivre dans le même environnement", description: "Docker, E2B ou Cube. Un workspace partagé pour toute la session ; fichiers générés prévisualisables et téléchargeables. Sur macOS Lite, rattachement d’un dossier projet local.", alt: "Interface WeKnora : l’agent génère un document Word depuis la base et ouvre l’aperçu à côté du chat", link: guide("03-features/22-skills-sandbox") },
+  { name: "Sandbox par session", icon: "sandbox", image: "skill-sandbox-chat", title: "Poursuivre dans le même environnement", description: "Docker, E2B ou Cube. Un workspace partagé pour toute la session ; fichiers générés prévisualisables et téléchargeables. Sur macOS Lite, rattachement d’un dossier projet local.", alt: "Interface GsKnora : l’agent génère un document Word depuis la base et ouvre l’aperçu à côté du chat", link: guide("03-features/22-skills-sandbox") },
   { name: "Bureau graphique et terminal", icon: "monitor", shots: [
     { label: "Bureau graphique", icon: "monitor", image: "sandbox-desktop", alt: "Panneau sandbox : onglet bureau XFCE et gestionnaire de fichiers dans le conteneur" },
     { label: "Terminal interactif", icon: "terminal", image: "sandbox-terminal", alt: "Terminal sandbox listant les fichiers Word générés dans output/" },
@@ -92,7 +92,7 @@ export default function Home() {
         <div className={s.heroGrid}>
           <h1 id="hero-title">Trouvez la bonne réponse,<br /><em>et mettez la connaissance en action.</em></h1>
           <div className={s.heroAside}>
-            <p className={s.eyebrow}>MOTEUR IA · WEKNORA · OPEN SOURCE TENCENT</p>
+            <p className={s.eyebrow}>MOTEUR IA · GSKNORA · BASÉ SUR WEKNORA, OPEN SOURCE TENCENT</p>
             <p className={s.heroDescription}>Framework open source de gestion des connaissances.<br />Centralisez les ressources de l’équipe pour le question-réponse, l’exécution de tâches et le Wiki.</p>
             <div className={s.actions}><a className={s.primary} href="#get-started">Commencer <Icon name="arrow" /></a><a className={s.secondary} href={repo} target="_blank" rel="noreferrer"><Icon name="github" /> GitHub</a></div>
             <p className={s.heroNote}>RAG / Agent / Wiki automatique</p>
@@ -113,7 +113,7 @@ export default function Home() {
         </article>)}</div>
       </div></section>
       <section id="release" className={`${s.chapter} ${s.chapterTint}`} data-tone="subtle" aria-labelledby="release-title"><div className={s.shell}>
-        <div className={s.sectionHeading}><div><p className={s.eyebrow}>02 / INTRODUCING v0.9.0</p><h2 id="release-title">Assistant WeKnora, collaboration multi-agents et automatisations</h2></div><a className={s.textLink} href={guide("07-releases/v0.9.0")}>Notes de version et vidéo <Icon name="arrow" /></a></div>
+        <div className={s.sectionHeading}><div><p className={s.eyebrow}>02 / INTRODUCING v0.9.0</p><h2 id="release-title">Assistant GsKnora, collaboration multi-agents et automatisations</h2></div><a className={s.textLink} href={guide("07-releases/v0.9.0")}>Notes de version et vidéo <Icon name="arrow" /></a></div>
         <ProductGallery id="release-gallery" label="v0.9.0" slides={releaseSlides} layout="compact" />
         <div className={s.releaseExtras}><span>Cette version inclut aussi</span>{releaseExtras.map(item => <a className={s.textLink} key={item.name} href={guide(item.link)}>{item.name} <Icon name="arrow" /></a>)}</div>
       </div></section>
@@ -140,7 +140,7 @@ export default function Home() {
         <div className={s.sectionHeading}><div><p className={s.eyebrow}>07 / INTEGRATIONS</p><h2 id="ecosystem-title">Sources de données et intégrations</h2></div><p>Synchronisez Feishu, Confluence, GitLab et d’autres sources,<br />puis interrogez via messagerie, extension navigateur, serveur MCP ou API.</p></div>
         <div className={s.ecosystem}>
           <div className={s.ecosystemColumn}><Icon name="sources" /><h3>Importer et synchroniser</h3><p>Fichiers, pages web ou connecteurs externes. Seafile et sources similaires : sync par dossier et mises à jour incrémentales.</p><div className={s.integrations}>{dataSources.map(item => <span key={item.name}><IntegrationMark item={item} /></span>)}</div><div className={s.slideLinks}><a className={s.textLink} href={guide("03-features/10-datasource")}>Connecteurs de données <Icon name="arrow" /></a><a className={s.textLink} href={guide("03-features/25-seafile")}>Connecter Seafile <Icon name="arrow" /></a></div></div>
-          <div className={s.ecosystemCore}><BrandLogo /><span>Moteur WeKnora · base d’équipe et agents</span><div>Comprendre · Rechercher · Raisonner · Agir</div></div>
+          <div className={s.ecosystemCore}><BrandLogo /><span>Moteur GsKnora · base d’équipe et agents</span><div>Comprendre · Rechercher · Raisonner · Agir</div></div>
           <div className={s.ecosystemColumn}><Icon name="channels" /><h3>Dans vos outils habituels</h3><p>Messagerie, extension navigateur, clients MCP et intégrations dev.</p><div className={s.integrations}>{clients.map(item => <span key={item.name}><IntegrationMark item={item} /></span>)}</div><a className={s.textLink} href={guide("03-features/12-im-integration")}>Clients et canaux <Icon name="arrow" /></a><div className={s.mcpEntry}><h4>Partager les connaissances via le serveur MCP</h4><p>Connectez Claude, Cursor et autres outils IA à la base de l’équipe pour interroger et citer vos sources.</p><a className={s.textLink} href={guide("03-features/08-mcp")}>Configurer le point de terminaison MCP <Icon name="arrow" /></a></div></div>
         </div>
         <div className={s.models}><span>Modèles à votre choix · 30 fournisseurs intégrés <a className={s.textLink} href={guide("03-features/06-models")}>Voir la liste <Icon name="arrow" /></a></span>{modelProviders.map(item => <p key={item.name}><IntegrationMark item={item} /></p>)}</div>
@@ -176,6 +176,6 @@ export default function Home() {
       <CompanyBooking />
       <CompanyContact />
     </main>
-    <footer className={`${s.shell} ${s.footer}`}><a className={s.brand} href="/" aria-label="Accueil Global-IT-SS"><BrandLogo /></a><p>Global-IT-SS · WeKnora MIT · Tencent Open Source</p><CompanyFooterExtras /><nav aria-label="Navigation pied de page"><a href={docs}>Documentation</a><a href="#booking">Rendez-vous</a><a href={repo} target="_blank" rel="noreferrer">WeKnora sur GitHub <Icon name="external" /></a></nav></footer>
+    <footer className={`${s.shell} ${s.footer}`}><a className={s.brand} href="/" aria-label="Accueil Global-IT-SS"><BrandLogo /></a><p>Global-IT-SS · GsKnora, basé sur WeKnora (MIT · Tencent Open Source)</p><CompanyFooterExtras /><nav aria-label="Navigation pied de page"><a href={docs}>Documentation</a><a href="#booking">Rendez-vous</a><a href={repo} target="_blank" rel="noreferrer">WeKnora sur GitHub <Icon name="external" /></a></nav></footer>
   </div>;
 }

@@ -1,6 +1,6 @@
 # Intégration messagerie (IM Integration)
 
-L’intégration IM connecte les agents à WeCom, Feishu, DingTalk, Slack, Telegram, etc. Les utilisateurs interrogent le bot sur la plateforme ; WeKnora exécute recherche et réponse selon l’agent lié.
+L’intégration IM connecte les agents à WeCom, Feishu, DingTalk, Slack, Telegram, etc. Les utilisateurs interrogent le bot sur la plateforme ; GsKnora exécute recherche et réponse selon l’agent lié.
 
 Dans « Paramètres → Intégration IM », créez un canal, choisissez la plateforme, renseignez les identifiants, liez un agent et activez. Mode webhook : URL de callback dans la console plateforme ; longue connexion : pas de callback public pour la réception. « Langue de réponse » par canal fixe la langue de l’agent ; vide = langue par défaut du déploiement.
 
@@ -40,7 +40,7 @@ Commandes enregistrées dans `NewService` :
 | `/info` | `cmd_info.go` | Agent lié : mode Agent/RAG, bases (`KBSelectionMode`), Skills, MCP, web, mode sortie | Aucun |
 | `/search <mots-clés>` | `cmd_search.go` | Recherche hybride directe sur les KB de l’agent (**sans** résumé IA) ; max 5 résultats, 200 runes, score % ; même portée que `resolveKnowledgeBasesFromAgent` | Aucun |
 | `/stop` | `cmd_stop.go` | Interrompt la réponse en cours (ReAct long) | `ActionStop` : file ou annulation locale ; événement stop StreamManager (comme Web StopSession, **multi-instance** via `im:inflight:`) ; Redis `im:stop:` pour requêtes en file |
-| `/clear` | `cmd_clear.go` | Efface la mémoire de dialogue | `ActionClear` : soft-delete `ChannelSession`, nouvelle session WeKnora au message suivant |
+| `/clear` | `cmd_clear.go` | Efface la mémoire de dialogue | `ActionClear` : soft-delete `ChannelSession`, nouvelle session GsKnora au message suivant |
 
 ## Groupes et messages privés
 
@@ -81,7 +81,7 @@ Dépannage : [Accès externe images et fichiers](21-file-access.md).
 Pas de frontend interactif pour OAuth MCP en IM :
 
 - `withIMIdentity` → `MCPOAuthNonInteractive` : pas de blocage, événement unique `EventMCPOAuthRequired` ;
-- `handleMessageStream` collecte (dédoublonnage ServiceID), fin de réponse : `buildIMMCPAuthNotice` en append ; avec `APP_EXTERNAL_URL` + OAuthManager, liens par service (callback `<APP_EXTERNAL_URL>/api/v1/mcp-oauth/callback`, principal `PrincipalIMUser` = tenant+canal+plateforme+user IM) ; sinon admin WeKnora ;
+- `handleMessageStream` collecte (dédoublonnage ServiceID), fin de réponse : `buildIMMCPAuthNotice` en append ; avec `APP_EXTERNAL_URL` + OAuthManager, liens par service (callback `<APP_EXTERNAL_URL>/api/v1/mcp-oauth/callback`, principal `PrincipalIMUser` = tenant+canal+plateforme+user IM) ; sinon admin GsKnora ;
 - Après OAuth, **renvoyer le message** pour utiliser le MCP.
 
 ```mermaid
@@ -125,13 +125,13 @@ flowchart LR
 | `DELETE /api/v1/im-channels/:id` | Supprimer |
 | `POST /api/v1/im-channels/:id/toggle` | Activer/désactiver |
 | `POST /api/v1/wechat/qrcode`, `.../status` | WeChat iLink QR |
-| `GET/POST /api/v1/im/callback/:channel_id` | Callback plateforme (signature plateforme, pas clé API WeKnora) |
+| `GET/POST /api/v1/im/callback/:channel_id` | Callback plateforme (signature plateforme, pas clé API GsKnora) |
 
 Webhook : `https://<domaine>/api/v1/im/callback/<channel_id>` ; validation URL (`HandleURLVerification`) puis `VerifyCallback`. WebSocket : pas de callback public.
 
 #### Proxy inverse Feishu/Lark
 
-`credentials.api_base_url` remplace l’origin API et le domaine bootstrap long connexion. Vide = cloud Feishu/Lark ; réseau privé ex. `https://feishu-proxy.example.com` (sans path API suffixé). Doit proxifier API + bootstrap WS accessible depuis le serveur WeKnora.
+`credentials.api_base_url` remplace l’origin API et le domaine bootstrap long connexion. Vide = cloud Feishu/Lark ; réseau privé ex. `https://feishu-proxy.example.com` (sans path API suffixé). Doit proxifier API + bootstrap WS accessible depuis le serveur GsKnora.
 
 ```json
 {"platform":"feishu","mode":"websocket","credentials":{"app_id":"<app-id>","app_secret":"<app-secret>","api_base_url":"https://feishu-proxy.example.com"}}
@@ -187,7 +187,7 @@ sequenceDiagram
         S->>S: CommandRegistry → Execute → ActionClear / ActionStop
         S->>A: SendReply / stream commande
     else Message normal (fichier/image)
-        S->>DB: resolveSession → ChannelSession → Session WeKnora
+        S->>DB: resolveSession → ChannelSession → Session GsKnora
         S->>Q: Enqueue (file pleine → message attente)
         Q-->>S: executeQARequest
         S->>DB: message user + placeholder assistant
@@ -239,7 +239,7 @@ Extensions optionnelles :
 #### Service (`service.go`)
 
 1. `IncomingMessage` unifié ;
-2. Session WeKnora ;
+2. Session GsKnora ;
 3. Commandes slash ;
 4. Pipeline Q/R ;
 5. Stream → Adapter.

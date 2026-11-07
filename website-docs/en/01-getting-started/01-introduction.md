@@ -1,6 +1,6 @@
-# WeKnora product overview
+# GsKnora product overview
 
-WeKnora is an open source knowledge-base Q&A system from Tencent. Import PDFs, Word, web pages, and content from Feishu, Notion, Confluence, Yuque, DingTalk, and similar platforms. Users ask questions over those sources and open citations to the original text in answers.
+GsKnora is a knowledge-base Q&A system published by Global-IT-SS. It is based on [WeKnora](https://github.com/Tencent/WeKnora), an open-source project released by Tencent (see [Licenses and credits](07-licences-credits.md)). Import PDFs, Word, web pages, and content from Feishu, Notion, Confluence, Yuque, DingTalk, and similar platforms. Users ask questions over those sources and open citations to the original text in answers.
 
 The system uses retrieval-augmented generation (RAG): documents are parsed and indexed, relevant passages are retrieved for each question, and a large language model generates the answer.
 
@@ -8,13 +8,13 @@ The stack is a Go backend, Vue 3 frontend, and Python docreader service for docu
 
 <Screenshot
   src="/screenshots/introduction-overview.png"
-  caption="WeKnora main UI: knowledge bases and sessions on the left, Q&A on the right"
+  caption="GsKnora main UI: knowledge bases and sessions on the left, Q&A on the right"
   hint="Post-login overview: sidebar (knowledge bases, agents, settings) and one Q&A turn with citations." />
 
 
 ## What's new in v0.9.0
 
-- [WeKnora Assistant](../03-features/26-weknora-assistant.md): answers on versions, features, and configuration, aware of the current page, retrieves and runs tasks with your identity.
+- [GsKnora Assistant](../03-features/26-weknora-assistant.md): answers on versions, features, and configuration, aware of the current page, retrieves and runs tasks with your identity.
 - [Multi-agent collaboration](../03-features/26-weknora-assistant.md#collaboration): independent sub-tasks, then aggregated results.
 - [Automations](../03-features/27-automations.md): one-off or scheduled repetitive work.
 - [Execution permissions and approvals](../03-features/28-agent-permissions.md): read-only, confirm before changes, or auto-run, with scoped grants.

@@ -5,7 +5,7 @@ En vous inscrivant, en créant une base de connaissances, en configurant les mod
 Terminez d’abord [l’installation](02-installation.md) et préparez un modèle de dialogue et un modèle d’embedding opérationnels.
 
 ::: tip Besoin d’aide ?
-Ouvrez l’[assistant WeKnora](../03-features/26-weknora-assistant.md) dans la barre latérale pour consulter la doc, vérifier le parsing ou obtenir de l’aide à la configuration. Au premier usage, choisissez « lecture seule » ou « confirmation avant modification » pour cadrer les actions.
+Ouvrez l’[assistant GsKnora](../03-features/26-weknora-assistant.md) dans la barre latérale pour consulter la doc, vérifier le parsing ou obtenir de l’aide à la configuration. Au premier usage, choisissez « lecture seule » ou « confirmation avant modification » pour cadrer les actions.
 :::
 
 ## Avant de commencer {#_1-avant-de-commencer}

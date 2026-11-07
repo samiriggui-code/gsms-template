@@ -1,6 +1,6 @@
 # Installation et déploiement
 
-WeKnora prend en charge Docker Compose, Kubernetes Helm, le binaire unique Lite et l’application de bureau. Pour un serveur, choisissez Compose ou Helm ; en local, Lite ; pour le développement, une orchestration dédiée. Ci-dessous : dépendances, commandes de démarrage et répertoires de données pour chaque mode.
+GsKnora prend en charge Docker Compose, Kubernetes Helm, le binaire unique Lite et l’application de bureau. Pour un serveur, choisissez Compose ou Helm ; en local, Lite ; pour le développement, une orchestration dédiée. Ci-dessous : dépendances, commandes de démarrage et répertoires de données pour chaque mode.
 
 ## Vue d’ensemble des modes de déploiement
 
@@ -71,7 +71,7 @@ Après le démarrage, ouvrir `http://localhost` dans le navigateur (port `FRONTE
 
 Si un déploiement existe déjà et qu’une release plus récente a été téléchargée :
 
-> Si la base reste sur ParadeDB `v0.22.2-pg17`, suivre d’abord [Instructions de mise à niveau ParadeDB](06-paradedb-upgrade.md) : arrêter les écritures, sauvegarder, conserver les volumes, changer l’image et mettre à jour l’extension `pg_search`, puis relancer l’application. Remplacer l’image seule ne met pas à jour le SQL d’extension des bases existantes ; la migration `000099` traite les bases WeKnora en `0.22.2–0.22.5`, les autres bases doivent être vérifiées séparément.
+> Si la base reste sur ParadeDB `v0.22.2-pg17`, suivre d’abord [Instructions de mise à niveau ParadeDB](06-paradedb-upgrade.md) : arrêter les écritures, sauvegarder, conserver les volumes, changer l’image et mettre à jour l’extension `pg_search`, puis relancer l’application. Remplacer l’image seule ne met pas à jour le SQL d’extension des bases existantes ; la migration `000099` traite les bases GsKnora en `0.22.2–0.22.5`, les autres bases doivent être vérifiées séparément.
 
 ```bash
 # Dans .env, définir WEKNORA_VERSION (ex. 0.9.0) ou laisser latest
@@ -105,7 +105,7 @@ Activer selon les besoins avec `docker compose --profile <name> up -d` :
 | `weaviate` | `weaviate` | 9035 (HTTP) / 50052 (gRPC) | Base vectorielle |
 | `doris` | `doris-fe` + `doris-be` | 8030 (FE HTTP) / 9030 (FE MySQL) / 8040 (BE) | Moteur Apache Doris 4.1 (>= 3.0, HNSW ANN) |
 | `dex` (incl. `full`) | `dex` | 5556 | IdP OIDC de test (config dans `misc/dex-config.yaml`) |
-| `langfuse` (incl. `full`) | `langfuse-db-init`, `langfuse-clickhouse`, `langfuse-minio`, `langfuse-worker`, `langfuse-web` | 3000 (UI) / 9100/9101 (MinIO dédié) | Stack Langfuse auto-hébergée, réutilise postgres WeKnora (base `langfuse`) et redis (DB 1) |
+| `langfuse` (incl. `full`) | `langfuse-db-init`, `langfuse-clickhouse`, `langfuse-minio`, `langfuse-worker`, `langfuse-web` | 3000 (UI) / 9100/9101 (MinIO dédié) | Stack Langfuse auto-hébergée, réutilise postgres GsKnora (base `langfuse`) et redis (DB 1) |
 | `odl-hybrid` | `odl-hybrid` | expose 5002 | Backend PDF hybride OpenDataLoader/Docling (build local uniquement, avec `DOCREADER_ODL_HYBRID`) |
 | `full` | `sandbox`, `mcp` et services marqués full ci-dessus | mcp: `${MCP_PORT:-8082}:8000` | `sandbox` sert au build/pull d’image (`command: ["true"]`, non résident). Sandbox Docker désactivée par défaut ; `WEKNORA_SANDBOX_DOCKER_ENABLED=true` et montage `docker.sock` (équivalent root hôte). Cube/E2B n’utilisent pas le daemon local. `mcp` = serveur MCP |
 

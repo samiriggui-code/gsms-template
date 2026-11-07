@@ -10,7 +10,7 @@ Everything happens in **Settings → Integrations → Meetings → Add a connect
 
 1. **Platform**: Teams, Zoom or Google Meet.
 2. **Application**: the vendor requires an "app" to be registered once (procedures below, also shown in the drawer). Copy the displayed redirect URL into that app, then paste its client ID and secret here.
-3. **Account**: **Sign in with…** opens the vendor sign-in window; sign in and accept access. The window closes by itself and WeKnora shows the connected account.
+3. **Account**: **Sign in with…** opens the vendor sign-in window; sign in and accept access. The window closes by itself and GsKnora shows the connected account.
 4. **Import**: knowledge base, automatic import, direct publishing.
 
 The secret and tokens are encrypted in the database when `SYSTEM_AES_KEY` (32 characters) is set on the server. Clicking a connection reopens the drawer to edit it; the bin deletes it, documents already imported stay.

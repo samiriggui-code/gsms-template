@@ -1,6 +1,6 @@
 # Connexion et déploiement du navigateur local
 
-WeKnora connecte le navigateur de l’utilisateur aux conversations en mode raisonnement via le daemon BrowserSkill et l’extension [BrowserSkill](https://github.com/Tencent/BrowserSkill). L’extension prend en charge Chrome et Microsoft Edge (Chromium 125+), sans garantie pour les autres navigateurs Chromium. Le navigateur tourne sur la machine de l’utilisateur, le daemon côté app WeKnora, sans sandbox de skill. La capture web et la Q&R en barre latérale utilisent une autre [extension de gestion des connaissances](06-chrome-extension.md).
+GsKnora connecte le navigateur de l’utilisateur aux conversations en mode raisonnement via le daemon BrowserSkill et l’extension [BrowserSkill](https://github.com/Tencent/BrowserSkill). L’extension prend en charge Chrome et Microsoft Edge (Chromium 125+), sans garantie pour les autres navigateurs Chromium. Le navigateur tourne sur la machine de l’utilisateur, le daemon côté app GsKnora, sans sandbox de skill. La capture web et la Q&R en barre latérale utilisent une autre [extension de gestion des connaissances](06-chrome-extension.md).
 
 ## Installation de l’extension
 

@@ -1,6 +1,6 @@
 # Intégration web (Embed Channel)
 
-Les canaux d’intégration permettent un widget Q/R base de connaissances sur site vitrine ou centre d’aide. Après création du canal et liaison à un agent, ajoutez le script généré à la page : les visiteurs dialoguent sans compte WeKnora. Portée de recherche et modèle sont entièrement définis par l’agent lié : le serveur ignore les bases, documents, tags, @mentions, skills et remplacements de modèle envoyés dans la requête.
+Les canaux d’intégration permettent un widget Q/R base de connaissances sur site vitrine ou centre d’aide. Après création du canal et liaison à un agent, ajoutez le script généré à la page : les visiteurs dialoguent sans compte GsKnora. Portée de recherche et modèle sont entièrement définis par l’agent lié : le serveur ignore les bases, documents, tags, @mentions, skills et remplacements de modèle envoyés dans la requête.
 
 Dans « Paramètres → Intégration web », créez un canal, liez un agent, définissez les domaines autorisés, puis copiez le code d’intégration. En production, configurez la liste blanche de domaines et la limitation de débit.
 
@@ -15,7 +15,7 @@ Côté visiteur, les images passent par un proxy d’auth propre au canal ; si l
 
 ## Intégration du widget frontend
 
-Le SDK est un loader sans dépendance `frontend/public/weknora-widget.js` (servi à la racine WeKnora) : bouton flottant + panneau iframe vers la SPA `/embed/{channel_id}` (`frontend/src/embed-main.ts`).
+Le SDK est un loader sans dépendance `frontend/public/weknora-widget.js` (servi à la racine GsKnora) : bouton flottant + panneau iframe vers la SPA `/embed/{channel_id}` (`frontend/src/embed-main.ts`).
 
 ### Mode 1 : token statique (visible par les visiteurs) {#mode-1-token-statique}
 
@@ -47,7 +47,7 @@ Le publish token reste sur le backend métier ; la page pointe `data-token-endpo
 
 Le backend implémente l’endpoint : il détient le token `em_`, appelle `POST /api/v1/embed/{channel_id}/exchange` et renvoie `{ "token": "ems_...", "expiresIn": 1800 }`. Le widget rafraîchit vers ~80 % du TTL (pas avant 30 s — `scheduleRefresh` dans `weknora-widget.js`). **Le publish token n’atteint jamais le navigateur.**
 
-L’endpoint d’échange doit valider session/JWT métier et droit d’accès visiteur ; la seule présence de Cookie ou Authorization ne suffit pas. Côté serveur, envoyer un `Origin` hôte métier aligné sur la whitelist du canal, ex. `Origin: https://shop.example.com` ; ne pas exposer le token admin WeKnora aux visiteurs.
+L’endpoint d’échange doit valider session/JWT métier et droit d’accès visiteur ; la seule présence de Cookie ou Authorization ne suffit pas. Côté serveur, envoyer un `Origin` hôte métier aligné sur la whitelist du canal, ex. `Origin: https://shop.example.com` ; ne pas exposer le token admin GsKnora aux visiteurs.
 
 Autres attributs : `data-base-url` (déduit du src du script par défaut), `data-width` / `data-height` (400×600 par défaut), `data-sandbox` (politique iframe ; cross-origin ajoute automatiquement `allow-scripts allow-forms allow-popups allow-modals allow-same-origin`).
 
@@ -109,7 +109,7 @@ Toutes les API publiques : en-tête `Authorization: Embed <token>` (**pas de que
 
 ### Origine hôte et déploiement
 
-Site A intègre WeKnora B : whitelist = A. Nginx standard : `/api/v1/embed-frame-policy` pour la politique CSP (sans token, pas de config canal), `frame-ancestors` sur `/embed/:channelId` ; idem Lite. Page non cacheable ; échec politique = pas de HTML embed.
+Site A intègre GsKnora B : whitelist = A. Nginx standard : `/api/v1/embed-frame-policy` pour la politique CSP (sans token, pas de config canal), `frame-ancestors` sur `/embed/:channelId` ; idem Lite. Page non cacheable ; échec politique = pas de HTML embed.
 
 À la mise à niveau, les canaux qui ne listait que B doivent lister l’hôte réel A, frontend et backend. Proxy custom : conserver CSP, Host d’origine (port), protocole, `Sec-Fetch-Site`. Whitelist = embedding navigateur ; pas substitut à l’auth visiteur ni blocage clients non navigateur avec token — utiliser mode sécurisé + rate limit.
 
@@ -203,7 +203,7 @@ Création/mise à jour (`embedChannelRequest`, `internal/handler/embed_channel.g
 | `name` | string | — | Nom affiché |
 | `enabled` | bool | `true` | Fermé = toutes les API publiques refusées |
 | `agent_id` | string | `builtin-quick-answer` | Agent lié : portée KB et capacités |
-| `allowed_origins` | string[] | — | **Au moins une entrée : hôte embed A, pas l’URL WeKnora B**. Formes : Origin `http(s)://` complet (sans path/query), wildcard sous-domaine `*.example.com` (sous-domaines seulement ; port omis = tous ports), `*` (refusé en `GIN_MODE=release`, dev uniquement) |
+| `allowed_origins` | string[] | — | **Au moins une entrée : hôte embed A, pas l’URL GsKnora B**. Formes : Origin `http(s)://` complet (sans path/query), wildcard sous-domaine `*.example.com` (sous-domaines seulement ; port omis = tous ports), `*` (refusé en `GIN_MODE=release`, dev uniquement) |
 | `welcome_message` | string | vide | Message d’accueil |
 | `rate_limit_per_minute` | int | `30` | Plafond / IP / minute |
 | `rate_limit_per_day` | int | `10000` | Plafond journalier canal |
@@ -274,7 +274,7 @@ sequenceDiagram
     participant Host as "Page hôte (weknora-widget.js)"
     participant Backend as "Backend métier (mode sécurisé optionnel)"
     participant Iframe as "SPA embed (/embed/:channel_id)"
-    participant API as "API WeKnora (/api/v1/embed/:channel_id)"
+    participant API as "API GsKnora (/api/v1/embed/:channel_id)"
     participant Webhook as "Webhook site"
 
     Visitor->>Host: Chargement page, init script
