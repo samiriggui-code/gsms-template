@@ -61,6 +61,8 @@ Il permet de tester sans toucher au VPS.
 - Tout passe par branche + PR. Changements additifs par défaut ; une suppression n'est permise qu'avec l'accord explicite de samir. CodeRabbit relit, son Autofix reste désactivé, et Claude fait les corrections. La CI doit être verte, golangci-lint compris (lignes ≤ 120 caractères, gofumpt, errcheck).
 - Déploiement sur le VPS global-it-ss.com : depuis le PC de samir, jamais depuis GitHub Actions. **Aucune nouvelle instance LLM.** On réutilise les 2 LLM de Qualiopi, la même clé OpenRouter, le même utilisateur SMTP et le même compte admin, renseignés uniquement dans le `.env` du VPS, qu'il ne faut jamais écraser. Base de données séparée, projet Compose isolé `globalitss`.
 - Ne jamais écrire de secret dans le repo ou la mémoire.
+- Données des clients (bases de connaissances, agents, documents, données de chaque appli) : elles ne sont pas dans git mais dans la base et les volumes du VPS. `deploy-vps.sh` les sauvegarde avant chaque mise à jour et s'arrête si la sauvegarde échoue ; une sauvegarde de nuit tourne aussi (chaque semaine, et quand un déclencheur d'appli le demande). Voir [deploy/sauvegardes.md](./deploy/sauvegardes.md).
+- Séparation du code (samir, 7 nov.) : le socle GsKnora/gsms-template et chaque appli bâtie dessus restent séparés ; les réglages d'une appli ne vont pas dans les Paramètres du socle.
 - Langues : français principal, anglais secondaire. Les autres locales frontend (zh, ja, ko, ru) reçoivent les textes anglais, pour l'audit des clés.
 - Les PR empilées (une branche construite sur une autre) sont fusionnées en squash : après chaque fusion, intégrer `main` dans la branche suivante par une fusion normale, sans push forcé, et vérifier qu'aucun bloc n'est dupliqué.
 
