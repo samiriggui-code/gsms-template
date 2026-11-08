@@ -383,10 +383,11 @@ const confirmDelete = useConfirmDelete()
 const providerEntities = ref<WebSearchProviderEntity[]>([])
 const providerTypes = ref<WebSearchProviderTypeInfo[]>([])
 
-// Picker order for this deployment (config/hiddenFeatures.ts): engines aimed
-// at China sit in a collapsed group, opened on demand or when the provider
-// being edited is one of them.
-const providerTypeGroups = computed(() => groupWebSearchProviders(providerTypes.value))
+// Picker for this deployment (config/hiddenFeatures.ts): engines aimed at
+// China are hidden, unless the provider being edited is one of them.
+const providerTypeGroups = computed(() => groupWebSearchProviders(providerTypes.value, {
+  current: providerForm.value.provider,
+}))
 const providerTypeOthersExpanded = ref(false)
 const providerTypeOthersForced = computed(() => othersGroupOpen(providerTypeGroups.value.others, {
   current: providerForm.value.provider,

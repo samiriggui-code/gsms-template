@@ -2,14 +2,19 @@
 // The backend code stays, unused, so upstream updates merge cleanly.
 //
 // - WeKnora Cloud: Tencent's hosted model and document parsing service.
-// - MinerU Cloud and PaddleOCR-VL Cloud: hosted parsing APIs in China
-//   (OpenDataLab, Baidu AI Studio); documents would leave the EU. Their
-//   self-hosted versions stay available.
+// - MinerU and PaddleOCR-VL, hosted (OpenDataLab, Baidu AI Studio: documents
+//   would leave the EU) and self-hosted: replaced by Docling and Mistral OCR.
 // - Claw Skill: a help page for a third-party OpenClaw skill published on
 //   ClawHub; the MCP server and the API cover external agents.
 export const WEKNORA_CLOUD_ID = 'weknoracloud'
 
-const HIDDEN_PARSER_ENGINES = new Set([WEKNORA_CLOUD_ID, 'mineru_cloud', 'paddleocr_vl_cloud'])
+const HIDDEN_PARSER_ENGINES = new Set([
+  WEKNORA_CLOUD_ID,
+  'mineru',
+  'mineru_cloud',
+  'paddleocr_vl',
+  'paddleocr_vl_cloud',
+])
 
 const HIDDEN_INTEGRATIONS = new Set(['claw'])
 
@@ -69,8 +74,8 @@ export const CHINA_DATASOURCE_TYPES: readonly string[] = [
 ]
 
 /**
- * Model vendors (internal/models/providers) aimed at China. Grouped under
- * « Autres fournisseurs », never hidden: a model saved with one keeps working.
+ * Model vendors (internal/models/providers) aimed at China. Hidden from the
+ * picker, except the vendor of the model being edited: a saved one keeps working.
  */
 export const CHINA_MODEL_PROVIDERS: readonly string[] = [
   'aliyun',
@@ -189,20 +194,26 @@ export function selectableDataSourceTypes<T extends { type: string }>(
   return defs.filter((d) => (!!current && d.type === current) || !isHiddenDataSourceType(d.type, opts))
 }
 
+export interface ProviderGroupOptions extends VisibilityOptions {
+  /** Vendor of the entry being edited: never dropped. */
+  current?: string | null
+}
+
 export interface ProviderGroups<T> {
   /** Shown first. */
   main: T[]
-  /** Shown in the collapsed « Autres fournisseurs » group. */
+  /** Collapsed group: the China vendors when shown, else only the current one. */
   others: T[]
 }
 
 /**
  * Splits model vendors: preferred ones first (PREFERRED_MODEL_PROVIDERS
- * order), then the remaining non-China ones in the order received; the China
- * ones go to `others`, in the order received. Nothing is dropped.
+ * order), then the remaining non-China ones in the order received. The China
+ * ones are dropped unless SHOW_CHINA_INTEGRATIONS is on; `current` always stays.
  */
 export function groupModelProviders<T extends { value: string }>(
   providers: readonly T[] | null | undefined,
+  opts?: ProviderGroupOptions,
 ): ProviderGroups<T> {
   const list = providers ?? []
   const rank = (id: string) => {
@@ -214,18 +225,23 @@ export function groupModelProviders<T extends { value: string }>(
     .filter(({ p }) => !CHINA_MODEL_PROVIDERS.includes(p.value))
     .sort((a, b) => rank(a.p.value) - rank(b.p.value) || a.index - b.index)
     .map(({ p }) => p)
-  const others = list.filter((p) => CHINA_MODEL_PROVIDERS.includes(p.value))
+  const others = list.filter(
+    (p) => CHINA_MODEL_PROVIDERS.includes(p.value) && (chinaShown(opts) || p.value === opts?.current),
+  )
   return { main, others }
 }
 
-/** Splits web search vendors: China ones go to `others`, order kept. */
+/** Splits web search vendors: China ones are dropped like in groupModelProviders. */
 export function groupWebSearchProviders<T extends { id: string }>(
   providers: readonly T[] | null | undefined,
+  opts?: ProviderGroupOptions,
 ): ProviderGroups<T> {
   const list = providers ?? []
   return {
     main: list.filter((p) => !CHINA_WEB_SEARCH_PROVIDERS.includes(p.id)),
-    others: list.filter((p) => CHINA_WEB_SEARCH_PROVIDERS.includes(p.id)),
+    others: list.filter(
+      (p) => CHINA_WEB_SEARCH_PROVIDERS.includes(p.id) && (chinaShown(opts) || p.id === opts?.current),
+    ),
   }
 }
 

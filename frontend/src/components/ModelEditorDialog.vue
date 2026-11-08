@@ -820,9 +820,11 @@ const loadProviders = async (force = false) => {
 const providerOptions = computed<ModelProviderOption[]>(() => providersStore.providersFor(activeModelType.value))
 
 // Picker order for this deployment (config/hiddenFeatures.ts): preferred
-// vendors first, the ones aimed at China in a collapsed group. providerOptions
+// vendors first, the ones aimed at China hidden. providerOptions
 // itself keeps the catalog order.
-const providerGroups = computed(() => groupModelProviders(providerOptions.value))
+const providerGroups = computed(() => groupModelProviders(providerOptions.value, {
+  current: formData.value.provider,
+}))
 const providerOthersExpanded = ref(false)
 const providerQuery = ref('')
 // Open regardless of the toggle: a search is typed, or the edited model uses one.

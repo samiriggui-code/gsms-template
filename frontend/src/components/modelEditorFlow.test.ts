@@ -186,24 +186,21 @@ for (const type of ['embedding', 'rerank', 'vllm', 'asr']) {
   })
 }
 
-test('provider picker: vendors used in France first, the ones aimed at China in a collapsed group', async () => {
+test('provider picker: vendors used in France first, the ones aimed at China hidden', async () => {
   const providers = ['aliyun', 'generic', 'zhipu', 'openai', 'openrouter']
     .map((value) => ({ value, label: value, modelTypes: ['chat'] }))
   const f = await fixture({ type: 'chat', providersByType: { chat: providers } })
   try {
     assert.deepEqual(Array.from(f.vm.providerOptions, (p: any) => p.value), ['aliyun', 'generic', 'zhipu', 'openai', 'openrouter'])
     assert.deepEqual(Array.from(f.vm.providerGroups.main, (p: any) => p.value), ['openrouter', 'openai', 'generic'])
-    assert.deepEqual(Array.from(f.vm.providerGroups.others, (p: any) => p.value), ['aliyun', 'zhipu'])
     f.vm.formData.provider = 'openai'
     await nextTick()
+    assert.deepEqual(Array.from(f.vm.providerGroups.others, (p: any) => p.value), [])
     assert.equal(f.vm.providerOthersOpen, false)
-    f.vm.providerOthersExpanded = true
-    await nextTick()
-    assert.equal(f.vm.providerOthersOpen, true)
-    f.vm.providerOthersExpanded = false
     f.vm.formData.provider = 'zhipu'
     await nextTick()
-    assert.equal(f.vm.providerOthersOpen, true, 'a model saved with a vendor of the group shows it')
+    assert.deepEqual(Array.from(f.vm.providerGroups.others, (p: any) => p.value), ['zhipu'])
+    assert.equal(f.vm.providerOthersOpen, true, 'a model saved with a hidden vendor still shows it')
   } finally { f.close() }
 })
 

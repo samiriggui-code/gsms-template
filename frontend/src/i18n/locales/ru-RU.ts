@@ -2668,6 +2668,14 @@ export default {
           name: 'WeKnora Cloud',
           desc: 'Парсинг документов через WeKnora Cloud'
         },
+        docling: {
+          name: 'Docling',
+          desc: 'Self-hosted Docling service (documents stay on your server)'
+        },
+        mistral_ocr: {
+          name: 'Mistral OCR',
+          desc: 'Mistral OCR API (documents are sent to Mistral)'
+        },
         paddleocr_vl_cloud: {
           name: 'PaddleOCR-VL Cloud',
           desc: 'PaddleOCR-VL Cloud API'
@@ -8146,6 +8154,8 @@ export default {
       mineruLegacySectionHint: 'В MinerU 4.0 эти параметры запроса удалены, поэтому серверы 4.0+ их игнорируют; VLM-сервер настраивается на стороне MinerU.',
       paddleocrVlEndpointPlaceholder: 'напр. http://your-paddleocr-vl:8080',
       paddleocrVlEndpointHint: 'Адрес полного сервиса PaddleOCR-VL (pipeline); суффикс /layout-parsing не требуется',
+      doclingApiKeyPlaceholder: 'Optional: DOCLING_SERVE_API_KEY, if the service sets one',
+      mistralOcrApiKeyPlaceholder: 'Mistral API key',
       paddleocrVlCloudTokenPlaceholder: 'Токен PaddleOCR-VL AI Studio'
     },
     weknoraCloud: {

@@ -2369,6 +2369,8 @@ export default {
       mineruLegacySectionHint: 'MinerU 4.0 a supprimé ces paramètres de requête, ils sont donc ignorés par les serveurs 4.0+ ; configurez plutôt le serveur VLM côté MinerU.',
       paddleocrVlEndpointPlaceholder: 'par ex. http://your-paddleocr-vl:8080',
       paddleocrVlEndpointHint: 'URL de base du service complet PaddleOCR-VL ; inutile d\'ajouter le suffixe /layout-parsing',
+      doclingApiKeyPlaceholder: 'Facultatif : DOCLING_SERVE_API_KEY, si le service en définit une',
+      mistralOcrApiKeyPlaceholder: 'Clé d\'API Mistral',
       paddleocrVlCloudTokenPlaceholder: 'Jeton AI Studio PaddleOCR-VL'
     },
     storageBackend: {
@@ -7266,6 +7268,14 @@ export default {
         paddleocr_vl: {
           name: 'PaddleOCR-VL',
           desc: 'Service PaddleOCR-VL auto-hébergé'
+        },
+        docling: {
+          name: 'Docling',
+          desc: 'Service Docling auto-hébergé (les documents restent sur votre serveur)'
+        },
+        mistral_ocr: {
+          name: 'Mistral OCR',
+          desc: 'API Mistral OCR (les documents sont envoyés à Mistral)'
         },
         paddleocr_vl_cloud: {
           name: 'PaddleOCR-VL Cloud',
