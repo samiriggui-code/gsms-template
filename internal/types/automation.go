@@ -122,6 +122,10 @@ type Automation struct {
 	ApprovalTimeoutMinutes int              `json:"approval_timeout_minutes" gorm:"not null;default:1440" extensions:"x-agent"`
 	Limits                 AutomationLimits `json:"limits"                   gorm:"serializer:json;type:text;not null"`
 	NotifyOnSuccess        bool             `json:"notify_on_success"        gorm:"not null;default:false" extensions:"x-agent"`
+	// AnnounceByVoice: when a run succeeds while the owner has the app open,
+	// the assistant opens its conversation and reads the answer aloud.
+	// Read-only: it never approves nor triggers anything.
+	AnnounceByVoice bool `json:"announce_by_voice" gorm:"not null;default:false" extensions:"x-agent"`
 
 	NextRunAt     *time.Time `json:"next_run_at"     gorm:"index:idx_automations_due" extensions:"x-agent,x-agent-response"`
 	LastRunAt     *time.Time `json:"last_run_at"     extensions:"x-agent,x-agent-response"`
@@ -222,6 +226,9 @@ type AutomationPatch struct {
 	Limits                 *AutomationLimits `json:"limits"`
 	// Whether a successful run notifies the owner
 	NotifyOnSuccess *bool `json:"notify_on_success" extensions:"x-agent"`
+	// Whether the assistant reads a successful run's answer aloud to the
+	// owner when it lands (a morning brief, for instance)
+	AnnounceByVoice *bool `json:"announce_by_voice" extensions:"x-agent"`
 	// Whether it is scheduled; on update use pause and resume instead
 	Enabled *bool `json:"enabled"`
 }
@@ -235,6 +242,9 @@ const (
 	NotificationAutomationFailed           = "automation.failed"
 	NotificationAutomationAwaitingApproval = "automation.awaiting_approval"
 	NotificationAutomationPaused           = "automation.paused"
+	// NotificationAutomationBriefReady: a run of an automation announced by voice succeeded; the
+	// notification opens its conversation, and the app offers to have the assistant read it aloud.
+	NotificationAutomationBriefReady = "automation.brief_ready"
 )
 
 // Notification is an in-app message for one user.

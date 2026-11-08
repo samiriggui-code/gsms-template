@@ -61,6 +61,8 @@
         <UploadTasksPanel />
         <!-- 带遮罩层的新手引导：首次进入自动开启，可从用户菜单顶部昵称旁帮助按钮重新打开 -->
         <NewUserGuide />
+        <!-- Lecture d'un brief par l'assistant, depuis une notification : pause, reprise, arrêt -->
+        <BriefReaderBar />
     </div>
 </template>
 <script setup lang="ts">
@@ -75,6 +77,7 @@ import AssistantLauncher from '@/components/assistant/AssistantLauncher.vue'
 import AssistantPageBridge from '@/components/assistant/AssistantPageBridge.vue'
 import UploadTasksPanel from '@/components/upload-tasks/UploadTasksPanel.vue'
 import NewUserGuide from '@/components/NewUserGuide.vue'
+import BriefReaderBar from '@/views/espace-ia/BriefReaderBar.vue'
 import { useCommandPaletteStore } from '@/stores/commandPalette'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import { useUIStore } from '@/stores/ui'

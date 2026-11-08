@@ -2,12 +2,14 @@ import { watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 import frFR from './locales/fr-FR.ts'
 import enUS from './locales/en-US.ts'
+import espaceIaFR from '@/views/espace-ia/i18n/fr-FR'
+import espaceIaEN from '@/views/espace-ia/i18n/en-US'
 import { isSupportedLocale, resolveDefaultLocale, syncDocumentHtmlLang } from './resolveDefaultLocale.ts'
 import { pluralRules } from './pluralizationRules.ts'
 
 const messages = {
-  'fr-FR': frFR,
-  'en-US': enUS,
+  'fr-FR': { ...frFR, espaceIa: espaceIaFR },
+  'en-US': { ...enUS, espaceIa: espaceIaEN },
 }
 
 // User's explicit past choice wins (when still offered); otherwise use the deployment default.

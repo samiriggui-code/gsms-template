@@ -482,6 +482,8 @@ func (s *AutomationService) settle(ctx context.Context, run *types.AutomationRun
 		logger.Warnf(ctx, "Record run %s on automation %s: %v", run.ID, a.ID, err)
 	}
 	switch {
+	case run.Status == types.AutomationRunSucceeded && a.AnnounceByVoice:
+		s.notifyBrief(ctx, &a, run)
 	case run.Status == types.AutomationRunSucceeded && a.NotifyOnSuccess:
 		s.notify(ctx, &a, run, types.NotificationAutomationSucceeded, run.Answer)
 	case failure:

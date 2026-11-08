@@ -304,6 +304,7 @@ import { useSessionActivityStore } from '@/stores/sessionActivity';
 import { useAuthStore } from '@/stores/auth';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
 import { TOOLBOX_ITEMS, canAccessToolboxSection } from '@/config/toolbox';
+import { UNKNOWN_READINESS, toolboxSectionWorks } from '@/views/espace-ia/workspaceReadiness';
 import BrowserIcon from '@/components/icons/BrowserIcon.vue';
 import { useBrowserConnectionStore } from '@/stores/browserConnection';
 import { useOrganizationStore } from '@/stores/organization';
@@ -359,6 +360,10 @@ const toolboxPreview = computed(() => TOOLBOX_ITEMS.filter((item) => canAccessTo
     canAccessAllTenants: authStore.canAccessAllTenants,
     hasRole: (role) => authStore.hasRole(role),
     isSupported: (capability) => deploymentCapabilities.isSupported(capability),
+    // Même filtre que la Boîte à outils : connexion du navigateur non proposée par ce serveur (views/espace-ia).
+}) && toolboxSectionWorks(item.key, {
+    ...UNKNOWN_READINESS,
+    browser: browserConnection.loaded ? browserConnection.enabled : null,
 })));
 const orgStore = useOrganizationStore();
 const uiStore = useUIStore();
@@ -409,7 +414,8 @@ const browserStackStatus = computed(() => {
     if (!browserConnection.loaded || !browserConnection.enabled || !browserConnection.device) return '';
     return browserConnection.connected ? 'connected' : 'offline';
 });
-watch(() => uiStore.sidebarBrowserStatus && toolboxPreview.value.some((tool) => tool.key === 'browserconnection'), (visible) => {
+// Lu aussi quand le statut n'est pas affiché : sans connexion du navigateur sur ce serveur, l'icône est retirée.
+watch(() => toolboxPreview.value.some((tool) => tool.key === 'browserconnection'), (visible) => {
     if (visible && !browserConnection.loaded) browserConnection.refresh().catch(() => {});
 }, { immediate: true });
 const commandPaletteStore = useCommandPaletteStore();

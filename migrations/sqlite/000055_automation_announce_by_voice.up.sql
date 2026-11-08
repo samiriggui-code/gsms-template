@@ -1,0 +1,1 @@
+ALTER TABLE automations ADD COLUMN announce_by_voice BOOLEAN NOT NULL DEFAULT 0;
