@@ -283,6 +283,12 @@ func (s *agentService) CreateAgentEngine(
 		systemPromptTemplate = config.ResolveSystemPrompt(config.WebSearchEnabled)
 	}
 
+	// The agent speaks for the workspace's organisation (the space name); its own name,
+	// when the organisation chose one, comes through SetAssistantName below.
+	if tenant, ok := types.TenantInfoFromContext(ctx); ok && tenant != nil {
+		systemPromptTemplate += types.AssistantIdentityPrompt("", tenant.Name)
+	}
+
 	// 5. Create engine
 	engine := agent.NewAgentEngine(
 		config, chatModel, toolRegistry, eventBus,
