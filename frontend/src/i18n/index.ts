@@ -4,12 +4,14 @@ import frFR from './locales/fr-FR.ts'
 import enUS from './locales/en-US.ts'
 import espaceIaFR from '@/views/espace-ia/i18n/fr-FR'
 import espaceIaEN from '@/views/espace-ia/i18n/en-US'
+import pageKitFR from '@/components/page-kit/i18n/fr-FR'
+import pageKitEN from '@/components/page-kit/i18n/en-US'
 import { isSupportedLocale, resolveDefaultLocale, syncDocumentHtmlLang } from './resolveDefaultLocale.ts'
 import { pluralRules } from './pluralizationRules.ts'
 
 const messages = {
-  'fr-FR': { ...frFR, espaceIa: espaceIaFR },
-  'en-US': { ...enUS, espaceIa: espaceIaEN },
+  'fr-FR': { ...frFR, espaceIa: espaceIaFR, pageKit: pageKitFR },
+  'en-US': { ...enUS, espaceIa: espaceIaEN, pageKit: pageKitEN },
 }
 
 // User's explicit past choice wins (when still offered); otherwise use the deployment default.

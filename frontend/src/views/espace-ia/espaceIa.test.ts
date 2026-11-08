@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { scheduleFormFromTrigger, triggerFromScheduleForm } from '../../../utils/automationSchedule.ts'
+import { scheduleFormFromTrigger, triggerFromScheduleForm } from '../../utils/automationSchedule.ts'
 import {
   AUTOMATION_TEMPLATES,
   templateAvailability,
