@@ -33,6 +33,8 @@
       <ResourceListToolbar mode="organization" :model-value="spaceSelection" @update:model-value="value => spaceSelection = value === 'created' || value === 'joined' ? value : 'all'" v-model:query="keyword" :count-all="organizations.length"
       :count-created="createdCount" :count-joined="joinedCount" />
       <div class="org-list-main">
+        <!-- Usages des espaces partagés (views/espace-ia) -->
+        <OrganizationGuide />
         <EmptyState v-if="keyword.trim() && !loading && filteredOrganizations.length === 0" icon="search"
           :title="$t('common.noResult')">
           <t-button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</t-button>
@@ -432,6 +434,7 @@ import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from
 import { useRoute, useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import EmptyState from '@/components/EmptyState.vue'
+import OrganizationGuide from '@/views/espace-ia/OrganizationGuide.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 import { useConfirmDelete } from '@/components/settings/useConfirmDelete'
 import { useOrganizationStore } from '@/stores/organization'
@@ -1129,6 +1132,13 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+// 390 px : le titre et les actions passent sur deux lignes, les boutons se replient au lieu d'être coupés.
+@media (max-width: 720px) {
+  .header .header-title { width: 100%; min-width: 0; }
+  .header .title-row { flex-wrap: wrap; }
+  .header-actions { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
 }
 
 .org-join-btn {

@@ -13,7 +13,7 @@ IM 集成将智能体接入企业微信、飞书、钉钉、Slack、Telegram 等
 
 ## 支持的平台与能力对比
 
-`internal/handler/im.go` 中 `validIMPlatforms` 定义了 10 个合法平台。各平台能力（以各 `factory.go` 与 adapter 编译期断言为准）：
+`internal/handler/im.go` 中 `validIMPlatforms` 定义了 11 个合法平台。各平台能力（以各 `factory.go` 与 adapter 编译期断言为准）：
 
 | 平台 | 接入模式（默认加粗） | 流式回复 StreamSender | 文件下载 FileDownloader | 线程/话题 ThreadID | 主要凭据字段（credentials JSON） |
 | --- | --- | --- | --- | --- | --- |
@@ -22,11 +22,44 @@ IM 集成将智能体接入企业微信、飞书、钉钉、Slack、Telegram 等
 | Lark `lark` | 同飞书（同一适配器，`RegionLark` 指向 open.larksuite.com） | 是 | 是 | 是 | 同飞书 |
 | Slack `slack` | **websocket**（Socket Mode）/ webhook（Events API） | 是 | 是 | 是（`thread_ts`） | websocket：`app_token` + `bot_token`；webhook：`bot_token` + `signing_secret` |
 | Telegram `telegram` | **websocket**（长轮询 getUpdates）/ webhook | 是（消息编辑） | 是 | 是（Forum Topics 的 `message_thread_id`） | `bot_token`；webhook 另有 `secret_token` |
+| WhatsApp `whatsapp` (Meta Cloud API) | **webhook** only (forced; `output_mode=full`) | No (a sent message cannot be edited: read receipt + typing indicator, then the full answer split at 4096 characters) | Yes (images, documents) | No | `phone_number_id`, `access_token`, `app_secret`, `verify_token`, `api_version` (optional, default `v24.0`) |
 | 钉钉 `dingtalk` | **websocket**（Stream 模式，v0.8.2 起仅支持此模式；升级迁移 000096 会把 webhook 渠道改为 websocket，需在钉钉开发者后台开启 Stream） | 是（AI 卡片） | 是 | 否 | `client_id`、`client_secret`、`card_template_id` |
 | Mattermost `mattermost` | **webhook**（仅支持 Outgoing Webhook + REST API） | 是 | 是 | 是（`root_id`） | `site_url`、`bot_token`、`outgoing_token`（必填）、`bot_user_id`、`post_to_main` |
 | 微信 `wechat`（iLink 机器人） | **longpoll**（强制；创建时后端强制 `mode=longpoll`、`output_mode=full`） | 否（仅整段输出） | 是 | 否 | `bot_token`、`ilink_bot_id`（均必填） |
 | QQ 机器人 `qqbot` | **websocket**（仅支持） | 否 | 否 | 否 | `app_id`、`client_secret`、`api_base_url`、`gateway_url` |
 | 云之家 `yunzhijia` | **webhook** / websocket（从 `send_msg_url` 推导 WS 地址） | 否 | 是 | 是（顶层 msgId / 回复 replyRootMsgId） | `send_msg_url`（必填）、`secret`、`app_id`、`app_secret`、`allowed_webhook_host_suffix`、`timeout_seconds` |
+
+## WhatsApp (WhatsApp Business Platform, Cloud API)
+
+The `whatsapp` channel (`internal/im/whatsapp/`) lets the assistant answer people who write to the organisation's WhatsApp Business number, using the agent bound to the channel.
+
+**How it works**
+
+- **Webhook verification** (GET): Meta calls the callback URL with `hub.mode=subscribe`, `hub.verify_token` and `hub.challenge`; when the token matches `verify_token` the answer is `200` with the `hub.challenge` value as plain text, otherwise `403`.
+- **Incoming messages** (POST): every request must carry `X-Hub-Signature-256: sha256=<HMAC-SHA256 of the raw body, key = app secret>`. Unsigned or wrongly signed requests get `403` and are not processed. Status updates (`statuses`), reactions and messages for another number are acknowledged without a reply.
+- **Duplicates**: Meta retries an unacknowledged webhook for 7 days; the `wamid` feeds the shared channel deduplication (Redis `im:dedup:` or local memory).
+- **Reply**: `POST https://graph.facebook.com/<version>/<phone_number_id>/messages` with the token as `Authorization: Bearer`. The adapter first marks the message as read with the typing indicator, then sends the full answer split at 4096 characters (paragraphs, then lines, then spaces). Markdown is adapted to WhatsApp formatting (`*bold*`, links as "text (url)").
+- **Identity**: the session key is the business-scoped user ID (`from_user_id`, BSUID) when Meta provides it, otherwise the phone number (`from`). Replies go to the phone number when known (`to`), otherwise to the BSUID (`recipient`).
+- **Attachments**: images and documents go through the shared file pipeline (download by media ID; the token is only sent to `*.fbsbx.com` over HTTPS). Voice notes, videos, stickers, locations… get a reply asking to write in text.
+- **Commands**: `/help`, `/info`, `/search`, `/stop`, `/clear` as on the other channels.
+
+**24-hour window**: the assistant only replies to received messages, within the 24-hour customer-service window opened by each message from the person. It never sends messages on its own initiative: message templates are not supported.
+
+**Privacy**: messages transit through Meta. The sender is not an identified workspace user: the channel uses the usual IM identity (`im_user` principal, viewer role) and only the scope of the bound agent (its knowledge bases and tools). Binding a dedicated agent without access to trainees' personal data is recommended.
+
+**Meta setup**
+
+1. On developers.facebook.com, create a "Business" app linked to the organisation's Meta Business account.
+2. Add the "WhatsApp" product.
+3. Try it with Meta's test number (add your own recipient numbers); for production, add and verify the organisation's number.
+4. In WhatsApp > API Setup, copy the **Phone number ID** (`phone_number_id`).
+5. Create a **system user** (Business settings), assign it the app and the WhatsApp account, and generate a **permanent token** with `whatsapp_business_messaging` and `whatsapp_business_management` (`access_token`). The temporary token expires after 24 h.
+6. In App settings > Basic, copy the **App secret** (`app_secret`).
+7. Choose a **verify token** (`verify_token`, "Generate" button in the screen).
+8. Save the channel in GsKnora, reopen it and copy `https://<domain>/api/v1/im/callback/<channel id>`; paste it as the callback URL in WhatsApp > Configuration with the same token, then "Verify and save".
+9. Subscribe to the webhook **`messages`** field.
+
+A Meta app has a single callback URL: one GsKnora channel per app. Credentials are stored in `im_channels.credentials` like the other channels' and are never returned by the channel list.
 
 ## 内置命令系统
 
@@ -260,6 +293,7 @@ imService.RegisterAdapterFactory("feishu", feishu.NewFactory(feishu.RegionFeishu
 imService.RegisterAdapterFactory("lark", feishu.NewFactory(feishu.RegionLark)) // Lark 与飞书同一适配器，仅 API 域名不同
 imService.RegisterAdapterFactory("slack", slack.NewFactory())
 imService.RegisterAdapterFactory("telegram", telegram.NewFactory())
+imService.RegisterAdapterFactory("whatsapp", whatsapp.NewFactory())
 imService.RegisterAdapterFactory("dingtalk", dingtalk.NewFactory())
 imService.RegisterAdapterFactory("mattermost", mattermost.NewFactory())
 imService.RegisterAdapterFactory("wechat", wechat.NewFactory())
@@ -270,6 +304,6 @@ imService.RegisterAdapterFactory("yunzhijia", yunzhijia.NewFactory())
 ## 实现参考
 
 - 核心框架与编排：`internal/im/`（`adapter.go`、`service.go`、`supervisor.go`、`command*.go`、`qaqueue.go`、`session/stream/think/tool_display` 等）
-- 各平台适配器：`internal/im/{wecom,feishu,dingtalk,slack,telegram,mattermost,wechat,qqbot,yunzhijia}/`
+- 各平台适配器：`internal/im/{wecom,feishu,dingtalk,slack,telegram,mattermost,wechat,qqbot,yunzhijia,whatsapp}/`
 - HTTP 接口层：`internal/handler/im.go`
 - 路由：`internal/router/routes_agent.go` 的 `RegisterIMRoutes` / `RegisterIMChannelRoutes`

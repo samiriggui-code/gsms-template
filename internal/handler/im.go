@@ -18,6 +18,7 @@ import (
 var validIMPlatforms = map[string]bool{
 	"wecom": true, "feishu": true, "lark": true, "slack": true, "telegram": true, "dingtalk": true,
 	"mattermost": true, "wechat": true, "qqbot": true, "yunzhijia": true,
+	"whatsapp": true,
 }
 
 // invalidIMPlatformError is the 400 message listing the accepted platforms. It
@@ -114,6 +115,11 @@ func (h *IMHandler) CreateIMChannel(c *gin.Context) {
 	// WeChat uses long-polling mode and full output only
 	if req.Platform == "wechat" {
 		channel.Mode = "longpoll"
+		channel.OutputMode = "full"
+	} else if req.Platform == "whatsapp" {
+		// WhatsApp Cloud API: signed webhook only, and a sent message cannot be
+		// edited, so the answer is always sent once it is complete.
+		channel.Mode = "webhook"
 		channel.OutputMode = "full"
 	} else {
 		if channel.Mode == "" {
@@ -245,6 +251,10 @@ func (h *IMHandler) UpdateIMChannel(c *gin.Context) {
 	}
 	if req.OutputMode != nil {
 		channel.OutputMode = *req.OutputMode
+	}
+	if channel.Platform == "whatsapp" {
+		channel.Mode = "webhook"
+		channel.OutputMode = "full"
 	}
 	if req.Locale != nil {
 		locale, err := normalizeIMLocale(*req.Locale)
@@ -433,7 +443,7 @@ func (h *IMHandler) IMCallback(c *gin.Context) {
 	}
 
 	defaultMode := "websocket"
-	if channel.Platform == "mattermost" || channel.Platform == "yunzhijia" {
+	if channel.Platform == "mattermost" || channel.Platform == "yunzhijia" || channel.Platform == "whatsapp" {
 		defaultMode = "webhook"
 	}
 	if im.ResolveMode(channel, defaultMode) != "webhook" ||

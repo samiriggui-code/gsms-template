@@ -668,9 +668,10 @@ func (s *sessionService) buildAgentConfig(
 		if types.GrantsOperationCatalog(req.CustomAgent) {
 			agentConfig.OperationsAgentID = req.CustomAgent.ID
 			agentConfig.AssistantAccess = tenantInfo.AssistantConfig.EffectiveAccessLevel(req.AssistantAccess)
-			if cfg := tenantInfo.AssistantConfig; cfg != nil {
-				agentConfig.AssistantName = strings.TrimSpace(cfg.DisplayName)
-			}
+		}
+		// Every agent of the workspace answers under the name the workspace chose (not only the operations one).
+		if cfg := tenantInfo.AssistantConfig; cfg != nil {
+			agentConfig.AssistantName = strings.TrimSpace(cfg.DisplayName)
 		}
 		if agentConfig.AssistantAccess == types.AssistantAccessReadOnly {
 			// Wiki tools write outside the catalog; read-only covers them too.

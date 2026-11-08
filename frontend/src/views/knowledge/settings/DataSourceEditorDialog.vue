@@ -19,6 +19,7 @@ import {
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import DataSourceTypeIcon from './DataSourceTypeIcon.vue'
 import { getDatasourceIconUrl } from './datasourceIcons'
+import { selectableDataSourceTypes } from '@/config/hiddenFeatures'
 
 const props = defineProps<{
   kbId: string
@@ -776,6 +777,12 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
 
 
 const currentDef = computed(() => connectorDefs.value.find(d => d.type === form.value.type))
+
+// China-only connectors are left out of the type picker (config/hiddenFeatures.ts).
+// The type of the source being edited always stays.
+const visibleConnectorDefs = computed(() =>
+  selectableDataSourceTypes(connectorDefs.value, props.dataSource?.type),
+)
 
 const displayedCredentialFields = computed(() => {
   const fields = currentDef.value?.fields || []
@@ -1606,7 +1613,7 @@ const drawerConfirmText = computed(() => {
       <h4 class="setting-drawer__section-title">{{ t('datasource.step.selectType') }}</h4>
       <div class="ds-type-grid">
         <button
-          v-for="def in connectorDefs"
+          v-for="def in visibleConnectorDefs"
           :key="def.type"
           type="button"
           :class="['ds-type-card', { disabled: !def.available }]"

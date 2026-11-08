@@ -295,6 +295,16 @@ type SessionListQuery struct {
 	AgentID  string
 	Page     int
 	PageSize int
+	// AssistantID keeps conversations whose last request used this assistant
+	// (last_request_state.agent_id). AgentID, by contrast, only matches IM
+	// channel mappings.
+	AssistantID string
+	// HasMessages keeps only conversations holding at least one live message.
+	HasMessages bool
+	// ActiveFrom and ActiveTo bound the last activity (updated_at), both
+	// inclusive. Nil leaves that side open.
+	ActiveFrom *time.Time
+	ActiveTo   *time.Time
 }
 
 // SessionListItem is a session row enriched with its IM origin (when any).

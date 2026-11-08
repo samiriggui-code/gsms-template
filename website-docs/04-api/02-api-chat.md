@@ -50,6 +50,9 @@ Rôle : Lister les sessions. Handler : `internal/handler/session/handler.go`
 | `kind` | string | non | Absent ou vide : uniquement les sessions ordinaires, toutes sources ; `assistant` : uniquement les sessions assistant de l’appelant (même un admin ne peut pas voir celles d’un autre utilisateur), tri `updated_at DESC` ; autre valeur → 400 |
 | `source` | string | non | Filtre de source (web/embed/api/feishu/wechat/slack/...) |
 | `agent_id` | string | non | Filtrer par agent (sessions IM) |
+| `assistant_id` | string | non | Agent utilisé par la dernière requête de la session (`last_request_state.agent_id`) |
+| `has_messages` | bool | non | `true` : uniquement les sessions ayant au moins un message |
+| `active_from` / `active_to` | string | non | Bornes (RFC3339, incluses) de la dernière activité (`updated_at`) ; valeur invalide → 400 |
 
 Réponse : 200 `{"success":true,"data":[SessionListItem],"total","page","page_size"}`
 

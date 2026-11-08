@@ -35,6 +35,9 @@ import { hostSkillsOnly, mentionSkillTargetId } from '@/utils/skillTarget';
 import { useI18n } from 'vue-i18n';
 import AttachmentUpload, { type AttachmentFile } from './AttachmentUpload.vue';
 import DictationButton from './DictationButton.vue';
+import VoiceConversationButton from './VoiceConversationButton.vue';
+import VoiceConversationOverlay from './VoiceConversationOverlay.vue';
+import { useVoiceSender } from '@/composables/useVoiceConversation';
 import {
   kbSatisfiesAgentRequirements,
   deriveKbFilterForAgent,
@@ -2094,6 +2097,29 @@ const emit = defineEmits<{
   (e: 'retry-steer', steerId: string): void;
 }>();
 
+// Voice conversation: a spoken question leaves through the same path as a
+// typed one (same agent, knowledge bases and model). The focus the send gives
+// back to the text box is dropped, so no phone keyboard opens under the voice
+// screen. A draft typed before stays in the box.
+const voiceScope = props.embeddedMode ? 'panel' : 'page';
+useVoiceSender(
+    (text: string) => {
+      const draft = query.value;
+      void createSession(text).finally(async () => {
+        if (draft.trim() && !query.value.trim()) query.value = draft;
+        await nextTick();
+        await nextTick();
+        const textarea = getTextareaEl();
+        if (textarea && document.activeElement === textarea) textarea.blur();
+      });
+    },
+    (text: string) => {
+      const current = query.value.trimEnd();
+      query.value = current ? `${current} ${text}` : text;
+    },
+    voiceScope,
+);
+
 // options ride along with this one send only: a send that returns early (or
 // steers into the running turn) drops them instead of leaving them behind.
 const createSession = async (
@@ -3110,7 +3136,8 @@ defineExpose({
 
         <!-- 右侧控制：回复中且输入为空是停止，一旦输入新内容同一位置变成发送 -->
         <div class="control-right">
-          <DictationButton v-if="!embeddedMode" :disabled="composerLocked" @text="appendDictation" />
+          <DictationButton :disabled="composerLocked" @text="appendDictation" />
+          <VoiceConversationButton :disabled="composerLocked" :scope="voiceScope" />
           <t-tooltip v-if="isReplying && (!canSteer || !query.trim())" :content="$t('input.stopGeneration')" placement="top">
             <button type="button" @click="handleStop" class="control-btn stop-btn" :aria-label="$t('input.stopGeneration')">
               <t-icon name="stop" />
@@ -3140,6 +3167,7 @@ defineExpose({
     <Teleport to="body">
       <KnowledgeBaseSelector v-model:visible="showKbSelector" :anchorEl="atButtonRef" @close="showKbSelector = false" />
     </Teleport>
+    <VoiceConversationOverlay :scope="voiceScope" />
   </div>
 </template>
 <script lang="ts">
