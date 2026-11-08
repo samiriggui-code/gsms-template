@@ -20,7 +20,7 @@ Optional permissions (actual names `@member` refs `contact:user.base:readonly`, 
 
 After configuring permissions, publish the app version and authorize the target folder in the app’s accessible scope. If sharing via the app group, verify app, folder manager, and group. API rights and file rights are two layers: obtaining a tenant access token does not guarantee read access to every folder.
 
-WeKnora’s connection test validates app credentials; the folder tree checks folder access only afterward. Connection OK but 403 on tree: sharing and published permissions.
+GsKnora’s connection test validates app credentials; the folder tree checks folder access only afterward. Connection OK but 403 on tree: sharing and published permissions.
 
 ## Configuration in the knowledge base
 

@@ -127,9 +127,9 @@ export default {
   automation: {
     conversationNotice: 'Cette conversation est gérée par une automatisation. Les messages manuels sont indisponibles ; traitez les demandes en attente ci-dessus.',
     title: 'Automatisations',
-    description: 'Faites exécuter des tâches planifiées par l\'assistant WeKnora en votre nom. Vous êtes averti des résultats et des approbations en attente.',
+    description: 'Faites exécuter des tâches planifiées par l\'assistant GsKnora en votre nom. Vous êtes averti des résultats et des approbations en attente.',
     add: 'Nouvelle automatisation',
-    addHint: 'Ou demandez à l\'assistant WeKnora d\'en créer une',
+    addHint: 'Ou demandez à l\'assistant GsKnora d\'en créer une',
     paused: 'En pause',
     scheduleEnded: 'Terminée',
     scheduleEndedHint: 'Cette planification ponctuelle est terminée. Lancez-la maintenant ou modifiez l\'heure d\'exécution avant de la reprendre.',
@@ -181,7 +181,7 @@ export default {
       sections: {
         basic: {
           title: 'Informations de base',
-          desc: 'L\'assistant WeKnora exécute chaque tâche. Pour déléguer du travail, nommez les agents et leurs missions dans la tâche.'
+          desc: 'L\'assistant GsKnora exécute chaque tâche. Pour déléguer du travail, nommez les agents et leurs missions dans la tâche.'
         },
         schedule: {
           title: 'Planification',
@@ -617,16 +617,16 @@ export default {
     reopen: 'Visite guidée',
     steps: {
       assistant: {
-        title: 'Découvrez l\'assistant WeKnora',
-        desc: 'Posez vos questions sur les versions, fonctionnalités et la configuration de WeKnora. En s\'appuyant sur la page actuelle, l\'assistant peut créer des agents, planifier des tâches et organiser vos connaissances en votre nom, dans la limite de vos droits.'
+        title: 'Découvrez l\'assistant GsKnora',
+        desc: 'Posez vos questions sur les versions, fonctionnalités et la configuration de GsKnora. En s\'appuyant sur la page actuelle, l\'assistant peut créer des agents, planifier des tâches et organiser vos connaissances en votre nom, dans la limite de vos droits.'
       },
       welcome: {
-        title: 'Bienvenue dans WeKnora',
+        title: 'Bienvenue dans GsKnora',
         desc: 'Quelques étapes rapides pour découvrir les bases de connaissances, le chat et les agents. Cliquez sur « Suivant » pour commencer.'
       },
       knowledge: {
         title: 'Créez votre base de connaissances',
-        desc: 'Tout commence ici : importez des documents, des pages web ou des FAQ, et WeKnora les analyse et les indexe automatiquement. Cliquez ici pour ouvrir les bases de connaissances.'
+        desc: 'Tout commence ici : importez des documents, des pages web ou des FAQ, et GsKnora les analyse et les indexe automatiquement. Cliquez ici pour ouvrir les bases de connaissances.'
       },
       chat: {
         title: 'Lancez une conversation IA',
@@ -1749,12 +1749,12 @@ export default {
       backendDescriptions: {
         cube: 'Cluster MicroVM auto-hébergé pour les déploiements privés ou sur site',
         e2b: 'Service MicroVM géré ou déploiement compatible E2B',
-        docker: 'Garde un conteneur durable par session sur cet hôte WeKnora ; scripts et fichiers restent dans ce conteneur'
+        docker: 'Garde un conteneur durable par session sur cet hôte GsKnora ; scripts et fichiers restent dans ce conteneur'
       },
       dockerDisabledAlert: 'Le bac à sable Docker n\'est pas activé sur ce déploiement',
       dockerDisabledHint: 'Un docker.sock local équivaut à un accès root sur l\'hôte. Pour une installation privée sur une seule machine, un administrateur système peut l\'activer dans Paramètres → Paramètres système → Sécurité réseau.',
       dockerDisabledCard: 'Le bac à sable Docker est désactivé sur ce déploiement ; cette configuration ne créera pas de conteneurs',
-      dockerHostRisk: 'Vide ou unix:// utilise le démon Docker de l\'hôte WeKnora, ce qui équivaut à un accès root sur cette machine. À réserver à une installation privée sur un seul nœud. Préférez Cube ou E2B lorsque plusieurs espaces de travail partagent un hôte. Les points d\'accès distants tcp:// nécessitent un répertoire de certificats TLS.',
+      dockerHostRisk: 'Vide ou unix:// utilise le démon Docker de l\'hôte GsKnora, ce qui équivaut à un accès root sur cette machine. À réserver à une installation privée sur un seul nœud. Préférez Cube ou E2B lorsque plusieurs espaces de travail partagent un hôte. Les points d\'accès distants tcp:// nécessitent un répertoire de certificats TLS.',
       addConfig: 'Ajouter un bac à sable',
       viewClusterGuide: 'Guide de configuration du cluster',
       configName: 'Nom de la configuration',
@@ -1846,11 +1846,11 @@ export default {
       policySaveFailed: 'Impossible de mettre à jour la politique d\'exécution en bac à sable',
       legacyConfig: 'Obsolète',
       namedBackendHint: 'La configuration de l\'espace de travail est la seule source d\'environnement d\'exécution. Les agents qui n\'en ont pas ne peuvent pas exécuter de scripts de compétences.',
-      weknoraTemplateTitle: 'Modèle standard WeKnora',
-      weknoraDockerImage: 'Image standard WeKnora',
+      weknoraTemplateTitle: 'Modèle standard GsKnora',
+      weknoraDockerImage: 'Image standard GsKnora',
       weknoraDockerImageHint: 'Chaque session dispose de son propre conteneur durable. Scripts, commandes shell et fichiers le partagent jusqu\'à la fin de la session ou jusqu\'à sa récupération après inactivité.',
-      weknoraTemplateOverview: 'WeKnora fournit l\'environnement d\'exécution standard. Les modèles sont découverts après la connexion, et le modèle standard est créé s\'il manque.',
-      weknoraTemplateDescription: 'Comprend Python, Node.js, les outils en ligne de commande, le chemin de l\'espace de travail et l\'utilisateur d\'exécution non root attendus par les compétences WeKnora.',
+      weknoraTemplateOverview: 'GsKnora fournit l\'environnement d\'exécution standard. Les modèles sont découverts après la connexion, et le modèle standard est créé s\'il manque.',
+      weknoraTemplateDescription: 'Comprend Python, Node.js, les outils en ligne de commande, le chemin de l\'espace de travail et l\'utilisateur d\'exécution non root attendus par les compétences GsKnora.',
       recommendedTag: 'Recommandé',
       cardTemplateConfigured: 'Modèle configuré',
       cardCredentialMissing: 'Clé d\'API manquante',
@@ -1865,9 +1865,9 @@ export default {
       refreshTemplates: 'Actualiser les modèles',
       templateSelectHelp: 'Les modèles sont chargés depuis ce cluster. La configuration enregistrée stocke l\'ID automatiquement.',
       templateSelectPlaceholder: 'Connectez-vous au cluster pour charger les modèles',
-      templateLoadHint: 'Saisissez la connexion au cluster et actualisez. Les modèles CLI WeKnora manquants sont construits depuis l\'image officielle du Hub. Les modèles de bureau sont plus volumineux ; créez-les depuis la ligne ci-dessous. Après un changement de DNS ou d\'image, reconstruisez depuis cette carte.',
+      templateLoadHint: 'Saisissez la connexion au cluster et actualisez. Les modèles CLI GsKnora manquants sont construits depuis l\'image officielle du Hub. Les modèles de bureau sont plus volumineux ; créez-les depuis la ligne ci-dessous. Après un changement de DNS ou d\'image, reconstruisez depuis cette carte.',
       templateLoadFailed: 'Impossible de charger les modèles',
-      standardTemplateProvisioning: 'Le modèle standard WeKnora est en cours de création. Actualisez dans un instant pour voir son état.',
+      standardTemplateProvisioning: 'Le modèle standard GsKnora est en cours de création. Actualisez dans un instant pour voir son état.',
       standardTemplateReplaced: 'L\'ancien modèle standard a été supprimé et une reconstruction a démarré. Attendez qu\'il soit prêt.',
       templateNotReady: 'Le modèle sélectionné n\'est pas prêt. Actualisez et attendez la fin de la construction.',
       connectionPassed: 'Connexion vérifiée. Les modèles ci-dessous sont chargés depuis ce cluster.',
@@ -1875,21 +1875,21 @@ export default {
       templateStepHint: 'Cette étape liste les modèles du cluster et construit l\'image CLI officielle si elle manque. Les modèles de bureau (XFCE) sont plus lourds et ne sont créés que si vous cliquez sur Créer. Après un changement de DNS ou d\'image, reconstruisez la carte correspondante. Vous pourrez continuer dès qu\'un modèle sera prêt.',
       loadingTemplates: 'Chargement des modèles depuis le cluster…',
       templateBuildingHint: 'Ce modèle est en cours de construction. La liste va s\'actualiser.',
-      templateUntaggedHint: 'Les constructions sont terminées, mais aucune ne porte l\'étiquette par défaut : la création de bacs à sable ne peut donc pas trouver ce modèle. Supprimez-le dans E2B et actualisez ; WeKnora le reconstruira.',
+      templateUntaggedHint: 'Les constructions sont terminées, mais aucune ne porte l\'étiquette par défaut : la création de bacs à sable ne peut donc pas trouver ce modèle. Supprimez-le dans E2B et actualisez ; GsKnora le reconstruira.',
       templateFailedReason: 'La construction a échoué : {reason}',
       noTemplates: 'Ce cluster n\'a renvoyé aucun modèle.',
-      weknoraStandardTemplate: 'Modèle standard WeKnora',
+      weknoraStandardTemplate: 'Modèle standard GsKnora',
       createStandardTemplate: 'Créer',
       createStandardTemplateHint: 'Construit avec les paramètres de connexion actuels, DNS compris. Après un changement de ces paramètres, reconstruisez depuis la carte.',
-      weknoraDesktopTemplate: 'Modèle de bureau WeKnora',
+      weknoraDesktopTemplate: 'Modèle de bureau GsKnora',
       createDesktopTemplate: 'Créer',
       createDesktopTemplateHint: 'Construit un bureau graphique XFCE depuis l\'image de bureau officielle. Il est bien plus volumineux que le modèle CLI ; ne le créez que si vous avez besoin d\'une interface graphique.',
       replaceStandardTemplate: 'Reconstruire',
-      replaceStandardTemplateConfirm: 'Reconstruire le modèle standard WeKnora avec les paramètres actuels, DNS compris. L\'ancien modèle utilisable n\'est supprimé qu\'une fois le remplaçant prêt.',
-      desktopTemplateProvisioning: 'Le modèle de bureau WeKnora est en cours de création. Actualisez dans un instant pour voir son état.',
+      replaceStandardTemplateConfirm: 'Reconstruire le modèle standard GsKnora avec les paramètres actuels, DNS compris. L\'ancien modèle utilisable n\'est supprimé qu\'une fois le remplaçant prêt.',
+      desktopTemplateProvisioning: 'Le modèle de bureau GsKnora est en cours de création. Actualisez dans un instant pour voir son état.',
       desktopTemplateReplaced: 'L\'ancien modèle de bureau a été supprimé et une reconstruction a démarré. Attendez qu\'il soit prêt. Le modèle CLI n\'est pas modifié.',
       desktopTemplateTag: 'Bureau',
-      replaceDesktopTemplateConfirm: 'Reconstruire le modèle de bureau WeKnora avec les paramètres actuels, DNS compris. L\'ancien modèle de bureau utilisable n\'est supprimé qu\'une fois le remplaçant prêt. Le modèle CLI n\'est pas modifié.',
+      replaceDesktopTemplateConfirm: 'Reconstruire le modèle de bureau GsKnora avec les paramètres actuels, DNS compris. L\'ancien modèle de bureau utilisable n\'est supprimé qu\'une fois le remplaçant prêt. Le modèle CLI n\'est pas modifié.',
       templateLockedBySkills: 'Ce bac à sable contient déjà des compétences. L\'environnement des compétences est lié à l\'instantané actuel : le modèle d\'exécution ne peut donc être ni changé ni reconstruit. Créez un nouveau bac à sable et installez les compétences depuis le nouveau modèle.',
       templateLockedByInFlight: 'Une compétence est encore en cours d\'installation ou de suppression. Le modèle d\'exécution ne peut être ni changé ni reconstruit avant la fin.',
       templateUnnamed: 'Modèle sans nom',
@@ -1919,7 +1919,7 @@ export default {
       cubeApiKeyOptional: 'Facultatif : laissez vide pour un CubeSandbox auto-hébergé sans authentification',
       cubeApiKeyWhere: 'Comment activer l\'authentification sur un cluster auto-hébergé',
       cubeDnsServers: 'Serveurs DNS',
-      cubeDnsServersHelp: 'Facultatif. Adresses IP des serveurs de noms écrites dans le modèle standard WeKnora. Laissez vide pour utiliser la valeur par défaut du cluster (souvent 119.29.29.29). Si l\'UDP/53 vers les résolveurs publics est bloqué, utilisez des adresses joignables issues du fichier /etc/resolv.conf de l\'hôte Cube, hors 10/8, 172.16/12 et 192.168/16. Pour les modèles standard existants, cela ne prend effet qu\'après « Reconstruire » sur la carte du modèle.',
+      cubeDnsServersHelp: 'Facultatif. Adresses IP des serveurs de noms écrites dans le modèle standard GsKnora. Laissez vide pour utiliser la valeur par défaut du cluster (souvent 119.29.29.29). Si l\'UDP/53 vers les résolveurs publics est bloqué, utilisez des adresses joignables issues du fichier /etc/resolv.conf de l\'hôte Cube, hors 10/8, 172.16/12 et 192.168/16. Pour les modèles standard existants, cela ne prend effet qu\'après « Reconstruire » sur la carte du modèle.',
       cubeDnsServersPlaceholder: 'par ex. 8.8.8.8, appuyez sur Entrée pour ajouter',
       e2bApiKeyHelp: 'Créez-en une sur la page API Keys du tableau de bord E2B ; elle commence généralement par e2b_.',
       e2bApiKeyWhere: 'Obtenir une clé d\'API depuis le tableau de bord E2B',
@@ -1949,9 +1949,9 @@ export default {
       dockerHost: 'Point d\'accès du démon Docker',
       dockerHostHelp: 'Vide = suit le CLI docker local (DOCKER_HOST ou le contexte docker actuel), inutile donc de saisir /var/run/docker.sock. Pour un démon distant, utilisez tcp://hôte:2376, renseignez le répertoire des certificats TLS et activez « Autoriser les points d\'accès privés » pour les adresses RFC1918.',
       dockerTlsCertPath: 'Répertoire des certificats TLS',
-      dockerTlsCertPathHelp: 'Répertoire de l\'hôte WeKnora contenant ca.pem, cert.pem et key.pem. Obligatoire pour un démon distant ; les certificats sont montés par le déploiement, jamais stockés ici.',
+      dockerTlsCertPathHelp: 'Répertoire de l\'hôte GsKnora contenant ca.pem, cert.pem et key.pem. Obligatoire pour un démon distant ; les certificats sont montés par le déploiement, jamais stockés ici.',
       dockerIdleTtl: 'Récupération après inactivité (secondes)',
-      dockerIdleTtlHelp: 'Le démon Docker n\'a pas de délai d\'inactivité propre. Un conteneur qui n\'exécute aucune commande pendant cette durée est récupéré par WeKnora et reconstruit lorsque la session reprend. Vide = 1800 secondes.',
+      dockerIdleTtlHelp: 'Le démon Docker n\'a pas de délai d\'inactivité propre. Un conteneur qui n\'exécute aucune commande pendant cette durée est récupéré par GsKnora et reconstruit lorsque la session reprend. Vide = 1800 secondes.',
       dockerCpuLimit: 'Cœurs CPU',
       dockerCpuLimitHelp: 'Cœurs CPU disponibles pour un bac à sable ; 0 = valeur par défaut intégrée.',
       dockerMemoryLimit: 'Limite de mémoire (Mo)',
@@ -2713,7 +2713,7 @@ export default {
     title: 'Secrets du bac à sable',
     host: {
       title: 'Variables d\'environnement',
-      description: 'Clés personnelles pour les compétences de cet ordinateur, distinctes des paramètres système ou de déploiement de WeKnora.',
+      description: 'Clés personnelles pour les compétences de cet ordinateur, distinctes des paramètres système ou de déploiement de GsKnora.',
       helpAria: 'À propos des variables d\'environnement',
       introRuntimeBody: 'Injectées lorsqu\'une compétence s\'exécute sur cet ordinateur. Vous pouvez aussi fournir une valeur dans le chat. Les valeurs enregistrées ne sont plus affichées.',
       loadFailed: 'Impossible de charger les variables d\'environnement.',
@@ -2722,7 +2722,7 @@ export default {
       nameInvalid: 'Ce nom ne peut pas être utilisé. Les noms réservés (par exemple PATH, ou les noms commençant par WEKNORA_) sont refusés.',
       deleteConfirm: 'Supprimer {name} ? Les prochaines exécutions sur cet ordinateur ne l\'incluront plus.'
     },
-    description: 'Clés personnelles pour les compétences et les bacs à sable, distinctes des paramètres système ou de déploiement de WeKnora.',
+    description: 'Clés personnelles pour les compétences et les bacs à sable, distinctes des paramètres système ou de déploiement de GsKnora.',
     helpAria: 'À propos des secrets du bac à sable',
     introPersonalTitle: 'Rien qu\'à vous',
     introPersonalBody: 'Injectés dans vos propres conversations et exécutions. Les autres membres ne les voient pas, et les leurs ne remplacent pas les vôtres.',
@@ -3174,11 +3174,11 @@ export default {
     haveAccount: 'Vous avez déjà un compte ?',
     backToLogin: 'Retour à la connexion',
     loginHint: 'Connectez-vous pour continuer, ou créez un compte ci-dessous si c\'est votre première visite.',
-    firstTime: 'Nouveau sur WeKnora ?',
+    firstTime: 'Nouveau sur GsKnora ?',
     registerSuccess: 'Inscription réussie. Veuillez vous connecter',
     registerFailed: 'L\'inscription a échoué',
     subtitle: 'Questions-réponses RAG, agent ReAct et Wiki : un framework de connaissances d\'entreprise propulsé par les LLM',
-    registerSubtitle: 'Créez votre compte et commencez à utiliser WeKnora',
+    registerSubtitle: 'Créez votre compte et commencez à utiliser GsKnora',
     emailPlaceholder: 'Saisissez votre adresse e-mail',
     passwordPlaceholder: 'Saisissez votre mot de passe',
     confirmPasswordPlaceholder: 'Saisissez à nouveau votre mot de passe',
@@ -3609,7 +3609,7 @@ export default {
     welcomeMessageDesc: 'Affiché dans le chat intégré avant le premier message du visiteur ; laissez vide pour le masquer',
     showSuggestedQuestions: 'Questions suggérées',
     showSuggestedQuestionsDesc: 'Afficher des suggestions avant le premier message du visiteur, issues de la configuration de l\'agent et des bases de connaissances associées',
-    originsHint: 'Saisissez les sites hôtes autorisés à intégrer ce canal (A), et non l\'adresse de WeKnora (B). Une origine complète par ligne, par ex. https://shop.example.com ; au moins une est requise. *.example.com est pris en charge.',
+    originsHint: 'Saisissez les sites hôtes autorisés à intégrer ce canal (A), et non l\'adresse de GsKnora (B). Une origine complète par ligne, par ex. https://shop.example.com ; au moins une est requise. *.example.com est pris en charge.',
     originsRequired: 'Au moins une origine autorisée est requise',
     originsInvalid: 'Origine invalide : {origin}',
     originsWildcardProd: 'L\'origine joker \'*\' n\'est pas autorisée en production',
@@ -3668,7 +3668,7 @@ export default {
     allowFileUploadDesc: 'Une fois activé, les visiteurs peuvent envoyer des images et des documents en pièce jointe. L\'agent associé doit prendre en charge l\'envoi d\'images.',
     webhookUrl: 'URL du webhook',
     webhookUrlPlaceholder: 'https://your-server.example.com/weknora/embed-events',
-    webhookUrlDesc: 'Facultatif. WeKnora envoie en POST les événements message_sent / message_received à ce point d\'accès HTTPS.',
+    webhookUrlDesc: 'Facultatif. GsKnora envoie en POST les événements message_sent / message_received à ce point d\'accès HTTPS.',
     webhookSecret: 'Secret du webhook',
     webhookSecretPlaceholder: 'Secret HMAC-SHA256 (en-tête X-WeKnora-Signature)',
     webhookSecretKeep: 'Laissez vide pour conserver le secret enregistré',
@@ -3742,7 +3742,7 @@ export default {
       systemActor: 'Système',
       actorWithAPIKey: '{actor} · Clé d\'API · {name}',
       actorAPIKey: 'Clé d\'API · {name}',
-      viaAssistant: 'Via l\'assistant WeKnora',
+      viaAssistant: 'Via l\'assistant GsKnora',
       knowledgeBase: 'Base de connaissances',
       countItems: '{count} éléments',
       titleWithCount: '{title} et {count} autres',
@@ -6637,7 +6637,7 @@ export default {
     videoNotSupported: 'Votre navigateur ne prend pas en charge la lecture vidéo'
   },
   assistant: {
-    title: 'Assistant WeKnora',
+    title: 'Assistant GsKnora',
     newConversation: 'Nouvelle conversation',
     history: 'Historique des conversations',
     untitledConversation: 'Conversation sans titre',
@@ -6651,10 +6651,10 @@ export default {
     },
     welcomeTitle: 'Comment puis-je vous aider ?',
     agentWelcomeDesc: 'Vérifiez la configuration de cet agent, changez son modèle ou voyez dans quelles bases de connaissances il peut chercher.',
-    welcomeDesc: 'Je peux répondre aux questions sur WeKnora, organiser connaissances et documents, et aider à configurer agents, outils et automatisations.',
+    welcomeDesc: 'Je peux répondre aux questions sur GsKnora, organiser connaissances et documents, et aider à configurer agents, outils et automatisations.',
     help: {
       label: 'À propos de l\'assistant',
-      title: 'Ce que l\'assistant WeKnora peut faire',
+      title: 'Ce que l\'assistant GsKnora peut faire',
       identity: 'L\'assistant agit en votre nom. Il ne peut voir et modifier que ce que votre rôle dans cet espace de travail autorise.',
       page: 'Il garde la page actuelle en contexte : il peut donc résumer ce qui est à l\'écran, configurer des agents et des automatisations, ou remplir des formulaires. Il ne clique pas sur les boutons et n\'enregistre pas à votre place.',
       access: 'Sous la zone de saisie, vous pouvez changer l\'accès : lecture seule, confirmation avant modification, ou exécution automatique des modifications réversibles. Les suppressions demandent toujours votre confirmation, et le plafond fixé par un administrateur ne peut pas être dépassé.'
@@ -6870,14 +6870,14 @@ export default {
         q3: 'Existe-t-il un exemple de requête prêt à l\'emploi ?'
       },
       'integration-mcpserver': {
-        description: 'Je peux expliquer comment exposer WeKnora comme serveur MCP, et quels outils il propose.',
-        q1: 'Comment proposer WeKnora comme serveur MCP ?',
+        description: 'Je peux expliquer comment exposer GsKnora comme serveur MCP, et quels outils il propose.',
+        q1: 'Comment proposer GsKnora comme serveur MCP ?',
         q2: 'Comment un client externe se connecte-t-il ?',
         q3: 'Quels outils ce serveur expose-t-il ?'
       },
       'integration-cli': {
         description: 'Je peux vous guider pour installer la CLI, vous y connecter, et présenter les commandes courantes.',
-        q1: 'Comment installer la CLI WeKnora et s\'y connecter ?',
+        q1: 'Comment installer la CLI GsKnora et s\'y connecter ?',
         q2: 'Quelles opérations sur les bases de connaissances et les chats la CLI permet-elle ?',
         q3: 'Quelles sont les commandes les plus utiles ?'
       },
@@ -6888,8 +6888,8 @@ export default {
         q3: 'Où est envoyé le texte que je sélectionne dans l\'extension ?'
       },
       'integration-claw': {
-        description: 'Je peux expliquer comment connecter WeKnora à Claw, et quelle compétence installer.',
-        q1: 'Comment connecter WeKnora à Claw ?',
+        description: 'Je peux expliquer comment connecter GsKnora à Claw, et quelle compétence installer.',
+        q1: 'Comment connecter GsKnora à Claw ?',
         q2: 'Quelle compétence dois-je installer ?',
         q3: 'Que puis-je faire dans Claw une fois connecté ?'
       }
@@ -7043,7 +7043,7 @@ export default {
       documentSummary: 'Quelles sont les conclusions clés de ce document ?',
       failedDocuments: 'Quels documents de cette base de connaissances n\'ont pas pu être analysés ?',
       recentActivity: 'Quels documents ont été importés ou mis à jour récemment ?',
-      formats: 'Quels formats de document WeKnora prend-il en charge ?',
+      formats: 'Quels formats de document GsKnora prend-il en charge ?',
       createWiki: 'Comment créer une base de connaissances Wiki ?',
       agents: 'Pour quels types de questions chacun de ces agents est-il le plus adapté ?',
       messageSources: 'Sur quoi cette réponse s\'appuie-t-elle ?',
@@ -7055,7 +7055,7 @@ export default {
       modelSetup: 'Quels modèles dois-je encore configurer ?',
       mcpSetup: 'Comment connecter un service MCP ?',
       releaseHighlights: 'Quels sont les principaux changements de la version actuelle ?',
-      gettingStarted: 'Que dois-je configurer en premier dans WeKnora ?',
+      gettingStarted: 'Que dois-je configurer en premier dans GsKnora ?',
       workflow: 'Comment les bases de connaissances, les agents et les automatisations fonctionnent-ils ensemble ?',
       knowledgeOverview: 'Que puis-je trouver dans chacune de ces bases de connaissances ?',
       knowledgeType: 'Quand utiliser des documents, une FAQ ou un Wiki ?',
@@ -8734,7 +8734,7 @@ export default {
       genericError: 'Une erreur est survenue.',
     },
     cli: {
-      title: 'CLI WeKnora',
+      title: 'CLI GsKnora',
       subtitle: 'Gérez les bases de connaissances et les documents, recherchez du contenu et posez des questions depuis votre terminal. Connectez des scripts et des outils d\'IA via la CLI ou MCP.',
       docs: 'Documentation de la CLI',
       docsHint: 'Installation et référence complète des commandes',
@@ -8963,14 +8963,14 @@ export default {
       directWarning: 'L\'ID utilisateur direct fait confiance à l\'en-tête fourni par l\'appelant. À réserver aux appels de serveur à serveur de confiance.',
       directWarningDetail: 'Toute personne disposant de la clé API peut modifier l\'en-tête d\'ID utilisateur pour se faire passer pour un autre utilisateur externe et réutiliser ou détourner son autorisation OAuth MCP. Ne l\'utilisez pas depuis un navigateur ou un client non fiable ; préférez le jeton signé pour les applications destinées aux utilisateurs finaux.',
       signedRecommended: 'Recommandé pour les applications destinées aux utilisateurs : votre backend signe un JWT HS256 de courte durée pour l\'utilisateur externe.',
-      signedFlowDetail: 'Conservez le secret HMAC uniquement sur WeKnora et votre backend de confiance : ne le placez jamais dans les requêtes et ne l\'envoyez jamais aux navigateurs. L\'en-tête de requête transporte la chaîne JWT signée avec ce secret (elle change à chaque émission ou après expiration), pas le secret lui-même. Le JWT doit contenir sub (ID de l\'utilisateur externe), tenant_id, aud=weknora et exp (durée de vie de 24 h max.).',
+      signedFlowDetail: 'Conservez le secret HMAC uniquement sur GsKnora et votre backend de confiance : ne le placez jamais dans les requêtes et ne l\'envoyez jamais aux navigateurs. L\'en-tête de requête transporte la chaîne JWT signée avec ce secret (elle change à chaque émission ou après expiration), pas le secret lui-même. Le JWT doit contenir sub (ID de l\'utilisateur externe), tenant_id, aud=weknora et exp (durée de vie de 24 h max.).',
       directHeader: 'En-tête d\'ID utilisateur',
       requireDirectHeader: 'Exiger l\'en-tête d\'ID utilisateur',
       requireDirectHeaderDesc: 'Si activé, les requêtes par clé API sans en-tête d\'ID utilisateur sont refusées ; si désactivé, toutes les requêtes sont traitées au niveau de l\'espace de travail, sans distinction par utilisateur.',
       tokenHeader: 'En-tête du jeton',
       tokenHeaderDesc: 'Les clients envoient le JWT signé par le backend dans cet en-tête fixe.',
       hmacSecret: 'Secret HMAC',
-      hmacSecretDesc: 'Le même secret, stocké dans WeKnora ; utilisé uniquement sur votre backend pour signer les JWT. Ne l\'envoyez jamais comme en-tête de requête.',
+      hmacSecretDesc: 'Le même secret, stocké dans GsKnora ; utilisé uniquement sur votre backend pour signer les JWT. Ne l\'envoyez jamais comme en-tête de requête.',
       secretConfigured: 'Secret configuré (non réaffiché) ; saisissez une nouvelle valeur pour le renouveler',
       secretSavedCopyHint: 'Secret enregistré. Copiez-le dans votre backend maintenant : vous ne pourrez plus le consulter après avoir quitté cette page.',
       generateSecret: 'Générer un secret',
@@ -9044,7 +9044,7 @@ export default {
     },
     chrome: {
       title: 'Assistant de connaissances',
-      subtitle: 'Pour WeKnora auto-hébergé : posez des questions dans une barre latérale, capturez des pages web et enregistrez des notes Markdown dans vos bases de connaissances pendant votre navigation.',
+      subtitle: 'Pour GsKnora auto-hébergé : posez des questions dans une barre latérale, capturez des pages web et enregistrez des notes Markdown dans vos bases de connaissances pendant votre navigation.',
       capabilitiesTitle: 'Fonctionnalités principales',
       capabilities: {
         qa: {
@@ -9098,7 +9098,7 @@ export default {
     },
     claw: {
       title: 'Compétence WeKnora',
-      subtitle: 'Importez des documents et lancez une recherche hybride (vectorielle + mot-clé) via l\'API REST WeKnora : imports de fichiers, d\'URL, entrées Markdown et recherche multi-bases.',
+      subtitle: 'Importez des documents et lancez une recherche hybride (vectorielle + mot-clé) via l\'API REST GsKnora : imports de fichiers, d\'URL, entrées Markdown et recherche multi-bases.',
       capabilitiesTitle: 'Capacités de la compétence',
       capabilities: {
         upload: {

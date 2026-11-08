@@ -1,6 +1,6 @@
-# Assistant WeKnora
+# Assistant GsKnora
 
-L’assistant WeKnora répond aux questions sur les mises à jour, l’usage, la configuration et le dépannage WeKnora, et peut aussi, depuis la page courante et avec votre identité, créer des agents, planifier des tâches, organiser les connaissances et ajuster la configuration. Cliquez l’entrée assistant à côté du logo en haut à gauche : un panneau de conversation s’ouvre à droite ; posez une question ou décrivez directement ce que vous voulez accomplir. Il utilise vos droits et ressources, sans privilèges administrateur supplémentaires.
+L’assistant GsKnora répond aux questions sur les mises à jour, l’usage, la configuration et le dépannage GsKnora, et peut aussi, depuis la page courante et avec votre identité, créer des agents, planifier des tâches, organiser les connaissances et ajuster la configuration. Cliquez l’entrée assistant à côté du logo en haut à gauche : un panneau de conversation s’ouvre à droite ; posez une question ou décrivez directement ce que vous voulez accomplir. Il utilise vos droits et ressources, sans privilèges administrateur supplémentaires.
 
 <Screenshot src="/screenshots/assistant-release-guide.png" caption="Demander les nouveautés WeKnora v0.9.0 et comment les utiliser via la doc produit" />
 
@@ -12,7 +12,7 @@ Après passage à v0.9.0, l’onboarding met en avant le bouton assistant près 
 
 Exemples de tâches :
 
-- « Qu’est-ce qui change dans cette version WeKnora et comment utiliser ces fonctions ? »
+- « Qu’est-ce qui change dans cette version GsKnora et comment utiliser ces fonctions ? »
 - « Crée un assistant pour organiser un club de lecture, lie les docs événement, fais-moi valider avant création. »
 - « Explique la config parsing de cette KB : quels réglages impactent la recherche d’images ? »
 - « Trouve des sources pertinentes pour ce problème avec les références originales. »
@@ -23,7 +23,7 @@ L’assistant peut chercher et lire la doc produit de la version courante et dé
 
 ## Page courante et périmètre documentaire {#context}
 
-Depuis agent, KB, document ou paramètres, le contexte de page aide à interpréter « ici », « ce document », etc. Il s’agit du contexte de page WeKnora, pas d’une lecture d’autres applications sur l’ordinateur. La page courante ne limite pas automatiquement la recherche à une KB ni n’accorde de nouveaux droits. Pour un périmètre précis, `@` dans la zone de saisie pour KB, document ou tag, et précisez la tâche.
+Depuis agent, KB, document ou paramètres, le contexte de page aide à interpréter « ici », « ce document », etc. Il s’agit du contexte de page GsKnora, pas d’une lecture d’autres applications sur l’ordinateur. La page courante ne limite pas automatiquement la recherche à une KB ni n’accorde de nouveaux droits. Pour un périmètre précis, `@` dans la zone de saisie pour KB, document ou tag, et précisez la tâche.
 
 L’assistant a un historique de session distinct. Chat ordinaire et sessions assistant sont séparés ; l’historique assistant n’est visible que pour son auteur ; un admin espace ne peut pas parcourir celui des autres membres.
 
@@ -31,7 +31,7 @@ L’assistant a un historique de session distinct. Chat ordinaire et sessions as
 
 | Tâche | Exemples |
 | --- | --- |
-| Aide WeKnora | Mises à jour, fonctions, config, déploiement, dépannage |
+| Aide GsKnora | Mises à jour, fonctions, config, déploiement, dépannage |
 | Config agent | Créer agent, modèles, KB, outils, valider avant enregistrement |
 | Q&R connaissances | Recherche KB et Wiki, lecture sources, vérification réponses |
 | Maintenance contenu | Créer/modifier documents, FAQ, contenu KB selon autorisation |
@@ -58,6 +58,6 @@ La collaboration n’élargit pas les droits ressources. Avec [sandbox partagée
 
 L’espace peut configurer le nom affiché de l’assistant et le plafond de permissions d’exécution. Plafond assistant par défaut « confirmation avant modification » ; le choix par session ne dépasse pas le plafond espace. Plafonds des agents personnalisés sont gérés séparément.
 
-Découverte d’opérations de gestion, requête doc produit, etc. sont propres à l’assistant WeKnora intégré ; copier le nom ou le prompt système sur un agent custom ne les accorde pas.
+Découverte d’opérations de gestion, requête doc produit, etc. sont propres à l’assistant GsKnora intégré ; copier le nom ou le prompt système sur un agent custom ne les accorde pas.
 
 Voir aussi : [Agent](07-agent.md) · [Automatisations](27-automations.md) · [Permissions d’exécution et approbations](28-agent-permissions.md)

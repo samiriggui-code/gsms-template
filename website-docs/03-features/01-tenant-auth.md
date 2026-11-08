@@ -1,6 +1,6 @@
 # Tenants, utilisateurs et authentification
 
-L’**espace de travail** est la frontière des ressources et des droits dans WeKnora : bases de connaissances, modèles, agents, sessions et quota de stockage y sont rattachés. Un utilisateur peut appartenir à plusieurs espaces avec un rôle distinct dans chacun. Les **organisations** relient plusieurs espaces pour partager bases de connaissances et agents. Côté backend, un espace est modélisé par **Tenant**.
+L’**espace de travail** est la frontière des ressources et des droits dans GsKnora : bases de connaissances, modèles, agents, sessions et quota de stockage y sont rattachés. Un utilisateur peut appartenir à plusieurs espaces avec un rôle distinct dans chacun. Les **organisations** relient plusieurs espaces pour partager bases de connaissances et agents. Côté backend, un espace est modélisé par **Tenant**.
 
 Voici les entrées pour inviter des membres, partager des ressources et brancher l’API. L’administration de l’ensemble du déploiement requiert des droits plateforme séparés.
 
@@ -457,7 +457,7 @@ Détails provision automatique :
 ```mermaid
 sequenceDiagram
     participant B as "Navigateur (SPA)"
-    participant W as "Backend WeKnora"
+    participant W as "Backend GsKnora"
     participant IdP as "Fournisseur OIDC"
     B->>W: GET /auth/oidc/url?redirect_uri=...
     W->>W: nonce 24 o, state signé {nonce, redirect_uri}

@@ -1,6 +1,6 @@
 # Instructions pour Claude (gsms-template)
 
-Avant toute tâche, lire **[HANDOFF.md](./HANDOFF.md)** : état du projet Global-IT-SS AI Engine, travail déjà fait, PR ouvertes, dossier `research/` et règles à respecter (déploiement VPS, secrets, licences).
+Avant toute tâche, lire **[HANDOFF.md](./HANDOFF.md)** : état du projet GsKnora, travail déjà fait, PR ouvertes, dossier `research/` et règles à respecter (déploiement VPS, secrets, licences).
 
 Règles clés :
 

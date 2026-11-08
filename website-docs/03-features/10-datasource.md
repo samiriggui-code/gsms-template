@@ -101,7 +101,7 @@ Au-delà du minimum, d’autres scopes drive/docs existent — principe du moind
   - `export` → tâche async `.docx` + parseur générique ;
   - `doc`/`sheet`/`bitable` : toujours export ;
   - **blocks** : rapide, pièces file block ; **export** : lent, sans pièces docx inline, comme upload manuel ;
-- **Objets embarqués (blocks)** : images → stockage WeKnora + OCR/VLM si configuré ; whiteboard block 43 ; >30 images → export docx natif ; pièces PDF/Office séparées dédupliquées ; sheet inline ; vidéo : lien seulement ;
+- **Objets embarqués (blocks)** : images → stockage GsKnora + OCR/VLM si configuré ; whiteboard block 43 ; >30 images → export docx natif ; pièces PDF/Office séparées dédupliquées ; sheet inline ; vidéo : lien seulement ;
 - **Mentions** : utilisateur, doc cloud (batch meta), placeholders composants ;
 - **fetchNodeContent** par `obj_type` ; mindnote/slides ignorés + tally log ;
 - **Incrémental** : curseur `SpaceNodeTimes` (edit times, chemin, mode parse) ; échec fetch ne avance pas le curseur ;

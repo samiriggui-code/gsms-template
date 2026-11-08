@@ -15,7 +15,7 @@ export type SiteNavItem = {
 export const siteNavigation: SiteNavItem[] = [
   { label: 'Pôles', href: '/#poles' },
   { label: 'Moteur IA', href: '/#engine' },
-  { label: 'WeKnora', href: '/#product', badge: 'NEW' },
+  { label: 'GsKnora', href: '/#product', badge: 'NEW' },
   { label: 'Intégrations', href: '/#ecosystem' },
   { label: 'Documentation', href: '/docs/' },
   { label: 'Contact', href: '/#contact' },

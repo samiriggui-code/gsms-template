@@ -28,7 +28,7 @@ Rôle : Créer une session. Handler : `internal/handler/session/handler.go`
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
 | `title` | string | non | Titre |
-| `kind` | string | non | Vide (défaut) = session ordinaire ; `assistant` = session assistant WeKnora ; toute autre valeur → 400 |
+| `kind` | string | non | Vide (défaut) = session ordinaire ; `assistant` = session assistant GsKnora ; toute autre valeur → 400 |
 | `description` | string | non | Description |
 | `project_dir` | string | non | Desktop uniquement : lier la session à un répertoire de projet local approuvé par l’utilisateur (chemin absolu, doit correspondre exactement à la liste approuvée), sinon 400 |
 
@@ -411,7 +411,7 @@ Corps (partagé KnowledgeQA/AgentQA) :
 | `suggestion_attribution` | object | non | Attribution du clic sur une suggestion |
 | `question_origin` | object | non | Origine d’une question suggérée cliquée : `knowledge_base_id`, `knowledge_id` optionnel. Mode raisonnement intelligent uniquement ; l’agent interroge d’abord cette source ; ignoré si hors périmètre du tour (sans élargir) |
 | `page_context` | object | non | Page courante : `knowledge_base_id`, `knowledge_id` optionnel, `wiki_slug`, `wiki_issue_ids` (max. 20), ou `agent_id`. La base doit être dans le périmètre de recherche du tour ; l’agent est validé séparément (visible dans le tenant, agents intégrés inclus). Parties invalides ignorées, pas d’élargissement des droits |
-| `assistant_access` | string | non | Niveau assistant WeKnora : `read_only`, `confirm`, `auto_write`, défaut `confirm`, plafonné par l’espace |
+| `assistant_access` | string | non | Niveau assistant GsKnora : `read_only`, `confirm`, `auto_write`, défaut `confirm`, plafonné par l’espace |
 
 Le `reasoning_effort` choisi est écrit dans `last_request_state.reasoning_effort` de la session pour restauration côté client à la réouverture.
 

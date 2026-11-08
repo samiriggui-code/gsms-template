@@ -1,6 +1,6 @@
-# Présentation de WeKnora
+# Présentation de GsKnora
 
-WeKnora est un système open source de questions-réponses sur base de connaissances, publié par Tencent. Il permet d’importer des PDF, Word, pages web et des contenus depuis Feishu, Notion, Confluence, Yuque, DingTalk, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
+GsKnora est un système de questions-réponses sur base de connaissances, édité par Global-IT-SS. Il est basé sur [WeKnora](https://github.com/Tencent/WeKnora), projet open source publié par Tencent (voir [Licences et crédits](07-licences-credits.md)). Il permet d’importer des PDF, Word, pages web et des contenus depuis Feishu, Notion, Confluence, Yuque, DingTalk, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
 
 Le système repose sur la génération augmentée par récupération (RAG) : les documents sont analysés et indexés, puis des passages pertinents sont récupérés pour que un grand modèle de langage produise la réponse.
 
@@ -8,13 +8,13 @@ L’architecture comprend un backend Go, une interface Vue 3 et le service Pytho
 
 <Screenshot
   src="/screenshots/introduction-overview.png"
-  caption="Interface principale WeKnora : bases de connaissances et sessions à gauche, zone de Q&R à droite"
+  caption="Interface principale GsKnora : bases de connaissances et sessions à gauche, zone de Q&R à droite"
   hint="Vue d’ensemble après connexion : barre latérale (bases, agents, paramètres) et un échange avec citations." />
 
 
 ## Nouveautés v0.9.0
 
-- [Assistant WeKnora](../03-features/26-weknora-assistant.md) : réponses sur versions, fonctionnalités et configuration, contextualisées à la page, recherche et tâches avec votre identité.
+- [Assistant GsKnora](../03-features/26-weknora-assistant.md) : réponses sur versions, fonctionnalités et configuration, contextualisées à la page, recherche et tâches avec votre identité.
 - [Collaboration multi-agents](../03-features/26-weknora-assistant.md#collaboration) : sous-tâches indépendantes puis synthèse.
 - [Automatisations](../03-features/27-automations.md) : travail répétitif ponctuel ou planifié.
 - [Permissions d’exécution et approbations](../03-features/28-agent-permissions.md) : lecture seule, confirmation avant modification ou exécution automatique, autorisations limitées.

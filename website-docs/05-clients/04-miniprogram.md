@@ -1,6 +1,6 @@
 # Client WeChat Mini Program
 
-La mini program WeChat offre un accès mobile à la gestion des bases de connaissances et à la Q&R, ainsi qu’à l’import de pages web, en se connectant à une instance WeKnora existante. Les sources se trouvent dans `miniprogram/`. Après configuration de l’adresse API et de la clé API, l’utilisateur choisit une base de connaissances pour :
+La mini program WeChat offre un accès mobile à la gestion des bases de connaissances et à la Q&R, ainsi qu’à l’import de pages web, en se connectant à une instance GsKnora existante. Les sources se trouvent dans `miniprogram/`. Après configuration de l’adresse API et de la clé API, l’utilisateur choisit une base de connaissances pour :
 
 - importer une URL web dans la base sélectionnée ;
 - poser des questions sur le contenu de cette base.
@@ -21,10 +21,10 @@ La mini program **n’intègre pas d’adresse backend en dur** : l’utilisateu
 - **Valeurs par défaut** : `miniprogram/app.js` écrit à `onLaunch`, si aucun réglage local n’existe, `baseUrl: "http://localhost:8080"`, `apiKey` vide et `locale: "zh"`. Ces valeurs servent au développement local ; en usage réel, il faut saisir l’adresse réelle dans Paramètres.
 - **Lecture/écriture et normalisation** : `miniprogram/utils/config.js` expose `getSettings()` / `saveSettings()`, avec `normalizeBaseUrl()` (trim et suppression du `/` final) et `normalizeLocale()` (toute valeur autre que `en` devient `zh`).
 - **Authentification par clé API** : `miniprogram/utils/request.js` ajoute à chaque requête :
-  - `X-API-Key: <clé saisie>` (obtenue dans WeKnora « Paramètres → Intégrations de publication → Intégration API », forme `sk-...`) ;
+  - `X-API-Key: <clé saisie>` (obtenue dans GsKnora « Paramètres → Intégrations de publication → Intégration API », forme `sk-...`) ;
   - `X-Request-ID: mp-<timestamp>-<aléatoire>` (traçabilité côté serveur) ;
   - `Content-Type: application/json`.
-- **Contrôles préalables** : si `baseUrl` ou `apiKey` manque, la requête est rejetée avec un message selon la langue (ex. « Veuillez configurer l’adresse API WeKnora. ») ; `pages/index/index.js` `onShow` affiche aussi un guide vers Paramètres.
+- **Contrôles préalables** : si `baseUrl` ou `apiKey` manque, la requête est rejetée avec un message selon la langue (ex. « Veuillez configurer l’adresse API GsKnora. ») ; `pages/index/index.js` `onShow` affiche aussi un guide vers Paramètres.
 - **AppID** : copier `miniprogram/project.private.config.json.example` vers `project.private.config.json` et y mettre votre AppID (exemple : `{"appid": "your-wechat-mini-program-appid"}`). Le `project.config.json` partagé contient un champ `appid` ; votre AppID privé le remplace.
 
 API backend appelées (définies dans `miniprogram/utils/request.js`) :
@@ -46,10 +46,10 @@ La page chat parse aujourd’hui l’intégralité du texte SSE après la répon
 
 Pas de chaîne de build (mini program native, sans outil de bundling) : ouvrir le dossier avec WeChat DevTools.
 
-1. **Importer le projet** : dans WeChat DevTools, « Importer », répertoire `miniprogram/`. Lecture de `project.config.json` (nom « WeKnora Mini Program »).
+1. **Importer le projet** : dans WeChat DevTools, « Importer », répertoire `miniprogram/`. Lecture de `project.config.json` (nom « GsKnora Mini Program »).
 2. **Configurer l’AppID** : copier l’exemple vers `project.private.config.json`, remplacer `appid`. Ce fichier est ignoré par `.gitignore`, ne pas le committer.
-3. **Connexion backend** : onglet Paramètres, API Base URL (ex. `https://weknora.example.com`) et clé API WeKnora, langue au besoin, enregistrer.
-4. **Debug local** : `project.config.json` a `urlCheck: true` ; DevTools bloque `localhost` par défaut. Cocher « Ne pas vérifier les domaines » ou exposer WeKnora en HTTPS.
+3. **Connexion backend** : onglet Paramètres, API Base URL (ex. `https://weknora.example.com`) et clé API GsKnora, langue au besoin, enregistrer.
+4. **Debug local** : `project.config.json` a `urlCheck: true` ; DevTools bloque `localhost` par défaut. Cocher « Ne pas vérifier les domaines » ou exposer GsKnora en HTTPS.
 5. **Publication** : ajouter le domaine API (HTTPS obligatoire) dans la console WeChat ; « Upload » dans DevTools, puis revue et publication.
 
 ### Tests
@@ -76,7 +76,7 @@ Client **mini program WeChat native**, sans Taro / uni-app / mpvue, sans dépend
 - `miniprogram/app.js` — entrée `App({...})`, défauts locaux à `onLaunch` ;
 - `miniprogram/app.json` — config globale (`pages`, `window`, `tabBar`) ;
 - `miniprogram/app.wxss` — styles globaux ; pages en quartet `js / wxml / wxss / json` ;
-- `miniprogram/package.json` — nom `weknora-miniprogram` (version `0.1.0`), description « WeChat Mini Program plugin for WeKnora », **pas de `dependencies`**, script de test uniquement ;
+- `miniprogram/package.json` — nom `weknora-miniprogram` (version `0.1.0`), description « WeChat Mini Program plugin for GsKnora », **pas de `dependencies`**, script de test uniquement ;
 - `miniprogram/project.config.json` — `compileType: "miniprogram"`, `libVersion: "latest"`, options ES6/enhance/postcss/minify, `urlCheck: true`. Champ `appid` présent ; AppID personnel via config privée.
 
 Barre de navigation globale : titre `WeKnora`, fond `#0d3b2a`, texte blanc.
@@ -107,7 +107,7 @@ flowchart LR
     S["Page Paramètres<br/>(baseUrl + clé API + langue)"] -->|"wx.setStorageSync(weknora_settings)"| C["utils/config.js"]
     K["Page bases<br/>(pages/index)"] -->|"listKnowledgeBases / createKnowledgeFromURL"| R["utils/request.js<br/>(en-tête X-API-Key)"]
     Q["Page chat<br/>(pages/chat)"] -->|"createSession / knowledgeChat"| R
-    R -->|"wx.request"| B["Backend WeKnora<br/>/api/v1/*"]
+    R -->|"wx.request"| B["Backend GsKnora<br/>/api/v1/*"]
     B -->|"texte SSE"| P["utils/sse.js<br/>collectAnswerFromSSE"]
     P --> Q
     C --> R

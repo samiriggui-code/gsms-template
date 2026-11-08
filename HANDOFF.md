@@ -1,4 +1,4 @@
-# Handoff — Global-IT-SS AI Engine (1er nov. 2026, mis à jour en fin de nuit)
+# Handoff — GsKnora (1er nov. 2026, mis à jour en fin de nuit)
 
 Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé depuis le 1er nov.** (médias sous licence Metronic). Forks sources (lecture seule) : `samiriggui-code/WeKnora`, `samiriggui-code/TencentDB-Agent-Memory` (branche `feat/server_team@ecc01a5`).
 
@@ -15,6 +15,7 @@ Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé 
 - **Déployé :** le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne sur `473bd9d81`, donc **avec #31 à #37** : images reconstruites le 1er nov. vers 02:25 (heure de Paris), base migrée de 134 à 137, sauvegarde préalable dans `backups/globalitss-20261101T012131Z.sql.gz`. Vérifié le 1er nov. après-midi : www, /docs/ et app.global-it-ss.com répondent 200, médias servis, aucune erreur fatale dans les journaux. `SYSTEM_AES_KEY` : la clé du VPS faisait 64 caractères (générée avec `openssl rand -hex 32`), donc le backend l'ignorait et ne chiffrait rien. La base ne contenait aucune valeur chiffrée ni aucun modèle. Le 1er nov., la seule ligne `SYSTEM_AES_KEY` a été remplacée par une clé de 32 caractères (`openssl rand -hex 16`), après une copie dans `.env.bak.20261101T131707Z`, puis le conteneur `app` a été recréé. **Cette clé ne doit plus changer** : la perdre rend irrécupérables les secrets chiffrés avec elle.
 - **Accès du VPS au dépôt privé :** clé de déploiement en lecture seule `/root/.ssh/gsms_template_deploy`, déclarée sur GitHub (« VPS global-it-ss (lecture seule) »). L'alias SSH `github-gsms-template` est dans `/root/.ssh/config`, et le remote `origin` de `/opt/global-it-ss` pointe sur `git@github-gsms-template:samiriggui-code/gsms-template.git`. `git ls-remote` testé OK : le prochain `git pull` fonctionnera.
 - **À faire en priorité :** voir §6.
+- **Marque :** la plateforme s’appelle **GsKnora** (« GS » de GSMS + « Knora », sur le modèle de WeKnora). Branche `feat/marque-gsknora` : nom visible dans l’interface (toutes les langues), l’assistant intégré, les prompts, la doc et le README ; page [Licences et crédits](website-docs/01-getting-started/07-licences-credits.md). Les noms techniques (`weknora`, `WEKNORA_*`, `X-WeKnora-Signature`, module Go, images Docker) ne changent pas.
 
 ## 2. Travail du 31 oct. au 1er nov. (avec Claude)
 

@@ -1,12 +1,12 @@
 # Automatisations
 
-Confiez à l’assistant WeKnora des tâches répétitives selon un planning : veille quotidienne, contrôles réguliers de la base de connaissances, synthèse de documents de travail. Ouvrez « Automatisations » dans la barre latérale pour créer des tâches, consulter les exécutions et traiter les approbations en attente.
+Confiez à l’assistant GsKnora des tâches répétitives selon un planning : veille quotidienne, contrôles réguliers de la base de connaissances, synthèse de documents de travail. Ouvrez « Automatisations » dans la barre latérale pour créer des tâches, consulter les exécutions et traiter les approbations en attente.
 
 <Screenshot src="/screenshots/automation-conversation.png" caption="Décrire la tâche et l’horaire en une phrase pour configurer une automatisation" />
 
 ## Créer une tâche {#create}
 
-Vous pouvez dire à l’assistant WeKnora : « Chaque jour à 9h, résume les tâches en attente pour le club de lecture, fais-moi valider avant création. » Il structure tâche et planning pour validation. Ou manuellement depuis la page Automatisations :
+Vous pouvez dire à l’assistant GsKnora : « Chaque jour à 9h, résume les tâches en attente pour le club de lecture, fais-moi valider avant création. » Il structure tâche et planning pour validation. Ou manuellement depuis la page Automatisations :
 
 1. « Nouvelle automatisation », nom et description. Précisez sources, livrables attendus et critères de fin.
 2. Exécution unique ou périodique, vérifier le fuseau. Périodique = expression Cron, intervalle minimum 5 minutes.
@@ -15,7 +15,7 @@ Vous pouvez dire à l’assistant WeKnora : « Chaque jour à 9h, résume les t�
 
 <Screenshot src="/screenshots/automation-setup.png" caption="Fréquence, horaire et fuseau ; aperçu des prochaines exécutions" />
 
-Les automatisations sont exécutées par l’assistant WeKnora ; un modèle dédié est possible, sinon config modèle de l’assistant. Autres agents : décrire le partage dans la consigne, l’assistant coordonne.
+Les automatisations sont exécutées par l’assistant GsKnora ; un modèle dédié est possible, sinon config modèle de l’assistant. Autres agents : décrire le partage dans la consigne, l’assistant coordonne.
 
 ## Exécutions et résultats {#runs}
 
@@ -44,4 +44,4 @@ Pour des besoins d’approbation récurrents, gérer une autorisation durable da
 
 Par défaut 100 tâches max par espace, 4 exécutions simultanées par processus, 200 dernières exécutions conservées par tâche. Le planificateur fait partie de l’application : maintenir l’app en marche et sauvegarder la base ; veille ou arrêt du poste empêche l’exécution à l’heure.
 
-Voir aussi : [Assistant WeKnora](26-weknora-assistant.md) · [API Automatisations](../04-api/02-api-automations.md)
+Voir aussi : [Assistant GsKnora](26-weknora-assistant.md) · [API Automatisations](../04-api/02-api-automations.md)

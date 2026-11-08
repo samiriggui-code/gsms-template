@@ -2,7 +2,7 @@
 
 L’extension Chrome « Assistant de gestion des connaissances » permet d’interroger une base de connaissances depuis la barre latérale d’une page web, de capturer la page courante et d’enregistrer des notes Markdown.
 
-Installez-la depuis le [Chrome Web Store](https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd). Elle nécessite une instance WeKnora existante. Le contenu importé est stocké sur l’instance connectée.
+Installez-la depuis le [Chrome Web Store](https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd). Elle nécessite une instance GsKnora existante. Le contenu importé est stocké sur l’instance connectée.
 
 <Screenshot
   src="/screenshots/chrome-extension.png"

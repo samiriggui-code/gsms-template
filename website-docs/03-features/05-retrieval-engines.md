@@ -40,7 +40,7 @@ Les images rappelées peuvent être évaluées par un modèle de rerank acceptan
 | Doris | `doris` | ANN HNSW inner_product/cosine | index inversé MATCH_ANY | hit inversé | parser chinese à la création | table par dimension | en SQL | Élevée | Entrepôt Doris existant, recherche + analyse |
 | Tencent VectorDB | `tencent_vectordb` | HNSW COSINE | sparse BM25 (SPARSE_INVERTED) | BM25 | SDK SparseEncoder | collection par dimension | côté app | Faible (cloud) | Tencent Cloud managé |
 
-> Quel que soit le « hybride » natif du moteur, WeKnora applique toujours une **fusion RRF unifiée en couche applicative** (`knowledgebase_search_fusion.go`) : vectoriel et mots-clés sont interrogés séparément puis fusionnés par rang (voir [Scores hybrides et normalisation](#_5-scores-hybrides-et-normalisation)). Chaque moteur ne fournit que les deux modes single-modality.
+> Quel que soit le « hybride » natif du moteur, GsKnora applique toujours une **fusion RRF unifiée en couche applicative** (`knowledgebase_search_fusion.go`) : vectoriel et mots-clés sont interrogés séparément puis fusionnés par rang (voir [Scores hybrides et normalisation](#_5-scores-hybrides-et-normalisation)). Chaque moteur ne fournit que les deux modes single-modality.
 
 ## Synthèse de configuration {#_6-synthese-configuration}
 

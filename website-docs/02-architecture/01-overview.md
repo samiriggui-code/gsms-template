@@ -1,17 +1,17 @@
 # Architecture globale
 
-WeKnora est composé d’une interface Web, d’un service principal Go et d’un service Python d’analyse de documents. Les données métier sont persistées en base ; Redis planifie les tâches asynchrones. Le stockage vectoriel, le stockage objet, le graphe de connaissances et les services de modèles sont configurables selon le déploiement.
+GsKnora est composé d’une interface Web, d’un service principal Go et d’un service Python d’analyse de documents. Les données métier sont persistées en base ; Redis planifie les tâches asynchrones. Le stockage vectoriel, le stockage objet, le graphe de connaissances et les services de modèles sont configurables selon le déploiement.
 
 
 ## Assistant et tâches persistantes
 
-L’assistant WeKnora intégré s’appuie sur le moteur Agent existant, un catalogue d’opérations d’administration et la documentation produit livrée avec l’application. Le contexte de page aide à comprendre la tâche ; les actions effectives passent toujours par les autorisations de rôle et de ressource. Les instances de collaboration, les approbations et les suspensions d’exécution sont persistées ; le planificateur d’automatisations démarre des sessions assistant au nom du propriétaire de la tâche et enregistre les exécutions ainsi que les notifications in-app.
+L’assistant GsKnora intégré s’appuie sur le moteur Agent existant, un catalogue d’opérations d’administration et la documentation produit livrée avec l’application. Le contexte de page aide à comprendre la tâche ; les actions effectives passent toujours par les autorisations de rôle et de ressource. Les instances de collaboration, les approbations et les suspensions d’exécution sont persistées ; le planificateur d’automatisations démarre des sessions assistant au nom du propriétaire de la tâche et enregistre les exécutions ainsi que les notifications in-app.
 
 Points d’entrée utilisateur : [Assistant](../03-features/26-weknora-assistant.md), [Automatisations](../03-features/27-automations.md) et [Permissions d’exécution](../03-features/28-agent-permissions.md).
 
 ## Composition du système {#_1-composition-du-systeme}
 
-WeKnora repose sur une architecture cœur à trois processus — service principal, frontend et microservice d’analyse de documents — plus deux dépendances d’infrastructure, PostgreSQL et Redis. Les autres composants (base vectorielle, graphe de connaissances, recherche Web, etc.) sont optionnels et activables via les profils Docker Compose.
+GsKnora repose sur une architecture cœur à trois processus — service principal, frontend et microservice d’analyse de documents — plus deux dépendances d’infrastructure, PostgreSQL et Redis. Les autres composants (base vectorielle, graphe de connaissances, recherche Web, etc.) sont optionnels et activables via les profils Docker Compose.
 
 ### Services cœur (démarrage par défaut) {#_1-1-services-cur-demarrage-par-defaut}
 
@@ -22,7 +22,7 @@ WeKnora repose sur une architecture cœur à trois processus — service princip
 | `docreader` | `wechatopenai/weknora-docreader` (`docker/Dockerfile.docreader`, Python) | `50051` (expose uniquement sur le réseau compose, non mappé sur l’hôte) | Microservice d’analyse : serveur gRPC, parsing et rendu de pages pour PDF/DOCX/Excel/EPUB/Web et plus de 25 formats. Contrôle de santé `grpc_health_probe` |
 | `postgres` | `paradedb/paradedb:v0.25.11-pg17` | `5432` (réseau interne) | Base principale. La distribution ParadeDB inclut BM25 et pgvector ; **le déploiement par défaut n’exige pas de base vectorielle séparée** (`RETRIEVE_DRIVER=postgres`) |
 | `redis` | `redis:7.0-alpine` (`appendonly` + `requirepass`) | `6379` (réseau interne) | File Asynq, gestion des flux SSE (multi-instance), pub/sub `system_settings`, limitation de débit et barrières de concurrence distribuées par modèle |
-| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Image d’exécution standard WeKnora ; utilisable directement pour le backend Docker d’espace, ou enregistrée via l’API de modèles lors de l’intégration CubeSandbox/E2B pour les Agent Skills |
+| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Image d’exécution standard GsKnora ; utilisable directement pour le backend Docker d’espace, ou enregistrée via l’API de modèles lors de l’intégration CubeSandbox/E2B pour les Agent Skills |
 
 Entre `app` et `docreader`, le volume partagé `docreader-tmp` (monté sur `/tmp/docreader`) transporte les images issues du parsing ; le volume de stockage local de `app` est `data-files` (`/data/files`).
 
@@ -37,7 +37,7 @@ Entre `app` et `docreader`, le volume partagé `docreader-tmp` (monté sur `/tmp
 | `doris-fe` + `doris-be` | `doris` | Moteur de recherche Apache Doris 4.1 (FE MySQL 9030 / FE HTTP 8030 Stream Load / BE 8040) |
 | `odl-hybrid` | `odl-hybrid` | Backend hybride OpenDataLoader PDF (docreader appelle en HTTP `:5002`) |
 | `dex` | `dex` / `full` | IdP OIDC de test (avec `OIDC_AUTH_ENABLE`) |
-| `langfuse-*` (web/worker/clickhouse/minio/db-init) | `langfuse` | Stack d’observabilité LLM auto-hébergée, réutilise postgres WeKnora (nouvelle base `langfuse`) et redis (DB 1) |
+| `langfuse-*` (web/worker/clickhouse/minio/db-init) | `langfuse` | Stack d’observabilité LLM auto-hébergée, réutilise postgres GsKnora (nouvelle base `langfuse`) et redis (DB 1) |
 
 De plus, le backend Go peut se connecter directement à des moteurs externes absents du compose : Elasticsearch v7/v8, OpenSearch, Tencent Cloud VectorDB, et huit backends de stockage objet (local/MinIO/COS/TOS/S3/OSS/KS3/OBS).
 
@@ -195,8 +195,8 @@ La chaîne de dialogue (`POST /api/v1/knowledge-chat/:session_id` ou agent-chat)
 | `frontend/` | Frontend Web Vue3 + Vite + TDesign ; artefacts servis par NGINX ou embarqués en mode Lite |
 | `docreader/` | Microservice Python gRPC : `main.py`, `parser/` (25+ parseurs), `splitter/`, `proto/`, build `Dockerfile.docreader` |
 | `cli/` | CLI `weknora` : bases, documents, recherche, sessions, agents, modèles, MCP, skills, `doctor`, voir [CLI](../05-clients/02-cli.md) |
-| `client/` | SDK Go encapsulant l’API WeKnora en client HTTP |
-| `mcp-server/` | Serveur MCP Python (`weknora_mcp_server.py`) exposant l’API WeKnora comme outils MCP |
+| `client/` | SDK Go encapsulant l’API GsKnora en client HTTP |
+| `mcp-server/` | Serveur MCP Python (`weknora_mcp_server.py`) exposant l’API GsKnora comme outils MCP |
 | `miniprogram/` | Client mini-programme WeChat (WXML/WXSS/JS) |
 | `migrations/` | Migrations golang-migrate : `versioned/` (Postgres `NNNNNN_*.up/down.sql`), `sqlite/` (Lite), `paradedb/`, `mysql/` |
 | `config/` | Config runtime : `config.yaml`, `builtin_agents.yaml`, `agent_type_presets.yaml`, `builtin_models.yaml.example`, `models.json.example`, `prompt_templates/` |

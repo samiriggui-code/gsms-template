@@ -49,16 +49,16 @@ Toutes les commandes s’exécutent à la racine du dépôt. Pour l’environnem
 
    Exécutez la même chose dans **toute autre base** où `pg_search` ou `vector` est installé (y compris `postgres`, modèles ou base Langfuse). N’installez pas d’extension sur des bases qui n’en ont pas besoin. Le catalogue `pg_search` et `paradedb.version_info()` doivent indiquer 0.25.11, `vector` 0.8.4.
 
-5. Redémarrez les services d’écriture, vérifiez l’état des migrations WeKnora, testez recherche par mots-clés et vectorielle. Les index BM25 et HNSW existants restent utilisables sans réimport complet ; en cas d’anomalie, `REINDEX`. Gardez la sauvegarde jusqu’à validation.
+5. Redémarrez les services d’écriture, vérifiez l’état des migrations GsKnora, testez recherche par mots-clés et vectorielle. Les index BM25 et HNSW existants restent utilisables sans réimport complet ; en cas d’anomalie, `REINDEX`. Gardez la sauvegarde jusqu’à validation.
 
 ## Périmètre des migrations automatiques
 
-Au démarrage, WeKnora ne met à niveau les extensions que dans sa base, respecte `app.skip_embedding`, n’installe pas d’extensions manquantes, ne rétrograde pas et ne gère pas d’autres lignes de version :
+Au démarrage, GsKnora ne met à niveau les extensions que dans sa base, respecte `app.skip_embedding`, n’installe pas d’extensions manquantes, ne rétrograde pas et ne gère pas d’autres lignes de version :
 
 - `000115` : `pg_search` installé en 0.22.0–0.25.10 et serveur en 0.25.11 → montée en 0.25.11 ; `vector` installé en 0.8.0–0.8.3 et serveur en 0.8.4 → montée en 0.8.4.
 - `000099` : migration historique ; ne s’applique que si le serveur fournit le paquet 0.22.6 (image `v0.22.6-pg17`) pour monter 0.22.2–0.22.5 → 0.22.6 ; ignorée sur la nouvelle image, déléguée à `000115`.
 
-Si ces migrations ont déjà tourné **avant** le remplacement de l’image base, elles ne se relancent pas automatiquement après la nouvelle image : exécutez le SQL ci-dessus. Les anciennes versions sans migration correspondante aussi. Les extensions dans d’autres bases ne sont pas gérées par WeKnora.
+Si ces migrations ont déjà tourné **avant** le remplacement de l’image base, elles ne se relancent pas automatiquement après la nouvelle image : exécutez le SQL ci-dessus. Les anciennes versions sans migration correspondante aussi. Les extensions dans d’autres bases ne sont pas gérées par GsKnora.
 
 ## Rollback et validation
 

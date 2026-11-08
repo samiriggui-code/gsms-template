@@ -5,7 +5,7 @@ Register, create a knowledge base, configure models, upload documents, and ask a
 Finish [installation](02-installation.md) first and have a working chat model and embedding model.
 
 ::: tip Need help?
-Open the [WeKnora Assistant](../03-features/26-weknora-assistant.md) in the sidebar to search product docs, check parse results, or get configuration guidance. On first use, choose “read-only” or “confirm before changes” to review scope.
+Open the [GsKnora Assistant](../03-features/26-weknora-assistant.md) in the sidebar to search product docs, check parse results, or get configuration guidance. On first use, choose “read-only” or “confirm before changes” to review scope.
 :::
 
 ## Before you begin {#before-you-begin}

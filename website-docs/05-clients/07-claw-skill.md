@@ -1,8 +1,8 @@
 # Claw Skill
 
-Claw Skill expose WeKnora aux agents de l’écosystème OpenClaw via l’API REST : envoi de documents, import de pages web et recherche multi-bases.
+Claw Skill expose GsKnora aux agents de l’écosystème OpenClaw via l’API REST : envoi de documents, import de pages web et recherche multi-bases.
 
-La skill est hébergée sur ClawHub sous [`@lyingbug/weknora`](https://clawhub.ai/lyingbug/weknora), licence MIT-0. Les capacités effectives dépendent de l’API WeKnora connectée.
+La skill est hébergée sur ClawHub sous [`@lyingbug/weknora`](https://clawhub.ai/lyingbug/weknora), licence MIT-0. Les capacités effectives dépendent de l’API GsKnora connectée.
 
 ## Fonctionnalités principales {#fonctionnalites-principales}
 
@@ -38,7 +38,7 @@ Dans « Paramètres → Intégrations de publication → Claw Skill », copiez l
 
 ## Rapport avec MCP
 
-Claw Skill et le serveur MCP permettent tous deux aux agents externes d’appeler WeKnora ; le choix dépend du client et des fonctions voulues :
+Claw Skill et le serveur MCP permettent tous deux aux agents externes d’appeler GsKnora ; le choix dépend du client et des fonctions voulues :
 
 | | Claw Skill | Serveur MCP (intégré) |
 | --- | --- | --- |
