@@ -26,6 +26,11 @@
                 <t-tag v-if="!channel.enabled" size="small" variant="light" theme="warning">
                   {{ $t('agentEditor.im.disabled') }}
                 </t-tag>
+                <t-tooltip v-if="isHiddenIMPlatform(channel.platform)" :content="$t('hiddenIntegrations.masqueAide')">
+                  <t-tag size="small" variant="light" theme="default" class="channel-card__hidden-tag">
+                    {{ $t('hiddenIntegrations.masque') }}
+                  </t-tag>
+                </t-tooltip>
               </div>
               <span v-if="agentDisplayName(channel)" class="channel-card__agent-name">
                 {{ agentDisplayName(channel) }}
@@ -117,7 +122,7 @@
                 <img :src="platformLogo(formData.platform)" :alt="platformLabel(formData.platform)"
                   class="im-platform-select-prefix" />
               </template>
-              <t-option v-for="item in platformOptions" :key="item.value" :value="item.value" :label="item.label">
+              <t-option v-for="item in visiblePlatformOptions" :key="item.value" :value="item.value" :label="item.label">
                 <div class="im-platform-select-option">
                   <img :src="item.logo" :alt="item.label" class="im-platform-select-option__icon" />
                   <span>{{ item.label }}</span>
@@ -680,6 +685,7 @@ import type { IMChannel } from '@/api/agent';
 import { useAuthStore } from '@/stores/auth';
 import SettingDrawer from '@/components/settings/SettingDrawer.vue';
 import IntegrationsAgentFilter from '@/components/IntegrationsAgentFilter.vue';
+import { isHiddenIMPlatform, selectableIMPlatforms } from '@/config/hiddenFeatures';
 import wecomLogo from '@/assets/img/im/wecom.svg';
 import feishuLogo from '@/assets/img/im/feishu.svg';
 import larkLogo from '@/assets/img/im/lark.svg';
@@ -762,6 +768,16 @@ const platformOptions = computed(() => ([
   { value: 'qqbot' as IMPlatform, label: t('agentEditor.im.qqbot'), logo: qqbotLogo },
   { value: 'yunzhijia' as IMPlatform, label: t('agentEditor.im.yunzhijia'), logo: yunzhijiaLogo },
 ]));
+
+// China-only platforms are left out of the picker (config/hiddenFeatures.ts);
+// the platform of the channel being edited always stays.
+const visiblePlatformOptions = computed(() =>
+  selectableIMPlatforms(platformOptions.value, editingChannel.value?.platform),
+);
+
+// First platform offered to a new channel: WeCom upstream, Telegram when the
+// China-only platforms are hidden.
+const defaultPlatform = (): IMPlatform => (isHiddenIMPlatform('wecom') ? 'telegram' : 'wecom');
 
 const localeOptions = computed(() => ([
   { value: '' as IMLocale, label: t('agentEditor.im.replyLanguageDefault') },
@@ -1117,8 +1133,8 @@ function resetForm() {
   wechatQRStatus.value = '';
   formData.value = {
     target_agent_id: filterAgentId.value || '',
-    platform: 'wecom',
-    name: defaultChannelName('wecom'),
+    platform: defaultPlatform(),
+    name: defaultChannelName(defaultPlatform()),
     mode: 'websocket',
     output_mode: 'stream',
     locale: '',
@@ -1232,6 +1248,16 @@ onUnmounted(() => {
 .im-panel {
   display: flex;
   flex-direction: column;
+}
+
+// « Masqué dans ce déploiement » may shrink before the channel name does.
+.channel-card__hidden-tag {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .drawer-platform-icon {

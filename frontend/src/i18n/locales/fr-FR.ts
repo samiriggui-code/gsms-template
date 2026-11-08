@@ -9619,4 +9619,16 @@ export default {
       },
     },
   },
+
+  // Intégrations propres à la Chine, masquées dans ce déploiement (config/hiddenFeatures.ts)
+  hiddenIntegrations: {
+    masque: "Masqué dans ce déploiement",
+    masqueAide: "Cette intégration n’est plus proposée dans ce déploiement. Ce qui est déjà configuré continue de fonctionner.",
+    autresFournisseurs: "Autres fournisseurs",
+    afficherAutres: "Afficher les autres fournisseurs ({n})",
+    masquerAutres: "Masquer les autres fournisseurs",
+    dataLocation: {
+      china: "Données envoyées en Chine",
+    },
+  },
 }

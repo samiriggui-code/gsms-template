@@ -10,4 +10,7 @@ window.__RUNTIME_CONFIG__ = {
   PUBLIC_SITE_URL: '',
   // Optional: product docs base, e.g. 'https://www.global-it-ss.com/docs/'
   DOCS_BASE_URL: '',
+  // Optional: show the integrations that only make sense in China (WeCom,
+  // DingTalk, Feishu, Yuque...). Hidden by default (src/config/hiddenFeatures.ts).
+  SHOW_CHINA_INTEGRATIONS: false,
 };

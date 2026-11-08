@@ -9610,4 +9610,16 @@ export default {
       },
     },
   },
+
+  // China-only integrations, hidden in this deployment (config/hiddenFeatures.ts)
+  hiddenIntegrations: {
+    masque: "Hidden in this deployment",
+    masqueAide: "This integration is no longer offered in this deployment. What is already configured keeps working.",
+    autresFournisseurs: "Other providers",
+    afficherAutres: "Show other providers ({n})",
+    masquerAutres: "Hide other providers",
+    dataLocation: {
+      china: "Data sent to China",
+    },
+  },
 }
