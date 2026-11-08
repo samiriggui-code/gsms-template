@@ -146,7 +146,14 @@
 
       <!-- Step 2: Connection -->
       <div v-else-if="wizardStep === 1" class="im-step-body">
-        <section v-if="formData.platform !== 'wechat'" class="setting-drawer__section im-drawer__section">
+        <section v-if="formData.platform === 'whatsapp'" class="setting-drawer__section im-drawer__section">
+          <h4 class="setting-drawer__section-title">{{ $t('agentEditor.im.sectionAccess') }}</h4>
+          <p class="form-desc">{{ $t('agentEditor.im.whatsappModeHint') }}</p>
+          <p class="form-desc">{{ $t('agentEditor.im.whatsappWindow') }}</p>
+        </section>
+
+        <section v-if="formData.platform !== 'wechat' && formData.platform !== 'whatsapp'"
+          class="setting-drawer__section im-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('agentEditor.im.sectionAccess') }}</h4>
 
           <div class="form-item">
@@ -390,6 +397,77 @@
               </template>
             </template>
 
+            <!-- WhatsApp Business Platform (Cloud API) credentials -->
+            <template v-if="formData.platform === 'whatsapp'">
+              <div class="platform-link-hint">
+                <a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer"
+                  class="doc-link">
+                  {{ $t('agentEditor.im.whatsappConsole') }}
+                  <t-icon name="link" class="link-icon" />
+                </a>
+                <span class="hint-text">{{ $t('agentEditor.im.consoleTip') }}</span>
+              </div>
+
+              <div class="whatsapp-note whatsapp-note--privacy" role="note">
+                <t-icon name="secured" class="whatsapp-note__icon" />
+                <p>{{ $t('agentEditor.im.whatsappPrivacy') }}</p>
+              </div>
+
+              <details class="whatsapp-guide">
+                <summary>{{ $t('agentEditor.im.whatsappGuideTitle') }}</summary>
+                <ol class="whatsapp-guide__steps">
+                  <li v-for="step in WHATSAPP_SETUP_STEPS" :key="step">
+                    {{ $t(`agentEditor.im.whatsappSteps.${step}`) }}
+                  </li>
+                </ol>
+              </details>
+
+              <div class="form-item">
+                <label class="form-label required">Phone number ID</label>
+                <t-input v-model="formData.credentials.phone_number_id" inputmode="numeric"
+                  placeholder="106540352242922" />
+                <p class="form-desc">{{ $t('agentEditor.im.whatsappPhoneNumberIdHint') }}</p>
+              </div>
+              <div class="form-item">
+                <label class="form-label required">Access token</label>
+                <t-input v-model="formData.credentials.access_token" type="password" placeholder="EAAG..." />
+                <p class="form-desc">{{ $t('agentEditor.im.whatsappAccessTokenHint') }}</p>
+              </div>
+              <div class="form-item">
+                <label class="form-label required">App secret</label>
+                <t-input v-model="formData.credentials.app_secret" type="password" placeholder="App secret" />
+                <p class="form-desc">{{ $t('agentEditor.im.whatsappAppSecretHint') }}</p>
+              </div>
+              <div class="form-item">
+                <label class="form-label required">Verify token</label>
+                <div class="whatsapp-token-row">
+                  <t-input v-model="formData.credentials.verify_token" class="mono-text-input whatsapp-token-input"
+                    placeholder="Verify token" />
+                  <t-button variant="outline" @click="fillWhatsAppVerifyToken">
+                    {{ $t('agentEditor.im.whatsappGenerateToken') }}
+                  </t-button>
+                </div>
+                <p class="form-desc">{{ $t('agentEditor.im.whatsappVerifyTokenHint') }}</p>
+              </div>
+              <div class="form-item">
+                <label class="form-label">{{ $t('agentEditor.im.callbackUrl') }}</label>
+                <div v-if="editingChannel" class="callback-url-control">
+                  <t-input :model-value="getCallbackUrl(editingChannel)" readonly
+                    class="mono-text-input callback-url-input" />
+                  <t-button size="small" variant="text" :title="$t('common.copy')" @click="copyUrl(editingChannel)">
+                    <t-icon name="file-copy" />
+                  </t-button>
+                </div>
+                <p v-else class="form-desc">{{ $t('agentEditor.im.whatsappWebhookAfterSave') }}</p>
+              </div>
+              <div class="form-item">
+                <label class="form-label">API version</label>
+                <t-input v-model="formData.credentials.api_version" placeholder="v24.0" />
+                <p class="form-desc">{{ $t('agentEditor.im.whatsappApiVersionHint') }}</p>
+              </div>
+              <p class="form-desc">{{ $t('agentEditor.im.whatsappTextOnly') }}</p>
+            </template>
+
             <!-- DingTalk credentials -->
             <template v-if="formData.platform === 'dingtalk'">
               <div class="platform-link-hint">
@@ -612,6 +690,8 @@ import mattermostLogo from '@/assets/img/im/mattermost.svg';
 import wechatLogo from '@/assets/img/im/wechat.svg';
 import qqbotLogo from '@/assets/img/im/qqbot.png';
 import yunzhijiaLogo from '@/assets/img/im/yunzhijia.svg';
+import whatsappLogo from '@/assets/img/im/whatsapp.svg';
+import { WHATSAPP_SETUP_STEPS, generateVerifyToken, missingWhatsAppFields } from '@/components/im/whatsappChannel';
 
 type IMPlatform = IMChannel['platform'];
 type IMLocale = NonNullable<IMChannel['locale']>;
@@ -627,6 +707,7 @@ const PLATFORM_LOGO: Record<string, string> = {
   wechat: wechatLogo,
   qqbot: qqbotLogo,
   yunzhijia: yunzhijiaLogo,
+  whatsapp: whatsappLogo,
 };
 
 const platformLogo = (platform: string): string => (platform ? PLATFORM_LOGO[platform] || '' : '');
@@ -674,6 +755,7 @@ const platformOptions = computed(() => ([
   { value: 'lark' as IMPlatform, label: t('agentEditor.im.lark'), logo: larkLogo },
   { value: 'slack' as IMPlatform, label: t('agentEditor.im.slack'), logo: slackLogo },
   { value: 'telegram' as IMPlatform, label: t('agentEditor.im.telegram'), logo: telegramLogo },
+  { value: 'whatsapp' as IMPlatform, label: t('agentEditor.im.whatsapp'), logo: whatsappLogo },
   { value: 'dingtalk' as IMPlatform, label: t('agentEditor.im.dingtalk'), logo: dingtalkLogo },
   { value: 'mattermost' as IMPlatform, label: t('agentEditor.im.mattermost'), logo: mattermostLogo },
   { value: 'wechat' as IMPlatform, label: t('agentEditor.im.wechat'), logo: wechatLogo },
@@ -840,6 +922,11 @@ function onPlatformChange(val: string | number | boolean) {
   if (val === 'wechat') {
     formData.value.mode = 'longpoll';
     formData.value.output_mode = 'full';
+  } else if (val === 'whatsapp') {
+    // Signed webhook only; a sent WhatsApp message cannot be edited.
+    formData.value.mode = 'webhook';
+    formData.value.output_mode = 'full';
+    formData.value.credentials = { verify_token: generateVerifyToken() };
   } else if (val === 'mattermost' || val === 'yunzhijia') {
     formData.value.mode = 'webhook';
     formData.value.output_mode = 'stream';
@@ -856,6 +943,10 @@ function onPlatformChange(val: string | number | boolean) {
   if (!channelNameTouched.value) {
     formData.value.name = defaultChannelName(String(val));
   }
+}
+
+function fillWhatsAppVerifyToken() {
+  formData.value.credentials.verify_token = generateVerifyToken();
 }
 
 function normalizeYunzhijiaCredentials() {
@@ -1045,6 +1136,10 @@ async function handleSave() {
       MessagePlugin.warning(t('agentEditor.im.wechatScanBind'));
       return;
     }
+    if (formData.value.platform === 'whatsapp' && missingWhatsAppFields(formData.value.credentials).length > 0) {
+      MessagePlugin.warning(t('agentEditor.im.whatsappMissingFields'));
+      return;
+    }
     if (formData.value.platform === 'yunzhijia') {
       // normalize fills in the default allowed host suffix, so only the send URL
       // needs explicit validation here.
@@ -1229,6 +1324,69 @@ onUnmounted(() => {
 }
 
 .callback-url-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.whatsapp-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--app-radius-sm);
+  border: 1px solid var(--td-warning-color-3);
+  background: var(--td-warning-color-1);
+  color: var(--td-text-color-primary);
+  font-size: var(--app-text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  p {
+    margin: 0;
+    min-width: 0;
+  }
+}
+
+.whatsapp-note__icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--td-warning-color);
+}
+
+.whatsapp-guide {
+  border: 1px solid var(--td-component-stroke);
+  border-radius: var(--app-radius-sm);
+  padding: 8px 12px;
+  font-size: var(--app-text-sm);
+  color: var(--td-text-color-secondary);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  summary {
+    cursor: pointer;
+    color: var(--td-text-color-primary);
+    font-weight: 600;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.whatsapp-guide__steps {
+  margin: 6px 0 2px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.whatsapp-token-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.whatsapp-token-input {
   flex: 1;
   min-width: 0;
 }

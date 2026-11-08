@@ -1,6 +1,6 @@
 # Intégration messagerie (IM Integration)
 
-L’intégration IM connecte les agents à WeCom, Feishu, DingTalk, Slack, Telegram, etc. Les utilisateurs interrogent le bot sur la plateforme ; GsKnora exécute recherche et réponse selon l’agent lié.
+L’intégration IM connecte les agents à WeCom, Feishu, DingTalk, Slack, Telegram, WhatsApp, etc. Les utilisateurs interrogent le bot sur la plateforme ; GsKnora exécute recherche et réponse selon l’agent lié.
 
 Dans « Paramètres → Intégration IM », créez un canal, choisissez la plateforme, renseignez les identifiants, liez un agent et activez. Mode webhook : URL de callback dans la console plateforme ; longue connexion : pas de callback public pour la réception. « Langue de réponse » par canal fixe la langue de l’agent ; vide = langue par défaut du déploiement.
 
@@ -13,7 +13,7 @@ Les plateformes supportées peuvent importer des fichiers reçus en base et expo
 
 ## Plateformes et capacités
 
-`validIMPlatforms` dans `internal/handler/im.go` : 10 plateformes. Capacités (assertions compile-time des `factory.go` et adapters) :
+`validIMPlatforms` dans `internal/handler/im.go` : 11 plateformes. Capacités (assertions compile-time des `factory.go` et adapters) :
 
 | Plateforme | Mode (défaut en gras) | StreamSender | FileDownloader | ThreadID | Identifiants (JSON credentials) |
 | --- | --- | --- | --- | --- | --- |
@@ -22,11 +22,44 @@ Les plateformes supportées peuvent importer des fichiers reçus en base et expo
 | Lark `lark` | Comme Feishu (`RegionLark` → open.larksuite.com) | Oui | Oui | Oui | Comme Feishu |
 | Slack `slack` | **websocket** (Socket Mode) / webhook (Events API) | Oui | Oui | Oui (`thread_ts`) | websocket : `app_token` + `bot_token` ; webhook : `bot_token` + `signing_secret` |
 | Telegram `telegram` | **websocket** (long poll getUpdates) / webhook | Oui (édition message) | Oui | Oui (`message_thread_id` Forum) | `bot_token` ; webhook + `secret_token` |
+| WhatsApp `whatsapp` (Cloud API Meta) | **webhook** uniquement (forcé ; `output_mode=full`) | Non (un message envoyé ne se modifie pas : accusé de lecture + « en train d'écrire », puis réponse complète découpée à 4096 caractères) | Oui (images, documents) | Non | `phone_number_id`, `access_token`, `app_secret`, `verify_token`, `api_version` (facultatif, défaut `v24.0`) |
 | DingTalk `dingtalk` | **websocket** (Stream v0.8.2+ ; migration 000096 webhook→websocket, activer Stream dans la console) | Oui (cartes IA) | Oui | Non | `client_id`, `client_secret`, `card_template_id` |
 | Mattermost `mattermost` | **webhook** (Outgoing Webhook + REST) | Oui | Oui | Oui (`root_id`) | `site_url`, `bot_token`, `outgoing_token` (requis), `bot_user_id`, `post_to_main` |
 | WeChat `wechat` (iLink) | **longpoll** (forcé ; création impose `mode=longpoll`, `output_mode=full`) | Non (réponse entière) | Oui | Non | `bot_token`, `ilink_bot_id` |
 | QQ Bot `qqbot` | **websocket** uniquement | Non | Non | Non | `app_id`, `client_secret`, `api_base_url`, `gateway_url` |
 | Yunzhijia `yunzhijia` | **webhook** / websocket (WS dérivé de `send_msg_url`) | Non | Oui | Oui (msgId / replyRootMsgId) | `send_msg_url` (requis), `secret`, `app_id`, `app_secret`, `allowed_webhook_host_suffix`, `timeout_seconds` |
+
+## WhatsApp (WhatsApp Business Platform, Cloud API)
+
+Canal `whatsapp` (`internal/im/whatsapp/`) : l'assistant répond aux personnes qui écrivent au numéro WhatsApp Business de l'organisme, avec l'agent lié au canal.
+
+**Fonctionnement**
+
+- **Vérification du webhook** (GET) : Meta appelle l'URL de rappel avec `hub.mode=subscribe`, `hub.verify_token` et `hub.challenge` ; si le jeton correspond à `verify_token`, la réponse est `200` avec la valeur de `hub.challenge` en texte brut, sinon `403`.
+- **Messages reçus** (POST) : chaque requête doit porter `X-Hub-Signature-256: sha256=<HMAC-SHA256 du corps brut, clé = app secret>`. Sans signature ou avec une signature fausse : `403`, rien n'est traité. Les accusés (`statuses`), les réactions et les messages destinés à un autre numéro sont acquittés sans réponse.
+- **Doublons** : Meta renvoie un webhook non acquitté pendant 7 jours ; l'identifiant `wamid` sert à la déduplication commune des canaux (Redis `im:dedup:` ou mémoire locale).
+- **Réponse** : `POST https://graph.facebook.com/<version>/<phone_number_id>/messages` avec le jeton en `Authorization: Bearer`. L'adaptateur marque d'abord le message comme lu avec l'indicateur « en train d'écrire », puis envoie la réponse complète, découpée à 4096 caractères (paragraphes, puis lignes, puis espaces). Le Markdown est adapté au format WhatsApp (`*gras*`, liens en « texte (url) »).
+- **Identité** : la clé de session est l'identifiant propre à l'entreprise (`from_user_id`, BSUID) quand Meta le fournit, sinon le numéro (`from`). La réponse part vers le numéro s'il est connu (`to`), sinon vers le BSUID (`recipient`).
+- **Pièces jointes** : images et documents passent par la chaîne fichiers commune (téléchargement via l'ID de média, jeton envoyé uniquement à `*.fbsbx.com` en HTTPS). Vocal, vidéo, autocollant, position… reçoivent une réponse invitant à écrire en texte.
+- **Commandes** : `/help`, `/info`, `/search`, `/stop`, `/clear` comme les autres canaux.
+
+**Fenêtre de 24 heures** : l'assistant répond uniquement aux messages reçus, dans la fenêtre de service client de 24 h ouverte par chaque message de la personne. Aucun message n'est envoyé de sa propre initiative : les modèles de message (templates) ne sont pas pris en charge.
+
+**Confidentialité** : les messages transitent par Meta. La personne qui écrit n'est pas un utilisateur identifié de l'espace : le canal utilise l'identité IM habituelle (principal `im_user`, rôle lecteur) et seulement la portée de l'agent lié (ses bases de connaissances et outils). Il est recommandé de lier un agent dédié sans accès aux données personnelles des stagiaires.
+
+**Mise en place côté Meta**
+
+1. Sur developers.facebook.com, créer une app de type « Business » rattachée au compte Meta Business de l'organisme.
+2. Ajouter le produit « WhatsApp ».
+3. Essayer avec le numéro de test fourni par Meta (ajouter ses propres numéros destinataires) ; pour la production, ajouter et vérifier le numéro de l'organisme.
+4. Dans WhatsApp > Configuration de l'API, copier l'**ID du numéro de téléphone** (`phone_number_id`).
+5. Créer un **utilisateur système** (paramètres Business), lui attribuer l'app et le compte WhatsApp, générer un **jeton permanent** avec `whatsapp_business_messaging` et `whatsapp_business_management` (`access_token`). Le jeton temporaire expire en 24 h.
+6. Dans Paramètres de l'app > Général, copier la **clé secrète** (`app_secret`).
+7. Choisir un **jeton de vérification** (`verify_token`, bouton « Générer » dans l'écran).
+8. Enregistrer le canal dans GsKnora, rouvrir le canal et copier l'URL `https://<domaine>/api/v1/im/callback/<id du canal>` ; la coller comme URL de rappel dans WhatsApp > Configuration avec le même jeton, puis « Vérifier et enregistrer ».
+9. S'abonner au champ **`messages`** du webhook.
+
+Une app Meta n'a qu'une URL de rappel : un canal GsKnora par app. Les identifiants sont stockés dans `im_channels.credentials` comme ceux des autres canaux et ne sont jamais renvoyés par la liste des canaux.
 
 ## Commandes intégrées
 
@@ -252,6 +285,7 @@ imService.RegisterAdapterFactory("feishu", feishu.NewFactory(feishu.RegionFeishu
 imService.RegisterAdapterFactory("lark", feishu.NewFactory(feishu.RegionLark))
 imService.RegisterAdapterFactory("slack", slack.NewFactory())
 imService.RegisterAdapterFactory("telegram", telegram.NewFactory())
+imService.RegisterAdapterFactory("whatsapp", whatsapp.NewFactory())
 imService.RegisterAdapterFactory("dingtalk", dingtalk.NewFactory())
 imService.RegisterAdapterFactory("mattermost", mattermost.NewFactory())
 imService.RegisterAdapterFactory("wechat", wechat.NewFactory())
@@ -262,6 +296,6 @@ imService.RegisterAdapterFactory("yunzhijia", yunzhijia.NewFactory())
 ## Référence d’implémentation
 
 - Cœur : `internal/im/` (`adapter.go`, `service.go`, `supervisor.go`, `command*.go`, `qaqueue.go`, session/stream/think/tool_display)
-- Adapters : `internal/im/{wecom,feishu,dingtalk,slack,telegram,mattermost,wechat,qqbot,yunzhijia}/`
+- Adapters : `internal/im/{wecom,feishu,dingtalk,slack,telegram,mattermost,wechat,qqbot,yunzhijia,whatsapp}/`
 - HTTP : `internal/handler/im.go`
 - Routes : `routes_agent.go` → `RegisterIMRoutes` / `RegisterIMChannelRoutes`
