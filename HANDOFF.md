@@ -17,6 +17,9 @@ Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé 
 - **À faire en priorité :** voir §6.
 - **Marque :** la plateforme s’appelle **GsKnora** (« GS » de GSMS + « Knora », sur le modèle de WeKnora). Branche `feat/marque-gsknora` : nom visible dans l’interface (toutes les langues), l’assistant intégré, les prompts, la doc et le README ; page [Licences et crédits](website-docs/01-getting-started/07-licences-credits.md). Les noms techniques (`weknora`, `WEKNORA_*`, `X-WeKnora-Signature`, module Go, images Docker) ne changent pas.
 
+- **Report depuis la première appli bâtie sur le socle** (branche `feat/report-depuis-qualiopi`) : sauvegardes (`deploy/sauvegardes.md`), canal WhatsApp, conversation vocale, nom de l'assistant, masquage des intégrations propres à la Chine (`SHOW_CHINA_INTEGRATIONS`), dictionnaire de prononciation (vide, `RegisterPronunciations` / `RegisterDictationFixes`), Espace IA et briefs (`frontend/src/views/espace-ia/`), composants de page (`frontend/src/components/page-kit/`), conversations rangées (`frontend/src/views/conversations/`). Migration `000138` (SQLite `000055`).
+- **Fournisseurs de base, à garder disponibles et visibles :** **Ollama** (source locale des modèles et page Paramètres → Ollama), **l'API Claude d'Anthropic** (fournisseur `anthropic`, en tête de liste) et **ElevenLabs** (fournisseur `elevenlabs`, voix et transcription). Le masquage de la Chine ne les touche pas (`frontend/src/config/hiddenFeatures.ts`).
+
 ## 2. Travail du 31 oct. au 1er nov. (avec Claude)
 
 | Sujet | Ce qui a été fait | Reste à faire |

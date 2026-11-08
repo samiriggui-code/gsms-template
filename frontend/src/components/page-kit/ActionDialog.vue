@@ -71,8 +71,7 @@
  * aucune règle n'est vérifiée ici, l'API répond (refus motivé ou saisie incomplète) et le message s'affiche.
  *
  * `danger` en fait une confirmation critique : bandeau d'avertissement (conséquence fournie par l'API ou texte fixe
- * sobre), bouton rouge, ressaisie facultative d'une référence (`confirmText`) et sons discrets désactivables
- * (avertissement à l'ouverture, succès ou erreur après l'opération ; jamais seuls porteurs de l'information).
+ * sobre), bouton rouge et ressaisie facultative d'une référence (`confirmText`).
  * Plein écran sous 480 px, pied de dialogue toujours visible.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
