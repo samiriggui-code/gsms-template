@@ -2,6 +2,15 @@
 export default {
   commun: {
     aucunResultat: 'Aucun résultat',
+    aucunResultatFiltres: 'Aucun élément ne correspond à ces filtres.',
+    annuler: 'Annuler',
+    enregistrer: 'Enregistrer',
+    enregistre: 'Enregistré',
+    supprimer: 'Supprimer',
+    chargerSuite: 'Charger la suite',
+    choisir: 'Choisir',
+    formatDate: 'JJ/MM/AAAA',
+    champsRequis: 'À renseigner : {champs}',
     reessayer: 'Réessayer',
     retour: 'Retour',
     refus: {
@@ -13,6 +22,13 @@ export default {
       saisieIncomplete: 'Saisie incomplète',
       serveur: 'Erreur du serveur',
     },
+  },
+  critique: {
+    attention: 'Opération importante',
+    renoncer: 'Ne rien faire',
+    consequenceDefaut: 'Vérifiez les informations avant de confirmer cette opération.',
+    ressaisir: 'Pour confirmer, saisissez',
+    ressaisirAide: 'Le bouton de confirmation s’active quand la saisie correspond.',
   },
   liste: {
     lignes: 'Aucune ligne | 1 ligne | {n} lignes',

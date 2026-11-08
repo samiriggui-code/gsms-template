@@ -2,6 +2,15 @@
 export default {
   commun: {
     aucunResultat: 'No results',
+    aucunResultatFiltres: 'Nothing matches these filters.',
+    annuler: 'Cancel',
+    enregistrer: 'Save',
+    enregistre: 'Saved',
+    supprimer: 'Delete',
+    chargerSuite: 'Load more',
+    choisir: 'Choose',
+    formatDate: 'DD/MM/YYYY',
+    champsRequis: 'Required: {champs}',
     reessayer: 'Retry',
     retour: 'Back',
     refus: {
@@ -13,6 +22,13 @@ export default {
       saisieIncomplete: 'Incomplete input',
       serveur: 'Server error',
     },
+  },
+  critique: {
+    attention: 'Important operation',
+    renoncer: 'Go back',
+    consequenceDefaut: 'Check the information before confirming this operation.',
+    ressaisir: 'To confirm, type',
+    ressaisirAide: 'The confirm button is enabled once the text matches.',
   },
   liste: {
     lignes: 'No rows | 1 row | {n} rows',
