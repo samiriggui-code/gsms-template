@@ -49,16 +49,16 @@ Run all commands from the repository root. For development, database commands us
 
    Run the same in **any other database** where `pg_search` or `vector` is installed, including `postgres`, template databases, or Langfuse. Do not install extensions on databases that do not need them. `pg_search` catalog and `paradedb.version_info()` should report 0.25.11; `vector` should be 0.8.4.
 
-5. Restart writers, confirm WeKnora migration status, run representative keyword and vector search. Existing BM25 and HNSW indexes remain readable/writable on the new version without full re-import; use `REINDEX` if needed. Keep backups until validation finishes.
+5. Restart writers, confirm GsKnora migration status, run representative keyword and vector search. Existing BM25 and HNSW indexes remain readable/writable on the new version without full re-import; use `REINDEX` if needed. Keep backups until validation finishes.
 
 ## Scope of automatic migrations
 
-WeKnora startup migrations upgrade extensions only in the WeKnora database, respect `app.skip_embedding`, do not install missing extensions, do not downgrade, and do not handle other version lines:
+GsKnora startup migrations upgrade extensions only in the GsKnora database, respect `app.skip_embedding`, do not install missing extensions, do not downgrade, and do not handle other version lines:
 
 - `000115`: installed `pg_search` 0.22.0–0.25.10 and server offers 0.25.11 → upgrade to 0.25.11; installed `vector` 0.8.0–0.8.3 and server offers 0.8.4 → upgrade to 0.8.4.
 - `000099`: historical; only when the server provides extension package 0.22.6 (still on `v0.22.6-pg17` image) to move 0.22.2–0.22.5 → 0.22.6; skipped on the new image, handled by `000115`.
 
-If these migrations ran **before** replacing the database image, they will not run again automatically after the new image—you must run the SQL above. Older app versions without matching migrations need manual upgrade too. Extensions in other databases are not managed by WeKnora migrations.
+If these migrations ran **before** replacing the database image, they will not run again automatically after the new image—you must run the SQL above. Older app versions without matching migrations need manual upgrade too. Extensions in other databases are not managed by GsKnora migrations.
 
 ## Rollback and isolated validation
 

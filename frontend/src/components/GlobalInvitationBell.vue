@@ -45,8 +45,9 @@
             <button v-if="hasNew" type="button" class="notification-panel__refresh" :disabled="loading || busy" @click="refresh(true)">
               {{ t('notifications.newItems') }}
             </button>
-            <button v-for="item in items" :key="item.id" type="button" class="notification-item"
-              :class="{ 'is-unread': !item.read_at }" :disabled="busy" @click="open(item)">
+            <template v-for="item in items" :key="item.id">
+            <button type="button" class="notification-item"
+              :class="{ 'is-unread': !item.read_at, 'has-listen': !!briefTarget(item) }" :disabled="busy" @click="open(item)">
               <span class="notification-item__body">
                 <span class="notification-item__heading">
                   <span class="notification-item__title">{{ item.title }}</span>
@@ -63,6 +64,11 @@
                 </span>
               </span>
             </button>
+            <button v-if="briefTarget(item)" type="button" class="notification-listen notification-listen--item"
+              :disabled="busy" @click="listen(item)">
+              <t-icon name="sound" size="14px" aria-hidden="true" />{{ listenLabel }}
+            </button>
+            </template>
             <p v-if="!items.length && !loading && !loadError" class="notification-panel__empty">{{ t('notifications.empty') }}</p>
             <div v-if="loadError" class="notification-panel__error" role="status">
               {{ t('notifications.loadError') }}
@@ -101,6 +107,11 @@
             <span v-if="banner.type === 'result' && banner.item.body" class="notification-banner__summary">{{ notificationPreview(banner.item.body) }}</span>
           </span>
         </button>
+        <button v-if="banner.type === 'result' && briefTarget(banner.item)" type="button"
+          class="notification-listen notification-listen--banner" :disabled="busy"
+          @click="dismissBanner(banner.key); listen(banner.item)">
+          <t-icon name="sound" size="14px" aria-hidden="true" />{{ listenLabel }}
+        </button>
         <button type="button" class="notification-banner__close" :aria-label="t('common.close')" @click="dismissBanner(banner.key)">
           <t-icon name="close" size="14px" />
         </button>
@@ -117,6 +128,9 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import MyInvitationsDialog from '@/components/MyInvitationsDialog.vue'
 import { notificationPreview } from '@/utils/notificationPreview'
+import { briefTarget, notificationActions, BRIEF_READY_KIND } from '@/views/espace-ia/briefs'
+import { listenToBrief } from '@/views/espace-ia/useBriefReader'
+import { useAssistantStore } from '@/stores/assistant'
 import { clearReadNotifications, listNotifications, markNotificationsRead, type AppNotification, type NotificationPage, type PendingNotification } from '@/api/automation'
 
 const POLL_MS = 60_000
@@ -313,12 +327,13 @@ onBeforeUnmount(() => {
 })
 
 const kindLabel = (kind: string) => {
+  if (kind === BRIEF_READY_KIND) return t('espaceIa.briefs.kindLabel')
   const key = `notifications.kinds.${kind.replace('.', '_')}`
   return te(key) ? t(key) : t('notifications.title')
 }
 const pendingLabel = (kind: string) => t(kind === 'tool_approval' ? 'notifications.awaitingApproval'
   : kind === 'mcp_oauth' ? 'notifications.awaitingAuthorization' : 'notifications.awaitingReply')
-const historyIcon = (kind: string) => kind === 'automation.succeeded' ? 'check-circle'
+const historyIcon = (kind: string) => kind === BRIEF_READY_KIND ? 'sound' : kind === 'automation.succeeded' ? 'check-circle'
   : kind === 'automation.failed' ? 'error-circle' : kind === 'automation.paused' ? 'pause-circle' : 'notification'
 const formatTime = (iso: string) => {
   const date = new Date(iso)
@@ -358,11 +373,30 @@ async function mutate(action: () => Promise<unknown>, onSuccess: () => void, res
 }
 async function open(item: AppNotification) {
   if (busy.value) return
-  navigate(item.link)
+  navigate(notificationActions(item).open)
   if (!item.read_at) await mutate(() => markNotificationsRead([item.id]), () => {
     item.read_at = new Date().toISOString()
   })
 }
+// « Lire par l'assistant » : ouvre la conversation du brief et le lit à voix haute. Le clic est le geste qui autorise
+// le son ; rien n'est lu sans lui. La notification passe à « lue ».
+const assistantStore = useAssistantStore()
+const listenLabel = computed(() => assistantStore.displayName
+  ? t('espaceIa.briefs.readBy', { name: assistantStore.displayName })
+  : t('espaceIa.briefs.readAloud'))
+async function listen(item: AppNotification) {
+  if (busy.value) return
+  const target = briefTarget(item)
+  if (!target) return
+  void listenToBrief(target, item.title)
+  navigate(target.path)
+  if (!item.read_at) await mutate(() => markNotificationsRead([item.id]), () => {
+    item.read_at = new Date().toISOString()
+  })
+}
+onMounted(() => {
+  if (!assistantStore.workspaceConfig) void assistantStore.loadWorkspaceConfig()
+})
 async function markAllRead() {
   await mutate(() => markNotificationsRead(), () => {
     const now = new Date().toISOString()
@@ -572,7 +606,28 @@ async function clearRead() {
   }
   &:disabled { cursor: default; }
   & + & { margin-top: 4px; }
+  &.has-listen { padding-bottom: 6px; }
 }
+// « Lire par l'assistant » sous une notification de brief prêt (bouton à part : jamais un bouton dans un bouton).
+.notification-listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--td-brand-color);
+  border-radius: var(--app-radius-pill);
+  background: transparent;
+  color: var(--td-brand-color);
+  font: inherit;
+  font-size: var(--app-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  &:hover:not(:disabled) { background: var(--td-brand-color-light); }
+  &:disabled { opacity: 0.6; cursor: default; }
+}
+.notification-listen--item { margin: 0 0 8px 12px; }
+.notification-listen--banner { margin: -4px 16px 12px; }
 .notification-item__icon {
   flex-shrink: 0;
   color: var(--td-text-color-secondary);

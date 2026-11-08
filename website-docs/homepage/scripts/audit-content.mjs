@@ -35,7 +35,7 @@ for (const term of ['/docs/_home/product/wiki-browser.png', '/docs/_home/product
 }
 // Release highlights and enduring capabilities must survive independently.
 const release = html.match(/<section id="release"[\s\S]*?<\/section>/)?.[0];
-for (const term of ['Assistant WeKnora, collaboration multi-agents et automatisations', 'Collaboration multi-agents', 'Automatisations', 'Permissions d’exécution et approbations', 'Sandbox réutilisable par utilisateur', 'Synchronisation Feishu / Lark', 'Questions produit', 'Aide aux tâches', 'Configuration en une phrase', 'Configuration manuelle', 'en votre nom']) {
+for (const term of ['Assistant GsKnora, collaboration multi-agents et automatisations', 'Collaboration multi-agents', 'Automatisations', 'Permissions d’exécution et approbations', 'Sandbox réutilisable par utilisateur', 'Synchronisation Feishu / Lark', 'Questions produit', 'Aide aux tâches', 'Configuration en une phrase', 'Configuration manuelle', 'en votre nom']) {
   assert.ok(release?.includes(term), `Missing release highlight: ${term}`);
 }
 for (const shot of ['assistant-release-guide', 'assistant-overview', 'agent-collaboration', 'automation-conversation', 'automation-setup', 'assistant-permissions']) {

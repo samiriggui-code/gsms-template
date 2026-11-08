@@ -2382,10 +2382,10 @@ const downloadExampleOptions = computed(() => [
 // 示例数据
 const exampleData: FAQEntryPayload[] = [
   {
-    standard_question: "Qu'est-ce que Global-IT-SS AI Engine ?",
-    answers: ['Global-IT-SS AI Engine est un système intelligent de gestion des connaissances', 'Il prend en charge plusieurs types de bases de connaissances et modes d\'import'],
-    similar_questions: ["C'est quoi Global-IT-SS AI Engine ?", 'Présente-moi Global-IT-SS AI Engine'],
-    negative_questions: ["Ce n'est pas Global-IT-SS AI Engine", 'Sans rapport avec Global-IT-SS AI Engine'],
+    standard_question: "Qu'est-ce que GsKnora ?",
+    answers: ['GsKnora est un système intelligent de gestion des connaissances', 'Il prend en charge plusieurs types de bases de connaissances et modes d\'import'],
+    similar_questions: ["C'est quoi GsKnora ?", 'Présente-moi GsKnora'],
+    negative_questions: ["Ce n'est pas GsKnora", 'Sans rapport avec GsKnora'],
     tag_name: 'Présentation du produit',
   },
   {

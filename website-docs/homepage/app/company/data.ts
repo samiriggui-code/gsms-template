@@ -31,7 +31,7 @@ export const company = {
     eyebrow: "Moteur IA",
     title: "Vos connaissances, mises au travail.",
     subtitle:
-      "Notre moteur s'appuie sur WeKnora (open source Tencent) : RAG, agents, Wiki et mémoire d'équipe, déployables chez vous ou chez nous. Vos données restent sous votre contrôle.",
+      "Notre moteur GsKnora s'appuie sur WeKnora (open source Tencent) : RAG, agents, Wiki et mémoire d'équipe, déployables chez vous ou chez nous. Vos données restent sous votre contrôle.",
     features: [
       { title: "Réponses sourcées", text: "Recherche sémantique et par mots-clés. Chaque réponse cite ses sources, vérifiables en un clic." },
       { title: "Agents qui agissent", text: "Pièces jointes, base de connaissances, outils MCP et skills pour mener une tâche en plusieurs étapes." },
@@ -94,7 +94,7 @@ export const company = {
   footer: {
     tagline: "Services & ventes informatiques.",
     proSpace: "Espace pro",
-    engineCredit: "Moteur IA : WeKnora (open source Tencent · MIT)",
+    engineCredit: "Moteur IA : GsKnora, basé sur WeKnora (open source Tencent · MIT)",
   },
 };
 

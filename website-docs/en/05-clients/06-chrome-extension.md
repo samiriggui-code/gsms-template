@@ -1,7 +1,7 @@
 # Chrome extension (knowledge management assistant)
 The Chrome extension “Knowledge Management Assistant” lets you query a knowledge base from a web page sidebar, capture the current page, and save Markdown notes.
 
-Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd). It requires an existing WeKnora instance. Imported content is stored on the connected instance.
+Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd). It requires an existing GsKnora instance. Imported content is stored on the connected instance.
 
 <Screenshot
   src="/screenshots/chrome-extension.png"

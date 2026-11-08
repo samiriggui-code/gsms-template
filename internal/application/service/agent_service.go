@@ -261,6 +261,7 @@ func (s *agentService) CreateAgentEngine(
 	}
 	s.registerMCPTools(ctx, toolRegistry, config)
 	s.registerOperationTools(ctx, toolRegistry, config)
+	registerBriefTools(ctx, toolRegistry, config)
 	registerProductDocTools(ctx, toolRegistry, config)
 
 	// Register the shell first: file discovery needs a separate tool only
@@ -281,6 +282,12 @@ func (s *agentService) CreateAgentEngine(
 	systemPromptTemplate := ""
 	if config.UseCustomSystemPrompt || config.SystemPrompt != "" {
 		systemPromptTemplate = config.ResolveSystemPrompt(config.WebSearchEnabled)
+	}
+
+	// The agent speaks for the workspace's organisation (the space name); its own name,
+	// when the organisation chose one, comes through SetAssistantName below.
+	if tenant, ok := types.TenantInfoFromContext(ctx); ok && tenant != nil {
+		systemPromptTemplate += types.AssistantIdentityPrompt("", tenant.Name)
 	}
 
 	// 5. Create engine

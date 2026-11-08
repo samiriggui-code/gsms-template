@@ -1,6 +1,6 @@
 # Administration plateforme et administrateurs système
 
-Les administrateurs système gèrent les paramètres globaux du déploiement WeKnora, les files de tâches, les clés API plateforme et l’audit inter-espaces. Le Owner d’un espace administre un seul workspace ; les deux statuts sont indépendants. Rôles au sein d’un espace : [Espaces, utilisateurs et authentification](01-tenant-auth.md).
+Les administrateurs système gèrent les paramètres globaux du déploiement GsKnora, les files de tâches, les clés API plateforme et l’audit inter-espaces. Le Owner d’un espace administre un seul workspace ; les deux statuts sont indépendants. Rôles au sein d’un espace : [Espaces, utilisateurs et authentification](01-tenant-auth.md).
 
 Périmètres respectifs :
 

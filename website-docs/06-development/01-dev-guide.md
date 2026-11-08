@@ -4,7 +4,7 @@ L’environnement de développement démarre les services de dépendances via `d
 
 ## Pile technique et prérequis {#pile-technique-et-prerequis}
 
-WeKnora repose sur trois processus développables indépendamment :
+GsKnora repose sur trois processus développables indépendamment :
 
 | Composant | Répertoire | Langage / runtime | Versions requises (source) |
 | --- | --- | --- | --- |
@@ -225,7 +225,7 @@ make lint            # go vet
 Tests contractuels / d’intégration transversaux dans `cli/acceptance/` (voir `cli/acceptance/doc.go`) :
 
 - `cli/acceptance/contract/` — golden tests sur la forme JSON envelope + cohérence du registre `error.code` ;
-- `cli/acceptance/e2e/` — tests boîte noire contre un serveur WeKnora réel (style testscript), variables d’env pointant vers le serveur de test ; CI via `.github/workflows/cli-e2e.yml`, **déclenchement à la demande** (`workflow_dispatch` manuel ou label PR `acceptance-e2e`), secrets `WEKNORA_E2E_HOST` / `WEKNORA_E2E_TOKEN`.
+- `cli/acceptance/e2e/` — tests boîte noire contre un serveur GsKnora réel (style testscript), variables d’env pointant vers le serveur de test ; CI via `.github/workflows/cli-e2e.yml`, **déclenchement à la demande** (`workflow_dispatch` manuel ou label PR `acceptance-e2e`), secrets `WEKNORA_E2E_HOST` / `WEKNORA_E2E_TOKEN`.
 
 ### Répertoire tests/ et tests frontend {#repertoire-tests-et-frontend}
 
@@ -365,7 +365,7 @@ Le chunker expose `SplitWithDiagnostics()` (`internal/infrastructure/chunker/str
 `scripts/cloud-image/` prépare des images de distribution sur une machine Linux dédiée et jetable. Le déploiement courant passe par [Installation et déploiement](../01-getting-started/02-installation.md) ; inutile d’exécuter ces scripts dans ce cas.
 
 - `prepare.sh` télécharge les artefacts pour `WEKNORA_REF`, pull les images et installe les unités systemd. Cette ref fixe aussi la version d’image : vérifiez que le tag existe. Les unités systemd fournies utilisent `/opt/WeKnora` ; changer uniquement une variable de répertoire dans le script ne suffit pas pour déplacer l’installation.
-- `cleanup.sh` efface données, secrets, clés SSH autorisées, journaux et cache Docker sur la machine de fabrication puis arrête la VM ; impact au-delà du dossier WeKnora — réservé à une machine de build dédiée et validée.
+- `cleanup.sh` efface données, secrets, clés SSH autorisées, journaux et cache Docker sur la machine de fabrication puis arrête la VM ; impact au-delà du dossier GsKnora — réservé à une machine de build dédiée et validée.
 - `firstboot.sh` sur une nouvelle instance génère les secrets, écrit `.env` et démarre Compose ; désactive ensuite le service first-boot sans supprimer le script.
 
 Avant de fabriquer une image, validez la cohérence scripts / version choisie. Avant distribution, testez sur une instance neuve : démarrage, santé des services, indépendance des secrets. Ce guide ne certifie pas l’homologation sur une plateforme cloud particulière.

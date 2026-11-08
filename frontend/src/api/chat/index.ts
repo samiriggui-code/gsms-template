@@ -21,12 +21,31 @@ export async function createSessions(data: CreateSessionRequest = {}) {
   return post("/api/v1/sessions", data);
 }
 
-export async function getSessionsList(page: number, page_size: number, source?: string, kind?: SessionKind) {
+export interface SessionListFilters {
+  keyword?: string;
+  assistantId?: string;
+  hasMessages?: boolean;
+  activeFrom?: string;
+  activeTo?: string;
+}
+
+export async function getSessionsList(
+  page: number,
+  page_size: number,
+  source?: string,
+  kind?: SessionKind,
+  filters: SessionListFilters = {},
+) {
   const params = new URLSearchParams({ page: String(page), page_size: String(page_size) });
   if (source) {
     params.set("source", source);
   }
   if (kind) params.set("kind", kind);
+  if (filters.keyword) params.set("keyword", filters.keyword);
+  if (filters.assistantId) params.set("assistant_id", filters.assistantId);
+  if (filters.hasMessages) params.set("has_messages", "true");
+  if (filters.activeFrom) params.set("active_from", filters.activeFrom);
+  if (filters.activeTo) params.set("active_to", filters.activeTo);
   return get(`/api/v1/sessions?${params.toString()}`);
 }
 

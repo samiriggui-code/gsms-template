@@ -155,6 +155,7 @@ func (s *AutomationService) Bind(
 	runs *SuspendedRunService, streams interfaces.StreamManager,
 ) {
 	s.sessions, s.broker, s.runs, s.streams = sessions, broker, runs, streams
+	briefSource.Store(s)
 }
 
 // automationOwner is the signed-in web user an automation of ctx belongs to.
@@ -316,6 +317,9 @@ func applyAutomationPatch(a *types.Automation, p *types.AutomationPatch) {
 	if p.NotifyOnSuccess != nil {
 		a.NotifyOnSuccess = *p.NotifyOnSuccess
 	}
+	if p.AnnounceByVoice != nil {
+		a.AnnounceByVoice = *p.AnnounceByVoice
+	}
 }
 
 // validate normalizes a and checks it can run; it returns its schedule.
@@ -445,7 +449,7 @@ func (s *AutomationService) Create(ctx context.Context, p *types.AutomationPatch
 var automationEditable = []string{
 	"name", "description", "model_id", "instruction", "trigger_config", "session_mode", "carry_last_result",
 	"misfire_policy", "overlap_policy", "access_level", "approval_timeout_minutes", "limits",
-	"notify_on_success", "enabled", "next_run_at", "paused_reason", "consecutive_failures", "version",
+	"notify_on_success", "announce_by_voice", "enabled", "next_run_at", "paused_reason", "consecutive_failures", "version",
 	"updated_at",
 }
 

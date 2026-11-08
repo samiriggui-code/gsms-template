@@ -218,6 +218,7 @@
                         </div>
                     </template>
                 </div>
+                <AllConversationsLink v-if="!batchMode && activeSessionBucketKey === DEFAULT_SESSION_BUCKET_KEY" />
             </div>
         </div>
 
@@ -252,7 +253,7 @@
 import { storeToRefs } from 'pinia';
 import { onMounted, onUnmounted, watch, computed, ref, h, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getSessionsList, batchDelSessions, deleteAllSessions, getSession } from "@/api/chat/index";
+import { getSessionsList, batchDelSessions, getSession, getMessageList as loadSessionMessages } from "@/api/chat/index";
 import { useChatResourcesStore } from '@/stores/chatResources';
 import { listAllIMChannels } from '@/api/agent/index';
 import SessionSidebarRow from './SessionSidebarRow.vue';
@@ -304,6 +305,7 @@ import { useSessionActivityStore } from '@/stores/sessionActivity';
 import { useAuthStore } from '@/stores/auth';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
 import { TOOLBOX_ITEMS, canAccessToolboxSection } from '@/config/toolbox';
+import { UNKNOWN_READINESS, toolboxSectionWorks } from '@/views/espace-ia/workspaceReadiness';
 import BrowserIcon from '@/components/icons/BrowserIcon.vue';
 import { useBrowserConnectionStore } from '@/stores/browserConnection';
 import { useOrganizationStore } from '@/stores/organization';
@@ -314,6 +316,13 @@ import AssistantButton from '@/components/assistant/AssistantButton.vue';
 import { MessagePlugin, DialogPlugin, Icon as TIcon } from "tdesign-vue-next";
 import UserMenu from '@/components/UserMenu.vue';
 import TenantSelector from '@/components/TenantSelector.vue';
+import AllConversationsLink from '@/views/conversations/AllConversationsLink.vue';
+import {
+    bucketAutoPaginates,
+    sidebarBucketListFilters,
+    visibleSidebarItems,
+    webBucketNeedsMoreRecent,
+} from './sessionSidebarRecent';
 import { useI18n } from 'vue-i18n';
 import { useEditorResourcesStore } from '@/stores/editorResources';
 
@@ -330,6 +339,7 @@ import dingtalkLogo from '@/assets/img/im/dingtalk.svg';
 import mattermostLogo from '@/assets/img/im/mattermost.svg';
 import wechatLogo from '@/assets/img/im/wechat.svg';
 import qqbotLogo from '@/assets/img/im/qqbot.png';
+import whatsappLogo from '@/assets/img/im/whatsapp.svg';
 
 const PLATFORM_LOGO: Record<string, string> = {
     wecom: wecomLogo,
@@ -341,6 +351,7 @@ const PLATFORM_LOGO: Record<string, string> = {
     mattermost: mattermostLogo,
     wechat: wechatLogo,
     qqbot: qqbotLogo,
+    whatsapp: whatsappLogo,
 };
 
 const platformLogo = (p: string): string => (p ? PLATFORM_LOGO[p] || '' : '');
@@ -357,6 +368,10 @@ const toolboxPreview = computed(() => TOOLBOX_ITEMS.filter((item) => canAccessTo
     canAccessAllTenants: authStore.canAccessAllTenants,
     hasRole: (role) => authStore.hasRole(role),
     isSupported: (capability) => deploymentCapabilities.isSupported(capability),
+    // Même filtre que la Boîte à outils : connexion du navigateur non proposée par ce serveur (views/espace-ia).
+}) && toolboxSectionWorks(item.key, {
+    ...UNKNOWN_READINESS,
+    browser: browserConnection.loaded ? browserConnection.enabled : null,
 })));
 const orgStore = useOrganizationStore();
 const uiStore = useUIStore();
@@ -407,7 +422,8 @@ const browserStackStatus = computed(() => {
     if (!browserConnection.loaded || !browserConnection.enabled || !browserConnection.device) return '';
     return browserConnection.connected ? 'connected' : 'offline';
 });
-watch(() => uiStore.sidebarBrowserStatus && toolboxPreview.value.some((tool) => tool.key === 'browserconnection'), (visible) => {
+// Lu aussi quand le statut n'est pas affiché : sans connexion du navigateur sur ce serveur, l'icône est retirée.
+watch(() => toolboxPreview.value.some((tool) => tool.key === 'browserconnection'), (visible) => {
     if (visible && !browserConnection.loaded) browserConnection.refresh().catch(() => {});
 }, { immediate: true });
 const commandPaletteStore = useCommandPaletteStore();
@@ -472,11 +488,10 @@ const batchMode = ref(false)
 const batchSelectedIds = ref<string[]>([])
 const batchDeleting = ref(false)
 
-const allSessionIds = computed(() => {
-    const chatMenu = (menuArr.value as unknown as MenuItem[]).find((item: MenuItem) => item.path === 'creatChat');
-    if (!chatMenu?.children) return [];
-    return (chatMenu.children as any[]).map((s: any) => s.id);
-})
+// La barre n'affiche qu'un extrait : on ne sélectionne que les lignes visibles.
+const allSessionIds = computed(() =>
+    filteredGroupedSessions.value.flatMap((group) => group.items.map((item) => item.id))
+)
 
 const isAllBatchSelected = computed(() =>
     allSessionIds.value.length > 0 && batchSelectedIds.value.length === allSessionIds.value.length
@@ -486,9 +501,7 @@ const isBatchIndeterminate = computed(() =>
     batchSelectedIds.value.length > 0 && batchSelectedIds.value.length < allSessionIds.value.length
 )
 
-const batchDisplayCount = computed(() =>
-    isAllBatchSelected.value ? total.value : batchSelectedIds.value.length
-)
+const batchDisplayCount = computed(() => batchSelectedIds.value.length)
 
 // 是否可以访问所有空间
 const canAccessAllTenants = computed(() => authStore.canAccessAllTenants);
@@ -596,7 +609,7 @@ const filteredGroupedSessions = computed(() => {
     const bucket = activeBucket.value;
     if (!bucket?.items.length) return [];
     return groupSessionsByDate(
-        bucket.items.map((item) => ({
+        visibleSidebarItems(bucket, { currentId: route.params.chatid as string | undefined }).map((item) => ({
             ...item,
             path: `chat/${item.id}`,
             title: item.title || '',
@@ -659,7 +672,7 @@ const ensureBucketFillsViewport = async (key: string) => {
         await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         const container = scrollContainer.value;
         const bucket = sessionBuckets.value[key];
-        if (!container || !bucket || !bucketHasMore(bucket) || bucket.loading) break;
+        if (!container || !bucket || !bucketAutoPaginates(bucket) || !bucketHasMore(bucket) || bucket.loading) break;
 
         const hasOverflow = container.scrollHeight > container.clientHeight + 1;
         if (hasOverflow) break;
@@ -702,40 +715,26 @@ const toggleBatchSelectAll = (checked: boolean) => {
 
 const handleInlineBatchDelete = () => {
     if (batchSelectedIds.value.length === 0) return
-    const isDeleteAll = isAllBatchSelected.value
     const displayCount = batchDisplayCount.value
     const confirmDialog = DialogPlugin.confirm({
         header: t('batchManage.deleteConfirmTitle'),
-        body: isDeleteAll
-            ? t('batchManage.deleteAllConfirmBody') || t('batchManage.deleteConfirmBody', { count: displayCount })
-            : t('batchManage.deleteConfirmBody', { count: displayCount }),
+        body: t('batchManage.deleteConfirmBody', { count: displayCount }),
         confirmBtn: { content: t('batchManage.delete'), theme: 'danger' as const },
         cancelBtn: t('batchManage.cancel'),
         theme: 'warning',
         onConfirm: async () => {
             batchDeleting.value = true
             try {
-                let res: any
-                if (isDeleteAll) {
-                    res = await deleteAllSessions()
-                } else {
-                    res = await batchDelSessions([...batchSelectedIds.value])
-                }
+                const res: any = await batchDelSessions([...batchSelectedIds.value])
                 if (res && res.success === true) {
-                    if (isDeleteAll) {
-                        usemenuStore.clearMenuArr();
-                        total.value = 0;
-                        await getMessageList();
-                    } else {
-                        let next = sessionBuckets.value;
-                        for (const id of batchSelectedIds.value) {
-                            next = removeSessionFromBuckets(next, id);
-                        }
-                        sessionBuckets.value = next;
-                        syncMenuStoreFromBuckets();
+                    let next = sessionBuckets.value;
+                    for (const id of batchSelectedIds.value) {
+                        next = removeSessionFromBuckets(next, id);
                     }
+                    sessionBuckets.value = next;
+                    syncMenuStoreFromBuckets();
                     const currentChatId = route.params.chatid as string;
-                    if (currentChatId && (isDeleteAll || batchSelectedIds.value.includes(currentChatId))) {
+                    if (currentChatId && batchSelectedIds.value.includes(currentChatId)) {
                         router.push('/platform/creatChat');
                     }
                     batchSelectedIds.value = []
@@ -793,7 +792,7 @@ const buildSessionMenuOptions = (item: any) => {
 
 const updateSessionInBuckets = (
     sessionId: string,
-    patch: Partial<{ is_pinned: boolean; pinned_at: string | null; title: string; isNoTitle?: boolean }>,
+    patch: Partial<{ is_pinned: boolean; pinned_at: string | null; title: string; isNoTitle?: boolean; has_messages: boolean }>,
 ) => {
     const next: Record<string, SidebarSessionBucket> = {};
     for (const [key, bucket] of Object.entries(sessionBuckets.value)) {
@@ -956,9 +955,12 @@ const loadBucketPage = async (key: string, page?: number, token?: number) => {
     };
 
     try {
-        const res: any = await getSessionsList(nextPage, SIDEBAR_BUCKET_PAGE_SIZE, bucket.apiSource);
+        const res: any = await getSessionsList(nextPage, SIDEBAR_BUCKET_PAGE_SIZE, bucket.apiSource, undefined, sidebarBucketListFilters(bucket));
         if (activeToken !== bucketRequestToken) return;
-        const rows = (res?.data || []).map((item: any) => mapSessionRow(item));
+        const rows = (res?.data || []).map((item: any) => ({
+            ...mapSessionRow(item),
+            has_messages: bucket.kind === 'web' ? true : undefined,
+        }));
         const current = sessionBuckets.value[key];
         sessionBuckets.value = {
             ...sessionBuckets.value,
@@ -1016,6 +1018,12 @@ const syncActiveBucketFromChat = async (sessionId: string | undefined) => {
             if (sessionBuckets.value[candidate]) {
                 bucketKey = candidate;
             }
+            // Ouverte depuis la page « Conversations » : hors du lot chargé, elle doit rester visible et marquée.
+            const web = sessionBuckets.value.web;
+            if (candidate === DEFAULT_SESSION_BUCKET_KEY && web && res?.data?.id) {
+                sessionBuckets.value = { ...sessionBuckets.value, web: prependSessionToWebBucket(web, mapSessionRow(res.data)) };
+                syncMenuStoreFromBuckets();
+            }
         } catch {
             // Fall through: leave the default bucket active on lookup failure.
         }
@@ -1026,6 +1034,37 @@ const syncActiveBucketFromChat = async (sessionId: string | undefined) => {
     const bucket = sessionBuckets.value[bucketKey];
     if (bucket && !bucket.loaded && !bucket.loading) {
         await loadBucketPage(bucketKey, 1);
+    }
+};
+
+/** Le serveur classe les épinglées d'abord : on complète la liste courte si elles occupent toute une page. */
+const fillRecentWebBucket = async (token: number) => {
+    const MAX_PAGES = 10;
+    for (let i = 0; i < MAX_PAGES; i++) {
+        const web = sessionBuckets.value.web;
+        if (token !== bucketRequestToken || !web || !webBucketNeedsMoreRecent(web)) return;
+        const before = web.items.length;
+        await loadBucketPage('web', undefined, token);
+        if ((sessionBuckets.value.web?.items.length ?? 0) <= before) return;
+    }
+};
+
+/** Une conversation quittée sans message connu : le serveur tranche, puis elle reste ou disparaît de la barre (rien n'est supprimé). */
+const settleLeftSession = async (sessionId: string) => {
+    const row = sessionBuckets.value.web?.items.find((item) => item.id === sessionId);
+    if (!row || row.has_messages === true) return;
+    let res: any;
+    try {
+        res = await loadSessionMessages({ session_id: sessionId, limit: 1, created_at: '' });
+    } catch {
+        return;
+    }
+    if (!res?.success || route.params.chatid === sessionId) return;
+    if ((res.data || []).length > 0) {
+        updateSessionInBuckets(sessionId, { has_messages: true });
+    } else {
+        sessionBuckets.value = removeSessionFromBuckets(sessionBuckets.value, sessionId);
+        syncMenuStoreFromBuckets();
     }
 };
 
@@ -1044,7 +1083,7 @@ const initSessionBuckets = async () => {
     // 首屏：拉 web 会话 + 轻量探测各渠道 count（不拉完整列表）；有会话的渠道才展示文件夹
     const channelKeys = defs.map((def) => def.key).filter((key) => isChannelBucketKey(key));
     await Promise.all([
-        loadBucketPage('web', 1, token),
+        loadBucketPage('web', 1, token).then(() => fillRecentWebBucket(token)),
         probeChannelBucketCounts(channelKeys, token),
     ]);
 
@@ -1065,7 +1104,7 @@ const checkScrollBottom = async () => {
     const container = scrollContainer.value;
     const key = activeSessionBucketKey.value;
     const bucket = sessionBuckets.value[key];
-    if (!container || !bucket || !bucketHasMore(bucket) || bucket.loading) return;
+    if (!container || !bucket || !bucketAutoPaginates(bucket) || !bucketHasMore(bucket) || bucket.loading) return;
 
     const { scrollTop, scrollHeight, clientHeight } = container;
     const hasOverflow = scrollHeight > clientHeight + 1;
@@ -1125,6 +1164,10 @@ const handleSessionMutation = (event: Event) => {
             ...detail.patch,
             ...(detail.patch.title ? { isNoTitle: false } : {}),
         });
+    }
+    // Épinglée depuis la page « Conversations » alors qu'elle n'était pas chargée dans la barre.
+    if (detail.patch?.is_pinned && !sessionExistsInBuckets(detail.sessionId)) {
+        void loadBucketPage(DEFAULT_SESSION_BUCKET_KEY, 1);
     }
     if (detail.removed) {
         sessionBuckets.value = removeSessionFromBuckets(sessionBuckets.value, detail.sessionId);
@@ -1194,6 +1237,8 @@ watch([() => route.name, () => route.params], (newvalue, oldvalue) => {
         ensureSessionInSidebar(newChatId);
         void syncActiveBucketFromChat(newChatId);
     }
+    const leftChatId = (oldvalue?.[1] as any)?.chatid as string | undefined;
+    if (leftChatId && leftChatId !== newChatId) void settleLeftSession(leftChatId);
 
     // 路由变化时更新图标状态和知识库信息（不涉及对话列表）
     getIcon(nameStr);

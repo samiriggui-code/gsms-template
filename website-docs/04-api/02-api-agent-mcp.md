@@ -347,7 +347,7 @@ curl -X POST $BASE/api/v1/mcp-services/mcp-1/oauth/authorize-url -H "Authorizati
 
 ### POST /api/v1/mcp-services/:id/oauth/assertion
 
-Rôle : Obtenir un token OAuth pour l’utilisateur courant via JWT Bearer (RFC 7523), sans redirection navigateur. Cas d’usage : WeKnora derrière une autre application qui gère la connexion et appelle WeKnora pour l’utilisateur — l’application émet une assertion représentant l’utilisateur (ex. ID-JAG pour MCP Enterprise-Managed Authorization), WeKnora la transmet telle quelle au serveur d’autorisation pour validation. Utilise le client OAuth déjà enregistré pour ce service (pas d’enregistrement dynamique ; 400 s’il n’y a pas encore de client). Le token obtenu est identique à celui du callback OAuth ; refresh, statut et révocation inchangés. Permissions : Viewer+.
+Rôle : Obtenir un token OAuth pour l’utilisateur courant via JWT Bearer (RFC 7523), sans redirection navigateur. Cas d’usage : GsKnora derrière une autre application qui gère la connexion et appelle GsKnora pour l’utilisateur — l’application émet une assertion représentant l’utilisateur (ex. ID-JAG pour MCP Enterprise-Managed Authorization), GsKnora la transmet telle quelle au serveur d’autorisation pour validation. Utilise le client OAuth déjà enregistré pour ce service (pas d’enregistrement dynamique ; 400 s’il n’y a pas encore de client). Le token obtenu est identique à celui du callback OAuth ; refresh, statut et révocation inchangés. Permissions : Viewer+.
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |

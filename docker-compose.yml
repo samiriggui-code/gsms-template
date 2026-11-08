@@ -25,6 +25,7 @@ services:
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-}
       - PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://www.global-it-ss.com}
       - DOCS_BASE_URL=${DOCS_BASE_URL:-https://www.global-it-ss.com/docs/}
+      - SHOW_CHINA_INTEGRATIONS=${SHOW_CHINA_INTEGRATIONS:-false}
       - APP_HOST=${APP_HOST:-app}
       # APP_BACKEND_PORT: the port NGINX proxies to (default 8080).
       # For local deployment this is the App container's listening port, independent of host-mapped APP_PORT.
