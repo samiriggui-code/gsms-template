@@ -16,7 +16,7 @@ const HIDDEN_PARSER_ENGINES = new Set([
   'paddleocr_vl_cloud',
 ])
 
-const HIDDEN_INTEGRATIONS = new Set(['claw'])
+const HIDDEN_INTEGRATIONS = new Set(['claw', 'chrome'])
 
 export function isHiddenProvider(id: string | null | undefined): boolean {
   return id === WEKNORA_CLOUD_ID

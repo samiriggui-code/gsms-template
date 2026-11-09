@@ -1019,6 +1019,8 @@ export default {
       capabilityRetrieveHint: '允许读取、查询和检索所选知识库范围内的数据；不创建会话，也不修改内容。',
       capabilityChat: '对话能力',
       capabilityChatHint: '允许该密钥发起对话并管理自己的会话；不修改知识库内容。',
+      capabilityVoice: 'Voice',
+      capabilityVoiceHint: 'Let this key use dictation and reading aloud. Each use may be billed by the workspace voice provider. Grants no access to conversations or knowledge bases.',
       capabilityReadAgents: '读取智能体',
       capabilityReadAgentsHint: '允许列出智能体、查看智能体详情、读取智能体预设和建议问题；不允许发起对话或修改智能体。',
       capabilityIngest: '写入知识库内容',

@@ -252,6 +252,12 @@ func apiKeyChat(base middleware.APIKeyRoutePolicy) middleware.APIKeyRoutePolicy 
 	return base.WithCapability(types.APIKeyCapabilityChat)
 }
 
+// apiKeyVoice layers the "voice" capability on top of a base policy so a
+// scoped key can use dictation and reading aloud.
+func apiKeyVoice(base middleware.APIKeyRoutePolicy) middleware.APIKeyRoutePolicy {
+	return base.WithCapability(types.APIKeyCapabilityVoice)
+}
+
 // apiKeyReadAgents layers the "read_agents" capability on top of a base
 // policy so scoped integrations can inspect available agents without chat or
 // authoring permissions.
