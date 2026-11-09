@@ -356,6 +356,7 @@ type ParserEngineConfig struct {
 	// Docling self-hosted service (docling-serve).
 	DoclingEndpoint string `json:"docling_endpoint,omitempty"` // e.g. http://docling:5001
 	DoclingAPIKey   string `json:"docling_api_key,omitempty"`  // DOCLING_SERVE_API_KEY, when the server sets one
+	DoclingOCRMode  string `json:"docling_ocr_mode,omitempty"` // french (default when empty) or fast
 
 	// Mistral OCR API.
 	MistralOCRAPIKey string `json:"mistral_ocr_api_key,omitempty"`
@@ -366,6 +367,13 @@ const (
 	MinerUParseMethodAuto = "auto"
 	MinerUParseMethodOCR  = "ocr"
 	MinerUParseMethodText = "txt"
+)
+
+// Docling OCR modes. French reads accents correctly but takes several times
+// longer on CPU; fast keeps the service's default engine.
+const (
+	DoclingOCRModeFrench = "french"
+	DoclingOCRModeFast   = "fast"
 )
 
 // ResolveMinerUParseMethod normalizes the explicit MinerU parse method and
@@ -486,6 +494,9 @@ func (c *ParserEngineConfig) ToOverridesMap() map[string]string {
 	}
 	if c.DoclingAPIKey != "" {
 		m["docling_api_key"] = c.DoclingAPIKey
+	}
+	if c.DoclingOCRMode != "" {
+		m["docling_ocr_mode"] = c.DoclingOCRMode
 	}
 	if c.MistralOCRAPIKey != "" {
 		m["mistral_ocr_api_key"] = c.MistralOCRAPIKey

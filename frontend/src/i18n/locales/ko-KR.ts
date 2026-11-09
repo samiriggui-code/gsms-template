@@ -8167,6 +8167,10 @@ export default {
       paddleocrVlEndpointPlaceholder: '예: http://your-paddleocr-vl:8080',
       paddleocrVlEndpointHint: 'PaddleOCR-VL 전체 서비스(pipeline) 주소를 입력하세요. /layout-parsing 접미사는 불필요합니다',
       doclingApiKeyPlaceholder: 'Optional: DOCLING_SERVE_API_KEY, if the service sets one',
+      doclingOcrMode: 'Scanned document reading',
+      doclingOcrModeFrench: 'French, more accurate',
+      doclingOcrModeFast: 'Fast',
+      doclingOcrModeHint: 'French keeps accents on scans but takes several times longer. PDFs that already contain text are not affected.',
       mistralOcrApiKeyPlaceholder: 'Mistral API key',
       paddleocrVlCloudTokenPlaceholder: 'PaddleOCR-VL AI Studio Token'
     },

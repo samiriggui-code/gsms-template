@@ -141,6 +141,7 @@ export interface ParserEngineConfig {
   // Docling (self-hosted docling-serve)
   docling_endpoint?: string
   docling_api_key?: string
+  docling_ocr_mode?: 'french' | 'fast'
   // Mistral OCR API
   mistral_ocr_api_key?: string
   mistral_ocr_model?: string

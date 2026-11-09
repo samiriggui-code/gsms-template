@@ -422,6 +422,14 @@
               <template #prefix-icon><t-icon name="lock-on" /></template>
             </t-input>
           </div>
+          <div class="form-item">
+            <label class="form-label">{{ $t('settings.parser.doclingOcrMode') }}</label>
+            <t-select v-model="config.docling_ocr_mode">
+              <t-option value="french" :label="$t('settings.parser.doclingOcrModeFrench')" />
+              <t-option value="fast" :label="$t('settings.parser.doclingOcrModeFast')" />
+            </t-select>
+            <p class="form-desc">{{ $t('settings.parser.doclingOcrModeHint') }}</p>
+          </div>
         </section>
 
         <!-- Mistral OCR API -->
@@ -516,6 +524,7 @@ const DEFAULT_PARSER_CONFIG: ParserEngineConfig = {
   paddleocr_vl_use_chart_recognition: false,
   docling_endpoint: '',
   docling_api_key: '',
+  docling_ocr_mode: 'french',
   mistral_ocr_api_key: '',
   mistral_ocr_model: 'mistral-ocr-latest',
   paddleocr_vl_cloud_token: '',
@@ -663,6 +672,7 @@ async function loadConfig() {
       paddleocr_vl_use_chart_recognition: data?.paddleocr_vl_use_chart_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_use_chart_recognition ?? false,
       docling_endpoint: data?.docling_endpoint ?? DEFAULT_PARSER_CONFIG.docling_endpoint ?? '',
       docling_api_key: data?.docling_api_key ?? DEFAULT_PARSER_CONFIG.docling_api_key ?? '',
+      docling_ocr_mode: data?.docling_ocr_mode || DEFAULT_PARSER_CONFIG.docling_ocr_mode,
       mistral_ocr_api_key: data?.mistral_ocr_api_key ?? DEFAULT_PARSER_CONFIG.mistral_ocr_api_key ?? '',
       mistral_ocr_model: data?.mistral_ocr_model ?? DEFAULT_PARSER_CONFIG.mistral_ocr_model ?? '',
       paddleocr_vl_cloud_token: data?.paddleocr_vl_cloud_token ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_token ?? '',
@@ -708,6 +718,7 @@ function buildConfigPayload(): ParserEngineConfig {
     paddleocr_vl_use_chart_recognition: config.value.paddleocr_vl_use_chart_recognition,
     docling_endpoint: config.value.docling_endpoint?.trim() ?? '',
     docling_api_key: config.value.docling_api_key?.trim() ?? '',
+    docling_ocr_mode: config.value.docling_ocr_mode,
     mistral_ocr_api_key: config.value.mistral_ocr_api_key?.trim() ?? '',
     mistral_ocr_model: config.value.mistral_ocr_model?.trim() ?? '',
     paddleocr_vl_cloud_token: config.value.paddleocr_vl_cloud_token?.trim() ?? '',
