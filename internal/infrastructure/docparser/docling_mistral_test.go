@@ -58,8 +58,10 @@ func newTestDoclingReader(endpoint string) *DoclingReader {
 func TestDoclingReaderConvertsAndExtractsImages(t *testing.T) {
 	allowLoopbackSSRF(t)
 	result, err := json.Marshal(map[string]any{
-		"status":   "success",
-		"document": map[string]string{"md_content": "# Titre\n\n![Figure](data:image/png;base64," + tinyPNGBase64 + ")\n"},
+		"status": "success",
+		"document": map[string]string{
+			"md_content": "# Titre\n\n![Figure](data:image/png;base64," + tinyPNGBase64 + ")\n",
+		},
 	})
 	require.NoError(t, err)
 	server := newFakeDocling(t, "success", string(result))

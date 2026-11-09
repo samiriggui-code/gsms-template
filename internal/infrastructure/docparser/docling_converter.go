@@ -71,14 +71,14 @@ func (c *DoclingReader) Read(ctx context.Context, req *types.ReadRequest) (*type
 
 	taskID, err := c.submit(ctx, req)
 	if err != nil {
-		return nil, fmt.Errorf("Docling submit: %w", err)
+		return nil, fmt.Errorf("docling submit: %w", err)
 	}
 	if err := c.waitForTask(ctx, taskID); err != nil {
-		return nil, fmt.Errorf("Docling poll: %w", err)
+		return nil, fmt.Errorf("docling poll: %w", err)
 	}
 	mdContent, err := c.fetchMarkdown(ctx, taskID)
 	if err != nil {
-		return nil, fmt.Errorf("Docling result: %w", err)
+		return nil, fmt.Errorf("docling result: %w", err)
 	}
 
 	mdContent, imageRefs := extractDoclingImages(ctx, mdContent)
@@ -200,7 +200,7 @@ func (c *DoclingReader) doJSON(httpReq *http.Request, out any) error {
 	if err != nil {
 		return fmt.Errorf("HTTP request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, doclingMaxResultBytes))
 	if err != nil {
@@ -262,7 +262,7 @@ func PingDocling(endpoint string) (bool, string) {
 	if err != nil {
 		return false, fmt.Sprintf("Service Docling injoignable : %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return false, fmt.Sprintf("Service Docling en erreur (HTTP %d)", resp.StatusCode)
 	}

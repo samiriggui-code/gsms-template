@@ -122,7 +122,7 @@ func (c *MistralOCRReader) process(ctx context.Context, content []byte, mimeType
 	if err != nil {
 		return nil, fmt.Errorf("HTTP request: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, mistralOCRMaxResultBytes))
 	if err != nil {
@@ -209,7 +209,7 @@ func pingMistralOCRAt(baseURL, apiKey string) (bool, string) {
 	if err != nil {
 		return false, fmt.Sprintf("API Mistral injoignable : %v", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	switch {
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
