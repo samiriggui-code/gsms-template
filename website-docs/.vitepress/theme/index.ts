@@ -5,7 +5,11 @@ import SiteHeader from './SiteHeader.vue'
 import SidebarNavigationSync from './SidebarNavigationSync.vue'
 import MermaidZoom from './MermaidZoom.vue'
 import Screenshot from './Screenshot.vue'
+import { proAppUrl } from '../../shared/header'
+import { mountSiteChat } from '../../shared/site-chat'
 import './style.css'
+
+declare const __SITE_APP_URL__: string
 
 export default {
   extends: DefaultTheme,
@@ -16,5 +20,6 @@ export default {
   }),
   enhanceApp({ app }) {
     app.component('Screenshot', Screenshot)
+    if (!import.meta.env.SSR) void mountSiteChat('docs', __SITE_APP_URL__ || proAppUrl)
   },
 } satisfies Theme

@@ -31,6 +31,10 @@
   var POSITIONS = ['bottom-right', 'bottom-left', 'top-right', 'top-left'];
   var DEFAULT_POSITION = 'bottom-right';
   var DEFAULT_COLOR = '#07C05F';
+  var ICON_ATTRS = 'width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var CHAT_ICON = '<svg ' + ICON_ATTRS + '><path d="M21 11.5a8.4 8.4 0 0 1-12.2 7.5L3 21l2-5.8A8.5 8.5 0 1 1 21 11.5Z"/></svg>';
+  var CLOSE_ICON = '<svg ' + ICON_ATTRS + '><path d="M18 6 6 18M6 6l12 12"/></svg>';
   var DEFAULT_TITLE = 'AI Assistant';
   var DEFAULT_WIDTH = 400;
   var DEFAULT_HEIGHT = 600;
@@ -157,7 +161,7 @@
     var launcher = document.createElement('button');
     launcher.type = 'button';
     launcher.setAttribute('aria-label', title);
-    launcher.textContent = '💬';
+    launcher.innerHTML = CHAT_ICON;
     launcher.style.cssText = [
       'position:fixed',
       'z-index:2147483000',
@@ -166,7 +170,10 @@
       'border-radius:50%',
       'border:none',
       'cursor:pointer',
-      'font-size:24px',
+      'display:flex',
+      'align-items:center',
+      'justify-content:center',
+      'padding:0',
       'box-shadow:0 4px 16px rgba(0,0,0,.18)',
       'background:' + primaryColor,
       'color:#fff',
@@ -333,7 +340,7 @@
     function setOpen(next) {
       panelOpen = !!next;
       panel.style.display = panelOpen ? 'block' : 'none';
-      launcher.textContent = panelOpen ? '✕' : '💬';
+      launcher.innerHTML = panelOpen ? CLOSE_ICON : CHAT_ICON;
       if (panelOpen) {
         emit('open', { channelId: channelId });
       } else {

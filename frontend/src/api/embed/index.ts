@@ -8,6 +8,7 @@ export interface EmbedChannel {
   name: string
   enabled: boolean
   allowed_origins: string[]
+  site_placements?: string[]
   welcome_message: string
   rate_limit_per_minute: number
   rate_limit_per_day?: number
