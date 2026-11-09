@@ -1019,6 +1019,8 @@ export default {
       capabilityRetrieveHint: '允許讀取、查詢和檢索所選知識庫範圍內的資料；不建立會話，也不修改內容。',
       capabilityChat: '對話能力',
       capabilityChatHint: '允許該金鑰發起對話並管理自己的會話；不修改知識庫內容。',
+      capabilityVoice: 'Voice',
+      capabilityVoiceHint: 'Let this key use dictation and reading aloud. Each use may be billed by the workspace voice provider. Grants no access to conversations or knowledge bases.',
       capabilityReadAgents: '讀取智慧代理',
       capabilityReadAgentsHint: '允許列出智慧代理、查看智慧代理詳情、讀取智慧代理預設和建議問題；不允許發起對話或修改智慧代理。',
       capabilityIngest: '寫入知識庫內容',

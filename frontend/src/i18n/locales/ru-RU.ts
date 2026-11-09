@@ -1019,6 +1019,8 @@ export default {
       capabilityRetrieveHint: 'Чтение, запросы и поиск данных в выбранном диапазоне баз знаний. Не создаёт сессии и не изменяет содержимое.',
       capabilityChat: 'Диалог',
       capabilityChatHint: 'Позволяет этому ключу вести диалог и управлять собственными сессиями. Не изменяет содержимое баз знаний.',
+      capabilityVoice: 'Voice',
+      capabilityVoiceHint: 'Let this key use dictation and reading aloud. Each use may be billed by the workspace voice provider. Grants no access to conversations or knowledge bases.',
       capabilityReadAgents: 'Чтение агентов',
       capabilityReadAgentsHint: 'Список агентов, детали, пресеты и предлагаемые вопросы. Не разрешает диалог или изменение агентов.',
       capabilityIngest: 'Запись в базы знаний',

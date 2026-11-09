@@ -1019,6 +1019,8 @@ export default {
       capabilityRetrieveHint: '선택한 지식베이스 범위 내 데이터를 읽고 조회하고 검색할 수 있습니다. 세션을 만들거나 콘텐츠를 수정하지 않습니다.',
       capabilityChat: '대화 기능',
       capabilityChatHint: '이 키로 대화를 시작하고 자체 세션을 관리할 수 있습니다. 지식베이스 콘텐츠는 수정하지 않습니다.',
+      capabilityVoice: 'Voice',
+      capabilityVoiceHint: 'Let this key use dictation and reading aloud. Each use may be billed by the workspace voice provider. Grants no access to conversations or knowledge bases.',
       capabilityReadAgents: '에이전트 읽기',
       capabilityReadAgentsHint: '에이전트 목록, 상세 정보, 프리셋 및 추천 질문을 읽을 수 있습니다. 대화 시작이나 에이전트 수정은 허용하지 않습니다.',
       capabilityIngest: '지식베이스 콘텐츠 쓰기',

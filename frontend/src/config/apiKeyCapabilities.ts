@@ -13,7 +13,7 @@ export type ApiKeyCapabilityGroup = {
 }
 
 export const TENANT_API_KEY_CAPABILITIES: TenantAPIKeyCapability[] = [
-  'retrieve', 'chat', 'read_agents', 'ingest', 'manage_kbs',
+  'retrieve', 'chat', 'voice', 'read_agents', 'ingest', 'manage_kbs',
   'message_history', 'manage_agents', 'manage_mcp_services',
   'manage_datasources', 'manage_models', 'manage_vector_stores',
   'manage_storage_backends', 'manage_web_search', 'manage_channels',
@@ -42,6 +42,7 @@ export const TENANT_API_KEY_CAPABILITY_GROUPS: ApiKeyCapabilityGroup[] = [
     capabilities: [
       { value: 'retrieve', labelKey: 'integrations.api.capabilityRetrieve', hintKey: 'integrations.api.capabilityRetrieveHint' },
       { value: 'chat', labelKey: 'integrations.api.capabilityChat', hintKey: 'integrations.api.capabilityChatHint' },
+      { value: 'voice', labelKey: 'integrations.api.capabilityVoice', hintKey: 'integrations.api.capabilityVoiceHint' },
       { value: 'ingest', labelKey: 'integrations.api.capabilityIngest', hintKey: 'integrations.api.capabilityIngestHint' },
       { value: 'manage_kbs', labelKey: 'integrations.api.capabilityManageKbs', hintKey: 'integrations.api.capabilityManageKbsHint' },
       { value: 'message_history', labelKey: 'integrations.api.capabilityMessageHistory', hintKey: 'integrations.api.capabilityMessageHistoryHint' },

@@ -8947,6 +8947,8 @@ export default {
       capabilityRetrieveHint: 'Read, query, and search data inside the selected knowledge-base scope. Does not create sessions or modify content.',
       capabilityChat: 'Chat',
       capabilityChatHint: 'Let this key hold conversations and manage its own sessions. Does not modify knowledge-base content.',
+      capabilityVoice: 'Voice',
+      capabilityVoiceHint: 'Let this key use dictation and reading aloud. Each use may be billed by the workspace voice provider. Grants no access to conversations or knowledge bases.',
       capabilityReadAgents: 'Read agents',
       capabilityReadAgentsHint: 'List agents, read agent details, presets, and suggested questions. Does not allow chat or agent edits.',
       capabilityIngest: 'Write KB content',

@@ -8947,6 +8947,8 @@ export default {
       capabilityRetrieveHint: '選択したナレッジベースの範囲内でデータの読み取り、クエリ、検索を行います。セッションの作成やコンテンツの変更はできません。',
       capabilityChat: 'チャット',
       capabilityChatHint: 'このキーで会話を行い、自身のセッションを管理できます。ナレッジベースのコンテンツは変更できません。',
+      capabilityVoice: 'Voice',
+      capabilityVoiceHint: 'Let this key use dictation and reading aloud. Each use may be billed by the workspace voice provider. Grants no access to conversations or knowledge bases.',
       capabilityReadAgents: 'エージェントの読み取り',
       capabilityReadAgentsHint: 'エージェントの一覧、詳細、プリセット、推奨質問を読み取ります。チャットやエージェントの編集はできません。',
       capabilityIngest: 'ナレッジベースへの書き込み',

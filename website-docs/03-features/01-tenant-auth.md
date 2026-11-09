@@ -361,6 +361,7 @@ Après succès, `(KB, ID locataire effectif, permission)` est mis en contexte et
 | `manage_vector_stores` | vector stores et parseurs |
 | `manage_storage_backends` | backends objet |
 | `manage_web_search` | config recherche Web |
+| `voice` | dictée et lecture à voix haute (facturées par le fournisseur de voix) |
 | `run_evaluations` | lancer et consulter évaluations |
 | `manage_members` | membres et invitations locataire |
 | `manage_spaces` | appartenance org / espaces partagés |
