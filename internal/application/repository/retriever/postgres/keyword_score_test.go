@@ -191,3 +191,31 @@ func TestVectorRetrieveDoesNotRequireKeywordScoreFunction(t *testing.T) {
 		})
 	}
 }
+
+// pg_search refuses the generated-question exclusion next to a BM25 predicate,
+// so it must stay outside the ranked subquery.
+func TestKeywordsRetrieveExcludesGeneratedQuestionsAfterRanking(t *testing.T) {
+	repo, mock := newKeywordTestRepository(t)
+	mock.ExpectQuery(regexp.QuoteMeta(keywordScoreFunctionSQL)).
+		WillReturnRows(sqlmock.NewRows([]string{"score_function"}).AddRow("paradedb.score"))
+	params := types.RetrieveParams{
+		RetrieverType: types.KeywordsRetrieverType,
+		Query:         "kestrel", TopK: 5,
+		KnowledgeBaseIDs:              []string{"kb-test"},
+		ExcludeGeneratedQuestionKBIDs: []string{"kb-test"},
+	}
+	query := `FROM \(SELECT paradedb\.score\(id\) as score,.*content \|\|\| \$2.*` +
+		`ORDER BY "score" DESC LIMIT \$4\) AS ranked ` +
+		`WHERE NOT \(knowledge_base_id IN \(\$5\) AND source_type = 0.*` +
+		`ORDER BY "score" DESC LIMIT \$6`
+	mock.ExpectQuery(query).
+		WithArgs("kb-test", "kestrel", true, 5*keywordQuestionOverfetch, "kb-test", 5).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "chunk_id", "knowledge_id", "knowledge_base_id", "score"}).
+			AddRow(1, "chunk-test", "doc-test", "kb-test", 31.15))
+
+	results, err := repo.Retrieve(context.Background(), params)
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	require.Len(t, results[0].Results, 1)
+	require.NoError(t, mock.ExpectationsWereMet())
+}
