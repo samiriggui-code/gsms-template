@@ -67,6 +67,17 @@ func (r *embedChannelRepository) ListByTenant(
 	return rows, err
 }
 
+// ListWithSitePlacements returns every channel shown on the shipped site, across
+// workspaces, most recently changed first.
+func (r *embedChannelRepository) ListWithSitePlacements(ctx context.Context) ([]*types.EmbedChannel, error) {
+	var rows []*types.EmbedChannel
+	err := r.db.WithContext(ctx).
+		Where("CAST(site_placements AS TEXT) <> ?", "[]").
+		Order("updated_at DESC").
+		Find(&rows).Error
+	return rows, err
+}
+
 func (r *embedChannelRepository) Update(ctx context.Context, ch *types.EmbedChannel) error {
 	return r.db.WithContext(ctx).Save(ch).Error
 }

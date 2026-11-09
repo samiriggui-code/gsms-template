@@ -258,6 +258,7 @@ export default withMermaid(
     //（vitepress-plugin-mermaid#98）。只在能解析到这两个包时才预构建：lockfile 里的
     // mermaid 11.16.0 没有 fastdom，无条件 include 会报 Failed to resolve dependency。
     vite: {
+      define: { __SITE_APP_URL__: JSON.stringify((process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '')) },
       optimizeDeps: {
         include: ['fastdom', 'fastdom/extensions/fastdom-promised.js'].filter(installedDep),
       },

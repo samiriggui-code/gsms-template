@@ -5,8 +5,10 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	apperrors "github.com/Tencent/WeKnora/internal/errors"
@@ -69,6 +71,10 @@ func (s *embedChannelService) Create(
 	if len(originsJSON) == 0 {
 		originsJSON = []byte("[]")
 	}
+	sitePlacements := req.SitePlacements
+	if len(sitePlacements) == 0 {
+		sitePlacements = []byte("[]")
+	}
 	ch := &types.EmbedChannel{
 		TenantID:               tenantID,
 		AgentID:                agentID,
@@ -76,6 +82,7 @@ func (s *embedChannelService) Create(
 		Enabled:                req.Enabled,
 		PublishToken:           token,
 		AllowedOrigins:         originsJSON,
+		SitePlacements:         sitePlacements,
 		WelcomeMessage:         req.WelcomeMessage,
 		RateLimitPerMinute:     req.RateLimitPerMinute,
 		RateLimitPerDay:        req.RateLimitPerDay,
@@ -95,6 +102,9 @@ func (s *embedChannelService) Create(
 		ch.RateLimitPerDay = types.DefaultEmbedRateLimitPerDay
 	}
 	if err := s.repo.Create(ctx, ch); err != nil {
+		return nil, "", err
+	}
+	if err := s.releaseSitePlacements(ctx, ch); err != nil {
 		return nil, "", err
 	}
 	return ch, token, nil
@@ -179,10 +189,67 @@ func (s *embedChannelService) Update(
 		}
 		ch.AgentID = trimmed
 	}
+	if req.SitePlacements != nil {
+		ch.SitePlacements = req.SitePlacements
+	}
 	if err := s.repo.Update(ctx, ch); err != nil {
 		return nil, err
 	}
+	if err := s.releaseSitePlacements(ctx, ch); err != nil {
+		return nil, err
+	}
 	return ch, nil
+}
+
+// FindSiteChannel returns the enabled channel shown on a page of the shipped
+// site, or nil when that page has none.
+func (s *embedChannelService) FindSiteChannel(
+	ctx context.Context, placement string,
+) (*types.EmbedChannel, error) {
+	rows, err := s.repo.ListWithSitePlacements(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, ch := range rows {
+		if ch.Enabled && ch.HasSitePlacement(placement) {
+			return ch, nil
+		}
+	}
+	return nil, nil
+}
+
+// releaseSitePlacements takes the pages kept by ch away from every other
+// channel: a page of the shipped site shows a single chat.
+func (s *embedChannelService) releaseSitePlacements(ctx context.Context, keep *types.EmbedChannel) error {
+	taken := keep.SitePlacementsList()
+	if len(taken) == 0 {
+		return nil
+	}
+	rows, err := s.repo.ListWithSitePlacements(ctx)
+	if err != nil {
+		return err
+	}
+	for _, other := range rows {
+		if other.ID == keep.ID {
+			continue
+		}
+		current := other.SitePlacementsList()
+		remaining := slices.DeleteFunc(slices.Clone(current), func(p string) bool {
+			return slices.Contains(taken, p)
+		})
+		if len(remaining) == len(current) {
+			continue
+		}
+		encoded, err := json.Marshal(remaining)
+		if err != nil {
+			return err
+		}
+		other.SitePlacements = encoded
+		if err := s.repo.Update(ctx, other); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *embedChannelService) Delete(ctx context.Context, tenantID uint64, id string) error {

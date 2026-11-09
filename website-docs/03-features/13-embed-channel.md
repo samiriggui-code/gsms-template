@@ -13,6 +13,12 @@ Le canal prend en charge token statique et mode sécurisé, ainsi que les webhoo
 
 Côté visiteur, les images passent par un proxy d’auth propre au canal ; si les images ne s’affichent pas, voir [Accès externe aux images et fichiers](21-file-access.md).
 
+## Chat sur la page d'accueil et la documentation livrées
+
+Dans « Paramètres → Intégration web », l'administrateur de la plateforme choisit le type d'origine **Interne**, puis la page d'accueil et/ou la documentation. Il n'y a rien à coller : après l'enregistrement, on actualise la page et la bulle de chat apparaît. Une page affiche un seul chat : le dernier canal enregistré prend sa place.
+
+L'origine autorisée vient de `DOCS_BASE_URL`. La page obtient un jeton de session court auprès de `GET /api/v1/site-widget/{homepage|docs}` ; le jeton de publication ne quitte pas le serveur.
+
 ## Intégration du widget frontend
 
 Le SDK est un loader sans dépendance `frontend/public/weknora-widget.js` (servi à la racine GsKnora) : bouton flottant + panneau iframe vers la SPA `/embed/{channel_id}` (`frontend/src/embed-main.ts`).
