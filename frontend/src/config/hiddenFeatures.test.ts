@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   groupModelProviders,
+  isHiddenParserEngine,
   groupWebSearchProviders,
   isHiddenDataSourceType,
   isHiddenIMPlatform,
@@ -70,7 +71,7 @@ test('data source picker keeps confluence, gitlab, notion, rss, seafile and lark
 test('model vendors: preferred first, China ones in the other group, none dropped', () => {
   const ids = ['generic', 'aliyun', 'zhipu', 'volcengine', 'openai', 'deepseek', 'azure_openai', 'anthropic',
     'gemini', 'openrouter', 'litellm', 'jina', 'nvidia', 'cohere', 'elevenlabs', 'moonshot']
-  const { main, others } = groupModelProviders(ids.map((value) => ({ value })))
+  const { main, others } = groupModelProviders(ids.map((value) => ({ value })), shown)
   assert.deepEqual(main.map((p) => p.value), [
     'openrouter', 'anthropic', 'openai', 'generic', 'jina', 'cohere', 'gemini', 'azure_openai', 'elevenlabs',
     'litellm', 'nvidia',
@@ -82,7 +83,7 @@ test('model vendors: preferred first, China ones in the other group, none droppe
 
 test('web search vendors: China ones in the other group, order kept', () => {
   const ids = ['duckduckgo', 'baidu', 'bing', 'zhipu', 'searxng', 'metaso', 'bocha', 'deepseek', 'tavily']
-  const { main, others } = groupWebSearchProviders(ids.map((id) => ({ id })))
+  const { main, others } = groupWebSearchProviders(ids.map((id) => ({ id })), shown)
   assert.deepEqual(main.map((p) => p.id), ['duckduckgo', 'bing', 'searxng', 'tavily'])
   assert.deepEqual(others.map((p) => p.id), ['baidu', 'zhipu', 'metaso', 'bocha', 'deepseek'])
 })
@@ -103,4 +104,23 @@ test('data location line only for vendors whose default host is in China', () =>
   assert.equal(modelProviderDataLocationKey('openai'), '')
   assert.equal(modelProviderDataLocationKey('moonshot'), '')
   assert.equal(modelProviderDataLocationKey(undefined), '')
+})
+
+test('China vendors are hidden, except the one of the entry being edited', () => {
+  const models = [{ value: 'openai' }, { value: 'aliyun' }, { value: 'zhipu' }]
+  assert.deepEqual(groupModelProviders(models, hidden).others, [])
+  assert.deepEqual(groupModelProviders(models, { ...hidden, current: 'zhipu' }).others, [{ value: 'zhipu' }])
+  const engines = [{ id: 'google' }, { id: 'baidu' }]
+  assert.deepEqual(groupWebSearchProviders(engines, hidden).others, [])
+  assert.deepEqual(groupWebSearchProviders(engines, { ...hidden, current: 'baidu' }).others, [{ id: 'baidu' }])
+  assert.deepEqual(groupWebSearchProviders(engines, hidden).main, [{ id: 'google' }])
+})
+
+test('every Chinese parser engine is hidden, the European ones stay', () => {
+  for (const name of ['mineru', 'mineru_cloud', 'paddleocr_vl', 'paddleocr_vl_cloud']) {
+    assert.equal(isHiddenParserEngine(name), true, name)
+  }
+  for (const name of ['builtin', 'simple', 'anydoc', 'docling', 'mistral_ocr']) {
+    assert.equal(isHiddenParserEngine(name), false, name)
+  }
 })

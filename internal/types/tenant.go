@@ -352,6 +352,14 @@ type ParserEngineConfig struct {
 	PaddleOCRVLCloudModel               string `json:"paddleocr_vl_cloud_model,omitempty"` // e.g. PaddleOCR-VL-1.6
 	PaddleOCRVLCloudUseSealRecognition  *bool  `json:"paddleocr_vl_cloud_use_seal_recognition,omitempty"`
 	PaddleOCRVLCloudUseChartRecognition *bool  `json:"paddleocr_vl_cloud_use_chart_recognition,omitempty"`
+
+	// Docling self-hosted service (docling-serve).
+	DoclingEndpoint string `json:"docling_endpoint,omitempty"` // e.g. http://docling:5001
+	DoclingAPIKey   string `json:"docling_api_key,omitempty"`  // DOCLING_SERVE_API_KEY, when the server sets one
+
+	// Mistral OCR API.
+	MistralOCRAPIKey string `json:"mistral_ocr_api_key,omitempty"`
+	MistralOCRModel  string `json:"mistral_ocr_model,omitempty"` // e.g. mistral-ocr-latest
 }
 
 const (
@@ -472,6 +480,18 @@ func (c *ParserEngineConfig) ToOverridesMap() map[string]string {
 	}
 	if c.PaddleOCRVLUseChartRecognition != nil {
 		m["paddleocr_vl_use_chart_recognition"] = fmt.Sprintf("%v", *c.PaddleOCRVLUseChartRecognition)
+	}
+	if c.DoclingEndpoint != "" {
+		m["docling_endpoint"] = c.DoclingEndpoint
+	}
+	if c.DoclingAPIKey != "" {
+		m["docling_api_key"] = c.DoclingAPIKey
+	}
+	if c.MistralOCRAPIKey != "" {
+		m["mistral_ocr_api_key"] = c.MistralOCRAPIKey
+	}
+	if c.MistralOCRModel != "" {
+		m["mistral_ocr_model"] = c.MistralOCRModel
 	}
 	if c.PaddleOCRVLCloudToken != "" {
 		m["paddleocr_vl_cloud_token"] = c.PaddleOCRVLCloudToken

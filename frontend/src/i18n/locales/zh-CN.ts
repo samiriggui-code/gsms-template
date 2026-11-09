@@ -2670,6 +2670,14 @@ export default {
           name: 'WeKnora Cloud',
           desc: '使用 WeKnora Cloud 进行文档解析'
         },
+        docling: {
+          name: 'Docling',
+          desc: 'Self-hosted Docling service (documents stay on your server)'
+        },
+        mistral_ocr: {
+          name: 'Mistral OCR',
+          desc: 'Mistral OCR API (documents are sent to Mistral)'
+        },
         paddleocr_vl_cloud: {
           name: 'PaddleOCR-VL Cloud',
           desc: 'PaddleOCR-VL 云 API'
@@ -8147,6 +8155,8 @@ export default {
       mineruLegacySectionHint: 'MinerU 4.0 已移除以下请求参数，连接 4.0 及以上服务时会被忽略；VLM 地址改在 MinerU 服务端配置。',
       paddleocrVlEndpointPlaceholder: '如 http://your-paddleocr-vl:8080',
       paddleocrVlEndpointHint: '填写 PaddleOCR-VL 完整服务（pipeline）地址，无需 /layout-parsing 后缀',
+      doclingApiKeyPlaceholder: 'Optional: DOCLING_SERVE_API_KEY, if the service sets one',
+      mistralOcrApiKeyPlaceholder: 'Mistral API key',
       paddleocrVlCloudTokenPlaceholder: 'PaddleOCR-VL 飞桨星河社区 Token'
     },
     weknoraCloud: {
