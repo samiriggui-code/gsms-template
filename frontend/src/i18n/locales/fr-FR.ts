@@ -8941,6 +8941,8 @@ export default {
       capabilityRetrieveHint: 'Lire, interroger et rechercher les données du périmètre de bases de connaissances sélectionné. Ne crée pas de session et ne modifie pas le contenu.',
       capabilityChat: 'Chat',
       capabilityChatHint: 'Permet à cette clé de mener des conversations et de gérer ses propres sessions. Ne modifie pas le contenu des bases de connaissances.',
+      capabilityVoice: 'Voix',
+      capabilityVoiceHint: 'Permet à cette clé d\'utiliser la dictée et la lecture à voix haute. Chaque utilisation peut être facturée par le fournisseur de voix de l\'espace. Ne donne accès ni aux conversations ni aux bases de connaissances.',
       capabilityReadAgents: 'Lire les agents',
       capabilityReadAgentsHint: 'Lister les agents, lire leurs détails, préréglages et questions suggérées. Ne permet ni le chat ni la modification des agents.',
       capabilityIngest: 'Écrire du contenu dans les bases',

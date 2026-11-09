@@ -334,6 +334,7 @@ flowchart LR
 | `manage_vector_stores` | 管理向量库与解析器 |
 | `manage_storage_backends` | 管理对象存储后端 |
 | `manage_web_search` | 管理 Web 搜索配置 |
+| `voice` | Dictation and reading aloud (billed by the voice provider) |
 | `run_evaluations` | 运行与查看评估任务 |
 | `manage_members` | 管理租户成员与邀请 |
 | `manage_spaces` | 管理组织 / 共享空间成员关系 |
