@@ -41,6 +41,7 @@ var doclingInlineImagePattern = regexp.MustCompile(
 type DoclingReader struct {
 	endpoint     string
 	apiKey       string
+	ocrMode      string
 	timeout      time.Duration
 	pollInterval time.Duration
 }
@@ -50,6 +51,7 @@ func NewDoclingReader(overrides map[string]string) *DoclingReader {
 	return &DoclingReader{
 		endpoint:     strings.TrimRight(strings.TrimSpace(overrides["docling_endpoint"]), "/"),
 		apiKey:       strings.TrimSpace(overrides["docling_api_key"]),
+		ocrMode:      strings.TrimSpace(overrides["docling_ocr_mode"]),
 		timeout:      requestTimeoutFromEnv("WEKNORA_DOCLING_TIMEOUT", doclingDefaultTimeout),
 		pollInterval: doclingPollInterval,
 	}
@@ -89,15 +91,27 @@ func (c *DoclingReader) Read(ctx context.Context, req *types.ReadRequest) (*type
 	return &types.ReadResult{MarkdownContent: mdContent, ImageRefs: imageRefs}, nil
 }
 
-func (c *DoclingReader) submit(ctx context.Context, req *types.ReadRequest) (string, error) {
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
-	for field, value := range map[string]string{
+// doclingFormFields lists the conversion options. force_ocr stays off in every
+// mode, so a PDF that already holds text keeps it and only images are read.
+func doclingFormFields(ocrMode string) map[string]string {
+	fields := map[string]string{
 		"to_formats":        "md",
 		"image_export_mode": "embedded",
 		"do_ocr":            "true",
 		"table_mode":        "accurate",
-	} {
+	}
+	if ocrMode != types.DoclingOCRModeFast {
+		// The service's default engine has no French model and drops accents.
+		fields["ocr_preset"] = "easyocr"
+		fields["ocr_lang"] = "fr"
+	}
+	return fields
+}
+
+func (c *DoclingReader) submit(ctx context.Context, req *types.ReadRequest) (string, error) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	for field, value := range doclingFormFields(c.ocrMode) {
 		if err := writer.WriteField(field, value); err != nil {
 			return "", fmt.Errorf("write field %s: %w", field, err)
 		}

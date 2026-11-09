@@ -26,6 +26,9 @@ func newFakeDocling(t *testing.T, taskStatus, resultBody string) *httptest.Serve
 		assert.Equal(t, "md", r.FormValue("to_formats"))
 		assert.Equal(t, "embedded", r.FormValue("image_export_mode"))
 		assert.Equal(t, "accurate", r.FormValue("table_mode"))
+		assert.Equal(t, "easyocr", r.FormValue("ocr_preset"), "le français est le mode par défaut")
+		assert.Equal(t, "fr", r.FormValue("ocr_lang"))
+		assert.Empty(t, r.FormValue("force_ocr"), "le texte déjà présent dans un PDF doit être conservé")
 		require.Len(t, r.MultipartForm.File["files"], 1)
 		assert.Equal(t, "rapport.pdf", r.MultipartForm.File["files"][0].Filename)
 		_, _ = w.Write([]byte(`{"task_id":"t1","task_status":"pending"}`))
@@ -77,6 +80,25 @@ func TestDoclingReaderConvertsAndExtractsImages(t *testing.T) {
 	assert.Equal(t, "images/docling-1.png", got.ImageRefs[0].OriginalRef)
 	assert.Equal(t, "image/png", got.ImageRefs[0].MimeType)
 	assert.NotEmpty(t, got.ImageRefs[0].ImageData)
+}
+
+func TestDoclingFormFieldsFollowOCRMode(t *testing.T) {
+	for _, mode := range []string{"", types.DoclingOCRModeFrench} {
+		fields := doclingFormFields(mode)
+		assert.Equal(t, "easyocr", fields["ocr_preset"], "mode %q", mode)
+		assert.Equal(t, "fr", fields["ocr_lang"], "mode %q", mode)
+	}
+
+	fast := doclingFormFields(types.DoclingOCRModeFast)
+	assert.NotContains(t, fast, "ocr_preset")
+	assert.NotContains(t, fast, "ocr_lang")
+	assert.Equal(t, "true", fast["do_ocr"])
+}
+
+func TestDoclingReaderReadsOCRModeFromOverrides(t *testing.T) {
+	reader := NewDoclingReader((&types.ParserEngineConfig{DoclingOCRMode: types.DoclingOCRModeFast}).ToOverridesMap())
+
+	assert.Equal(t, types.DoclingOCRModeFast, reader.ocrMode)
 }
 
 func TestDoclingReaderReportsFailedTask(t *testing.T) {
