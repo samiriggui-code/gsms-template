@@ -203,6 +203,12 @@
           </div>
 
           <div class="form-content">
+            <div v-if="devLogin" class="dev-login">
+              <strong>Accès de dev</strong>
+              <code>{{ devLogin.email }}</code>
+              <code>{{ devLogin.password }}</code>
+              <t-button theme="default" variant="outline" size="small" @click="fillDevLogin">Remplir</t-button>
+            </div>
             <t-form ref="formRef" :data="formData" :rules="formRules" @submit="handleLogin" layout="vertical"
               label-align="top">
               <t-form-item :label="$t('auth.email')" name="email">
@@ -455,6 +461,19 @@ const formData = reactive<{ [key: string]: any }>({
   email: '',
   password: '',
 })
+
+// Dev-only shortcut. Values come from the git-ignored frontend/.env.development.local,
+// and the DEV guard removes this from production builds.
+const devLogin = import.meta.env.DEV && import.meta.env.VITE_DEV_LOGIN_EMAIL
+  ? {
+      email: import.meta.env.VITE_DEV_LOGIN_EMAIL as string,
+      password: import.meta.env.VITE_DEV_LOGIN_PASSWORD as string,
+    }
+  : null
+
+const fillDevLogin = () => {
+  if (devLogin) Object.assign(formData, devLogin)
+}
 
 // Register form data
 const registerData = reactive<{ [key: string]: any }>({
@@ -1523,6 +1542,18 @@ onMounted(async () => {
   :deep(.t-form-item__control) {
     width: 100%;
   }
+}
+
+.dev-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border: 1px dashed var(--td-warning-color);
+  border-radius: 6px;
+  font-size: 12px;
 }
 
 .submit-button {
