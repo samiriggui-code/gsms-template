@@ -175,12 +175,24 @@
 
     </DialogContent>
   </Dialog>
+  <Sheet v-if="sourceTarget" :open="true" @update:open="(open: boolean) => { if (!open) sourceTarget = null }">
+    <SheetContent side="right" class="gs-ui w-[min(960px,100vw)] max-w-[100vw] gap-0 p-0 sm:max-w-[100vw]">
+      <SheetHeader class="border-b px-4 py-3">
+        <SheetTitle>{{ t('chat.referenceSourceView') }}</SheetTitle>
+        <SheetDescription class="sr-only">{{ t('chat.referenceSourceView') }}</SheetDescription>
+      </SheetHeader>
+      <div class="min-h-0 flex-1 overflow-auto">
+        <ChatReferenceSourceView :target="sourceTarget" :active="true" @unavailable="openSourceDocument" />
+      </div>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Spinner } from '@/components/ui/spinner'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -202,6 +214,10 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { MessageSearchGroupItem } from '@/api/chat-history'
 
+import type { ReferenceSourceTarget } from '@/utils/referenceSources'
+
+const ChatReferenceSourceView = defineAsyncComponent(() => import('./ChatReferenceSourceView.vue'))
+const sourceTarget = ref<ReferenceSourceTarget | null>(null)
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -429,22 +445,35 @@ const openChunk = (item: FlatChunkItem) => {
   commandPaletteStore.pushRecent(query.value)
   commandPaletteStore.closePalette()
   if (!item.file.kbId) return
+  sourceTarget.value = {
+    chunkId: item.chunk.id,
+    knowledgeId: item.file.knowledgeId,
+    knowledgeBaseId: item.file.kbId,
+    title: item.file.title,
+    content: item.chunk.content,
+  }
+}
+
+const openSourceDocument = () => {
+  const target = sourceTarget.value
+  sourceTarget.value = null
+  if (!target?.knowledgeBaseId) return
   const currentKbId = typeof route.params.kbId === 'string' ? route.params.kbId : ''
   // If the user is already on this KB page, router.push to the same path+query
   // is a no-op (vue-router dedupes identical navigations), so the document
   // auto-open logic never fires. Dispatch a global event that KnowledgeBase.vue
   // listens for instead; this also avoids reloading the KB list on every click.
-  if (currentKbId === item.file.kbId) {
+  if (currentKbId === target.knowledgeBaseId) {
     window.dispatchEvent(
       new CustomEvent('weknora:open-knowledge', {
-        detail: { kbId: item.file.kbId, knowledgeId: item.file.knowledgeId },
+        detail: { kbId: target.knowledgeBaseId, knowledgeId: target.knowledgeId },
       }),
     )
     return
   }
   router.push({
-    path: `/platform/knowledge-bases/${item.file.kbId}`,
-    query: { knowledge_id: item.file.knowledgeId },
+    path: `/platform/knowledge-bases/${target.knowledgeBaseId}`,
+    query: { knowledge_id: target.knowledgeId },
   })
 }
 
@@ -612,8 +641,11 @@ const onGlobalKey = (e: KeyboardEvent) => {
 // `onDialogOpened` once the dialog's enter animation has finished — doing it
 // here in a plain `nextTick` is too early for t-dialog (the input may not be
 // attached to the document yet, so `.focus()` silently no-ops).
+watch(() => route.fullPath, () => { sourceTarget.value = null })
+
 watch(open, (val) => {
   if (val) {
+    sourceTarget.value = null
     query.value = initialQuery.value || ''
     selectedKey.value = null
     // Infer KB scope from current route. Reset scopeDismissed on each open so
