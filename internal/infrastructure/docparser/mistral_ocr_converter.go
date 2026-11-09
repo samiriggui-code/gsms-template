@@ -83,7 +83,7 @@ func (c *MistralOCRReader) Read(ctx context.Context, req *types.ReadRequest) (*t
 
 	pages, err := c.process(ctx, req.FileContent, mimeType)
 	if err != nil {
-		return nil, fmt.Errorf("Mistral OCR: %w", err)
+		return nil, fmt.Errorf("mistral OCR: %w", err)
 	}
 
 	mdContent, imageRefs := assembleMistralOCRPages(ctx, pages)
