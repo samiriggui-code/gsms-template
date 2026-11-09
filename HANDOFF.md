@@ -1,5 +1,7 @@
 # Handoff — GsKnora (1er nov. 2026, mis à jour en fin de nuit)
 
+> **Chantier en cours (9 nov.) :** brancher GsKnora sur des apps et combler les manques. Voir [docs/handoff/2026-11-09-manques-a-combler.md](docs/handoff/2026-11-09-manques-a-combler.md), branche `feat/chantier-manques-template`.
+
 Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé depuis le 1er nov.** (médias sous licence Metronic). Forks sources (lecture seule) : `samiriggui-code/WeKnora`, `samiriggui-code/TencentDB-Agent-Memory` (branche `feat/server_team@ecc01a5`).
 
 ## 1. En bref
