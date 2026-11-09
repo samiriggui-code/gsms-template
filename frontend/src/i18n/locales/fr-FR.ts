@@ -2370,6 +2370,10 @@ export default {
       paddleocrVlEndpointPlaceholder: 'par ex. http://your-paddleocr-vl:8080',
       paddleocrVlEndpointHint: 'URL de base du service complet PaddleOCR-VL ; inutile d\'ajouter le suffixe /layout-parsing',
       doclingApiKeyPlaceholder: 'Facultatif : DOCLING_SERVE_API_KEY, si le service en définit une',
+      doclingOcrMode: 'Lecture des documents scannés',
+      doclingOcrModeFrench: 'Français, plus précis',
+      doclingOcrModeFast: 'Rapide',
+      doclingOcrModeHint: 'Le mode Français conserve les accents des scans, mais prend plusieurs fois plus de temps. Les PDF qui contiennent déjà du texte ne sont pas concernés.',
       mistralOcrApiKeyPlaceholder: 'Clé d\'API Mistral',
       paddleocrVlCloudTokenPlaceholder: 'Jeton AI Studio PaddleOCR-VL'
     },

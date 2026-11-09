@@ -8168,6 +8168,10 @@ export default {
       paddleocrVlEndpointPlaceholder: '如 http://your-paddleocr-vl:8080',
       paddleocrVlEndpointHint: '填写 PaddleOCR-VL 完整服务（pipeline）地址，无需 /layout-parsing 后缀',
       doclingApiKeyPlaceholder: 'Optional: DOCLING_SERVE_API_KEY, if the service sets one',
+      doclingOcrMode: 'Scanned document reading',
+      doclingOcrModeFrench: 'French, more accurate',
+      doclingOcrModeFast: 'Fast',
+      doclingOcrModeHint: 'French keeps accents on scans but takes several times longer. PDFs that already contain text are not affected.',
       mistralOcrApiKeyPlaceholder: 'Mistral API key',
       paddleocrVlCloudTokenPlaceholder: 'PaddleOCR-VL 飞桨星河社区 Token'
     },
