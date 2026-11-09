@@ -1,0 +1,752 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "GsKnora comme moteur IA branché sur vos apps",
+  "locale": "fr",
+  "output": ".archify/architecture-gsknora-audit-20261109-124118/gsknora-audit.html",
+  "quality_profile": "showcase",
+  "repository": {
+   "url": "https://github.com/samiriggui-code/gsms-template.git",
+   "provider": "github",
+   "revision": "469d6d8debd7f02b4443ab720365ba9920206f68"
+  }
+ },
+ "components": [
+  {
+   "id": "visitors",
+   "type": "external",
+   "label": "Visiteurs du site client",
+   "sublabel": "navigateur",
+   "pos": [
+    30,
+    60
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "client_app",
+   "type": "external",
+   "label": "App cliente",
+   "sublabel": "PHP, Node, Python… inchangée",
+   "pos": [
+    30,
+    190
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "ai_tools",
+   "type": "external",
+   "label": "Outils IA",
+   "sublabel": "Cursor, Claude Code…",
+   "pos": [
+    30,
+    320
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "messaging",
+   "type": "external",
+   "label": "Messageries",
+   "sublabel": "Slack, Telegram, WhatsApp…",
+   "pos": [
+    30,
+    450
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "meeting_src",
+   "type": "external",
+   "label": "Visioconférences",
+   "sublabel": "Teams, Zoom, Google Meet",
+   "pos": [
+    30,
+    580
+   ],
+   "size": [
+    172,
+    66
+   ]
+  },
+  {
+   "id": "embed",
+   "type": "frontend",
+   "label": "Intégration web",
+   "sublabel": "iframe, widget, mode sécurisé",
+   "pos": [
+    275,
+    60
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/types/embed_channel.go",
+     "line": 12,
+     "end_line": 36,
+     "label": "canal"
+    },
+    {
+     "path": "internal/router/routes_agent.go",
+     "line": 234,
+     "end_line": 260,
+     "label": "routes publiques"
+    }
+   ],
+   "tag": "sans code"
+  },
+  {
+   "id": "api",
+   "type": "frontend",
+   "label": "API REST + SSE",
+   "sublabel": "/api/v1, chat en streaming",
+   "pos": [
+    275,
+    190
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/router/routes_chat.go",
+     "line": 149,
+     "label": "agent-chat"
+    },
+    {
+     "path": "internal/router/routes_knowledge.go",
+     "line": 70,
+     "label": "import"
+    }
+   ],
+   "tag": "recommandé"
+  },
+  {
+   "id": "mcp_srv",
+   "type": "frontend",
+   "label": "Serveur MCP",
+   "sublabel": "/mcp/:id, outils au choix",
+   "pos": [
+    275,
+    320
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/types/mcp_endpoint.go",
+     "line": 22,
+     "end_line": 48,
+     "label": "point d'accès"
+    },
+    {
+     "path": "internal/router/routes_mcp_endpoint.go",
+     "line": 34,
+     "label": "route"
+    }
+   ]
+  },
+  {
+   "id": "im",
+   "type": "frontend",
+   "label": "Canaux de messagerie",
+   "sublabel": "un agent par canal",
+   "pos": [
+    275,
+    450
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/im/service.go",
+     "line": 305,
+     "label": "service"
+    }
+   ]
+  },
+  {
+   "id": "meetings",
+   "type": "frontend",
+   "label": "Connecteur réunions",
+   "sublabel": "import horaire des transcriptions",
+   "pos": [
+    275,
+    580
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/meetings/provider.go",
+     "line": 47,
+     "label": "Provider"
+    },
+    {
+     "path": "internal/router/routes_meetings.go",
+     "line": 9,
+     "label": "routes"
+    }
+   ]
+  },
+  {
+   "id": "gate",
+   "type": "security",
+   "label": "Contrôle d'accès",
+   "sublabel": "clés limitées, rôles, identité",
+   "pos": [
+    525,
+    255
+   ],
+   "size": [
+    180,
+    136
+   ],
+   "sources": [
+    {
+     "path": "internal/middleware/auth.go",
+     "line": 129,
+     "label": "Auth"
+    },
+    {
+     "path": "internal/middleware/api_key_gate.go",
+     "line": 66,
+     "label": "refus par défaut"
+    },
+    {
+     "path": "internal/types/tenant.go",
+     "line": 212,
+     "end_line": 221,
+     "label": "identité externe"
+    }
+   ]
+  },
+  {
+   "id": "sandbox",
+   "type": "backend",
+   "label": "Skills et sandbox",
+   "sublabel": "Docker, E2B, Cube",
+   "pos": [
+    780,
+    60
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/sandbox/sandbox.go",
+     "line": 193,
+     "label": "interface"
+    }
+   ]
+  },
+  {
+   "id": "agents",
+   "type": "backend",
+   "label": "Agents",
+   "sublabel": "64 réglages, outils, automatisations",
+   "pos": [
+    780,
+    190
+   ],
+   "size": [
+    172,
+    72
+   ],
+   "sources": [
+    {
+     "path": "internal/types/custom_agent.go",
+     "line": 157,
+     "label": "config"
+    },
+    {
+     "path": "internal/application/service/automation.go",
+     "line": 1,
+     "label": "automatisations"
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "type": "backend",
+   "label": "Chat et RAG",
+   "sublabel": "mémoire, FAQ, graphe, citations",
+   "pos": [
+    780,
+    330
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/application/service/chat_pipeline/chat_pipeline.go",
+     "line": 24,
+     "label": "pipeline"
+    },
+    {
+     "path": "internal/application/service/memory/service.go",
+     "line": 43,
+     "label": "mémoire"
+    }
+   ]
+  },
+  {
+   "id": "ingest",
+   "type": "backend",
+   "label": "Ingestion de documents",
+   "sublabel": "découpe, images, wiki, indexation",
+   "pos": [
+    780,
+    470
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/application/service/knowledge_process.go",
+     "line": 3756,
+     "label": "ProcessDocument"
+    },
+    {
+     "path": "internal/types/knowledgebase.go",
+     "line": 59,
+     "label": "réglages base"
+    },
+    {
+     "path": "internal/datasource/connector.go",
+     "line": 9,
+     "label": "connecteurs"
+    }
+   ]
+  },
+  {
+   "id": "app_tools",
+   "type": "external",
+   "label": "Outils métier de l'app",
+   "sublabel": "exposés en MCP par l'app",
+   "pos": [
+    1150,
+    60
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/router/routes_infra.go",
+     "line": 161,
+     "label": "services MCP"
+    }
+   ],
+   "tag": "actions"
+  },
+  {
+   "id": "models",
+   "type": "cloud",
+   "label": "Modèles",
+   "sublabel": "Claude, OpenRouter, Ollama, Jina…",
+   "pos": [
+    1150,
+    190
+   ],
+   "size": [
+    172,
+    72
+   ],
+   "sources": [
+    {
+     "path": "internal/models/providers/definition.go",
+     "line": 1,
+     "label": "fournisseurs"
+    }
+   ]
+  },
+  {
+   "id": "websearch",
+   "type": "cloud",
+   "label": "Recherche web",
+   "sublabel": "SearXNG, Brave, Exa, Tavily…",
+   "pos": [
+    1150,
+    330
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/types/web_search_provider.go",
+     "line": 183,
+     "end_line": 233,
+     "label": "catalogue"
+    }
+   ]
+  },
+  {
+   "id": "parsers",
+   "type": "cloud",
+   "label": "Moteurs d'analyse",
+   "sublabel": "Intégré, anydoc, Docling, Mistral OCR",
+   "pos": [
+    1150,
+    470
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/infrastructure/docparser/engines.go",
+     "line": 36,
+     "end_line": 46,
+     "label": "registre"
+    }
+   ]
+  },
+  {
+   "id": "queue",
+   "type": "messagebus",
+   "label": "File de tâches",
+   "sublabel": "Redis, Asynq",
+   "pos": [
+    475,
+    640
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "docker-compose.yml",
+     "line": 1,
+     "label": "pile"
+    }
+   ]
+  },
+  {
+   "id": "db",
+   "type": "database",
+   "label": "PostgreSQL ParadeDB",
+   "sublabel": "données, vecteurs par défaut",
+   "pos": [
+    695,
+    640
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/application/service/retriever/registry.go",
+     "line": 24,
+     "label": "moteurs"
+    },
+    {
+     "path": "docker-compose.yml",
+     "line": 1,
+     "label": "pile"
+    }
+   ],
+   "tag": "ou Qdrant, Milvus, ES…"
+  },
+  {
+   "id": "files",
+   "type": "database",
+   "label": "Stockage de fichiers",
+   "sublabel": "local, MinIO, S3, OSS…",
+   "pos": [
+    900,
+    640
+   ],
+   "size": [
+    172,
+    66
+   ],
+   "sources": [
+    {
+     "path": "internal/types/storagebackend.go",
+     "line": 239,
+     "label": "fournisseurs"
+    }
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Vos clients : rien à réécrire",
+   "wraps": [
+    "visitors",
+    "client_app",
+    "ai_tools",
+    "messaging",
+    "meeting_src"
+   ],
+   "pad": 14
+  },
+  {
+   "kind": "region",
+   "label": "GsKnora : une instance, un espace par app",
+   "wraps": [
+    "embed",
+    "api",
+    "mcp_srv",
+    "im",
+    "meetings",
+    "gate",
+    "sandbox",
+    "agents",
+    "chat",
+    "ingest",
+    "queue",
+    "db",
+    "files"
+   ],
+   "pad": 18
+  },
+  {
+   "kind": "region",
+   "label": "Fournisseurs interchangeables",
+   "wraps": [
+    "app_tools",
+    "models",
+    "websearch",
+    "parsers"
+   ],
+   "pad": 14
+  }
+ ],
+ "connections": [
+  {
+   "from": "visitors",
+   "to": "embed",
+   "variant": "default",
+   "label": "chat"
+  },
+  {
+   "from": "client_app",
+   "to": "embed",
+   "variant": "security",
+   "label": "jeton"
+  },
+  {
+   "from": "client_app",
+   "to": "api",
+   "variant": "emphasis",
+   "label": "clé API"
+  },
+  {
+   "from": "ai_tools",
+   "to": "mcp_srv",
+   "variant": "default",
+   "label": "HTTP"
+  },
+  {
+   "from": "messaging",
+   "to": "im",
+   "variant": "default",
+   "label": "événements"
+  },
+  {
+   "from": "meeting_src",
+   "to": "meetings",
+   "variant": "default",
+   "label": "OAuth"
+  },
+  {
+   "from": "embed",
+   "to": "gate",
+   "variant": "security",
+   "label": "jeton Embed"
+  },
+  {
+   "from": "api",
+   "to": "gate",
+   "variant": "emphasis",
+   "label": "X-API-Key"
+  },
+  {
+   "from": "mcp_srv",
+   "to": "gate",
+   "variant": "security",
+   "label": "jeton MCP"
+  },
+  {
+   "from": "im",
+   "to": "gate",
+   "variant": "default"
+  },
+  {
+   "from": "meetings",
+   "to": "gate",
+   "variant": "default"
+  },
+  {
+   "from": "gate",
+   "to": "agents",
+   "variant": "emphasis",
+   "label": "questions"
+  },
+  {
+   "from": "gate",
+   "to": "ingest",
+   "variant": "emphasis",
+   "label": "documents"
+  },
+  {
+   "from": "agents",
+   "to": "sandbox",
+   "variant": "dashed",
+   "label": "exécute"
+  },
+  {
+   "from": "agents",
+   "to": "chat",
+   "variant": "emphasis",
+   "label": "pilote"
+  },
+  {
+   "from": "agents",
+   "to": "app_tools",
+   "variant": "emphasis",
+   "label": "appelle en MCP"
+  },
+  {
+   "from": "chat",
+   "to": "models",
+   "variant": "default",
+   "label": "LLM, rerank"
+  },
+  {
+   "from": "chat",
+   "to": "websearch",
+   "variant": "dashed",
+   "label": "si activé"
+  },
+  {
+   "from": "ingest",
+   "to": "parsers",
+   "variant": "default",
+   "label": "extraction"
+  },
+  {
+   "from": "ingest",
+   "to": "db",
+   "variant": "default",
+   "label": "indexe"
+  },
+  {
+   "from": "ingest",
+   "to": "queue",
+   "variant": "dashed",
+   "label": "asynchrone"
+  },
+  {
+   "from": "ingest",
+   "to": "files",
+   "variant": "default",
+   "label": "originaux, images"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "cyan",
+   "title": "1. Déploiement (.env, environ 375 lignes)",
+   "items": [
+    "Base, Redis, secrets, inscription, OIDC, quotas, audit",
+    "Stockage, moteur vectoriel, Neo4j, Ollama, Langfuse",
+    "Services optionnels Compose : docling, searxng, qdrant, milvus, minio, weaviate, doris, langfuse, dex, mcp"
+   ]
+  },
+  {
+   "dot": "violet",
+   "title": "2. Plateforme (admin système)",
+   "items": [
+    "Catalogue de modèles, clés plateforme",
+    "Files de tâches, journal d'audit, réglages globaux",
+    "Interrupteurs par capacité de déploiement"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "3. Espace (un par app cliente)",
+   "items": [
+    "Membres et rôles, modèles par défaut, voix",
+    "Mémoire (équipe, agent, projets), historique de chat",
+    "Bases vectorielles, moteurs d'analyse, stockage, sandbox, recherche web, MCP, skills"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "4. Agent (64 réglages)",
+   "items": [
+    "Prompts, modèle, température, raisonnement, citations",
+    "Bases, seuils de recherche, rerank, FAQ, reformulation, repli",
+    "Web, images, audio, fichiers, analyse de données, outils, MCP, skills, niveau d'accès"
+   ]
+  },
+  {
+   "dot": "orange",
+   "title": "5. Base de connaissances",
+   "items": [
+    "Modèles d'embedding et de résumé, moteur vectoriel, stockage",
+    "Moteur d'analyse par type de fichier, découpage, images, audio",
+    "Graphe, FAQ, questions générées, étiquettes, profil, wiki, connecteurs (Notion, Confluence, GitLab, RSS…)"
+   ]
+  },
+  {
+   "dot": "rose",
+   "title": "6. Droits d'une clé API d'app",
+   "items": [
+    "Limitée à des bases et à une date d'expiration",
+    "retrieve, chat, read_agents, ingest, manage_kbs, manage_agents, message_history",
+    "Identité : X-External-User-ID, ou JWT signé X-External-User-Token",
+    "Clé plateforme : POST /tenants crée l'espace d'une nouvelle app"
+   ]
+  },
+  {
+   "dot": "slate",
+   "title": "Limites à traiter",
+   "items": [
+    "La voix par API exige une clé à accès complet",
+    "Seul un SDK Go existe : prévoir un petit client par langage",
+    "Automatisations réservées aux utilisateurs connectés, pas aux clés API"
+   ]
+  }
+ ]
+}

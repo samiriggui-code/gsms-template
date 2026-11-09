@@ -8,7 +8,10 @@
 
 GsKnora est le moteur IA (RAG, agents, chat, mémoire, voix) de plusieurs apps, sans réécrire ces apps en Go ou en Vue. Une seule instance, **un espace par app cliente**. L'app appelle GsKnora et garde son langage et ses écrans.
 
-Diagramme de l'architecture, manques en couleur : [gsknora-manques.html](./gsknora-manques.html). À ouvrir dans un navigateur. Source éditable : `gsknora-manques.candidate.json`.
+Deux diagrammes, à ouvrir dans un navigateur :
+
+- [gsknora-audit.html](./gsknora-audit.html) : l'audit des réglages et des branchements (source : `gsknora-audit.candidate.json`) ;
+- [gsknora-manques.html](./gsknora-manques.html) : le même, avec les manques en couleur (source : `gsknora-manques.candidate.json`).
 
 Recette pour une nouvelle app :
 
