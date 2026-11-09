@@ -12,6 +12,12 @@
 
 访客侧图片走的是渠道维度的鉴权代理，与主站不同；图片不显示时见[图片与文件的对外访问](21-file-access.md)。
 
+## Chat on the shipped home page and documentation
+
+In Settings > Web embed, the platform administrator picks the **Internal** origin type, then the home page and/or the documentation. There is nothing to paste: after saving, refresh the page and the chat bubble appears. A page shows a single chat: the channel saved last takes it over.
+
+The allowed origin comes from `DOCS_BASE_URL`. The page gets a short-lived session token from `GET /api/v1/site-widget/{homepage|docs}`; the publish token stays on the server.
+
 ## 前端挂件接入
 挂件 SDK 是一个无依赖的 loader 脚本 `frontend/public/weknora-widget.js`（部署后从 GsKnora 服务根路径提供），负责渲染悬浮按钮 + iframe 面板，iframe 指向嵌入页 SPA `/embed/{channel_id}`（入口 `frontend/src/embed-main.ts`）。
 

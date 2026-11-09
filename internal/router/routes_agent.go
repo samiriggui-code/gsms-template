@@ -247,6 +247,8 @@ func RegisterEmbedPublicRoutes(
 	// Nginx uses this read-only subrequest to put the channel CSP on embed.html.
 	// No token is required: framing policy must be available before JS bootstrap.
 	r.GET("/api/v1/embed-frame-policy", embedFramePolicyHandler(embedService))
+	// The site shipped with GsKnora asks here whether a page shows a chat.
+	r.GET("/api/v1/site-widget/:placement", embedHandler.GetSiteWidget)
 	embed := r.Group("/api/v1/embed/:channel_id", middleware.EmbedAuth(embedService, tenantService, redisClient))
 	{
 		embed.POST("/exchange", embedHandler.ExchangeEmbedSession)
