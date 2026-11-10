@@ -137,5 +137,18 @@ dest="$crate_dir/lib/$lib_dir"
 mkdir -p "$dest"
 cp "$crate_dir/target/$target/release/$lib_name" "$dest/$lib_name"
 
+# Recent Go releases refuse to link a cgo archive that carries LLVM bitcode
+# ("disallowed LTO section .llvmbc in #cgo LDFLAGS"). Rust's prebuilt std
+# objects carry it, so drop those sections; the machine code is unchanged.
+case "$target" in
+  *linux*)
+    if command -v objcopy >/dev/null 2>&1; then
+      objcopy --remove-section=.llvmbc --remove-section=.llvmcmd "$dest/$lib_name"
+    else
+      echo "warning: objcopy not found, $lib_name keeps its .llvmbc sections" >&2
+    fi
+    ;;
+esac
+
 echo "Wrote $dest/$lib_name"
 echo "Build WeKnora with the archive: go build -tags anydoc ./cmd/server"
