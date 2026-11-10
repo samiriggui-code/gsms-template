@@ -39,6 +39,7 @@ const (
 	ChannelIMA              = "ima"               // Tencent IMA (ima.qq.com)
 	ChannelSeafile          = "seafile"           // Seafile
 	ChannelOneDrive         = "onedrive"          // SharePoint / OneDrive (Microsoft Graph)
+	ChannelGoogleDrive      = "google_drive"      // Google Drive (Drive API v3)
 )
 
 // Knowledge parse status constants

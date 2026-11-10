@@ -36,6 +36,7 @@ La mise à jour des identifiants exige une configuration complète, validée en 
 | GitLab | `gitlab` | Répertoires sur branche/tag choisis |
 | Seafile | `seafile` | Dossiers et fichiers du dépôt |
 | SharePoint / OneDrive | `onedrive` | Dossiers et fichiers d’une bibliothèque SharePoint (fichiers Teams compris) |
+| Google Drive | `google_drive` | Dossiers, Drive partagés et fichiers, Docs/Sheets/Slides exportés en Office |
 | RSS / Atom | `rss` | Articles de flux |
 
 Formats, authentification et détection de suppressions : section référence ci-dessous.
@@ -120,6 +121,10 @@ Token API, adresse (+ prefix), SSRF whitelist si privé. Sync `<library>/<path>`
 #### SharePoint (`connector/sharepoint/`)
 
 Application Entra ID (ID d’annuaire, ID d’application, secret), permission d’application `Sites.Read.All`. Sync `<site - bibliothèque>/<path>`, checkpoint 50, fingerprint id+cTag+taille, téléchargement par lien pré-signé sans jeton. Voir [SharePoint / OneDrive](31-sharepoint.md).
+
+#### Google Drive (`connector/gdrive/`)
+
+Compte de service Google Cloud (clé JSON), portée `drive.readonly`, délégation au niveau du domaine en option. Ressources = identifiants Drive ; plusieurs dossiers par source. Empreinte version+date+MD5 par identifiant ; Docs/Sheets/Slides exportés en docx/xlsx/pptx (10 Mo max côté Google). Voir [Google Drive](32-google-drive.md).
 
 #### Tencent IMA (`connector/ima/`)
 

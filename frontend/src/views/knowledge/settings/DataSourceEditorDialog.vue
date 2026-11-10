@@ -789,6 +789,20 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
       { key: 'client_secret', labelKey: 'datasource.sharepoint.clientSecret', placeholder: '', secret: true, hintKey: 'datasource.sharepoint.clientSecretHint' },
     ],
   },
+  {
+    // Google Drive through the Drive API, as a Google Cloud service account
+    // (read-only). Optional domain-wide delegation impersonates one user.
+    type: 'google_drive',
+    available: true,
+    docUrl: 'https://developers.google.com/workspace/drive/api/guides/about-auth?hl=fr',
+    permissionDocUrl: 'https://developers.google.com/identity/protocols/oauth2/service-account?hl=fr',
+    permissionPageUrl: 'https://console.cloud.google.com/iam-admin/serviceaccounts',
+    requiredPermissions: ['https://www.googleapis.com/auth/drive.readonly'],
+    fields: [
+      { key: 'service_account_json', labelKey: 'datasource.gdrive.serviceAccountJson', placeholder: '{ "type": "service_account", … }', secret: true, multiline: true, hintKey: 'datasource.gdrive.serviceAccountJsonHint' },
+      { key: 'impersonate_email', labelKey: 'datasource.gdrive.impersonateEmail', placeholder: 'prenom.nom@exemple.fr', optional: true, hintKey: 'datasource.gdrive.impersonateEmailHint' },
+    ],
+  },
 ])
 
 
@@ -1328,6 +1342,11 @@ async function nextStep() {
       return
     }
   }
+  // Google Drive has no "whole account" scope either.
+  if (step.value === 2 && form.value.type === 'google_drive' && selectedResourceIds.value.length === 0) {
+    MessagePlugin.warning(t('datasource.gdrive.selectionRequired'))
+    return
+  }
   // Seafile has no "whole account" scope: the backend rejects an empty selection.
   if (step.value === 2 && isSeafileConnector(form.value.type) && selectedResourceIds.value.length === 0) {
     MessagePlugin.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.selectionRequired`))
@@ -1479,7 +1498,7 @@ const hasExpandableNodes = computed(() => resources.value.some(r => r.has_childr
 function resourceIconName(r: Resource): string {
   // Seafile libraries expand like folders but are the top-level unit a data
   // source binds to, so they keep the root icon.
-  if (r.type === 'library' || r.type === 'document_library') return 'root-list'
+  if (r.type === 'library' || r.type === 'document_library' || r.type === 'shared_drive') return 'root-list'
   if (r.has_children) return 'folder'
   switch (r.type) {
     case 'wiki_space':
@@ -1512,6 +1531,7 @@ const resourceTypeLabelMap: Record<string, string> = {
   book: 'datasource.resourceType.book',
   library: 'datasource.resourceType.library',
   document_library: 'datasource.resourceType.documentLibrary',
+  shared_drive: 'datasource.resourceType.sharedDrive',
 }
 
 function resourceTypeLabel(type: string): string {

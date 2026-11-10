@@ -1047,6 +1047,7 @@ export default {
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
     channelSharePoint: 'SharePoint',
+    channelGoogleDrive: 'Google Drive',
     channelIma: 'Tencent IMA',
     channelUpload: 'Import',
     channelManual: 'Manuelle',
@@ -8633,6 +8634,13 @@ export default {
       addProject: 'Ajouter un projet',
       projectRequired: 'Ajoutez au moins un projet GitLab'
     },
+    gdrive: {
+      serviceAccountJson: 'Clé JSON du compte de service',
+      serviceAccountJsonHint: 'Collez tout le contenu du fichier JSON téléchargé depuis Google Cloud (IAM → Comptes de service → Clés). Il est chiffré et n\'est jamais affiché à nouveau.',
+      impersonateEmail: 'Agir au nom de (facultatif)',
+      impersonateEmailHint: 'Seulement si l\'admin Google Workspace a accordé la délégation au niveau du domaine : le compte de service lit alors le Drive de cette personne. Sinon, laissez vide et partagez les dossiers avec l\'adresse du compte de service.',
+      selectionRequired: 'Sélectionnez au moins un Drive partagé, un dossier ou un fichier'
+    },
     sharepoint: {
       tenantId: 'ID de l\'annuaire (locataire)',
       tenantIdHint: 'L\'« ID de l\'annuaire (locataire) » affiché sur la page Vue d\'ensemble de l\'application dans Microsoft Entra, ou le domaine principal (ex. contoso.onmicrosoft.com).',
@@ -8677,6 +8685,17 @@ export default {
     prereqStep3Brief_onedrive: 'Fichiers Teams compris',
     prereqStep3Desc_onedrive: 'Les fichiers des équipes et canaux Teams sont rangés dans SharePoint : ils apparaissent comme des bibliothèques de documents. Les OneDrive personnels ne sont pas proposés.',
     prereqOpenConsole_onedrive: 'Ouvrir les inscriptions d\'applications Microsoft Entra',
+    noResourcesDesc_google_drive: 'Le compte de service ne voit rien. Partagez un dossier avec son adresse (celle qui finit par .iam.gserviceaccount.com) ou ajoutez-la comme membre d\'un Drive partagé.',
+    guideStep1_google_drive: 'Dans Google Drive, ouvrez le dossier ou le Drive partagé à synchroniser',
+    guideStep2_google_drive: 'Partagez-le en lecture avec l\'adresse du compte de service (champ client_email du fichier JSON)',
+    guideStep3_google_drive: 'Revenez ici et cliquez sur Réessayer',
+    prereqBarText_google_drive: 'Première fois ? Cliquez pour voir comment créer le compte de service Google (5 minutes, une seule fois)',
+    prereqStep1Brief_google_drive: 'Créer un compte de service dans Google Cloud',
+    prereqStep1Desc_google_drive: 'console.cloud.google.com → choisissez ou créez un projet → API et services → activez « Google Drive API » → IAM → Comptes de service → Créer, puis Clés → Ajouter une clé → JSON.',
+    prereqStep2Brief_google_drive: 'Accès en lecture seule, demandé automatiquement par GsKnora',
+    prereqStep3Brief_google_drive: 'Partager les dossiers avec le compte de service',
+    prereqStep3Desc_google_drive: 'Partagez chaque dossier en lecture avec l\'adresse du compte de service, ou ajoutez-la comme membre (lecteur) d\'un Drive partagé. Les Google Docs, Sheets et Slides sont importés au format Word, Excel et PowerPoint.',
+    prereqOpenConsole_google_drive: 'Ouvrir les comptes de service Google Cloud',
     permissionDocLink: 'Voir la documentation des autorisations du wiki Feishu',
     syncScheduleLabel: 'Planification de la synchronisation',
     conflictLabel: 'Stratégie en cas de conflit',
@@ -8737,7 +8756,8 @@ export default {
       ima: 'Tencent IMA',
       gitlab: 'GitLab',
       seafile: 'Seafile',
-      onedrive: 'SharePoint / OneDrive'
+      onedrive: 'SharePoint / OneDrive',
+      google_drive: 'Google Drive'
     },
     connectorDesc: {
       feishu: 'Synchronise les documents, feuilles de calcul et fichiers du Wiki Feishu',
@@ -8752,7 +8772,8 @@ export default {
       ima: 'Synchronise les documents, notes et fichiers des bases de connaissances Tencent IMA (sessions IA et analyses vidéo non prises en charge)',
       gitlab: 'Synchronise les fichiers des projets GitLab',
       seafile: 'Synchronise les dossiers et fichiers des bibliothèques Seafile',
-      onedrive: 'Synchronise les dossiers et fichiers des bibliothèques SharePoint, y compris les fichiers Teams'
+      onedrive: 'Synchronise les dossiers et fichiers des bibliothèques SharePoint, y compris les fichiers Teams',
+      google_drive: 'Synchronise les dossiers et fichiers Google Drive, y compris Google Docs, Sheets et Slides'
     },
     drive: {
       folderTokenLabel: 'Jeton du dossier Drive',
@@ -8884,7 +8905,8 @@ export default {
       docCategory: 'Étiquette de document',
       book: 'Livre Yuque',
       library: 'Bibliothèque Seafile',
-      documentLibrary: 'Bibliothèque SharePoint'
+      documentLibrary: 'Bibliothèque SharePoint',
+      sharedDrive: 'Drive partagé'
     },
     neverSynced: 'Jamais synchronisé',
     justNow: 'À l\'instant',
@@ -8913,7 +8935,14 @@ export default {
       sharepoint_source_changed: 'Le fichier SharePoint a changé pendant sa récupération ; la prochaine synchronisation réessaiera.',
       sharepoint_invalid_response: 'Microsoft Graph a renvoyé une réponse inattendue ; la prochaine synchronisation réessaiera.',
       sharepoint_ssrf_blocked: 'L\'URL de téléchargement SharePoint a été bloquée par la politique SSRF.',
-      sharepoint_fetch_failed: 'Impossible de récupérer le fichier depuis SharePoint ; la prochaine synchronisation réessaiera.'
+      sharepoint_fetch_failed: 'Impossible de récupérer le fichier depuis SharePoint ; la prochaine synchronisation réessaiera.',
+      gdrive_permission_denied: 'Accès au fichier Google Drive refusé ; vérifiez qu\'il est partagé avec le compte de service.',
+      gdrive_not_found: 'Le fichier Google Drive n\'existe plus ou a été déplacé ; la prochaine synchronisation réessaiera.',
+      gdrive_file_too_large: 'Le fichier Google Drive dépasse la taille maximale ; augmentez MAX_FILE_SIZE_MB ou réduisez le fichier.',
+      gdrive_empty_file: 'Le fichier Google Drive est vide et a été ignoré.',
+      gdrive_export_failed: 'Le document Google n\'a pas pu être exporté (limite de 10 Mo imposée par Google).',
+      gdrive_invalid_response: 'Google Drive a renvoyé une réponse inattendue ; la prochaine synchronisation réessaiera.',
+      gdrive_fetch_failed: 'Impossible de récupérer le fichier depuis Google Drive ; la prochaine synchronisation réessaiera.'
     }
   },
   integrations: {

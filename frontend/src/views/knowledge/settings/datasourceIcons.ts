@@ -9,6 +9,7 @@ import dingtalkIcon from '@/assets/img/im/dingtalk.svg'
 import imaIcon from '@/assets/img/datasource-ima.png'
 import seafileIcon from '@/assets/img/datasource-seafile.png'
 import sharepointIcon from '@/assets/img/datasource-sharepoint.svg'
+import gdriveIcon from '@/assets/img/datasource-gdrive.svg'
 
 export const datasourceIconMap: Record<string, string> = {
   feishu: feishuIcon,
@@ -25,6 +26,7 @@ export const datasourceIconMap: Record<string, string> = {
   ima: imaIcon,
   seafile: seafileIcon,
   onedrive: sharepointIcon,
+  google_drive: gdriveIcon,
 }
 
 export function getDatasourceIconUrl(type: string): string | undefined {
