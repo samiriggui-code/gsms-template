@@ -25,6 +25,14 @@ services:
     ports: !reset []
     labels:
       - traefik.http.routers.gsms-site.middlewares=gsms-secure
+      # Définition du middleware gsms-secure : portée ici pour ne dépendre d'aucune autre
+      # application de l'hôte (elle venait de gsms-logistics ; sans elle, les routes répondent 404).
+      - traefik.http.middlewares.gsms-secure.headers.stsSeconds=31536000
+      - traefik.http.middlewares.gsms-secure.headers.stsIncludeSubdomains=true
+      - traefik.http.middlewares.gsms-secure.headers.forceSTSHeader=true
+      - traefik.http.middlewares.gsms-secure.headers.frameDeny=true
+      - traefik.http.middlewares.gsms-secure.headers.contentTypeNosniff=true
+      - traefik.http.middlewares.gsms-secure.headers.referrerPolicy=strict-origin-when-cross-origin
       - traefik.http.routers.gsms-site.service=gsms-site
       - traefik.http.services.gsms-site.loadbalancer.server.port=80
 
