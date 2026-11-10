@@ -1,7 +1,8 @@
--- Migration: 000055_memory_personas
+-- Migration: 000143_memory_personas
 -- Memory layer 3: the long-term profile of a memory space. A person gets a
 -- profile (who they are, how to answer them); the team scope gets its
 -- operating doctrine. One row per memory space.
+DO $$ BEGIN RAISE NOTICE '[Migration 000143] Creating memory_personas...'; END $$;
 
 CREATE TABLE IF NOT EXISTS memory_personas (
     tenant_id INTEGER NOT NULL,
