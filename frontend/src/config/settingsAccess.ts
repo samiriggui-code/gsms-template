@@ -33,6 +33,8 @@ export const SETTINGS_SECTION_MIN_ROLE: Record<string, SettingsRoleKey> = {
   guardrails: 'admin',
   // Test sets run questions through the workspace agents and spend its tokens.
   evals: 'admin',
+  // Spend per agent and model, and the price list, are workspace administration.
+  costs: 'admin',
   // Members read which model each feature falls back to; editing is Admin+ inside.
   defaults: 'viewer',
   // Everyone sets their own preferences; the workspace part is Admin+ inside.

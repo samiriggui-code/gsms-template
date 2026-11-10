@@ -58,6 +58,10 @@ func TestUsageDashboardAddsUpTokensCostsAndTimes(t *testing.T) {
 		channels[b.Key] = b.Answers
 	}
 	require.Equal(t, map[string]int{"web": 1, "im": 1, "evaluation": 1}, channels)
+
+	auto := BuildUsageDashboard([]UsageRow{{CreatedAt: to, Channel: "api", SessionKind: types.SessionKindAutomation}},
+		nil, from, to, 3, paris)
+	require.Equal(t, "automation", auto.ByChannel[0].Key)
 }
 
 func TestCostConfigDropsEmptyPricesAndChecksBounds(t *testing.T) {

@@ -538,7 +538,8 @@ const formatDate = (value: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString(locale.value)
 }
-const seconds = (ms: number) => (ms ? `${(ms / 1000).toFixed(1)} s` : '–')
+const seconds = (ms: number) =>
+  ms ? `${(ms / 1000).toLocaleString(locale.value, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} s` : '–'
 const statusTheme = (status: string) =>
   status === 'succeeded' ? 'success' : status === 'failed' ? 'danger' : 'primary'
 const changeTheme = (change: string) =>

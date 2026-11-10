@@ -165,7 +165,7 @@ func (s *UsageDashboardService) label(ctx context.Context, dash *UsageDashboard)
 }
 
 // usageChannelEvaluation groups the answers of test runs, whatever channel
-// they went through.
+// they went through. Automation runs are grouped the same way.
 const usageChannelEvaluation = "evaluation"
 
 // BuildUsageDashboard adds up answers. It is pure so it can be tested.
@@ -212,8 +212,11 @@ func BuildUsageDashboard(
 			priced = true
 		}
 		channel := r.Channel
-		if r.SessionKind == types.SessionKindEvaluation {
+		switch r.SessionKind {
+		case types.SessionKindEvaluation:
 			channel = usageChannelEvaluation
+		case types.SessionKindAutomation:
+			channel = types.SessionKindAutomation
 		}
 		buckets := []*UsageBucket{
 			&dash.Totals, get(byModel, r.ModelID), get(byAgent, r.AgentID), get(byChannel, channel),
