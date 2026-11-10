@@ -40,6 +40,7 @@ const (
 	ChannelSeafile          = "seafile"           // Seafile
 	ChannelOneDrive         = "onedrive"          // SharePoint / OneDrive (Microsoft Graph)
 	ChannelGoogleDrive      = "google_drive"      // Google Drive (Drive API v3)
+	ChannelWebCrawler       = "web_crawler"       // Website pages read through its sitemap
 )
 
 // Knowledge parse status constants

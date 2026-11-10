@@ -74,6 +74,7 @@ import (
 	rssConnector "github.com/Tencent/WeKnora/internal/datasource/connector/rss"
 	seafileConnector "github.com/Tencent/WeKnora/internal/datasource/connector/seafile"
 	sharepointConnector "github.com/Tencent/WeKnora/internal/datasource/connector/sharepoint"
+	webCrawlerConnector "github.com/Tencent/WeKnora/internal/datasource/connector/webcrawler"
 	yuqueConnector "github.com/Tencent/WeKnora/internal/datasource/connector/yuque"
 	"github.com/Tencent/WeKnora/internal/event"
 	"github.com/Tencent/WeKnora/internal/handler"
@@ -2135,6 +2136,9 @@ func initConnectorRegistry() (*datasource.ConnectorRegistry, error) {
 	}
 	if err := registry.Register(gdriveConnector.NewConnector()); err != nil {
 		errs = errors.Join(errs, fmt.Errorf("register google drive connector: %w", err))
+	}
+	if err := registry.Register(webCrawlerConnector.NewConnector()); err != nil {
+		errs = errors.Join(errs, fmt.Errorf("register web crawler connector: %w", err))
 	}
 
 	// Future connectors will be registered here:

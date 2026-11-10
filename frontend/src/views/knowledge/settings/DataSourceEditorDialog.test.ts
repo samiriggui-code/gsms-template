@@ -557,3 +557,29 @@ test('Google Drive takes a service account key and needs a selection', async () 
     assert.equal(f.vm.step, 3)
   } finally { f.close() }
 })
+
+test('Website source lists the configured sites and requires only the addresses', async () => {
+  const f = await fixture({ create: true, resources: [
+    { external_id: 'https://www.exemple.fr/', name: 'www.exemple.fr', type: 'website', has_children: false },
+  ] })
+  try {
+    const def = f.vm.connectorDefs.find((d: any) => d.type === 'web_crawler')
+    assert.ok(def?.available)
+    assert.deepEqual([...def.fields.map((field: any) => field.key)],
+      ['site_urls', 'include_paths', 'exclude_paths', 'max_pages'])
+    assert.deepEqual([...def.fields.filter((field: any) => !field.optional).map((field: any) => field.key)], ['site_urls'])
+    assert.ok(def.fields.every((field: any) => !field.secret))
+    f.vm.selectType(def)
+    await f.vm.nextStep()
+    assert.deepEqual(f.warnings, ['datasource.web.siteUrls datasource.isRequired'])
+    f.vm.form.config.credentials = { site_urls: 'https://www.exemple.fr' }
+    f.vm.testResult = 'success'
+    await f.vm.nextStep()
+    await flush()
+    assert.equal(f.vm.step, 2)
+    assert.equal(f.vm.resourceIconName(f.vm.resources[0]), 'internet')
+    assert.equal(f.vm.resourceTypeLabel('website'), 'datasource.resourceType.website')
+    await f.vm.nextStep()
+    assert.equal(f.vm.step, 3)
+  } finally { f.close() }
+})

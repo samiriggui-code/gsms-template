@@ -1308,6 +1308,16 @@ export default {
       paths: '同步目錄', pathsPlaceholder: '每行一個目錄；留空同步整個專案',
       addProject: '新增專案', projectRequired: '請至少新增一個 GitLab 專案',
     },
+    web: {
+      siteUrls: 'Website addresses',
+      siteUrlsHint: 'One address per line: the home page (the sitemap is found through robots.txt or /sitemap.xml), a section such as https://www.example.com/docs/, or the sitemap itself. Only pages of the same site are read.',
+      includePaths: 'Paths to include (optional)',
+      includePathsHint: 'One path per line, for example /docs or /blog. Leave empty to keep every page listed in the sitemap.',
+      excludePaths: 'Paths to exclude (optional)',
+      excludePathsHint: 'One path per line, for example /cart or /account. Exclusion wins over inclusion.',
+      maxPages: 'Maximum pages per site (optional)',
+      maxPagesHint: '1000 by default, up to 10000. When the limit is reached, pages already imported are kept until a full listing is possible.'
+    },
     gdrive: {
       serviceAccountJson: 'Service account JSON key',
       serviceAccountJsonHint: 'Paste the whole JSON file downloaded from Google Cloud (IAM → Service accounts → Keys). It is encrypted and never shown again.',
@@ -1359,6 +1369,7 @@ export default {
     prereqStep3Desc_onedrive: 'Files of Teams teams and channels live in SharePoint: they show up as document libraries. Personal OneDrives are not offered.',
     prereqOpenConsole_onedrive: 'Open Microsoft Entra app registrations',
     noResourcesDesc_google_drive: 'The service account sees nothing. Share a folder with its address (the one ending in .iam.gserviceaccount.com) or add it as a member of a shared drive.',
+    noResourcesDesc_web_crawler: 'No website is configured. Go back to the previous step and enter at least one address.',
     guideStep1_google_drive: 'In Google Drive, open the folder or shared drive to sync',
     guideStep2_google_drive: 'Share it read-only with the service account address (client_email in the JSON file)',
     guideStep3_google_drive: 'Come back and click Retry',
@@ -1467,7 +1478,8 @@ export default {
       book: '語雀知識庫',
       library: 'Seafile 資料庫',
       documentLibrary: 'SharePoint Library',
-      sharedDrive: 'Shared drive'
+      sharedDrive: 'Shared drive',
+      website: 'Website'
     },
     scheduleHuman: {
       '30min': '每 30 分鐘',
@@ -1520,7 +1532,8 @@ export default {
       gitlab: '同步 GitLab 專案中的檔案',
       seafile: '同步 Seafile 資料庫中的目錄與檔案',
       onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files',
-      google_drive: 'Sync folders and files from Google Drive, Google Docs, Sheets and Slides included'
+      google_drive: 'Sync folders and files from Google Drive, Google Docs, Sheets and Slides included',
+      web_crawler: 'Sync the public pages of a website listed in its sitemap, robots.txt honoured'
     },
     connector: {
       feishu: '飛書',
@@ -1536,7 +1549,8 @@ export default {
       gitlab: 'GitLab',
       seafile: 'Seafile',
       onedrive: 'SharePoint / OneDrive',
-      google_drive: 'Google Drive'
+      google_drive: 'Google Drive',
+      web_crawler: 'Website (sitemap)'
     },
     logDetail: {
       startTime: '開始時間',
@@ -1624,7 +1638,13 @@ export default {
       gdrive_empty_file: 'The Google Drive file is empty and was skipped.',
       gdrive_export_failed: 'The Google document could not be exported (Google limits exports to 10 MB).',
       gdrive_invalid_response: 'Google Drive returned an unexpected response; the next sync retries it.',
-      gdrive_fetch_failed: 'Failed to fetch the file from Google Drive; the next sync retries it.'
+      gdrive_fetch_failed: 'Failed to fetch the file from Google Drive; the next sync retries it.',
+      web_file_too_large: 'The page exceeds the size limit; raise MAX_FILE_SIZE_MB or exclude it.',
+      web_empty_page: 'The page has no readable text and was skipped.',
+      web_unsupported_type: 'This kind of page cannot be imported.',
+      web_redirected_off_site: 'The page redirects to another website and was not imported.',
+      web_http_error: 'The website answered with an error; the next sync retries it.',
+      web_fetch_failed: 'Failed to fetch the page; the next sync retries it.'
     },
   },
   ollama: {
@@ -9091,6 +9111,7 @@ export default {
     channelSeafile: 'Seafile',
     channelSharePoint: 'SharePoint',
     channelGoogleDrive: 'Google Drive',
+    channelWebCrawler: 'Website',
     channelIma: '騰訊 IMA',
     channelUpload: '上傳',
     channelManual: '手動',

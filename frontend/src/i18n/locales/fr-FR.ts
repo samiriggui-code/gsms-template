@@ -1048,6 +1048,7 @@ export default {
     channelSeafile: 'Seafile',
     channelSharePoint: 'SharePoint',
     channelGoogleDrive: 'Google Drive',
+    channelWebCrawler: 'Site web',
     channelIma: 'Tencent IMA',
     channelUpload: 'Import',
     channelManual: 'Manuelle',
@@ -8634,6 +8635,16 @@ export default {
       addProject: 'Ajouter un projet',
       projectRequired: 'Ajoutez au moins un projet GitLab'
     },
+    web: {
+      siteUrls: 'Adresses des sites',
+      siteUrlsHint: 'Une adresse par ligne : la page d\'accueil (le sitemap est trouvé via robots.txt ou /sitemap.xml), une rubrique comme https://www.exemple.fr/docs/, ou le sitemap lui-même. Seules les pages du même site sont lues.',
+      includePaths: 'Chemins à inclure (facultatif)',
+      includePathsHint: 'Un chemin par ligne, par exemple /docs ou /blog. Laissez vide pour garder toutes les pages du sitemap.',
+      excludePaths: 'Chemins à exclure (facultatif)',
+      excludePathsHint: 'Un chemin par ligne, par exemple /panier ou /compte. L\'exclusion l\'emporte sur l\'inclusion.',
+      maxPages: 'Nombre maximal de pages par site (facultatif)',
+      maxPagesHint: '1000 par défaut, jusqu\'à 10000. Quand la limite est atteinte, les pages déjà importées sont gardées tant que la liste complète ne peut pas être lue.'
+    },
     gdrive: {
       serviceAccountJson: 'Clé JSON du compte de service',
       serviceAccountJsonHint: 'Collez tout le contenu du fichier JSON téléchargé depuis Google Cloud (IAM → Comptes de service → Clés). Il est chiffré et n\'est jamais affiché à nouveau.',
@@ -8686,6 +8697,7 @@ export default {
     prereqStep3Desc_onedrive: 'Les fichiers des équipes et canaux Teams sont rangés dans SharePoint : ils apparaissent comme des bibliothèques de documents. Les OneDrive personnels ne sont pas proposés.',
     prereqOpenConsole_onedrive: 'Ouvrir les inscriptions d\'applications Microsoft Entra',
     noResourcesDesc_google_drive: 'Le compte de service ne voit rien. Partagez un dossier avec son adresse (celle qui finit par .iam.gserviceaccount.com) ou ajoutez-la comme membre d\'un Drive partagé.',
+    noResourcesDesc_web_crawler: 'Aucun site n\'est configuré. Revenez à l\'étape précédente et saisissez au moins une adresse.',
     guideStep1_google_drive: 'Dans Google Drive, ouvrez le dossier ou le Drive partagé à synchroniser',
     guideStep2_google_drive: 'Partagez-le en lecture avec l\'adresse du compte de service (champ client_email du fichier JSON)',
     guideStep3_google_drive: 'Revenez ici et cliquez sur Réessayer',
@@ -8757,7 +8769,8 @@ export default {
       gitlab: 'GitLab',
       seafile: 'Seafile',
       onedrive: 'SharePoint / OneDrive',
-      google_drive: 'Google Drive'
+      google_drive: 'Google Drive',
+      web_crawler: 'Site web (sitemap)'
     },
     connectorDesc: {
       feishu: 'Synchronise les documents, feuilles de calcul et fichiers du Wiki Feishu',
@@ -8773,7 +8786,8 @@ export default {
       gitlab: 'Synchronise les fichiers des projets GitLab',
       seafile: 'Synchronise les dossiers et fichiers des bibliothèques Seafile',
       onedrive: 'Synchronise les dossiers et fichiers des bibliothèques SharePoint, y compris les fichiers Teams',
-      google_drive: 'Synchronise les dossiers et fichiers Google Drive, y compris Google Docs, Sheets et Slides'
+      google_drive: 'Synchronise les dossiers et fichiers Google Drive, y compris Google Docs, Sheets et Slides',
+      web_crawler: 'Synchronise les pages publiques d\'un site web listées dans son sitemap, en respectant robots.txt'
     },
     drive: {
       folderTokenLabel: 'Jeton du dossier Drive',
@@ -8906,7 +8920,8 @@ export default {
       book: 'Livre Yuque',
       library: 'Bibliothèque Seafile',
       documentLibrary: 'Bibliothèque SharePoint',
-      sharedDrive: 'Drive partagé'
+      sharedDrive: 'Drive partagé',
+      website: 'Site web'
     },
     neverSynced: 'Jamais synchronisé',
     justNow: 'À l\'instant',
@@ -8942,7 +8957,13 @@ export default {
       gdrive_empty_file: 'Le fichier Google Drive est vide et a été ignoré.',
       gdrive_export_failed: 'Le document Google n\'a pas pu être exporté (limite de 10 Mo imposée par Google).',
       gdrive_invalid_response: 'Google Drive a renvoyé une réponse inattendue ; la prochaine synchronisation réessaiera.',
-      gdrive_fetch_failed: 'Impossible de récupérer le fichier depuis Google Drive ; la prochaine synchronisation réessaiera.'
+      gdrive_fetch_failed: 'Impossible de récupérer le fichier depuis Google Drive ; la prochaine synchronisation réessaiera.',
+      web_file_too_large: 'La page dépasse la taille maximale ; augmentez MAX_FILE_SIZE_MB ou excluez-la.',
+      web_empty_page: 'La page ne contient aucun texte lisible et a été ignorée.',
+      web_unsupported_type: 'Ce type de page ne peut pas être importé.',
+      web_redirected_off_site: 'La page redirige vers un autre site et n\'a pas été importée.',
+      web_http_error: 'Le site a répondu par une erreur ; la prochaine synchronisation réessaiera.',
+      web_fetch_failed: 'Impossible de récupérer la page ; la prochaine synchronisation réessaiera.'
     }
   },
   integrations: {

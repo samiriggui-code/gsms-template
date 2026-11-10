@@ -10,6 +10,7 @@ import imaIcon from '@/assets/img/datasource-ima.png'
 import seafileIcon from '@/assets/img/datasource-seafile.png'
 import sharepointIcon from '@/assets/img/datasource-sharepoint.svg'
 import gdriveIcon from '@/assets/img/datasource-gdrive.svg'
+import webIcon from '@/assets/img/datasource-web.svg'
 
 export const datasourceIconMap: Record<string, string> = {
   feishu: feishuIcon,
@@ -27,6 +28,7 @@ export const datasourceIconMap: Record<string, string> = {
   seafile: seafileIcon,
   onedrive: sharepointIcon,
   google_drive: gdriveIcon,
+  web_crawler: webIcon,
 }
 
 export function getDatasourceIconUrl(type: string): string | undefined {

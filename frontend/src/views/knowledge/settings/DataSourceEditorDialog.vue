@@ -803,6 +803,23 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
       { key: 'impersonate_email', labelKey: 'datasource.gdrive.impersonateEmail', placeholder: 'prenom.nom@exemple.fr', optional: true, hintKey: 'datasource.gdrive.impersonateEmailHint' },
     ],
   },
+  {
+    // Public website pages listed in its sitemap (robots.txt honoured).
+    // Nothing here is secret; the fields travel with the credentials like
+    // the base URL of other connectors.
+    type: 'web_crawler',
+    available: true,
+    docUrl: 'https://www.sitemaps.org/fr/protocol.html',
+    permissionDocUrl: '',
+    permissionPageUrl: '',
+    requiredPermissions: [],
+    fields: [
+      { key: 'site_urls', labelKey: 'datasource.web.siteUrls', placeholder: 'https://www.exemple.fr', multiline: true, hintKey: 'datasource.web.siteUrlsHint' },
+      { key: 'include_paths', labelKey: 'datasource.web.includePaths', placeholder: '/docs', optional: true, multiline: true, hintKey: 'datasource.web.includePathsHint' },
+      { key: 'exclude_paths', labelKey: 'datasource.web.excludePaths', placeholder: '/panier', optional: true, multiline: true, hintKey: 'datasource.web.excludePathsHint' },
+      { key: 'max_pages', labelKey: 'datasource.web.maxPages', placeholder: '1000', optional: true, hintKey: 'datasource.web.maxPagesHint' },
+    ],
+  },
 ])
 
 
@@ -1499,6 +1516,7 @@ function resourceIconName(r: Resource): string {
   // Seafile libraries expand like folders but are the top-level unit a data
   // source binds to, so they keep the root icon.
   if (r.type === 'library' || r.type === 'document_library' || r.type === 'shared_drive') return 'root-list'
+  if (r.type === 'website') return 'internet'
   if (r.has_children) return 'folder'
   switch (r.type) {
     case 'wiki_space':
@@ -1532,6 +1550,7 @@ const resourceTypeLabelMap: Record<string, string> = {
   library: 'datasource.resourceType.library',
   document_library: 'datasource.resourceType.documentLibrary',
   shared_drive: 'datasource.resourceType.sharedDrive',
+  website: 'datasource.resourceType.website',
 }
 
 function resourceTypeLabel(type: string): string {
