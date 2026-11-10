@@ -532,6 +532,7 @@ export default {
     nameDescending: 'Z–A'
   },
   menu: {
+    pilotage: 'Pilotage',
     sessionInProgress: 'Conversation en cours',
     sessionUnread: 'Nouvelle réponse',
     knowledgeBase: 'Base de connaissances',
@@ -2996,6 +2997,10 @@ export default {
     failed: 'Impossible d\'enregistrer l\'avatar.',
     badFile: 'Choisissez une image PNG, JPG ou WebP de moins de 10 Mo.',
   },
+  pilotage: {
+    title: 'Pilotage',
+    description: "Qualité des réponses et consommation de l'espace.",
+  },
   costDashboard: {
     title: 'Coûts et usage',
     description: "Jetons consommés, coûts estimés et temps de réponse de l'espace, par jour, modèle, agent et canal.",
@@ -3005,7 +3010,7 @@ export default {
     saveFailed: "Échec de l'enregistrement : {message}",
     estimated: 'Estimation selon votre grille de prix',
     partial: 'Estimation partielle : des modèles n\'ont pas de prix',
-    noPrices: 'Renseignez les prix plus bas pour estimer les coûts',
+    noPrices: 'Renseignez les prix dans Paramètres → Prix des modèles',
     inOut: 'Entrée {input} · sortie {output}',
     perAnswer: '{tokens} jetons par réponse en moyenne',
     p95: '95 % des réponses en moins de {value}',
@@ -3021,7 +3026,7 @@ export default {
     empty: 'Aucune réponse sur la période',
     unknownModel: 'Modèle non renseigné',
     noAgent: 'Sans agent',
-    pricesTitle: 'Grille de prix',
+    pricesTitle: 'Prix des modèles',
     pricesDescription: "Prix par million de jetons, tels que facturés par votre fournisseur (par exemple sur la page du modèle chez OpenRouter). Ils servent seulement à estimer les coûts ; rien n'est bloqué.",
     currency: 'Devise',
     used: 'Utilisé',

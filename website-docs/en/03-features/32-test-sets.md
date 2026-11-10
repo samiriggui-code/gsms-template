@@ -2,7 +2,7 @@
 
 Evaluations check how well an agent answers reference questions, and follow it over time. Run them again after changing a prompt, a model, a document or a search setting, to see whether answers get better or worse.
 
-Setting: **Settings → Evaluations**, for workspace administrators.
+Page: **Monitoring → Evaluations** in the main menu, for workspace administrators.
 
 ## Create a question set
 
