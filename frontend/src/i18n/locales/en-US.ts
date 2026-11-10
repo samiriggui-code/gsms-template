@@ -1052,6 +1052,7 @@ export default {
     channelYuque: 'Yuque',
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
+    channelSharePoint: 'SharePoint',
     channelIma: 'Tencent IMA',
     channelUpload: 'Upload',
     channelManual: 'Manual',
@@ -8450,6 +8451,15 @@ export default {
       paths: 'Directories', pathsPlaceholder: 'One directory per line; leave empty to sync the whole project',
       addProject: 'Add project', projectRequired: 'Add at least one GitLab project',
     },
+    sharepoint: {
+      tenantId: 'Directory ID',
+      tenantIdHint: 'The "Directory ID" shown on the app\'s Overview page in Microsoft Entra, or the primary domain (e.g. contoso.onmicrosoft.com).',
+      clientId: 'Application (client) ID',
+      clientSecret: 'Client secret',
+      clientSecretHint: 'Created under "Certificates & secrets" of the app. It is never sent with file downloads; renew it before it expires.',
+      singleLibraryOnly: 'A data source syncs one document library; clear the current library before choosing another.',
+      selectionRequired: 'Select at least one library, folder or file'
+    },
     seafile: {
       baseUrl: 'Seafile URL', apiToken: 'API token',
       apiTokenHint: 'Generate it under "Settings → Web API token" in Seafile; the account only needs read access to the libraries you select, and the token is never sent with file downloads.',
@@ -8473,6 +8483,17 @@ export default {
     guideStep1_seafile: 'Sign in to Seafile and confirm the account can read at least one unencrypted library',
     guideStep2_seafile: 'Generate or regenerate the token under "Settings → Web API token"',
     guideStep3_seafile: 'Come back, enter the new token and click Retry',
+    noResourcesDesc_onedrive: 'The app sees no document library. Check that the Sites.Read.All application permission is granted with admin consent.',
+    guideStep1_onedrive: 'Open the app in Microsoft Entra → "API permissions"',
+    guideStep2_onedrive: 'Add Microsoft Graph → Application permissions → Sites.Read.All, then "Grant admin consent"',
+    guideStep3_onedrive: 'Come back and click Retry',
+    prereqBarText_onedrive: 'First time? Click to see how to register the app in Microsoft Entra (5 minutes, once)',
+    prereqStep1Brief_onedrive: 'Register an application in Microsoft Entra',
+    prereqStep1Desc_onedrive: 'Entra → Applications → App registrations → New registration (this directory only, no redirect URI). Note the application ID and directory ID, then create a client secret.',
+    prereqStep2Brief_onedrive: 'Grant the read-only Microsoft Graph application permission, with admin consent',
+    prereqStep3Brief_onedrive: 'Teams files included',
+    prereqStep3Desc_onedrive: 'Files of Teams teams and channels live in SharePoint: they show up as document libraries. Personal OneDrives are not offered.',
+    prereqOpenConsole_onedrive: 'Open Microsoft Entra app registrations',
     permissionDocLink: 'View Feishu wiki permission docs',
     syncScheduleLabel: 'Sync schedule',
     conflictLabel: 'Conflict strategy',
@@ -8532,7 +8553,8 @@ export default {
       rss: 'RSS / Atom Feed',
       ima: 'Tencent IMA',
       gitlab: 'GitLab',
-      seafile: 'Seafile'
+      seafile: 'Seafile',
+      onedrive: 'SharePoint / OneDrive'
     },
     connectorDesc: {
       feishu: 'Sync documents, spreadsheets and files from Feishu Wiki',
@@ -8546,7 +8568,8 @@ export default {
       rss: 'Sync articles from RSS / Atom feeds',
       ima: 'Sync documents, notes and files from Tencent IMA knowledge bases (AI sessions and video parses are not supported)',
       gitlab: 'Sync files from GitLab projects',
-      seafile: 'Sync folders and files from Seafile libraries'
+      seafile: 'Sync folders and files from Seafile libraries',
+      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files'
     },
     drive: {
       folderTokenLabel: 'Drive folder token',
@@ -8677,7 +8700,8 @@ export default {
       wikiSpace: 'Wiki Space',
       docCategory: 'Document Tag',
       book: 'Yuque Book',
-      library: 'Seafile Library'
+      library: 'Seafile Library',
+      documentLibrary: 'SharePoint Library'
     },
     neverSynced: 'Never synced',
     justNow: 'Just now',
@@ -8698,7 +8722,15 @@ export default {
       seafile_source_changed: 'The Seafile file changed while it was being fetched; the next sync retries it.',
       seafile_invalid_response: 'Seafile returned a response that could not be parsed; check the server version and reverse proxy.',
       seafile_ssrf_blocked: 'The Seafile download URL was blocked by the SSRF policy; add the fileserver host to SSRF_WHITELIST.',
-      seafile_fetch_failed: 'Failed to fetch the file from Seafile; the next sync retries it.'
+      seafile_fetch_failed: 'Failed to fetch the file from Seafile; the next sync retries it.',
+      sharepoint_permission_denied: 'Access to the SharePoint file was denied; check the app\'s Sites.Read.All permission.',
+      sharepoint_not_found: 'The SharePoint file no longer exists or was moved; the next sync retries it.',
+      sharepoint_file_too_large: 'The SharePoint file exceeds the size limit; raise MAX_FILE_SIZE_MB or shrink the file.',
+      sharepoint_empty_file: 'The SharePoint file is empty and was skipped.',
+      sharepoint_source_changed: 'The SharePoint file changed while it was being fetched; the next sync retries it.',
+      sharepoint_invalid_response: 'Microsoft Graph returned an unexpected response; the next sync retries it.',
+      sharepoint_ssrf_blocked: 'The SharePoint download URL was blocked by the SSRF policy.',
+      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.'
     }
   },
   integrations: {

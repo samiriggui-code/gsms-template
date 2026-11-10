@@ -1052,6 +1052,7 @@ export default {
     channelYuque: 'Yuque',
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
+    channelSharePoint: 'SharePoint',
     channelIma: 'Tencent IMA',
     channelUpload: 'アップロード',
     channelManual: '手動作成',
@@ -8450,6 +8451,15 @@ export default {
       paths: 'ディレクトリ', pathsPlaceholder: '1行に1つのディレクトリを入力します。空欄の場合はプロジェクト全体を同期します',
       addProject: 'プロジェクトを追加', projectRequired: 'GitLabプロジェクトを1つ以上追加してください',
     },
+    sharepoint: {
+      tenantId: 'Directory ID',
+      tenantIdHint: 'The "Directory ID" shown on the app\'s Overview page in Microsoft Entra, or the primary domain (e.g. contoso.onmicrosoft.com).',
+      clientId: 'Application (client) ID',
+      clientSecret: 'Client secret',
+      clientSecretHint: 'Created under "Certificates & secrets" of the app. It is never sent with file downloads; renew it before it expires.',
+      singleLibraryOnly: 'A data source syncs one document library; clear the current library before choosing another.',
+      selectionRequired: 'Select at least one library, folder or file'
+    },
     seafile: {
       baseUrl: 'Seafile URL', apiToken: 'APIトークン',
       apiTokenHint: 'Seafileの「設定 → Web APIトークン」で生成します。アカウントに選択したライブラリの読み取り権限があれば十分で、トークンはファイルのダウンロード要求には送信されません。',
@@ -8473,6 +8483,17 @@ export default {
     guideStep1_seafile: 'Seafileにサインインし、アカウントが暗号化されていないライブラリを1つ以上読めることを確認します',
     guideStep2_seafile: '「設定 → Web APIトークン」でトークンを生成または再生成します',
     guideStep3_seafile: 'ここに戻って新しいトークンを入力し、「再試行」をクリックします',
+    noResourcesDesc_onedrive: 'The app sees no document library. Check that the Sites.Read.All application permission is granted with admin consent.',
+    guideStep1_onedrive: 'Open the app in Microsoft Entra → "API permissions"',
+    guideStep2_onedrive: 'Add Microsoft Graph → Application permissions → Sites.Read.All, then "Grant admin consent"',
+    guideStep3_onedrive: 'Come back and click Retry',
+    prereqBarText_onedrive: 'First time? Click to see how to register the app in Microsoft Entra (5 minutes, once)',
+    prereqStep1Brief_onedrive: 'Register an application in Microsoft Entra',
+    prereqStep1Desc_onedrive: 'Entra → Applications → App registrations → New registration (this directory only, no redirect URI). Note the application ID and directory ID, then create a client secret.',
+    prereqStep2Brief_onedrive: 'Grant the read-only Microsoft Graph application permission, with admin consent',
+    prereqStep3Brief_onedrive: 'Teams files included',
+    prereqStep3Desc_onedrive: 'Files of Teams teams and channels live in SharePoint: they show up as document libraries. Personal OneDrives are not offered.',
+    prereqOpenConsole_onedrive: 'Open Microsoft Entra app registrations',
     permissionDocLink: 'FeishuのWiki権限ドキュメントを見る',
     syncScheduleLabel: '同期スケジュール',
     conflictLabel: '競合時の処理',
@@ -8532,7 +8553,8 @@ export default {
       rss: 'RSS / Atomフィード',
       ima: 'Tencent IMA',
       gitlab: 'GitLab',
-      seafile: 'Seafile'
+      seafile: 'Seafile',
+      onedrive: 'SharePoint / OneDrive'
     },
     connectorDesc: {
       feishu: 'Feishu Wikiからドキュメント、スプレッドシート、ファイルを同期します',
@@ -8546,7 +8568,8 @@ export default {
       rss: 'RSS / Atomフィードから記事を同期します',
       ima: 'Tencent IMAのナレッジベースからドキュメント、ノート、ファイルを同期します（AIセッションと動画の解析は非対応）',
       gitlab: 'GitLabプロジェクトからファイルを同期します',
-      seafile: 'Seafileライブラリのフォルダとファイルを同期します'
+      seafile: 'Seafileライブラリのフォルダとファイルを同期します',
+      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files'
     },
     drive: {
       folderTokenLabel: 'Driveフォルダトークン',
@@ -8677,7 +8700,8 @@ export default {
       wikiSpace: 'Wikiスペース',
       docCategory: 'ドキュメントタグ',
       book: 'Yuqueナレッジベース',
-      library: 'Seafileライブラリ'
+      library: 'Seafileライブラリ',
+      documentLibrary: 'SharePoint Library'
     },
     neverSynced: '未同期',
     justNow: 'たった今',
@@ -8698,7 +8722,15 @@ export default {
       seafile_source_changed: '取得中にSeafileファイルが変更されました。次回の同期で再試行します。',
       seafile_invalid_response: 'Seafileから解析できない応答が返されました。サーバのバージョンとリバースプロキシを確認してください。',
       seafile_ssrf_blocked: 'SeafileのダウンロードURLがSSRFポリシーでブロックされました。fileserverのホストをSSRF_WHITELISTに追加してください。',
-      seafile_fetch_failed: 'Seafileからファイルを取得できませんでした。次回の同期で再試行します。'
+      seafile_fetch_failed: 'Seafileからファイルを取得できませんでした。次回の同期で再試行します。',
+      sharepoint_permission_denied: 'Access to the SharePoint file was denied; check the app\'s Sites.Read.All permission.',
+      sharepoint_not_found: 'The SharePoint file no longer exists or was moved; the next sync retries it.',
+      sharepoint_file_too_large: 'The SharePoint file exceeds the size limit; raise MAX_FILE_SIZE_MB or shrink the file.',
+      sharepoint_empty_file: 'The SharePoint file is empty and was skipped.',
+      sharepoint_source_changed: 'The SharePoint file changed while it was being fetched; the next sync retries it.',
+      sharepoint_invalid_response: 'Microsoft Graph returned an unexpected response; the next sync retries it.',
+      sharepoint_ssrf_blocked: 'The SharePoint download URL was blocked by the SSRF policy.',
+      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.'
     }
   },
   integrations: {

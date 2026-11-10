@@ -1308,6 +1308,15 @@ export default {
       paths: '同步目录', pathsPlaceholder: '每行一个目录；留空同步整个项目',
       addProject: '添加项目', projectRequired: '请至少添加一个 GitLab 项目',
     },
+    sharepoint: {
+      tenantId: 'Directory ID',
+      tenantIdHint: 'The "Directory ID" shown on the app\'s Overview page in Microsoft Entra, or the primary domain (e.g. contoso.onmicrosoft.com).',
+      clientId: 'Application (client) ID',
+      clientSecret: 'Client secret',
+      clientSecretHint: 'Created under "Certificates & secrets" of the app. It is never sent with file downloads; renew it before it expires.',
+      singleLibraryOnly: 'A data source syncs one document library; clear the current library before choosing another.',
+      selectionRequired: 'Select at least one library, folder or file'
+    },
     seafile: {
       baseUrl: 'Seafile 地址', apiToken: 'API 令牌',
       apiTokenHint: '在 Seafile「设置 → Web API 令牌」中生成；账号对所选资料库有读权限即可，令牌不会随文件下载请求发送。',
@@ -1331,6 +1340,17 @@ export default {
     guideStep1_seafile: '登录 Seafile，确认账号至少拥有一个未加密资料库的读取权限',
     guideStep2_seafile: '在「设置 → Web API 令牌」中生成或重新生成令牌',
     guideStep3_seafile: '回到这里填入新令牌并点重新加载',
+    noResourcesDesc_onedrive: 'The app sees no document library. Check that the Sites.Read.All application permission is granted with admin consent.',
+    guideStep1_onedrive: 'Open the app in Microsoft Entra → "API permissions"',
+    guideStep2_onedrive: 'Add Microsoft Graph → Application permissions → Sites.Read.All, then "Grant admin consent"',
+    guideStep3_onedrive: 'Come back and click Retry',
+    prereqBarText_onedrive: 'First time? Click to see how to register the app in Microsoft Entra (5 minutes, once)',
+    prereqStep1Brief_onedrive: 'Register an application in Microsoft Entra',
+    prereqStep1Desc_onedrive: 'Entra → Applications → App registrations → New registration (this directory only, no redirect URI). Note the application ID and directory ID, then create a client secret.',
+    prereqStep2Brief_onedrive: 'Grant the read-only Microsoft Graph application permission, with admin consent',
+    prereqStep3Brief_onedrive: 'Teams files included',
+    prereqStep3Desc_onedrive: 'Files of Teams teams and channels live in SharePoint: they show up as document libraries. Personal OneDrives are not offered.',
+    prereqOpenConsole_onedrive: 'Open Microsoft Entra app registrations',
     permissionDocLink: '查看飞书知识库权限配置文档',
     syncScheduleLabel: '同步频率',
     conflictLabel: '冲突策略',
@@ -1427,7 +1447,8 @@ export default {
       wikiSpace: '知识库空间',
       docCategory: '文档标签',
       book: '语雀知识库',
-      library: 'Seafile 资料库'
+      library: 'Seafile 资料库',
+      documentLibrary: 'SharePoint Library'
     },
     scheduleHuman: {
       '30min': '每 30 分钟',
@@ -1478,7 +1499,8 @@ export default {
       ima: '同步腾讯 IMA 知识库中的文档、笔记与文件（暂不支持 AI 会话与视频解析）',
       rss: '同步 RSS / Atom 订阅源中的文章',
       gitlab: '同步 GitLab 项目中的文件',
-      seafile: '同步 Seafile 资料库中的目录与文件'
+      seafile: '同步 Seafile 资料库中的目录与文件',
+      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files'
     },
     connector: {
       feishu: '飞书',
@@ -1492,7 +1514,8 @@ export default {
       ima: '腾讯 IMA',
       rss: 'RSS / Atom 订阅',
       gitlab: 'GitLab',
-      seafile: 'Seafile'
+      seafile: 'Seafile',
+      onedrive: 'SharePoint / OneDrive'
     },
     logDetail: {
       startTime: '开始时间',
@@ -1565,7 +1588,15 @@ export default {
       seafile_source_changed: 'Seafile 文件在获取过程中发生变化，下次同步将重试。',
       seafile_invalid_response: 'Seafile 返回了无法解析的响应，请检查服务器版本与反向代理配置。',
       seafile_ssrf_blocked: 'Seafile 文件下载地址被 SSRF 策略拦截，请将 fileserver 域名加入 SSRF_WHITELIST。',
-      seafile_fetch_failed: '从 Seafile 获取文件失败，下次同步将重试。'
+      seafile_fetch_failed: '从 Seafile 获取文件失败，下次同步将重试。',
+      sharepoint_permission_denied: 'Access to the SharePoint file was denied; check the app\'s Sites.Read.All permission.',
+      sharepoint_not_found: 'The SharePoint file no longer exists or was moved; the next sync retries it.',
+      sharepoint_file_too_large: 'The SharePoint file exceeds the size limit; raise MAX_FILE_SIZE_MB or shrink the file.',
+      sharepoint_empty_file: 'The SharePoint file is empty and was skipped.',
+      sharepoint_source_changed: 'The SharePoint file changed while it was being fetched; the next sync retries it.',
+      sharepoint_invalid_response: 'Microsoft Graph returned an unexpected response; the next sync retries it.',
+      sharepoint_ssrf_blocked: 'The SharePoint download URL was blocked by the SSRF policy.',
+      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.'
     },
   },
   ollama: {
@@ -8842,6 +8873,7 @@ export default {
     channelYuque: '语雀',
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
+    channelSharePoint: 'SharePoint',
     channelIma: '腾讯 IMA',
     channelUpload: '上传',
     channelManual: '手动',
