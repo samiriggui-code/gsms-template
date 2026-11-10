@@ -1,4 +1,4 @@
-# Handoff — GsKnora (1er nov. 2026, mis à jour en fin de nuit)
+# Handoff — GsKnora (2 nov. 2026)
 
 Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé depuis le 1er nov.** (médias sous licence Metronic). Forks sources (lecture seule) : `samiriggui-code/WeKnora`, `samiriggui-code/TencentDB-Agent-Memory` (branche `feat/server_team@ecc01a5`).
 
@@ -12,7 +12,11 @@ Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé 
   - **#35 — Nom de l'assistant** : l'accueil du chat affiche le nom choisi (`assistant-config.display_name`, ex. « Eve ») au lieu de « WeKnora ».
   - **#36 — Avatars et illustrations** : bibliothèque de médias, avatar utilisateur (photo chargée ou avatar de la galerie), illustrations claires et sombres dans les états vides.
   - **#37 — `.env` en anglais** : commentaires de `.env.example` et `.env.lite.example` traduits, plus de chinois.
-- **Déployé :** le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne sur `473bd9d81`, donc **avec #31 à #37** : images reconstruites le 1er nov. vers 02:25 (heure de Paris), base migrée de 134 à 137, sauvegarde préalable dans `backups/globalitss-20261101T012131Z.sql.gz`. Vérifié le 1er nov. après-midi : www, /docs/ et app.global-it-ss.com répondent 200, médias servis, aucune erreur fatale dans les journaux. `SYSTEM_AES_KEY` : la clé du VPS faisait 64 caractères (générée avec `openssl rand -hex 32`), donc le backend l'ignorait et ne chiffrait rien. La base ne contenait aucune valeur chiffrée ni aucun modèle. Le 1er nov., la seule ligne `SYSTEM_AES_KEY` a été remplacée par une clé de 32 caractères (`openssl rand -hex 16`), après une copie dans `.env.bak.20261101T131707Z`, puis le conteneur `app` a été recréé. **Cette clé ne doit plus changer** : la perdre rend irrécupérables les secrets chiffrés avec elle.
+  - **#39 — Handoff** : instance locale alignée sur la prod, état du déploiement, clé AES du VPS.
+  - **#40 — Voix** : type de modèle **TTS**, fournisseur **ElevenLabs** (TTS + transcription), dictée (micro) et lecture à voix haute dans le chat, réglages par espace (Valeurs par défaut → Voix dans le chat). Doc `website-docs/03-features/30-voice.md`.
+  - **#41** : entrée « GitHub » retirée du menu utilisateur.
+  - **#42** : **WeKnora Cloud masqué** de l'interface (menu, fournisseur de modèles, moteur d'analyse) ; code serveur conservé. Mécanisme commun : `frontend/src/config/hiddenFeatures.ts`.
+- **Déployé :** **#39 à #42 ne sont pas encore déployés** (voix, masquages). Le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne sur `473bd9d81`, donc **avec #31 à #37** : images reconstruites le 1er nov. vers 02:25 (heure de Paris), base migrée de 134 à 137, sauvegarde préalable dans `backups/globalitss-20261101T012131Z.sql.gz`. Vérifié le 1er nov. après-midi : www, /docs/ et app.global-it-ss.com répondent 200, médias servis, aucune erreur fatale dans les journaux. `SYSTEM_AES_KEY` : la clé du VPS faisait 64 caractères (générée avec `openssl rand -hex 32`), donc le backend l'ignorait et ne chiffrait rien. La base ne contenait aucune valeur chiffrée ni aucun modèle. Le 1er nov., la seule ligne `SYSTEM_AES_KEY` a été remplacée par une clé de 32 caractères (`openssl rand -hex 16`), après une copie dans `.env.bak.20261101T131707Z`, puis le conteneur `app` a été recréé. **Cette clé ne doit plus changer** : la perdre rend irrécupérables les secrets chiffrés avec elle.
 - **Accès du VPS au dépôt privé :** clé de déploiement en lecture seule `/root/.ssh/gsms_template_deploy`, déclarée sur GitHub (« VPS global-it-ss (lecture seule) »). L'alias SSH `github-gsms-template` est dans `/root/.ssh/config`, et le remote `origin` de `/opt/global-it-ss` pointe sur `git@github-gsms-template:samiriggui-code/gsms-template.git`. `git ls-remote` testé OK : le prochain `git pull` fonctionnera.
 - **À faire en priorité :** voir §6.
 - **Marque :** la plateforme s’appelle **GsKnora** (« GS » de GSMS + « Knora », sur le modèle de WeKnora). Branche `feat/marque-gsknora` : nom visible dans l’interface (toutes les langues), l’assistant intégré, les prompts, la doc et le README ; page [Licences et crédits](website-docs/01-getting-started/07-licences-credits.md). Les noms techniques (`weknora`, `WEKNORA_*`, `X-WeKnora-Signature`, module Go, images Docker) ne changent pas.
@@ -34,9 +38,29 @@ Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé 
 
 Méthode retenue avec samir : **expliquer concrètement une fonctionnalité avant de la coder** (la confusion sur Tencent Meeting a coûté des heures), donner des nouvelles à chaque étape, et rendre les fonctions **réglables par espace** plutôt que figées sur une seule façon de faire.
 
+### Travail du 1er au 2 nov. (avec Claude)
+
+| Sujet | Ce qui a été fait | Reste à faire |
+| --- | --- | --- |
+| **Voix (#40, fusionnée)** | Type de modèle TTS dans tout le catalogue ; protocoles OpenAI `/audio/speech` (OpenAI et serveurs compatibles) et ElevenLabs (TTS, transcription `scribe_v1`, `xi-api-key`) ; champ « voix par défaut » des modèles TTS ; test de connexion TTS. Chat : bouton micro, bouton « Lire à voix haute » (chat et agents), lecture automatique des seules réponses vues en direct, Markdown nettoyé avant lecture ; erreurs des fournisseurs traduites en français (crédit épuisé, clé refusée…) sans renvoyer leur réponse brute | **Tester avec un vrai compte** : ElevenLabs a une facture impayée, OpenRouter n'a plus de crédit (voir §4) |
+| **Tencent pour la voix** | Analyse de `research/tencentcloud-speech-sdk-go` : **non branché** (service chinois, risque RGPD, peu d'apport) ; on reprend ses idées avec les fournisseurs existants | Dictée en direct (flux), plus tard |
+| **Séparation des intervenants (#43, ouverte)** | ElevenLabs Scribe avec `diarize=true` ; transcription d'un audio importé ou joint au chat : `[01:23] Intervenant 2 : …` | Fusionner après CI |
+| **Mémoire lot 3 (#44, ouverte)** | Profil long terme de chaque personne (4 couches, 2 000 caractères) et charte de l'équipe (1 200), repris d'Agent Memory (couche 3) ; contrôle « JEV » avant réécriture ; texte modifié à la main conservé ; injectés en tête de chaque conversation ; migration 138 / SQLite 55 | Fusionner après CI ; tester avec un vrai modèle |
+| **Masquages (#45, ouverte)** | MinerU Cloud et PaddleOCR-VL Cloud (API en Chine) retirés des écrans de choix du moteur d'analyse ; Claw Skill (compétence OpenClaw tierce) retirée du menu des intégrations | Fusionner après CI |
+| **CLI (#46, ouverte)** | L'image du serveur compile la CLI pour Windows, macOS et Linux ; routes publiques `/api/v1/cli/downloads` et `/api/v1/cli/download?platform=…` ; la page CLI propose le téléchargement et la commande d'installation au lieu du dépôt Tencent | **Le test Go `internal/handler/cli_download_test.go` n'a pas été lancé en local** (arrêt du travail sur le PC) : vérifier la CI ; la compilation Linux de la CLI non plus (cache WSL abîmé, réparé depuis) |
+| **Moteurs d'analyse** | anydoc est **actif en prod** (le binaire du VPS l'inclut) ; inactif en local seulement (il faut Rust, abandonné faute de place sur C:) | Optionnel : MinerU ou PaddleOCR-VL auto-hébergés en conteneur sur le VPS pour les PDF complexes ou les scans |
+
+Décisions de samir pendant ces deux jours : pas de service chinois (Tencent, MinerU Cloud, PaddleOCR-VL Cloud, WeKnora Cloud) ; on masque plutôt qu'on supprime, pour garder des mises à jour sans conflit depuis WeKnora d'origine ; toujours répondre **en français**.
+
 ## 3. PR ouvertes
 
-Aucune, sauf celle de ce handoff.
+- **#43** — séparation des intervenants (ElevenLabs Scribe), avec la correction demandée par CodeRabbit (heure de chaque ligne).
+- **#44** — mémoire lot 3 : profil long terme et charte d'équipe.
+- **#45** — masquage de MinerU Cloud, PaddleOCR-VL Cloud et Claw Skill.
+- **#46** — CLI compilée par le serveur et proposée au téléchargement.
+- La PR de ce handoff.
+
+Pour chacune : attendre la CI verte et la revue CodeRabbit, corriger si besoin, fusionner en squash. #43 à #46 partent toutes de `main` et touchent des fichiers différents, sauf les fichiers de traduction (`frontend/src/i18n/locales/*.ts`) pour #44 et #46 : en cas de conflit, intégrer `main` par une fusion normale.
 
 ## 4. Environnement local (PC Windows de samir)
 
@@ -55,7 +79,11 @@ Il permet de tester sans toucher au VPS.
   - Docreader n'est pas lancé : l'import de documents ne fonctionne pas en local tant qu'on ne l'ajoute pas.
 - **Ancien backend Lite (SQLite)** : conservé comme sauvegarde, sans être utilisé. Binaire `~/weknora-lite/WeKnora-lite`, `ENV_FILE=~/weknora-lite/.env.lite`, base `~/weknora-lite/data` au niveau de migration 54.
 - **Frontend** : Node 24 de Laragon, `npm run dev`, avec `VITE_DEV_PROXY_TARGET=http://<IP de WSL>:8090`. `localhost` ne relaie pas vers WSL sur ce PC ; on obtient l'IP avec `wsl hostname -I`, et elle peut changer au redémarrage de WSL.
-- **Compte de test local** : `demo@doculens.ai` / `gsms-local-2026`, recréé dans la base PostgreSQL locale. Aucun modèle d'IA n'y est configuré : il faut en ajouter un dans Paramètres → Gestion des modèles pour voir les fiches, les thèmes et l'extraction tourner.
+- **Compte de test local** : `demo@doculens.ai` / `gsms-local-2026`, recréé dans la base PostgreSQL locale. Aucun modèle de chat n'y est configuré.
+- **Modèles de voix locaux** (base PostgreSQL locale seulement, clés chiffrées, jamais dans le dépôt) : « ElevenLabs Jarvis » (TTS `eleven_v4_turbo`, voix `HhLkLX9WkAwlzDXzuHzd`), « ElevenLabs Scribe » (ASR `scribe_v1`) et « Whisper (OpenRouter) » (ASR `openai/whisper-large-v3`, avec la clé OpenRouter de Qualiopi, déchiffrée de sa base). Les deux comptes refusent les appels : **facture ElevenLabs impayée**, **crédit OpenRouter épuisé**. La clé OpenRouter de `/opt/gsms/.env` et `/opt/jarvis-demo/.env` est périmée (« User not found »).
+- **`.env` local** : contient aussi `SSRF_WHITELIST=127.0.0.1`, ajouté pour tester avec un faux serveur de voix local ; à retirer si on n'en a plus besoin.
+- **Disque C: du PC Windows** : il s'est rempli deux fois (WSL grossit avec les caches Go). Le 2 nov., 12,5 Go de caches vidés dans WSL (`go clean -cache`, `docker builder prune`). Le mode « disque creux » de WSL est refusé par Microsoft (risque de corruption) : ne pas le forcer.
+- **Arrêt du 2 nov.** : le travail sur gsms-template s'arrête sur ce PC, réservé désormais au dépôt `gsms-qualiopi-go`. Backend local, Vite et conteneurs `WeKnora-postgres-dev` / `WeKnora-redis-dev` arrêtés (`docker compose stop`, volumes et données conservés). Reprise prévue sur la machine Omarchy : cloner le dépôt, `./scripts/clone-research.sh`, recréer un `.env` local à partir de `.env.example` (aucune base locale à reprendre : la base de ce PC reste ici).
 - **Ne jamais réinitialiser la base locale ni réécrire les réglages de samir sans le prévenir.**
 - **Test qui échoue seulement dans WSL** : `TestSkillPythonPackageRecoveryInstallsWithoutPip`, parce que le paquet `python3-venv` manque. Il passe en CI.
 
@@ -73,15 +101,18 @@ Il permet de tester sans toucher au VPS.
 
 1. ~~**Aligner l'instance locale sur la prod**~~ : fait le 1er nov., voir §4 (ParadeDB + Redis dans le Docker de WSL). Reste à ajouter docreader en local si besoin.
 2. ~~**Déployer #31 à #37 sur le VPS**~~ : fait dans la nuit du 1er nov., vérifié l'après-midi (voir §1). Prochains déploiements : `VPS_SSH=hostinger ./scripts/deploy-vps.sh` (l'alias `vps` n'existe pas sur le PC de samir).
-3. **Tester avec de vrais comptes et un vrai modèle** :
+3. **Fusionner #43 à #46**, puis **déployer #39 à #46 sur le VPS** (`VPS_SSH=hostinger ./scripts/deploy-vps.sh`) : migrations 138 appliquées automatiquement ; vérifier la page CLI (téléchargements) et la voix.
+3 bis. **Tester avec de vrais comptes et un vrai modèle** (régler la facture ElevenLabs ou recharger OpenRouter pour la voix) :
    - une application Teams, Zoom ou Google, avec le guide de l'étape 2 du panneau ;
    - l'extraction automatique vers la mémoire d'équipe ;
    - les fiches de projet et les thèmes.
-4. **Mémoire, lot 3** : profil de long terme (persona), par personne et éventuellement par équipe, réglable par espace.
+4. ~~**Mémoire, lot 3**~~ : fait (#44, à fusionner).
 5. **Mémoire, lot 4** : skills appris, proposés à partir des conversations, avec versions, et jamais actifs sans validation humaine.
 6. **Interface** : remplacer les autres mentions de « WeKnora » par le nom choisi ; utiliser les médias ailleurs (pages d'erreur, drapeaux pour le choix de langue).
 7. **Mémoire, compléments** : choix du projet dans l'écran de chat ; outil de recherche mémoire de l'agent étendu aux portées partagées.
-8. **En continu** : réparer ou désactiver le workflow Docker Hub (secrets manquants) ; scan de licences + SBOM en CI ; remplacer le script bootstrap `.env` par un modèle qui réutilise les accès existants.
+8. **Documentation** : la page anglaise `website-docs/en/05-clients/02-cli.md` est encore en chinois au-delà de l'introduction (héritage WeKnora).
+9. **Ensuite (demande de samir)** : un mécanisme pour accueillir n'importe quel noyau métier Python dans WeKnora, sur le modèle de gsms-qualiopi (serveur MCP du noyau, déclaration automatique, en-tête `X-WeKnora-Principal` pour l'identité de la personne, comptes WeKnora par personne). À expliquer et valider avec samir avant de coder.
+10. **En continu** : réparer ou désactiver le workflow Docker Hub (secrets manquants) ; scan de licences + SBOM en CI ; remplacer le script bootstrap `.env` par un modèle qui réutilise les accès existants.
 
 ## 7. Dossier `research/`
 
@@ -92,5 +123,5 @@ Les clones ne sont pas versionnés ; on les récupère avec `./scripts/clone-res
 | TencentDB Agent Memory | `ecc01a5` | Référence du cœur stratégie A (L2/L3, skills) ; on porte des idées, pas de code (composant UI `tea-component` sans licence) |
 | tencentcloud-sdk-go | `779c9a6` | Pas utilisé pour l'instant |
 | tencentmeeting-cli | `bd9ab53` | Plus utilisé (ADR 002) |
-| tencentcloud-speech-sdk-go | `257f9f5` | Piste ASR/TTS, non prioritaire |
+| tencentcloud-speech-sdk-go | `257f9f5` | Analysé le 2 nov. : non branché (service chinois) ; idée reprise : séparation des intervenants (#43) |
 | TIMSDK | `00fb559` | Sans licence : lecture seule ; pas prioritaire |
