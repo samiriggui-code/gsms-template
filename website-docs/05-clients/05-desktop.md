@@ -1,10 +1,10 @@
-# Client bureau (WeKnora Lite Desktop)
+# Client bureau (GsKnora Lite Desktop)
 
 ::: warning Pas encore publié officiellement
 Aucun installeur n’accompagne les releases pour l’instant ; construire l’application selon [Installation](../01-getting-started/02-installation.md).
 :::
 
-WeKnora Lite Desktop repose sur [Wails v2](https://wails.io) : backend Go dans le processus bureau, SQLite et stockage fichiers local. Après lancement, gestion des bases et Q&R sans Docker ni base externe. Sources : `cmd/desktop/`, même socle que le [binaire Lite](../01-getting-started/02-installation.md) ; le bureau ajoute démarrage sans connexion et, sur macOS, [sandbox hôte](../03-features/22-skills-sandbox.md#lite-host) pour les commandes agent.
+GsKnora Lite Desktop repose sur [Wails v2](https://wails.io) : backend Go dans le processus bureau, SQLite et stockage fichiers local. Après lancement, gestion des bases et Q&R sans Docker ni base externe. Sources : `cmd/desktop/`, même socle que le [binaire Lite](../01-getting-started/02-installation.md) ; le bureau ajoute démarrage sans connexion et, sur macOS, [sandbox hôte](../03-features/22-skills-sandbox.md#lite-host) pour les commandes agent.
 
 Depuis v0.8.3, la version bureau macOS peut installer, mettre à jour et exécuter des skills hôte via la boîte à outils — voir [Skills hôte](../03-features/22-skills-sandbox.md#lite-host).
 

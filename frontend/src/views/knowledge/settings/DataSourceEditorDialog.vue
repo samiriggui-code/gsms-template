@@ -19,6 +19,7 @@ import {
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import DataSourceTypeIcon from './DataSourceTypeIcon.vue'
 import { getDatasourceIconUrl } from './datasourceIcons'
+import { selectableDataSourceTypes } from '@/config/hiddenFeatures'
 
 const props = defineProps<{
   kbId: string
@@ -280,9 +281,10 @@ const feishuParseMode = computed({
     form.value.config.settings = settings
   },
 })
-// Seafile resource IDs are "<repo_id>:<path>"; one data source syncs one
-// library, so the picker refuses a selection that spans two libraries.
-const isSeafileConnector = (type: string) => type === 'seafile'
+// Seafile and SharePoint resource IDs are "<library_id>:<path>"; one data
+// source syncs one library, so the picker refuses a selection that spans two
+// libraries.
+const isSeafileConnector = (type: string) => type === 'seafile' || type === 'onedrive'
 const seafileLibraryOf = (id: string) => id.split(':')[0]
 // Seafile IDs encode the hierarchy, so a saved selection whose node has
 // vanished from the tree can still be recognised as living under `parent`.
@@ -772,10 +774,31 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
       { key: 'api_token', labelKey: 'datasource.seafile.apiToken', placeholder: '', secret: true, hintKey: 'datasource.seafile.apiTokenHint' },
     ],
   },
+  {
+    // SharePoint document libraries (and Teams files) through Microsoft
+    // Graph, as an Entra ID application with read-only app permissions.
+    type: 'onedrive',
+    available: true,
+    docUrl: 'https://learn.microsoft.com/fr-fr/graph/auth-register-app-v2',
+    permissionDocUrl: 'https://learn.microsoft.com/fr-fr/graph/permissions-reference#sitesreadall',
+    permissionPageUrl: 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+    requiredPermissions: ['Sites.Read.All'],
+    fields: [
+      { key: 'tenant_id', labelKey: 'datasource.sharepoint.tenantId', placeholder: 'contoso.onmicrosoft.com', hintKey: 'datasource.sharepoint.tenantIdHint' },
+      { key: 'client_id', labelKey: 'datasource.sharepoint.clientId', placeholder: '00000000-0000-0000-0000-000000000000' },
+      { key: 'client_secret', labelKey: 'datasource.sharepoint.clientSecret', placeholder: '', secret: true, hintKey: 'datasource.sharepoint.clientSecretHint' },
+    ],
+  },
 ])
 
 
 const currentDef = computed(() => connectorDefs.value.find(d => d.type === form.value.type))
+
+// China-only connectors are left out of the type picker (config/hiddenFeatures.ts).
+// The type of the source being edited always stays.
+const visibleConnectorDefs = computed(() =>
+  selectableDataSourceTypes(connectorDefs.value, props.dataSource?.type),
+)
 
 const displayedCredentialFields = computed(() => {
   const fields = currentDef.value?.fields || []
@@ -1248,7 +1271,7 @@ function toggleResource(id: string) {
     }
   }
   if (seafile && new Set([...cover].map(seafileLibraryOf)).size > 1) {
-    MessagePlugin.warning(t('datasource.seafile.singleLibraryOnly'))
+    MessagePlugin.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.singleLibraryOnly`))
     return
   }
   selectedResourceIds.value = [...cover]
@@ -1307,7 +1330,7 @@ async function nextStep() {
   }
   // Seafile has no "whole account" scope: the backend rejects an empty selection.
   if (step.value === 2 && isSeafileConnector(form.value.type) && selectedResourceIds.value.length === 0) {
-    MessagePlugin.warning(t('datasource.seafile.selectionRequired'))
+    MessagePlugin.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.selectionRequired`))
     return
   }
   step.value++
@@ -1456,7 +1479,7 @@ const hasExpandableNodes = computed(() => resources.value.some(r => r.has_childr
 function resourceIconName(r: Resource): string {
   // Seafile libraries expand like folders but are the top-level unit a data
   // source binds to, so they keep the root icon.
-  if (r.type === 'library') return 'root-list'
+  if (r.type === 'library' || r.type === 'document_library') return 'root-list'
   if (r.has_children) return 'folder'
   switch (r.type) {
     case 'wiki_space':
@@ -1488,6 +1511,7 @@ const resourceTypeLabelMap: Record<string, string> = {
   doc_category: 'datasource.resourceType.docCategory',
   book: 'datasource.resourceType.book',
   library: 'datasource.resourceType.library',
+  document_library: 'datasource.resourceType.documentLibrary',
 }
 
 function resourceTypeLabel(type: string): string {
@@ -1606,7 +1630,7 @@ const drawerConfirmText = computed(() => {
       <h4 class="setting-drawer__section-title">{{ t('datasource.step.selectType') }}</h4>
       <div class="ds-type-grid">
         <button
-          v-for="def in connectorDefs"
+          v-for="def in visibleConnectorDefs"
           :key="def.type"
           type="button"
           :class="['ds-type-card', { disabled: !def.available }]"

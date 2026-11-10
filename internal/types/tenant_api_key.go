@@ -80,6 +80,10 @@ const (
 	// (sessions + agent listing + self identity) without granting broader
 	// tenant management access.
 	APIKeyCapabilityChat APIKeyCapability = "chat"
+	// APIKeyCapabilityVoice lets a key use dictation and reading aloud. It is
+	// separate from chat because every call is billed by the voice provider,
+	// and it grants no access to conversations or knowledge bases.
+	APIKeyCapabilityVoice APIKeyCapability = "voice"
 	// APIKeyCapabilityReadAgents lets a scoped key list and inspect agents
 	// without allowing chat sessions or agent authoring.
 	APIKeyCapabilityReadAgents APIKeyCapability = "read_agents"
@@ -172,6 +176,8 @@ func NormalizeAPIKeyCapability(c APIKeyCapability) APIKeyCapability {
 		return APIKeyCapabilityRetrieve
 	case APIKeyCapabilityChat:
 		return APIKeyCapabilityChat
+	case APIKeyCapabilityVoice:
+		return APIKeyCapabilityVoice
 	case APIKeyCapabilityReadAgents:
 		return APIKeyCapabilityReadAgents
 	case APIKeyCapabilityIngest:

@@ -15,7 +15,7 @@ export type SiteNavItem = {
 export const siteNavigation: SiteNavItem[] = [
   { label: 'Pôles', href: '/#poles' },
   { label: 'Moteur IA', href: '/#engine' },
-  { label: 'WeKnora', href: '/#product', badge: 'NEW' },
+  { label: 'GsKnora', href: '/#product', badge: 'NEW' },
   { label: 'Intégrations', href: '/#ecosystem' },
   { label: 'Documentation', href: '/docs/' },
   { label: 'Contact', href: '/#contact' },
@@ -40,7 +40,6 @@ export const siteBrand = {
   tagline: 'IT Services & Sales',
   logoSrc: `${homeAssets}/brand-gis/logo-transparent.svg`,
 } as const;
-export const repositoryUrl = 'https://github.com/Tencent/WeKnora';
 const configuredAppUrl = typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL;
 export const proAppUrl = (configuredAppUrl ?? 'https://app.global-it-ss.com').replace(/\/$/, '');
 export const headerIcons: Record<string, string> = {

@@ -390,3 +390,4 @@ a.contactValue:hover { color: var(--wk-gold); }
   .gisStats { grid-template-columns: 1fr; }
   .contactGrid { grid-template-columns: 1fr; }
 }
+.heroShot img { display: block; width: 100%; height: auto; }

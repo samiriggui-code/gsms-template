@@ -20,7 +20,7 @@ Dans `capabilities`, `settings.sandbox.host` indique si le déploiement peut uti
 
 ### POST /api/v1/system/host-project-dir
 
-Rôle : Ouvrir sur la machine hébergeant WeKnora le sélecteur de dossier système, pour lier un répertoire de projet local à une nouvelle session (depuis v0.8.2, application bureau native uniquement). Permissions : Viewer+, JWT uniquement ; toute clé API est refusée. Sans corps.
+Rôle : Ouvrir sur la machine hébergeant GsKnora le sélecteur de dossier système, pour lier un répertoire de projet local à une nouvelle session (depuis v0.8.2, application bureau native uniquement). Permissions : Viewer+, JWT uniquement ; toute clé API est refusée. Sans corps.
 
 Réponse : 200 `{"code":0,"msg":"success","data":{"dir":"/Users/me/project"}}` ; si l’utilisateur annule, `dir` est une chaîne vide ; déploiement non bureau → 404.
 

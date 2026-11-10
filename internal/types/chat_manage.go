@@ -203,6 +203,10 @@ type PipelineState struct {
 	ImageDescription     string        `json:"-"`
 	QuotedContext        string        `json:"-"` // Quoted message text, injected at LLM prompt stage
 	SystemPromptOverride string        `json:"-"`
+	// AssistantName is what the workspace calls the assistant (Paramètres → assistant) ; empty keeps the prompt's.
+	AssistantName string `json:"-"`
+	// OrganisationName is the organisation the workspace belongs to (the space name).
+	OrganisationName string `json:"-"`
 	// Truncation records the first ranked-list cut this turn: the stage that
 	// dropped candidates and the size of the candidate pool it cut. Nil when
 	// no stage dropped anything, so a prompt only carries the caveat when its

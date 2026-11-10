@@ -1,3 +1,16 @@
+# GsKnora
+
+**GsKnora** est la plateforme de connaissances et d’agents IA éditée par Global-IT-SS, et le modèle commun de ses applications.
+*GsKnora is the knowledge and AI agent platform published by Global-IT-SS, and the common template for its applications.*
+
+> **Licences et crédits / Licenses and credits.** GsKnora est basé sur [WeKnora](https://github.com/Tencent/WeKnora) (Tencent), sous licence MIT ([LICENSE](./LICENSE), conservé sans modification). WeKnora et Tencent sont des marques de leurs propriétaires, citées uniquement pour indiquer l’origine du code ; GsKnora n’est pas un produit de Tencent.
+> *GsKnora is based on [WeKnora](https://github.com/Tencent/WeKnora) (Tencent), licensed under the MIT License. WeKnora and Tencent are trademarks of their respective owners, used only to describe the origin of the code; GsKnora is not a Tencent product.*
+> Détails / details : [Licences et crédits](./website-docs/01-getting-started/07-licences-credits.md) · [Licenses and credits](./website-docs/en/01-getting-started/07-licences-credits.md).
+
+La suite de ce fichier reprend le README de WeKnora. *The rest of this file is the upstream WeKnora README.*
+
+---
+
 <p align="center">
   <a href="https://weknora.weixin.qq.com">
     <picture>

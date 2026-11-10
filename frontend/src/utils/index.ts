@@ -11,6 +11,7 @@ declare global {
       DEFAULT_LOCALE?: string;
       PUBLIC_SITE_URL?: string;
       DOCS_BASE_URL?: string;
+      SHOW_CHINA_INTEGRATIONS?: boolean | string;
     };
   }
 }

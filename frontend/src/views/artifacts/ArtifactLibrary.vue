@@ -35,6 +35,8 @@
     </div>
 
     <div ref="scrollRoot" class="library-main">
+      <!-- « À relire », environnement d'exécution, exemples (views/espace-ia) -->
+      <ProductionsGuide />
       <div v-if="loading && !items.length" class="artifact-rows">
         <div v-for="n in 6" :key="'skel-' + n" class="artifact-row is-skeleton">
           <t-skeleton animation="gradient" :row-col="[[{ width: '32px', height: '38px', type: 'rect' },
@@ -85,6 +87,10 @@
                     <span>{{ formatArtifactSize(item.file_size) }}</span>
                     <span class="meta-sep">·</span>
                     <span>{{ formatArtifactDateTime(item.created_at) }}</span>
+                    <span class="meta-sep">·</span>
+                    <span class="review-tag" :title="$t('espaceIa.productions.reviewTagTitle')">
+                      {{ $t('espaceIa.productions.reviewTag') }}
+                    </span>
                     <template v-if="item.version_count > 1">
                       <span class="meta-sep">·</span>
                       <span class="version-badge">
@@ -156,6 +162,7 @@
           <ArtifactFileIcon class="preview-header-icon" :file-name="previewItem.file_name" />
           <div class="preview-header-text">
             <div class="preview-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
+            <span class="review-tag review-tag--inline">{{ $t('espaceIa.productions.reviewTagTitle') }}</span>
             <button type="button" class="session-link session-link--inline" @click="openSession(previewItem)">
               <t-icon name="chat" size="12px" />
               <span>{{ previewItem.session_title || $t('artifactLibrary.untitledSession') }}</span>
@@ -237,6 +244,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 import DocumentPreview from '@/components/document-preview.vue'
 import ArtifactFileIcon from '@/views/chat/components/ArtifactFileIcon.vue'
+import ProductionsGuide from '@/views/espace-ia/ProductionsGuide.vue'
 
 const PAGE_SIZE = 30
 const SEARCH_DEBOUNCE_MS = 300
@@ -639,6 +647,15 @@ onBeforeUnmount(() => {
   color: var(--td-text-color-secondary);
 }
 
+// Fichier préparé par l'IA : à relire par une personne (views/espace-ia).
+.review-tag {
+  padding: 0 6px;
+  border-radius: var(--app-radius-pill);
+  background: color-mix(in srgb, var(--td-brand-color) 14%, transparent);
+  color: var(--td-text-color-primary);
+  white-space: nowrap;
+}
+
 .session-link {
   flex: 0 1 240px;
   min-width: 0;
@@ -760,6 +777,17 @@ onBeforeUnmount(() => {
   .preview-header-text {
     flex: 1;
     min-width: 0;
+  }
+
+  .review-tag--inline {
+    display: inline-block;
+    margin: 2px 0;
+    padding: 0 6px;
+    border-radius: var(--app-radius-pill);
+    background: color-mix(in srgb, var(--td-brand-color) 14%, transparent);
+    color: var(--td-text-color-primary);
+    font-size: var(--app-text-xs);
+    line-height: 18px;
   }
 
   .preview-header-title {

@@ -1,5 +1,5 @@
 # Tenants, users, and authentication
-工作空间是 WeKnora 的资源与权限边界，知识库、模型、智能体、会话和存储配额均归属空间。一个用户可以加入多个空间，并在各空间拥有不同角色。组织用于连接多个空间，共享知识库和智能体。后端使用 Tenant 表示工作空间。
+工作空间是 GsKnora 的资源与权限边界，知识库、模型、智能体、会话和存储配额均归属空间。一个用户可以加入多个空间，并在各空间拥有不同角色。组织用于连接多个空间，共享知识库和智能体。后端使用 Tenant 表示工作空间。
 
 成员邀请、资源共享和 API 接入的入口如下。管理整个部署需要独立的平台权限。
 
@@ -334,6 +334,7 @@ flowchart LR
 | `manage_vector_stores` | 管理向量库与解析器 |
 | `manage_storage_backends` | 管理对象存储后端 |
 | `manage_web_search` | 管理 Web 搜索配置 |
+| `voice` | Dictation and reading aloud (billed by the voice provider) |
 | `run_evaluations` | 运行与查看评估任务 |
 | `manage_members` | 管理租户成员与邀请 |
 | `manage_spaces` | 管理组织 / 共享空间成员关系 |
@@ -425,7 +426,7 @@ r.GET("/auth/oidc/callback", handler.OIDCRedirectCallback)    // 授权码回调
 ```mermaid
 sequenceDiagram
     participant B as "浏览器 (SPA)"
-    participant W as "WeKnora 后端"
+    participant W as "GsKnora 后端"
     participant IdP as "OIDC Provider"
     B->>W: GET /auth/oidc/url?redirect_uri=...
     W->>W: 生成 nonce(24B), 签名 state={nonce, redirect_uri}

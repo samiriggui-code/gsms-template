@@ -1,6 +1,6 @@
 # Platform administration and system administrators
 
-System administrators manage global WeKnora deployment settings, task queues, platform API keys, and cross-workspace audit. A workspace Owner administers one workspace; the two statuses are independent. Roles within a workspace: [Tenants, users, and authentication](01-tenant-auth.md).
+System administrators manage global GsKnora deployment settings, task queues, platform API keys, and cross-workspace audit. A workspace Owner administers one workspace; the two statuses are independent. Roles within a workspace: [Tenants, users, and authentication](01-tenant-auth.md).
 
 Respective scopes:
 

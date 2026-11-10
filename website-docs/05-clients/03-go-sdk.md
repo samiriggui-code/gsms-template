@@ -218,7 +218,7 @@ Liste, création, MAJ/suppression par ID ou seq ID.
 
 CRUD, test, outils/ressources, métadonnées (`GetMCPMetadata` / `RefreshMCPMetadata`), `ResolveToolApproval`.
 
-### MCP Endpoint (WeKnora serveur MCP) — `client/mcp_endpoint.go`
+### MCP Endpoint (GsKnora serveur MCP) — `client/mcp_endpoint.go`
 
 CRUD endpoints publiés, rotation token, catalogue outils.
 

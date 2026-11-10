@@ -46,7 +46,7 @@ Conventions clés :
 
 ## Injection de dépendances : internal/container (uber/dig) {#_2-injection-de-dependances-internal-container-uber-dig}
 
-WeKnora utilise **`go.uber.org/dig` v1.19.0** (conteneur par constructeurs, sans wire généré). Point d’entrée : `BuildContainer` dans `internal/container/container.go` :
+GsKnora utilise **`go.uber.org/dig` v1.19.0** (conteneur par constructeurs, sans wire généré). Point d’entrée : `BuildContainer` dans `internal/container/container.go` :
 
 ```go
 // cmd/server/main.go

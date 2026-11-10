@@ -100,6 +100,36 @@ func RegisterEvaluationRoutes(r *gin.RouterGroup, handler *handler.EvaluationHan
 	}
 }
 
+// RegisterEvalSuiteRoutes registers the workspace test sets: reference
+// questions run through an agent, with their scored runs. A run calls the
+// agent's model for every question (cost), so the whole surface is Admin+.
+func RegisterEvalSuiteRoutes(r *gin.RouterGroup, h *handler.EvalSuiteHandler, g *rbacGuards) {
+	if h == nil {
+		return
+	}
+	sets := g.apiKeyGroup(r.Group("/eval-suites"), apiKeyRunEvaluations(apiKeyFullAccess()))
+	{
+		sets.GET("", g.Admin(), h.ListSets)
+		sets.POST("", g.Admin(), h.CreateSet)
+		sets.GET("/:id", g.Admin(), h.GetSet)
+		sets.PUT("/:id", g.Admin(), h.UpdateSet)
+		sets.DELETE("/:id", g.Admin(), h.DeleteSet)
+		sets.GET("/:id/runs", g.Admin(), h.ListRuns)
+		sets.POST("/:id/runs", g.Admin(), h.StartRun)
+		sets.GET("/runs/:run_id", g.Admin(), h.GetRun)
+	}
+}
+
+// RegisterUsageDashboardRoutes registers the workspace cost dashboard. It
+// shows spend per agent and model, which is workspace administration.
+func RegisterUsageDashboardRoutes(r *gin.RouterGroup, h *handler.UsageDashboardHandler, g *rbacGuards) {
+	if h == nil {
+		return
+	}
+	g.apiKeyRoute(r, http.MethodGet, "/usage-dashboard", apiKeyManageTenantSettings(apiKeyFullAccess()),
+		g.Admin(), h.Get)
+}
+
 func RegisterInitializationRoutes(r *gin.RouterGroup, handler *handler.InitializationHandler, g *rbacGuards) {
 	// 初始化接口
 	// GetCurrentConfigByKB 是只读，Viewer+ 即可（KB 受限 key 可读其范围内的 KB）。

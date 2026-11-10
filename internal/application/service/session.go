@@ -183,6 +183,8 @@ type sessionService struct {
 	// allocation rows.
 	workspaceCleaner *sandboxalloc.WorkspaceCleaner
 	background       *BackgroundWork
+	// auditLog records the guardrails that fire on questions and answers.
+	auditLog interfaces.AuditLogService
 }
 
 // NewSessionService creates a new session service instance with all required dependencies
@@ -210,6 +212,7 @@ func NewSessionService(cfg *config.Config,
 	tenantSkillRepo repository.TenantSkillRepository,
 	busyGate *SessionBusyGate,
 	backgroundWork *BackgroundWork,
+	auditLog interfaces.AuditLogService,
 ) interfaces.SessionService {
 	return &sessionService{
 		cfg:                   cfg,
@@ -238,6 +241,7 @@ func NewSessionService(cfg *config.Config,
 		tenantSkillRepo:       tenantSkillRepo,
 		busyGate:              busyGate,
 		background:            backgroundWork,
+		auditLog:              auditLog,
 	}
 }
 

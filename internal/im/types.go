@@ -99,7 +99,7 @@ func (ch *IMChannel) BeforeCreate(tx *gorm.DB) error {
 		ch.ID = uuid.New().String()
 	}
 	if ch.Mode == "" {
-		if ch.Platform == "mattermost" || ch.Platform == "yunzhijia" {
+		if ch.Platform == "mattermost" || ch.Platform == "yunzhijia" || ch.Platform == "whatsapp" {
 			ch.Mode = "webhook"
 		} else {
 			ch.Mode = "websocket"
@@ -207,6 +207,11 @@ func (ch *IMChannel) computeBotIdentity() string {
 				return "telegram:" + botToken[:idx]
 			}
 			return "telegram:" + botToken
+		}
+	case "whatsapp":
+		// One business phone number can only be bound to one channel.
+		if phoneNumberID := str("phone_number_id"); phoneNumberID != "" {
+			return "whatsapp:" + phoneNumberID
 		}
 	case "dingtalk":
 		if clientID := str("client_id"); clientID != "" {
