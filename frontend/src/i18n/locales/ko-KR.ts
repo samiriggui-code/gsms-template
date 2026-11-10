@@ -1306,6 +1306,13 @@ export default {
       paths: '디렉터리', pathsPlaceholder: '한 줄에 하나씩 입력하세요. 비워 두면 전체 프로젝트를 동기화합니다',
       addProject: '프로젝트 추가', projectRequired: 'GitLab 프로젝트를 하나 이상 추가하세요',
     },
+    gdrive: {
+      serviceAccountJson: 'Service account JSON key',
+      serviceAccountJsonHint: 'Paste the whole JSON file downloaded from Google Cloud (IAM → Service accounts → Keys). It is encrypted and never shown again.',
+      impersonateEmail: 'Act on behalf of (optional)',
+      impersonateEmailHint: 'Only if the Google Workspace admin granted domain-wide delegation: the service account then reads this person\'s Drive. Otherwise leave empty and share folders with the service account address.',
+      selectionRequired: 'Select at least one shared drive, folder or file'
+    },
     sharepoint: {
       tenantId: 'Directory ID',
       tenantIdHint: 'The "Directory ID" shown on the app\'s Overview page in Microsoft Entra, or the primary domain (e.g. contoso.onmicrosoft.com).',
@@ -1349,6 +1356,17 @@ export default {
     prereqStep3Brief_onedrive: 'Teams files included',
     prereqStep3Desc_onedrive: 'Files of Teams teams and channels live in SharePoint: they show up as document libraries. Personal OneDrives are not offered.',
     prereqOpenConsole_onedrive: 'Open Microsoft Entra app registrations',
+    noResourcesDesc_google_drive: 'The service account sees nothing. Share a folder with its address (the one ending in .iam.gserviceaccount.com) or add it as a member of a shared drive.',
+    guideStep1_google_drive: 'In Google Drive, open the folder or shared drive to sync',
+    guideStep2_google_drive: 'Share it read-only with the service account address (client_email in the JSON file)',
+    guideStep3_google_drive: 'Come back and click Retry',
+    prereqBarText_google_drive: 'First time? Click to see how to create the Google service account (5 minutes, once)',
+    prereqStep1Brief_google_drive: 'Create a service account in Google Cloud',
+    prereqStep1Desc_google_drive: 'console.cloud.google.com → pick or create a project → APIs & Services → enable "Google Drive API" → IAM → Service accounts → Create, then Keys → Add key → JSON.',
+    prereqStep2Brief_google_drive: 'Read-only access, requested automatically by GsKnora',
+    prereqStep3Brief_google_drive: 'Share folders with the service account',
+    prereqStep3Desc_google_drive: 'Share each folder read-only with the service account address, or add it as a member (viewer) of a shared drive. Google Docs, Sheets and Slides are imported as Word, Excel and PowerPoint.',
+    prereqOpenConsole_google_drive: 'Open Google Cloud service accounts',
     permissionDocLink: '페이슈 위키 권한 설정 문서 보기',
     syncScheduleLabel: '동기화 주기',
     conflictLabel: '충돌 전략',
@@ -1446,7 +1464,8 @@ export default {
       docCategory: '문서 태그',
       book: 'Yuque 지식베이스',
       library: 'Seafile 라이브러리',
-      documentLibrary: 'SharePoint Library'
+      documentLibrary: 'SharePoint Library',
+      sharedDrive: 'Shared drive'
     },
     scheduleHuman: {
       '30min': '30분마다',
@@ -1498,7 +1517,8 @@ export default {
       rss: 'RSS / Atom 피드에서 글 동기화',
       gitlab: 'GitLab 프로젝트의 파일 동기화',
       seafile: 'Seafile 라이브러리의 폴더와 파일 동기화',
-      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files'
+      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files',
+      google_drive: 'Sync folders and files from Google Drive, Google Docs, Sheets and Slides included'
     },
     connector: {
       feishu: '페이슈 (Feishu)',
@@ -1513,7 +1533,8 @@ export default {
       rss: 'RSS / Atom 피드',
       gitlab: 'GitLab',
       seafile: 'Seafile',
-      onedrive: 'SharePoint / OneDrive'
+      onedrive: 'SharePoint / OneDrive',
+      google_drive: 'Google Drive'
     },
     logDetail: {
       startTime: '시작 시간',
@@ -1594,7 +1615,14 @@ export default {
       sharepoint_source_changed: 'The SharePoint file changed while it was being fetched; the next sync retries it.',
       sharepoint_invalid_response: 'Microsoft Graph returned an unexpected response; the next sync retries it.',
       sharepoint_ssrf_blocked: 'The SharePoint download URL was blocked by the SSRF policy.',
-      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.'
+      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.',
+      gdrive_permission_denied: 'Access to the Google Drive file was denied; check it is shared with the service account.',
+      gdrive_not_found: 'The Google Drive file no longer exists or was moved; the next sync retries it.',
+      gdrive_file_too_large: 'The Google Drive file exceeds the size limit; raise MAX_FILE_SIZE_MB or shrink the file.',
+      gdrive_empty_file: 'The Google Drive file is empty and was skipped.',
+      gdrive_export_failed: 'The Google document could not be exported (Google limits exports to 10 MB).',
+      gdrive_invalid_response: 'Google Drive returned an unexpected response; the next sync retries it.',
+      gdrive_fetch_failed: 'Failed to fetch the file from Google Drive; the next sync retries it.'
     },
   },
   ollama: {
@@ -9061,6 +9089,7 @@ export default {
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
     channelSharePoint: 'SharePoint',
+    channelGoogleDrive: 'Google Drive',
     channelIma: 'Tencent IMA',
     channelUpload: '업로드',
     channelManual: '수동',

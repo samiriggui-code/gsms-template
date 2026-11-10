@@ -249,10 +249,10 @@ var ConnectorMetadataRegistry = map[string]ConnectorMetadata{
 	types.ConnectorTypeGoogleDrive: {
 		Type:         types.ConnectorTypeGoogleDrive,
 		Name:         "Google Drive",
-		Description:  "Sync documents and files from Google Drive",
+		Description:  "Sync folders and files from Google Drive, Google Docs, Sheets and Slides included",
 		Priority:     5,
-		AuthType:     "oauth2",
-		Capabilities: []string{"incremental"},
+		AuthType:     "service_account",
+		Capabilities: []string{"incremental", "hierarchical", "deletion_sync"},
 	},
 	types.ConnectorTypeOneDrive: {
 		Type:         types.ConnectorTypeOneDrive,

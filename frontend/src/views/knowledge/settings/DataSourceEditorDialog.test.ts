@@ -530,3 +530,30 @@ test('SharePoint asks for app credentials and keeps one document library per sou
     assert.deepEqual(f.warnings, ['datasource.sharepoint.selectionRequired', 'datasource.sharepoint.singleLibraryOnly'])
   } finally { f.close() }
 })
+
+test('Google Drive takes a service account key and needs a selection', async () => {
+  const f = await fixture({ create: true, resources: [
+    { external_id: 'driveX', name: 'Equipe', type: 'shared_drive', has_children: true },
+    { external_id: 'folderA', name: 'Formations', type: 'directory', has_children: true },
+  ] })
+  try {
+    const def = f.vm.connectorDefs.find((d: any) => d.type === 'google_drive')
+    assert.ok(def?.available)
+    assert.deepEqual([...def.fields.map((field: any) => field.key)], ['service_account_json', 'impersonate_email'])
+    f.vm.selectType(def)
+    f.vm.form.config.credentials = { service_account_json: '{"type":"service_account"}' }
+    f.vm.testResult = 'success'
+    await f.vm.nextStep()
+    await flush()
+    assert.equal(f.vm.step, 2)
+    assert.equal(f.vm.resourceIconName(f.vm.resources[0]), 'root-list')
+    assert.equal(f.vm.resourceTypeLabel('shared_drive'), 'datasource.resourceType.sharedDrive')
+    await f.vm.nextStep()
+    assert.deepEqual(f.warnings, ['datasource.gdrive.selectionRequired'])
+    f.vm.toggleResource('folderA')
+    f.vm.toggleResource('driveX')
+    assert.deepEqual([...f.vm.selectedResourceIds].sort(), ['driveX', 'folderA'])
+    await f.vm.nextStep()
+    assert.equal(f.vm.step, 3)
+  } finally { f.close() }
+})

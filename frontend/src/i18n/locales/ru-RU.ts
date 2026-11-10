@@ -1306,6 +1306,13 @@ export default {
       paths: 'Каталоги', pathsPlaceholder: 'По одному каталогу в строке; оставьте пустым для синхронизации всего проекта',
       addProject: 'Добавить проект', projectRequired: 'Добавьте хотя бы один проект GitLab',
     },
+    gdrive: {
+      serviceAccountJson: 'Service account JSON key',
+      serviceAccountJsonHint: 'Paste the whole JSON file downloaded from Google Cloud (IAM → Service accounts → Keys). It is encrypted and never shown again.',
+      impersonateEmail: 'Act on behalf of (optional)',
+      impersonateEmailHint: 'Only if the Google Workspace admin granted domain-wide delegation: the service account then reads this person\'s Drive. Otherwise leave empty and share folders with the service account address.',
+      selectionRequired: 'Select at least one shared drive, folder or file'
+    },
     sharepoint: {
       tenantId: 'Directory ID',
       tenantIdHint: 'The "Directory ID" shown on the app\'s Overview page in Microsoft Entra, or the primary domain (e.g. contoso.onmicrosoft.com).',
@@ -1349,6 +1356,17 @@ export default {
     prereqStep3Brief_onedrive: 'Teams files included',
     prereqStep3Desc_onedrive: 'Files of Teams teams and channels live in SharePoint: they show up as document libraries. Personal OneDrives are not offered.',
     prereqOpenConsole_onedrive: 'Open Microsoft Entra app registrations',
+    noResourcesDesc_google_drive: 'The service account sees nothing. Share a folder with its address (the one ending in .iam.gserviceaccount.com) or add it as a member of a shared drive.',
+    guideStep1_google_drive: 'In Google Drive, open the folder or shared drive to sync',
+    guideStep2_google_drive: 'Share it read-only with the service account address (client_email in the JSON file)',
+    guideStep3_google_drive: 'Come back and click Retry',
+    prereqBarText_google_drive: 'First time? Click to see how to create the Google service account (5 minutes, once)',
+    prereqStep1Brief_google_drive: 'Create a service account in Google Cloud',
+    prereqStep1Desc_google_drive: 'console.cloud.google.com → pick or create a project → APIs & Services → enable "Google Drive API" → IAM → Service accounts → Create, then Keys → Add key → JSON.',
+    prereqStep2Brief_google_drive: 'Read-only access, requested automatically by GsKnora',
+    prereqStep3Brief_google_drive: 'Share folders with the service account',
+    prereqStep3Desc_google_drive: 'Share each folder read-only with the service account address, or add it as a member (viewer) of a shared drive. Google Docs, Sheets and Slides are imported as Word, Excel and PowerPoint.',
+    prereqOpenConsole_google_drive: 'Open Google Cloud service accounts',
     permissionDocLink: 'Документация по настройке прав доступа',
     syncScheduleLabel: 'Расписание синхронизации',
     conflictLabel: 'Стратегия конфликтов',
@@ -1446,7 +1464,8 @@ export default {
       docCategory: 'Тег документа',
       book: 'База знаний Yuque',
       library: 'Библиотека Seafile',
-      documentLibrary: 'SharePoint Library'
+      documentLibrary: 'SharePoint Library',
+      sharedDrive: 'Shared drive'
     },
     scheduleHuman: {
       '30min': 'Каждые 30 мин',
@@ -1498,7 +1517,8 @@ export default {
       rss: 'Синхронизация статей из лент RSS / Atom',
       gitlab: 'Синхронизация файлов из проектов GitLab',
       seafile: 'Синхронизация папок и файлов из библиотек Seafile',
-      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files'
+      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files',
+      google_drive: 'Sync folders and files from Google Drive, Google Docs, Sheets and Slides included'
     },
     connector: {
       feishu: 'Feishu (Фэйшу)',
@@ -1513,7 +1533,8 @@ export default {
       rss: 'RSS / Atom лента',
       gitlab: 'GitLab',
       seafile: 'Seafile',
-      onedrive: 'SharePoint / OneDrive'
+      onedrive: 'SharePoint / OneDrive',
+      google_drive: 'Google Drive'
     },
     logDetail: {
       startTime: 'Время начала',
@@ -1594,7 +1615,14 @@ export default {
       sharepoint_source_changed: 'The SharePoint file changed while it was being fetched; the next sync retries it.',
       sharepoint_invalid_response: 'Microsoft Graph returned an unexpected response; the next sync retries it.',
       sharepoint_ssrf_blocked: 'The SharePoint download URL was blocked by the SSRF policy.',
-      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.'
+      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.',
+      gdrive_permission_denied: 'Access to the Google Drive file was denied; check it is shared with the service account.',
+      gdrive_not_found: 'The Google Drive file no longer exists or was moved; the next sync retries it.',
+      gdrive_file_too_large: 'The Google Drive file exceeds the size limit; raise MAX_FILE_SIZE_MB or shrink the file.',
+      gdrive_empty_file: 'The Google Drive file is empty and was skipped.',
+      gdrive_export_failed: 'The Google document could not be exported (Google limits exports to 10 MB).',
+      gdrive_invalid_response: 'Google Drive returned an unexpected response; the next sync retries it.',
+      gdrive_fetch_failed: 'Failed to fetch the file from Google Drive; the next sync retries it.'
     },
   },
   ollama: {
@@ -9061,6 +9089,7 @@ export default {
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
     channelSharePoint: 'SharePoint',
+    channelGoogleDrive: 'Google Drive',
     channelIma: 'Tencent IMA',
     channelUpload: 'Загрузка',
     channelManual: 'Вручную',

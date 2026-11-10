@@ -67,6 +67,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/datasource/connector/feishu/core"
 	"github.com/Tencent/WeKnora/internal/datasource/connector/feishu/drive"
 	"github.com/Tencent/WeKnora/internal/datasource/connector/feishu/wiki"
+	gdriveConnector "github.com/Tencent/WeKnora/internal/datasource/connector/gdrive"
 	gitlabConnector "github.com/Tencent/WeKnora/internal/datasource/connector/gitlab"
 	imaConnector "github.com/Tencent/WeKnora/internal/datasource/connector/ima"
 	notionConnector "github.com/Tencent/WeKnora/internal/datasource/connector/notion"
@@ -2131,6 +2132,9 @@ func initConnectorRegistry() (*datasource.ConnectorRegistry, error) {
 	}
 	if err := registry.Register(sharepointConnector.NewConnector()); err != nil {
 		errs = errors.Join(errs, fmt.Errorf("register sharepoint connector: %w", err))
+	}
+	if err := registry.Register(gdriveConnector.NewConnector()); err != nil {
+		errs = errors.Join(errs, fmt.Errorf("register google drive connector: %w", err))
 	}
 
 	// Future connectors will be registered here:
