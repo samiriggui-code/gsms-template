@@ -1046,6 +1046,7 @@ export default {
     channelYuque: 'Yuque',
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
+    channelSharePoint: 'SharePoint',
     channelIma: 'Tencent IMA',
     channelUpload: 'Import',
     channelManual: 'Manuelle',
@@ -8632,6 +8633,15 @@ export default {
       addProject: 'Ajouter un projet',
       projectRequired: 'Ajoutez au moins un projet GitLab'
     },
+    sharepoint: {
+      tenantId: 'ID de l\'annuaire (locataire)',
+      tenantIdHint: 'L\'« ID de l\'annuaire (locataire) » affiché sur la page Vue d\'ensemble de l\'application dans Microsoft Entra, ou le domaine principal (ex. contoso.onmicrosoft.com).',
+      clientId: 'ID de l\'application (Client ID)',
+      clientSecret: 'Secret client',
+      clientSecretHint: 'Créé dans « Certificats et secrets » de l\'application. Il n\'est jamais envoyé lors des téléchargements de fichiers ; pensez à le renouveler avant son expiration.',
+      singleLibraryOnly: 'Une source de données synchronise une seule bibliothèque de documents ; désélectionnez la bibliothèque actuelle avant d\'en choisir une autre.',
+      selectionRequired: 'Sélectionnez au moins une bibliothèque, un dossier ou un fichier'
+    },
     seafile: {
       baseUrl: 'URL Seafile',
       apiToken: 'Jeton API',
@@ -8656,6 +8666,17 @@ export default {
     guideStep1_seafile: 'Connectez-vous à Seafile et vérifiez que le compte peut lire au moins une bibliothèque non chiffrée',
     guideStep2_seafile: 'Générez ou régénérez le jeton dans « Settings → Web API token »',
     guideStep3_seafile: 'Revenez, saisissez le nouveau jeton et cliquez sur Réessayer',
+    noResourcesDesc_onedrive: 'L\'application ne voit aucune bibliothèque de documents. Vérifiez que la permission d\'application Sites.Read.All est accordée avec le consentement administrateur.',
+    guideStep1_onedrive: 'Ouvrez l\'application dans Microsoft Entra → « Autorisations de l\'API »',
+    guideStep2_onedrive: 'Ajoutez Microsoft Graph → Autorisations d\'application → Sites.Read.All, puis « Accorder le consentement administrateur »',
+    guideStep3_onedrive: 'Revenez ici et cliquez sur Réessayer',
+    prereqBarText_onedrive: 'Première fois ? Cliquez pour voir comment déclarer l\'application dans Microsoft Entra (5 minutes, une seule fois)',
+    prereqStep1Brief_onedrive: 'Inscrire une application dans Microsoft Entra',
+    prereqStep1Desc_onedrive: 'Entra → Applications → Inscriptions d\'applications → Nouvelle inscription (compte de cet annuaire uniquement, sans URL de redirection). Notez l\'ID de l\'application et l\'ID de l\'annuaire, puis créez un secret client.',
+    prereqStep2Brief_onedrive: 'Accorder la permission d\'application Microsoft Graph en lecture seule, avec le consentement administrateur',
+    prereqStep3Brief_onedrive: 'Fichiers Teams compris',
+    prereqStep3Desc_onedrive: 'Les fichiers des équipes et canaux Teams sont rangés dans SharePoint : ils apparaissent comme des bibliothèques de documents. Les OneDrive personnels ne sont pas proposés.',
+    prereqOpenConsole_onedrive: 'Ouvrir les inscriptions d\'applications Microsoft Entra',
     permissionDocLink: 'Voir la documentation des autorisations du wiki Feishu',
     syncScheduleLabel: 'Planification de la synchronisation',
     conflictLabel: 'Stratégie en cas de conflit',
@@ -8715,7 +8736,8 @@ export default {
       rss: 'Flux RSS / Atom',
       ima: 'Tencent IMA',
       gitlab: 'GitLab',
-      seafile: 'Seafile'
+      seafile: 'Seafile',
+      onedrive: 'SharePoint / OneDrive'
     },
     connectorDesc: {
       feishu: 'Synchronise les documents, feuilles de calcul et fichiers du Wiki Feishu',
@@ -8729,7 +8751,8 @@ export default {
       rss: 'Synchronise les articles des flux RSS / Atom',
       ima: 'Synchronise les documents, notes et fichiers des bases de connaissances Tencent IMA (sessions IA et analyses vidéo non prises en charge)',
       gitlab: 'Synchronise les fichiers des projets GitLab',
-      seafile: 'Synchronise les dossiers et fichiers des bibliothèques Seafile'
+      seafile: 'Synchronise les dossiers et fichiers des bibliothèques Seafile',
+      onedrive: 'Synchronise les dossiers et fichiers des bibliothèques SharePoint, y compris les fichiers Teams'
     },
     drive: {
       folderTokenLabel: 'Jeton du dossier Drive',
@@ -8860,7 +8883,8 @@ export default {
       wikiSpace: 'Espace wiki',
       docCategory: 'Étiquette de document',
       book: 'Livre Yuque',
-      library: 'Bibliothèque Seafile'
+      library: 'Bibliothèque Seafile',
+      documentLibrary: 'Bibliothèque SharePoint'
     },
     neverSynced: 'Jamais synchronisé',
     justNow: 'À l\'instant',
@@ -8881,7 +8905,15 @@ export default {
       seafile_source_changed: 'Le fichier Seafile a changé pendant sa récupération ; la prochaine synchronisation réessaiera.',
       seafile_invalid_response: 'Seafile a renvoyé une réponse illisible ; vérifiez la version du serveur et le proxy inverse.',
       seafile_ssrf_blocked: 'L\'URL de téléchargement Seafile a été bloquée par la politique SSRF ; ajoutez l\'hôte du serveur de fichiers à SSRF_WHITELIST.',
-      seafile_fetch_failed: 'Impossible de récupérer le fichier depuis Seafile ; la prochaine synchronisation réessaiera.'
+      seafile_fetch_failed: 'Impossible de récupérer le fichier depuis Seafile ; la prochaine synchronisation réessaiera.',
+      sharepoint_permission_denied: 'Accès au fichier SharePoint refusé ; vérifiez la permission Sites.Read.All de l\'application.',
+      sharepoint_not_found: 'Le fichier SharePoint n\'existe plus ou a été déplacé ; la prochaine synchronisation réessaiera.',
+      sharepoint_file_too_large: 'Le fichier SharePoint dépasse la taille maximale ; augmentez MAX_FILE_SIZE_MB ou réduisez le fichier.',
+      sharepoint_empty_file: 'Le fichier SharePoint est vide et a été ignoré.',
+      sharepoint_source_changed: 'Le fichier SharePoint a changé pendant sa récupération ; la prochaine synchronisation réessaiera.',
+      sharepoint_invalid_response: 'Microsoft Graph a renvoyé une réponse inattendue ; la prochaine synchronisation réessaiera.',
+      sharepoint_ssrf_blocked: 'L\'URL de téléchargement SharePoint a été bloquée par la politique SSRF.',
+      sharepoint_fetch_failed: 'Impossible de récupérer le fichier depuis SharePoint ; la prochaine synchronisation réessaiera.'
     }
   },
   integrations: {

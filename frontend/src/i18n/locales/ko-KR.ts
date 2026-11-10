@@ -1306,6 +1306,15 @@ export default {
       paths: '디렉터리', pathsPlaceholder: '한 줄에 하나씩 입력하세요. 비워 두면 전체 프로젝트를 동기화합니다',
       addProject: '프로젝트 추가', projectRequired: 'GitLab 프로젝트를 하나 이상 추가하세요',
     },
+    sharepoint: {
+      tenantId: 'Directory ID',
+      tenantIdHint: 'The "Directory ID" shown on the app\'s Overview page in Microsoft Entra, or the primary domain (e.g. contoso.onmicrosoft.com).',
+      clientId: 'Application (client) ID',
+      clientSecret: 'Client secret',
+      clientSecretHint: 'Created under "Certificates & secrets" of the app. It is never sent with file downloads; renew it before it expires.',
+      singleLibraryOnly: 'A data source syncs one document library; clear the current library before choosing another.',
+      selectionRequired: 'Select at least one library, folder or file'
+    },
     seafile: {
       baseUrl: 'Seafile URL', apiToken: 'API 토큰',
       apiTokenHint: 'Seafile의 \'설정 → Web API 토큰\'에서 생성하세요. 계정에 선택한 라이브러리의 읽기 권한만 있으면 되며 토큰은 파일 다운로드 요청에 전송되지 않습니다.',
@@ -1329,6 +1338,17 @@ export default {
     guideStep1_seafile: 'Seafile에 로그인하여 계정이 암호화되지 않은 라이브러리를 하나 이상 읽을 수 있는지 확인하세요',
     guideStep2_seafile: '\'설정 → Web API 토큰\'에서 토큰을 생성하거나 다시 생성하세요',
     guideStep3_seafile: '여기로 돌아와 새 토큰을 입력하고 다시 시도를 클릭하세요',
+    noResourcesDesc_onedrive: 'The app sees no document library. Check that the Sites.Read.All application permission is granted with admin consent.',
+    guideStep1_onedrive: 'Open the app in Microsoft Entra → "API permissions"',
+    guideStep2_onedrive: 'Add Microsoft Graph → Application permissions → Sites.Read.All, then "Grant admin consent"',
+    guideStep3_onedrive: 'Come back and click Retry',
+    prereqBarText_onedrive: 'First time? Click to see how to register the app in Microsoft Entra (5 minutes, once)',
+    prereqStep1Brief_onedrive: 'Register an application in Microsoft Entra',
+    prereqStep1Desc_onedrive: 'Entra → Applications → App registrations → New registration (this directory only, no redirect URI). Note the application ID and directory ID, then create a client secret.',
+    prereqStep2Brief_onedrive: 'Grant the read-only Microsoft Graph application permission, with admin consent',
+    prereqStep3Brief_onedrive: 'Teams files included',
+    prereqStep3Desc_onedrive: 'Files of Teams teams and channels live in SharePoint: they show up as document libraries. Personal OneDrives are not offered.',
+    prereqOpenConsole_onedrive: 'Open Microsoft Entra app registrations',
     permissionDocLink: '페이슈 위키 권한 설정 문서 보기',
     syncScheduleLabel: '동기화 주기',
     conflictLabel: '충돌 전략',
@@ -1425,7 +1445,8 @@ export default {
       wikiSpace: '위키 공간',
       docCategory: '문서 태그',
       book: 'Yuque 지식베이스',
-      library: 'Seafile 라이브러리'
+      library: 'Seafile 라이브러리',
+      documentLibrary: 'SharePoint Library'
     },
     scheduleHuman: {
       '30min': '30분마다',
@@ -1476,7 +1497,8 @@ export default {
       ima: 'Tencent IMA 지식베이스에서 문서, 노트 및 파일 동기화 (AI 세션과 동영상 분석은 지원되지 않음)',
       rss: 'RSS / Atom 피드에서 글 동기화',
       gitlab: 'GitLab 프로젝트의 파일 동기화',
-      seafile: 'Seafile 라이브러리의 폴더와 파일 동기화'
+      seafile: 'Seafile 라이브러리의 폴더와 파일 동기화',
+      onedrive: 'Sync folders and files from SharePoint document libraries, including Teams files'
     },
     connector: {
       feishu: '페이슈 (Feishu)',
@@ -1490,7 +1512,8 @@ export default {
       ima: 'Tencent IMA',
       rss: 'RSS / Atom 피드',
       gitlab: 'GitLab',
-      seafile: 'Seafile'
+      seafile: 'Seafile',
+      onedrive: 'SharePoint / OneDrive'
     },
     logDetail: {
       startTime: '시작 시간',
@@ -1563,7 +1586,15 @@ export default {
       seafile_source_changed: '가져오는 동안 Seafile 파일이 변경되었습니다. 다음 동기화에서 다시 시도합니다.',
       seafile_invalid_response: 'Seafile이 해석할 수 없는 응답을 반환했습니다. 서버 버전과 리버스 프록시 설정을 확인하세요.',
       seafile_ssrf_blocked: 'Seafile 다운로드 URL이 SSRF 정책에 의해 차단되었습니다. fileserver 호스트를 SSRF_WHITELIST에 추가하세요.',
-      seafile_fetch_failed: 'Seafile에서 파일을 가져오지 못했습니다. 다음 동기화에서 다시 시도합니다.'
+      seafile_fetch_failed: 'Seafile에서 파일을 가져오지 못했습니다. 다음 동기화에서 다시 시도합니다.',
+      sharepoint_permission_denied: 'Access to the SharePoint file was denied; check the app\'s Sites.Read.All permission.',
+      sharepoint_not_found: 'The SharePoint file no longer exists or was moved; the next sync retries it.',
+      sharepoint_file_too_large: 'The SharePoint file exceeds the size limit; raise MAX_FILE_SIZE_MB or shrink the file.',
+      sharepoint_empty_file: 'The SharePoint file is empty and was skipped.',
+      sharepoint_source_changed: 'The SharePoint file changed while it was being fetched; the next sync retries it.',
+      sharepoint_invalid_response: 'Microsoft Graph returned an unexpected response; the next sync retries it.',
+      sharepoint_ssrf_blocked: 'The SharePoint download URL was blocked by the SSRF policy.',
+      sharepoint_fetch_failed: 'Failed to fetch the file from SharePoint; the next sync retries it.'
     },
   },
   ollama: {
@@ -9029,6 +9060,7 @@ export default {
     channelYuque: 'Yuque',
     channelGitLab: 'GitLab',
     channelSeafile: 'Seafile',
+    channelSharePoint: 'SharePoint',
     channelIma: 'Tencent IMA',
     channelUpload: '업로드',
     channelManual: '수동',

@@ -35,6 +35,7 @@ La mise à jour des identifiants exige une configuration complète, validée en 
 | Tencent IMA | `ima` | Fichiers et notes dans la base IMA |
 | GitLab | `gitlab` | Répertoires sur branche/tag choisis |
 | Seafile | `seafile` | Dossiers et fichiers du dépôt |
+| SharePoint / OneDrive | `onedrive` | Dossiers et fichiers d’une bibliothèque SharePoint (fichiers Teams compris) |
 | RSS / Atom | `rss` | Articles de flux |
 
 Formats, authentification et détection de suppressions : section référence ci-dessous.
@@ -115,6 +116,10 @@ Au-delà du minimum, d’autres scopes drive/docs existent — principe du moind
 #### Seafile (`connector/seafile/`)
 
 Token API, adresse (+ prefix), SSRF whitelist si privé. Sync `<library>/<path>`, checkpoint 50, fingerprint id+mtime+size. Échec fichier isolé ; scan dossier interrompu si `Retry-After` > 60 s. Voir [Seafile](25-seafile.md).
+
+#### SharePoint (`connector/sharepoint/`)
+
+Application Entra ID (ID d’annuaire, ID d’application, secret), permission d’application `Sites.Read.All`. Sync `<site - bibliothèque>/<path>`, checkpoint 50, fingerprint id+cTag+taille, téléchargement par lien pré-signé sans jeton. Voir [SharePoint / OneDrive](31-sharepoint.md).
 
 #### Tencent IMA (`connector/ima/`)
 
