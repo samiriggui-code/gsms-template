@@ -538,6 +538,7 @@ export default {
     }
   },
   menu: {
+    pilotage: 'Monitoring',
     sessionInProgress: '会話中',
     sessionUnread: '新しい回答',
     knowledgeBase: 'ナレッジベース',
@@ -3004,6 +3005,10 @@ export default {
     saved: 'Avatar updated.',
     failed: 'Could not save the avatar.',
     badFile: 'Choose a PNG, JPG or WebP image under 10 MB.',
+  },
+  pilotage: {
+    title: 'Monitoring',
+    description: 'Answer quality and usage of the workspace.',
   },
   evalSuiteSettings: {
     title: 'Evaluations',

@@ -532,6 +532,7 @@ export default {
     nameDescending: 'Z–A'
   },
   menu: {
+    pilotage: 'Pilotage',
     sessionInProgress: 'Conversation en cours',
     sessionUnread: 'Nouvelle réponse',
     knowledgeBase: 'Base de connaissances',
@@ -2995,6 +2996,10 @@ export default {
     saved: 'Avatar mis à jour.',
     failed: 'Impossible d\'enregistrer l\'avatar.',
     badFile: 'Choisissez une image PNG, JPG ou WebP de moins de 10 Mo.',
+  },
+  pilotage: {
+    title: 'Pilotage',
+    description: "Qualité des réponses et consommation de l'espace.",
   },
   evalSuiteSettings: {
     title: 'Évaluations',

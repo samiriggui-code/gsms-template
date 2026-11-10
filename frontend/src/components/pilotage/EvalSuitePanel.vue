@@ -1,10 +1,5 @@
 <template>
   <div class="eval-settings">
-    <div class="section-header">
-      <h2>{{ t('evalSuiteSettings.title') }}</h2>
-      <p class="section-description">{{ t('evalSuiteSettings.description') }}</p>
-    </div>
-
     <!-- List of the workspace test sets -->
     <template v-if="!editing">
       <div class="intro">
@@ -572,10 +567,6 @@ onBeforeUnmount(stopPolling)
 
 .eval-settings {
   width: 100%;
-}
-
-.section-header {
-  .settings-section-header();
 }
 
 .intro {

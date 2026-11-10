@@ -7321,6 +7321,10 @@ export default {
     failed: 'Could not save the avatar.',
     badFile: 'Choose a PNG, JPG or WebP image under 10 MB.',
   },
+  pilotage: {
+    title: 'Monitoring',
+    description: 'Answer quality and usage of the workspace.',
+  },
   evalSuiteSettings: {
     title: 'Evaluations',
     description: 'Check how well your agents answer reference questions, and follow it from one run to the next.',
@@ -9563,6 +9567,7 @@ export default {
     }
   },
   menu: {
+    pilotage: 'Monitoring',
     sessionInProgress: '대화 진행 중',
     sessionUnread: '새 답변',
     knowledgeBase: '지식베이스',
