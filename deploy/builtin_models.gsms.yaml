@@ -3,7 +3,8 @@
 # Les clés ne sont jamais écrites ici : elles viennent du .env du serveur (${NOM}).
 # N'ajouter une entrée que quand sa clé est dans le .env, sinon le modèle apparaît
 # avec « ${NOM} » comme clé et échoue à chaque appel.
-# Relu à chaque démarrage de app : modifier puis `docker compose … up -d app`.
+# Relu à chaque démarrage de app : après modification, `docker restart globalitss-app-1`
+# (`up -d` ne suffit pas, Compose ne voit pas le changement d'un fichier monté).
 
 builtin_models:
   # Conversation : Claude (par défaut, comme en dev).
