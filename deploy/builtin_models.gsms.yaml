@@ -6,12 +6,24 @@
 # Relu à chaque démarrage de app : modifier puis `docker compose … up -d app`.
 
 builtin_models:
+  # Conversation : Claude (par défaut, comme en dev).
+  - id: gsms-anthropic-sonnet
+    name: claude-sonnet-5-5
+    type: KnowledgeQA
+    source: remote
+    is_default: true
+    description: Anthropic Claude Sonnet (discussion et assistants)
+    parameters:
+      base_url: https://api.anthropic.com/v1
+      api_key: ${ANTHROPIC_API_KEY}
+      provider: anthropic
+
   # Conversation : Mistral, par son API compatible OpenAI.
   - id: gsms-mistral-large
     name: mistral-large-latest
     type: KnowledgeQA
     source: remote
-    is_default: true
+    is_default: false
     description: Mistral Large (conversation, agents)
     parameters:
       base_url: https://api.mistral.ai/v1
@@ -47,9 +59,62 @@ builtin_models:
     name: bge-m3
     type: Embedding
     source: local
-    is_default: true
+    is_default: false
     description: bge-m3 multilingue (Ollama du serveur)
     parameters:
       embedding_parameters:
         dimension: 1024
         truncate_prompt_tokens: 0
+
+  # Embedding par défaut : Jina (bge-m3 sur processeur est trop lent pour indexer).
+  - id: gsms-jina-embeddings
+    name: jina-embeddings-v3
+    type: Embedding
+    source: remote
+    is_default: true
+    description: Jina embeddings v3 (multilingue)
+    parameters:
+      base_url: https://api.jina.ai/v1
+      api_key: ${JINA_API_KEY}
+      provider: jina
+      max_concurrency: 1
+      embedding_parameters:
+        dimension: 1024
+        truncate_prompt_tokens: 0
+
+  # Reclassement des passages retrouvés.
+  - id: gsms-jina-reranker
+    name: jina-reranker-v3.5
+    type: Rerank
+    source: remote
+    is_default: true
+    description: Jina reranker (multilingue)
+    parameters:
+      base_url: https://api.jina.ai/v1
+      api_key: ${JINA_API_KEY}
+      provider: jina
+
+  # Voix : dictée (ASR) et synthèse (TTS, voix de Jarvis).
+  - id: gsms-elevenlabs-scribe
+    name: scribe_v1
+    type: ASR
+    source: remote
+    is_default: true
+    description: ElevenLabs, dictée
+    parameters:
+      base_url: https://api.elevenlabs.io/v1
+      api_key: ${ELEVENLABS_API_KEY}
+      provider: elevenlabs
+
+  - id: gsms-elevenlabs-voix
+    name: eleven_flash_v2_5
+    type: TTS
+    source: remote
+    is_default: true
+    description: ElevenLabs, voix de Jarvis
+    parameters:
+      base_url: https://api.elevenlabs.io/v1
+      api_key: ${ELEVENLABS_API_KEY}
+      provider: elevenlabs
+      extra_config:
+        voice: HhLkLX9WkAwlzDXzuHzd
