@@ -122,6 +122,9 @@ type Tenant struct {
 	AssistantConfig *AssistantConfig `yaml:"assistant_config" json:"assistant_config" gorm:"type:jsonb"`
 	// Default settings: the workspace's default model for each type and purpose
 	DefaultSettings *DefaultSettings `yaml:"default_settings" json:"default_settings" gorm:"type:jsonb"`
+	// Guardrails config: checks run on every question and answer of the workspace.
+	// Read and written through /tenants/kv/guardrails-config only.
+	GuardrailsConfig *GuardrailsConfig `yaml:"guardrails_config" json:"-" gorm:"type:jsonb"`
 	// API principal config: controls how X-API-Key requests map to terminal principals.
 	APIPrincipalConfig *APIPrincipalConfig `yaml:"api_principal_config" json:"-" gorm:"type:jsonb"`
 	// Creation time
