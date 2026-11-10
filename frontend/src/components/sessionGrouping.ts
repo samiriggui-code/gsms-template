@@ -26,6 +26,8 @@ export interface SessionForGrouping {
   user_id?: string
   parent_session_id?: string
   originalIndex?: number
+  /** Vrai quand le serveur confirme au moins un message ; absent pour une ligne pas encore vérifiée. */
+  has_messages?: boolean
 }
 
 export interface SessionGroup<T extends SessionForGrouping = SessionForGrouping> {

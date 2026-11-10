@@ -27,6 +27,10 @@ const (
 	PaddleOCRVLEngineName = "paddleocr_vl"
 	// PaddleOCRVLCloudEngineName is the PaddleOCR-VL AI Studio cloud API.
 	PaddleOCRVLCloudEngineName = "paddleocr_vl_cloud"
+	// DoclingEngineName is a self-hosted docling-serve instance.
+	DoclingEngineName = "docling"
+	// MistralOCREngineName is the Mistral OCR API.
+	MistralOCREngineName = "mistral_ocr"
 )
 
 func init() {
@@ -34,6 +38,8 @@ func init() {
 	RegisterEngine(&builtinEngine{})
 	RegisterEngine(&simpleEngine{})
 	RegisterEngine(&anydocEngine{})
+	RegisterEngine(&doclingEngine{})
+	RegisterEngine(&mistralOCREngine{})
 	RegisterEngine(&weKnoraCloudEngine{})
 	RegisterEngine(&mineruEngine{})
 	RegisterEngine(&mineruCloudEngine{})
@@ -293,4 +299,56 @@ func (e *paddleOCRVLCloudEngine) NewReader(
 	_ context.Context, deps ReaderDeps,
 ) (interfaces.DocReader, error) {
 	return NewPaddleOCRVLCloudReader(deps.Overrides), nil
+}
+
+// ---------------------------------------------------------------------------
+// docling — Go-native client for a self-hosted docling-serve instance
+// ---------------------------------------------------------------------------
+
+type doclingEngine struct{}
+
+func (e *doclingEngine) Name() string { return DoclingEngineName }
+
+func (e *doclingEngine) Description() string { return "Self-hosted Docling service" }
+
+func (e *doclingEngine) FileTypes(_ bool) []string {
+	return []string{"pdf", "docx", "pptx", "xlsx", "html", "htm", "jpg", "jpeg", "png", "bmp", "tiff", "webp"}
+}
+
+func (e *doclingEngine) CheckAvailable(_ bool, overrides map[string]string) (bool, string) {
+	endpoint := strings.TrimSpace(overrides["docling_endpoint"])
+	if endpoint == "" {
+		return false, "Docling service not configured"
+	}
+	return PingDocling(endpoint)
+}
+
+func (e *doclingEngine) NewReader(_ context.Context, deps ReaderDeps) (interfaces.DocReader, error) {
+	return NewDoclingReader(deps.Overrides), nil
+}
+
+// ---------------------------------------------------------------------------
+// mistral_ocr — Go-native, calls the Mistral OCR API directly
+// ---------------------------------------------------------------------------
+
+type mistralOCREngine struct{}
+
+func (e *mistralOCREngine) Name() string { return MistralOCREngineName }
+
+func (e *mistralOCREngine) Description() string { return "Mistral OCR API" }
+
+func (e *mistralOCREngine) FileTypes(_ bool) []string {
+	return []string{"pdf", "docx", "pptx", "jpg", "jpeg", "png"}
+}
+
+func (e *mistralOCREngine) CheckAvailable(_ bool, overrides map[string]string) (bool, string) {
+	apiKey := strings.TrimSpace(overrides["mistral_ocr_api_key"])
+	if apiKey == "" {
+		return false, "Mistral API key not configured"
+	}
+	return PingMistralOCR(apiKey)
+}
+
+func (e *mistralOCREngine) NewReader(_ context.Context, deps ReaderDeps) (interfaces.DocReader, error) {
+	return NewMistralOCRReader(deps.Overrides), nil
 }

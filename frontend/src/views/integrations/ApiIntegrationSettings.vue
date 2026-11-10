@@ -868,6 +868,7 @@ function keyCapabilityLabels(key: TenantAPIKey): string[] {
   const labels: Partial<Record<TenantAPIKeyCapability, string>> = {
     retrieve: t('integrations.api.capabilityRetrieve'),
     chat: t('integrations.api.capabilityChat'),
+    voice: t('integrations.api.capabilityVoice'),
     read_agents: t('integrations.api.capabilityReadAgents'),
     ingest: t('integrations.api.capabilityIngest'),
     manage_kbs: t('integrations.api.capabilityManageKbs'),

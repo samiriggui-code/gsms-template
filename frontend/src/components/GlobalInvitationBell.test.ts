@@ -3,6 +3,7 @@ import test, { type TestContext } from 'node:test'
 import * as vue from 'vue'
 import { fixture, flush } from '../test-utils/vueFixture.ts'
 import { notificationPreview } from '../utils/notificationPreview.ts'
+import * as briefs from '../views/espace-ia/briefs.ts'
 
 const notice = (id: string, read = false) => ({ id, kind: 'automation.succeeded', title: id, body: 'done',
   link: `/platform/automations/${id}`, read_at: read ? '2026-10-20T00:00:00Z' : null, created_at: '2026-10-20T00:00:00Z' })
@@ -19,6 +20,8 @@ function setup(t: TestContext, api: Record<string, unknown>) {
   const auth = vue.reactive({ user: { id: 'owner' }, effectiveTenantId: 1, pendingInvitationCount: 1 })
   const routes: string[] = []
   const errors: string[] = []
+  const listened: { target: unknown, title: string }[] = []
+  const assistant = { displayName: 'Alba', workspaceConfig: {}, loadWorkspaceConfig: async () => undefined }
   const component = f.component(new URL('./GlobalInvitationBell.vue', import.meta.url), {
     vue: { ...vue, onMounted() {}, onBeforeUnmount() {} },
     'vue-router': { useRouter: () => ({ push: (path: string) => { routes.push(path) } }) },
@@ -26,8 +29,11 @@ function setup(t: TestContext, api: Record<string, unknown>) {
     'tdesign-vue-next': { MessagePlugin: { error: (message: string) => { errors.push(message) } } },
     '@/stores/auth': { useAuthStore: () => auth }, '@/api/automation': api,
     '@/utils/notificationPreview': { notificationPreview },
+    '@/views/espace-ia/briefs': briefs,
+    '@/views/espace-ia/useBriefReader': { listenToBrief: (target: unknown, title: string) => { listened.push({ target, title }) } },
+    '@/stores/assistant': { useAssistantStore: () => assistant },
   })
-  return { ...component, auth, routes, errors }
+  return { ...component, auth, routes, errors, listened }
 }
 
 test('marking and clearing history never removes pending actions or their badge', async t => {
@@ -224,4 +230,33 @@ test('workspace switches reset banners, and older results revealed by clearing h
   response = page([{ ...notice('older'), created_at: '2026-10-19T00:00:00Z' }])
   await vm.refresh()
   assert.equal(vm.banners.length, 0)
+})
+
+const brief = (id: string) => ({ ...notice(id), kind: 'automation.brief_ready', title: 'Brief du matin',
+  link: `/platform/chat/s-${id}?run=r-${id}` })
+
+test('a brief notification opens its conversation; « read by Alba » also starts reading and marks it read', async t => {
+  let response = page()
+  const marked: string[][] = []
+  const { vm, routes, listened } = setup(t, {
+    listNotifications: async () => response,
+    markNotificationsRead: async (ids: string[]) => { marked.push(ids) },
+  })
+  await vm.refresh()
+  response = page([brief('b1'), brief('b2'), notice('plain')], { pending: [] })
+  await vm.refresh()
+  assert.equal(vm.listenLabel, 'espaceIa.briefs.readBy')
+  assert.equal(vm.kindLabel('automation.brief_ready'), 'espaceIa.briefs.kindLabel')
+
+  await vm.open(vm.items[0])
+  assert.equal(routes.at(-1), '/platform/chat/s-b1', 'opening shows the brief, without reading it')
+  assert.equal(listened.length, 0, 'nothing is read without « read by Alba »')
+
+  await vm.listen(vm.items[1])
+  assert.equal(routes.at(-1), '/platform/chat/s-b2')
+  assert.deepEqual(listened, [{ target: { sessionId: 's-b2', runId: 'r-b2', path: '/platform/chat/s-b2' }, title: 'Brief du matin' }])
+  assert.deepEqual(marked.map(ids => Array.from(ids)), [['b1'], ['b2']])
+
+  await vm.listen(vm.items[2])
+  assert.equal(listened.length, 1, 'an ordinary result has nothing to read')
 })

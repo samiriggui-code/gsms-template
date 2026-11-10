@@ -2,6 +2,7 @@ package types
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,6 +19,9 @@ type EmbedChannel struct {
 	Enabled                bool           `json:"enabled"             gorm:"not null;default:true"`
 	PublishToken           string         `json:"-"                   gorm:"type:varchar(64);not null;default:''"`
 	AllowedOrigins         JSON           `json:"allowed_origins"     gorm:"type:jsonb;not null;default:'[]'" swaggertype:"array,string"`
+	// SitePlacements lists the pages of the site shipped with GsKnora where this
+	// channel appears by itself, with no snippet to paste.
+	SitePlacements         JSON           `json:"site_placements"     gorm:"type:jsonb;not null;default:'[]'" swaggertype:"array,string"`
 	WelcomeMessage         string         `json:"welcome_message"      gorm:"type:text;not null;default:''"`
 	RateLimitPerMinute     int            `json:"rate_limit_per_minute" gorm:"not null;default:30"`
 	RateLimitPerDay        int            `json:"rate_limit_per_day"    gorm:"not null;default:10000"`
@@ -99,6 +103,34 @@ func (ch *EmbedChannel) AllowedOriginsList() []string {
 		return nil
 	}
 	return origins
+}
+
+// Pages of the site shipped with GsKnora that can host a channel.
+const (
+	EmbedSitePlacementHomepage = "homepage"
+	EmbedSitePlacementDocs     = "docs"
+)
+
+// IsEmbedSitePlacement reports whether p names a page of the shipped site.
+func IsEmbedSitePlacement(p string) bool {
+	return p == EmbedSitePlacementHomepage || p == EmbedSitePlacementDocs
+}
+
+// SitePlacementsList decodes the JSON array of site placements.
+func (ch *EmbedChannel) SitePlacementsList() []string {
+	if len(ch.SitePlacements) == 0 {
+		return nil
+	}
+	var placements []string
+	if err := json.Unmarshal(ch.SitePlacements, &placements); err != nil {
+		return nil
+	}
+	return placements
+}
+
+// HasSitePlacement reports whether the channel appears on the given page.
+func (ch *EmbedChannel) HasSitePlacement(placement string) bool {
+	return slices.Contains(ch.SitePlacementsList(), placement)
 }
 
 // EmbedChannelPublicConfig is returned to anonymous embed clients (no secrets).

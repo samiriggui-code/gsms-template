@@ -1,6 +1,6 @@
 # API reference: automations and notifications
 
-Automations run through the built-in WeKnora Assistant on behalf of the creator. The interfaces below require a signed-in user, Viewer+ role in the workspace, and only access the caller’s tasks and notifications; API keys are not allowed on these routes.
+Automations run through the built-in GsKnora Assistant on behalf of the creator. The interfaces below require a signed-in user, Viewer+ role in the workspace, and only access the caller’s tasks and notifications; API keys are not allowed on these routes.
 
 ## Task management {#task-management}
 

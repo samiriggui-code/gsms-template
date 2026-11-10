@@ -75,7 +75,7 @@ Backend processus hôte `local` retiré (exécution nue sans isolation). `host` 
 
 Docker désactivé par défaut. Admin système « Paramètres système → Sécurité réseau » ou `WEKNORA_SANDBOX_DOCKER_ENABLED=true` en repli non persisté. Socket Docker local : monter le socket réel → app contrôle Docker hôte. Daemon TCP distant : répertoire certificats TLS `ca.pem`, `cert.pem`, `key.pem`. Réseau Docker : `bridge` ou `none` ; runtime OCI optionnel (`runsc`, etc.).
 
-E2B/Cube auto-hébergé : `proxy_url` = passerelle data plane ; WeKnora se connecte à la passerelle en conservant le Host sandbox (clusters sans DNS wildcard). `allow_private_endpoints` autorise adresses privées/loopback, pas link-local/métadonnées cloud ; distinct de l’egress des scripts sandbox.
+E2B/Cube auto-hébergé : `proxy_url` = passerelle data plane ; GsKnora se connecte à la passerelle en conservant le Host sandbox (clusters sans DNS wildcard). `allow_private_endpoints` autorise adresses privées/loopback, pas link-local/métadonnées cloud ; distinct de l’egress des scripts sandbox.
 
 Scripts par défaut en `root` dans la sandbox ; compte `user` du template = choix explicite. Isolation par conteneur/sandbox distante ; `/workspace` = convention de répertoire, pas restriction root sur le filesystem.
 

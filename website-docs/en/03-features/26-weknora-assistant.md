@@ -1,6 +1,6 @@
-# WeKnora Assistant
+# GsKnora Assistant
 
-The WeKnora Assistant answers questions about WeKnora version updates, feature usage, configuration, and troubleshooting, and can also—using the current page and your identity—create agents, schedule tasks, organize knowledge, and adjust configuration. Click the assistant entry next to the logo in the top-left corner to open a conversation panel on the right; ask a question or describe what you want to accomplish. It uses your permissions and resources and does not gain extra administrator privileges.
+The GsKnora Assistant answers questions about GsKnora version updates, feature usage, configuration, and troubleshooting, and can also—using the current page and your identity—create agents, schedule tasks, organize knowledge, and adjust configuration. Click the assistant entry next to the logo in the top-left corner to open a conversation panel on the right; ask a question or describe what you want to accomplish. It uses your permissions and resources and does not gain extra administrator privileges.
 
 <Screenshot src="/screenshots/assistant-release-guide.png" caption="Ask about WeKnora v0.9.0 new features and how to use them from product documentation" />
 
@@ -12,7 +12,7 @@ After upgrading to v0.9.0, onboarding highlights the assistant button near the l
 
 Example tasks:
 
-- “What changed in this WeKnora version and how do I use these features?”
+- “What changed in this GsKnora version and how do I use these features?”
 - “Create an assistant to organize a book club, link event documents, and let me confirm before creation.”
 - “Explain this knowledge base’s parsing config—which settings affect image retrieval?”
 - “Find relevant sources for this problem with original references.”
@@ -23,7 +23,7 @@ The assistant can search and read product documentation for the current version 
 
 ## Current page and document scope {#current-page-and-document-scope}
 
-From an agent, knowledge base, document, or settings page, page context helps interpret “here”, “this document”, and similar phrases. This is WeKnora page context—not reading other applications on your computer. The current page does not automatically limit search to one knowledge base or grant new access. To scope work, use `@` in the input to pick a knowledge base, document, or tag, and state the task clearly.
+From an agent, knowledge base, document, or settings page, page context helps interpret “here”, “this document”, and similar phrases. This is GsKnora page context—not reading other applications on your computer. The current page does not automatically limit search to one knowledge base or grant new access. To scope work, use `@` in the input to pick a knowledge base, document, or tag, and state the task clearly.
 
 The assistant has its own session history. Regular chat and assistant sessions are separate; assistant history is visible only to its author—a workspace admin cannot browse other members’ assistant history.
 
@@ -31,7 +31,7 @@ The assistant has its own session history. Regular chat and assistant sessions a
 
 | Task | Examples |
 | --- | --- |
-| WeKnora help | Updates, features, configuration, deployment, troubleshooting |
+| GsKnora help | Updates, features, configuration, deployment, troubleshooting |
 | Agent configuration | Create agents, models, knowledge bases, tools; confirm before save |
 | Knowledge Q&A | Search knowledge bases and Wiki, read sources, verify answers |
 | Content maintenance | Create or edit documents, FAQ, and knowledge base content when authorized |
@@ -58,6 +58,6 @@ Collaboration does not expand resource permissions. With [per-user shared sandbo
 
 The workspace can configure the assistant display name and execution permission ceiling. The default assistant ceiling is “confirm before change”; per-session choice cannot exceed the workspace ceiling. Custom agent ceilings are managed separately.
 
-Management operation discovery, product documentation queries, and similar capabilities belong to the built-in WeKnora Assistant; copying the name or system prompt to a custom agent does not grant them.
+Management operation discovery, product documentation queries, and similar capabilities belong to the built-in GsKnora Assistant; copying the name or system prompt to a custom agent does not grant them.
 
 See also: [Agent](07-agent.md) · [Automations](27-automations.md) · [Execution permissions and approvals](28-agent-permissions.md)

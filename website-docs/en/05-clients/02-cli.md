@@ -1,5 +1,5 @@
-# WeKnora CLI (command-line tool)
-The WeKnora CLI (command `weknora`) manages knowledge bases and documents, runs search and streaming question answering. Interactive use can print readable output; scripts and AI agents get JSON responses, typed errors, `--dry-run` previews and the `weknora schema` contract; `weknora mcp serve` provides an MCP server.
+# GsKnora CLI (command-line tool)
+The GsKnora CLI (command `weknora`) manages knowledge bases and documents, runs search and streaming question answering. Interactive use can print readable output; scripts and AI agents get JSON responses, typed errors, `--dry-run` previews and the `weknora schema` contract; `weknora mcp serve` provides an MCP server.
 
 The source lives in `cli/`, a separate Go module (`github.com/Tencent/WeKnora/cli`); building from source needs Go 1.26+. The entry point is `cli/cmd/root.go`.
 
@@ -42,7 +42,7 @@ flowchart TB
         O["output + format<br/>JSON envelope / NDJSON / jq"]
     end
 
-    SRV["WeKnora Server<br/>(REST API + SSE)"]
+    SRV["GsKnora Server<br/>(REST API + SSE)"]
 
     R --> groups
     groups --> F

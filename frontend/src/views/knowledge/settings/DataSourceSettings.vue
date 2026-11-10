@@ -16,6 +16,7 @@ import DataSourceEditorDialog from './DataSourceEditorDialog.vue'
 import DataSourceSyncLogs from './DataSourceSyncLogs.vue'
 import DataSourceTypeIcon from './DataSourceTypeIcon.vue'
 import { useAuthStore } from '@/stores/auth'
+import { isHiddenDataSourceType } from '@/config/hiddenFeatures'
 import { useAssistantDataChange } from '@/utils/assistantDataChange'
 
 const props = defineProps<{ kbId: string }>()
@@ -287,6 +288,12 @@ onBeforeUnmount(stopPolling)
                 <span class="ds-status-dot" aria-hidden="true" />
                 {{ statusLabel(ds.status) }}
               </span>
+              <template v-if="isHiddenDataSourceType(ds.type)">
+                <span class="ds-card__sep">·</span>
+                <span class="ds-card__hidden" :title="t('hiddenIntegrations.masqueAide')">
+                  {{ t('hiddenIntegrations.masque') }}
+                </span>
+              </template>
             </p>
             <p class="ds-card__detail">
               {{ scheduleLabel(ds.sync_schedule) }}
@@ -499,6 +506,11 @@ onBeforeUnmount(stopPolling)
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  // China-only connector configured before it was hidden (config/hiddenFeatures.ts).
+  &__hidden {
+    font-style: italic;
   }
 
   &__subtitle {

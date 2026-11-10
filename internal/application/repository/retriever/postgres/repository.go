@@ -270,28 +270,32 @@ func (g *pgRepository) KeywordsRetrieve(ctx context.Context,
 		SQL:  "(is_enabled IS NULL OR is_enabled = ?)",
 		Vars: []interface{}{true},
 	})
-	if exclusion := generatedQuestionExclusionClause(params.ExcludeGeneratedQuestionKBIDs); exclusion != nil {
-		conds = append(conds, exclusion)
-	}
-	conds = append(conds, clause.OrderBy{Columns: []clause.OrderByColumn{
+	orderByScore := clause.OrderBy{Columns: []clause.OrderByColumn{
 		{Column: clause.Column{Name: "score"}, Desc: true},
-	}})
+	}}
+	conds = append(conds, orderByScore)
+
+	search := g.db.WithContext(ctx).Clauses(conds...).Select([]string{
+		scoreFunction + "(id) as score",
+		"id",
+		"content",
+		"source_id",
+		"source_type",
+		"chunk_id",
+		"knowledge_id",
+		"knowledge_base_id",
+		"tag_id",
+	})
+	// pg_search rejects the exclusion's column-to-column comparison next to a
+	// BM25 predicate ("Unsupported query shape"), so it is applied to the
+	// ranked rows. The subquery's LIMIT also stops PostgreSQL pushing it back.
+	if exclusion := generatedQuestionExclusionClause(params.ExcludeGeneratedQuestionKBIDs); exclusion != nil {
+		ranked := search.Model(&pgVectorWithScore{}).Limit(int(params.TopK) * keywordQuestionOverfetch)
+		search = g.db.WithContext(ctx).Table("(?) AS ranked", ranked).Clauses(exclusion, orderByScore)
+	}
 
 	var embeddingDBList []pgVectorWithScore
-	err = g.db.WithContext(ctx).Clauses(conds...).
-		Select([]string{
-			scoreFunction + "(id) as score",
-			"id",
-			"content",
-			"source_id",
-			"source_type",
-			"chunk_id",
-			"knowledge_id",
-			"knowledge_base_id",
-			"tag_id",
-		}).
-		Limit(int(params.TopK)).
-		Find(&embeddingDBList).Error
+	err = search.Limit(int(params.TopK)).Find(&embeddingDBList).Error
 
 	if err == gorm.ErrRecordNotFound {
 		logger.GetLogger(ctx).Warnf("[Postgres] No records found for keywords query: %s", params.Query)
@@ -789,6 +793,11 @@ func (g *pgRepository) BatchUpdateChunkTagID(ctx context.Context, chunkTagMap ma
 	logger.GetLogger(ctx).Infof("[Postgres] Successfully batch updated chunk tag ID")
 	return nil
 }
+
+// keywordQuestionOverfetch widens the ranked rows kept before generated
+// questions are dropped: a chunk has at most 10 generated questions, plus
+// its own row.
+const keywordQuestionOverfetch = 11
 
 func generatedQuestionExclusionClause(kbIDs []string) clause.Expression {
 	if len(kbIDs) == 0 {

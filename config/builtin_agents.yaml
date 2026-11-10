@@ -260,17 +260,17 @@ builtin_agents:
     is_builtin: true
     i18n:
       default:
-        name: "WeKnora Assistant"
-        description: "Answers how WeKnora works and manages your workspace: document parsing, knowledge base activity, Wiki health and repairs"
+        name: "GsKnora Assistant"
+        description: "Answers how GsKnora works and manages your workspace: document parsing, knowledge base activity, Wiki health and repairs"
       fr-FR:
-        name: "Assistant WeKnora"
-        description: "Répond aux questions sur WeKnora et gère votre espace : analyse des documents, activité des bases de connaissances, santé et révision du wiki"
+        name: "Assistant GsKnora"
+        description: "Répond aux questions sur GsKnora et gère votre espace : analyse des documents, activité des bases de connaissances, santé et révision du wiki"
       ja-JP:
-        name: "WeKnora アシスタント"
-        description: "WeKnora の使い方に答え、ワークスペースを確認・管理：ドキュメント解析、ナレッジベースの履歴、Wiki の健全性と修正"
+        name: "GsKnora アシスタント"
+        description: "GsKnora の使い方に答え、ワークスペースを確認・管理：ドキュメント解析、ナレッジベースの履歴、Wiki の健全性と修正"
       ko-KR:
-        name: "WeKnora 어시스턴트"
-        description: "WeKnora 사용법 안내와 워크스페이스 확인 및 관리: 문서 파싱, 지식 베이스 활동, Wiki 상태 점검과 수정"
+        name: "GsKnora 어시스턴트"
+        description: "GsKnora 사용법 안내와 워크스페이스 확인 및 관리: 문서 파싱, 지식 베이스 활동, Wiki 상태 점검과 수정"
     config:
       agent_mode: "smart-reasoning"
       agent_type: "custom"

@@ -134,9 +134,9 @@ Le fetcher pipeline quick-answer garde `NewPipelineFetcher` : timeout 15 s, plaf
 
 ## Rôle de docker/searxng
 
-SearXNG est un méta-moteur auto-hébergé (agrège plusieurs moteurs amont). WeKnora l’embarque comme **backend de recherche optionnel sans clé API** dans les profils `searxng` / `full` de `docker-compose.yml` :
+SearXNG est un méta-moteur auto-hébergé (agrège plusieurs moteurs amont). GsKnora l’embarque comme **backend de recherche optionnel sans clé API** dans les profils `searxng` / `full` de `docker-compose.yml` :
 
-- `docker/searxng/settings.yml` : `search.formats` avec `json` (backend WeKnora : `/search?format=json`), `server.limiter: false` (évite le throttling backend ; réactiver + liste blanche si déploiement public), `secret_key` remplacé par le script d’entrée via `SEARXNG_SECRET`.
+- `docker/searxng/settings.yml` : `search.formats` avec `json` (backend GsKnora : `/search?format=json`), `server.limiter: false` (évite le throttling backend ; réactiver + liste blanche si déploiement public), `secret_key` remplacé par le script d’entrée via `SEARXNG_SECRET`.
 - Conteneur auxiliaire `searxng-init` copie le modèle dans un volume dédié pour éviter que sed in-place n’écrive les secrets dans le dépôt.
 - Port hôte : `SEARXNG_PORT` (8888 par défaut), `SEARXNG_BIND` (`127.0.0.1` par défaut). Ne pas mettre `SEARXNG_PORT` = `APP_PORT` (8080) : sous Linux, `localhost:8080` peut atteindre SearXNG et la connexion renvoie une 404 HTML SearXNG.
 - Le conteneur app ajoute `searxng` au whitelist SSRF par défaut : `SSRF_WHITELIST_EXTRA=searxng,qdrant,...` ; `base_url: http://searxng:8080` fonctionne out of the box.

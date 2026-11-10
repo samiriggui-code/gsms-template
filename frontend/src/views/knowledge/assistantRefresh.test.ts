@@ -5,6 +5,7 @@ import * as marked from 'marked'
 import * as literalTilde from '../../utils/markedLiteralTilde.ts'
 import * as sorting from '../../utils/resourceSorting.ts'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
+import * as hiddenFeatures from '../../config/hiddenFeatures.ts'
 
 test('refreshes data source controls after assistant changes and stops on unmount', async t => {
   const f = fixture(t)
@@ -16,6 +17,7 @@ test('refreshes data source controls after assistant changes and stops on unmoun
     '@/utils/cronHumanize': {},
     '@/composables/useConnectorLabel': { useConnectorLabel: () => ({ connectorLabel: (type: string) => type }) },
     '@/api/datasource': { listDataSources },
+    '@/config/hiddenFeatures': hiddenFeatures,
   }, { kbId: 'kb' })
   await flush()
   listDataSources.mock.resetCalls()

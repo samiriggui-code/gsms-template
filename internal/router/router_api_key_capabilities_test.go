@@ -721,6 +721,40 @@ func mustLookupAPIKeyPolicy(
 	return policy
 }
 
+func TestVoiceRoutesDeclareVoiceCapability(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	g := &rbacGuards{}
+	v1 := gin.New().Group("/api/v1")
+	RegisterVoiceRoutes(v1, &handler.VoiceHandler{}, g)
+
+	cases := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/v1/voice/status"},
+		{http.MethodPost, "/api/v1/voice/transcriptions"},
+		{http.MethodPost, "/api/v1/voice/speech"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.method+" "+tc.path, func(t *testing.T) {
+			policy := mustLookupAPIKeyPolicy(t, g, tc.method, tc.path)
+			if !policy.RequireFullAccess {
+				t.Fatal("policy should require full access without a matching capability")
+			}
+			if !policyHasCapability(policy, types.APIKeyCapabilityVoice) {
+				t.Fatalf("policy capabilities = %#v, want voice", policy.Capabilities)
+			}
+			if policyHasCapability(policy, types.APIKeyCapabilityChat) {
+				t.Fatal("chat must not unlock billed voice routes")
+			}
+		})
+	}
+
+	if got := types.NormalizeAPIKeyCapability("voice"); got != types.APIKeyCapabilityVoice {
+		t.Fatalf("NormalizeAPIKeyCapability(voice) = %q", got)
+	}
+}
+
 func policyHasCapability(policy middleware.APIKeyRoutePolicy, cap types.APIKeyCapability) bool {
 	for _, got := range policy.Capabilities {
 		if got == cap {

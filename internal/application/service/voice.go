@@ -117,7 +117,8 @@ func (s *voiceService) Transcribe(ctx context.Context, audio []byte, fileName st
 	if err != nil {
 		return "", providerError(ctx, "transcription", err)
 	}
-	return strings.TrimSpace(res.Text), nil
+	// Bruit seul : texte vide (le mode vocal réécoute) ; dictionnaire de dictée appliqué (vide dans le socle).
+	return CleanDictation(res.Text), nil
 }
 
 // Speak reads one answer aloud.
@@ -130,7 +131,7 @@ func (s *voiceService) Speak(ctx context.Context, text string) (*types.VoiceSpee
 	if modelID == "" {
 		return nil, errors.NewBadRequestError("Aucun modèle de synthèse vocale n'est disponible dans cet espace")
 	}
-	spoken := SpeakableText(text)
+	spoken := PronounceForSpeech(SpeakableText(text))
 	if spoken == "" {
 		return nil, errors.NewBadRequestError("Il n'y a rien à lire")
 	}

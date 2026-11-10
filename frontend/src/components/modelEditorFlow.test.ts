@@ -105,6 +105,7 @@ async function fixture(options: {
       if (name === '@/utils/reasoningEffort') return require('../utils/reasoningEffort.ts')
       if (name === '@/utils/contextWindow') return require('../utils/contextWindow.ts')
       if (name === '@/components/modelEditorSourceState') return require('./modelEditorSourceState.ts')
+      if (name === '@/config/hiddenFeatures') return require('../config/hiddenFeatures.ts')
       return { default: {} }
     },
   })
@@ -184,6 +185,24 @@ for (const type of ['embedding', 'rerank', 'vllm', 'asr']) {
     } finally { f.close() }
   })
 }
+
+test('provider picker: vendors used in France first, the ones aimed at China hidden', async () => {
+  const providers = ['aliyun', 'generic', 'zhipu', 'openai', 'openrouter']
+    .map((value) => ({ value, label: value, modelTypes: ['chat'] }))
+  const f = await fixture({ type: 'chat', providersByType: { chat: providers } })
+  try {
+    assert.deepEqual(Array.from(f.vm.providerOptions, (p: any) => p.value), ['aliyun', 'generic', 'zhipu', 'openai', 'openrouter'])
+    assert.deepEqual(Array.from(f.vm.providerGroups.main, (p: any) => p.value), ['openrouter', 'openai', 'generic'])
+    f.vm.formData.provider = 'openai'
+    await nextTick()
+    assert.deepEqual(Array.from(f.vm.providerGroups.others, (p: any) => p.value), [])
+    assert.equal(f.vm.providerOthersOpen, false)
+    f.vm.formData.provider = 'zhipu'
+    await nextTick()
+    assert.deepEqual(Array.from(f.vm.providerGroups.others, (p: any) => p.value), ['zhipu'])
+    assert.equal(f.vm.providerOthersOpen, true, 'a model saved with a hidden vendor still shows it')
+  } finally { f.close() }
+})
 
 test('reopening after changing the draft type refreshes the newly selected settings tab', async () => {
   const f = await fixture()

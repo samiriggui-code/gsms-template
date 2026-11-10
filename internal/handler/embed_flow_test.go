@@ -377,3 +377,7 @@ func (badReader) Read([]byte) (int, error) { return 0, io.ErrUnexpectedEOF }
 func (f *flowTenantSvc) UpdateTenantProfile(context.Context, uint64, *string, *string) (*types.Tenant, error) {
 	panic("unexpected UpdateTenantProfile call")
 }
+
+func (*flowEmbedSvc) FindSiteChannel(context.Context, string) (*types.EmbedChannel, error) {
+	return nil, nil
+}
