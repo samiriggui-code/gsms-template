@@ -37,6 +37,9 @@ type TranscriptionsCompat struct {
 	RequestTimeout *int     `json:"request_timeout_seconds,omitempty"`
 	// UnsupportedReason marks a model this build cannot call.
 	UnsupportedReason *string `json:"unsupported_reason,omitempty"`
+	// Diarize asks the vendor to tell speakers apart, where its protocol
+	// can (ElevenLabs Scribe).
+	Diarize *bool `json:"diarize,omitempty"`
 }
 
 // TranscriptionsSettings is the resolved (fully defaulted) form.
@@ -57,6 +60,9 @@ type TranscriptionsSettings struct {
 	// public URL or run as asynchronous tasks. Resolve refuses such a model
 	// rather than sending it a shape it does not accept.
 	UnsupportedReason string
+	// Diarize asks the vendor to tell speakers apart. omitzero keeps the
+	// serialized settings of every other vendor as they were.
+	Diarize bool `json:",omitzero"`
 }
 
 // DefaultTranscriptions is the protocol baseline: a form with file and model

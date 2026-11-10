@@ -6,8 +6,9 @@
 // https://elevenlabs.io/docs/api-reference/text-to-speech/convert
 //
 // Speech to text is a multipart POST to {base}/speech-to-text carrying
-// model_id and file, with an optional language_code (ISO-639-1 or -3); it
-// answers {language_code, text, words}.
+// model_id and file, with an optional language_code (ISO-639-1 or -3) and
+// diarize; it answers {language_code, text, words}, each word carrying a
+// speaker_id when diarize was set.
 // https://elevenlabs.io/docs/api-reference/speech-to-text/convert
 //
 // Both authenticate with the xi-api-key header, which the vendor definition
@@ -124,19 +125,17 @@ func (c *TranscriptionClient) FormFields(language string) []api.FormField {
 	if language != "" && c.cfg.Settings.LanguageParam == api.LanguageForm {
 		fields = append(fields, api.FormField{Name: "language_code", Value: language})
 	}
+	if c.cfg.Settings.Diarize {
+		fields = append(fields, api.FormField{Name: "diarize", Value: "true"})
+	}
 	return fields
 }
 
 type transcriptionResponse struct {
 	// Text is a pointer because its absence is an error, not silence.
-	Text  *string `json:"text"`
-	Words []struct {
-		Text  string  `json:"text"`
-		Start float64 `json:"start"`
-		End   float64 `json:"end"`
-		Type  string  `json:"type"`
-	} `json:"words"`
-	Detail any `json:"detail"`
+	Text   *string             `json:"text"`
+	Words  []transcriptionWord `json:"words"`
+	Detail any                 `json:"detail"`
 }
 
 // Transcribe sends one audio file.
@@ -168,5 +167,65 @@ func (c *TranscriptionClient) Transcribe(
 			out.Duration = w.End
 		}
 	}
+	out.Segments = speakerTurns(decoded.Words)
 	return out, nil
+}
+
+type transcriptionWord struct {
+	Text      string  `json:"text"`
+	Start     float64 `json:"start"`
+	End       float64 `json:"end"`
+	Type      string  `json:"type"`
+	SpeakerID string  `json:"speaker_id"`
+}
+
+// maxTurnSeconds splits a long monologue so each segment stays a readable
+// paragraph that points to a short stretch of the audio.
+const maxTurnSeconds = 60
+
+// speakerTurns groups the words into one segment per speaker turn. Spacing
+// entries keep the words apart; audio events ("(rires)") are kept as text.
+// Without speaker labels there are no turns and the plain transcript stands.
+func speakerTurns(words []transcriptionWord) []api.TranscriptionSegment {
+	var (
+		turns []api.TranscriptionSegment
+		cur   *api.TranscriptionSegment
+		text  strings.Builder
+	)
+	flush := func() {
+		if cur == nil {
+			return
+		}
+		cur.Text = strings.Join(strings.Fields(text.String()), " ")
+		if cur.Text != "" {
+			turns = append(turns, *cur)
+		}
+		cur = nil
+		text.Reset()
+	}
+	labelled := false
+	for _, w := range words {
+		if w.SpeakerID != "" {
+			labelled = true
+		}
+		if w.Type == "spacing" {
+			if cur != nil {
+				text.WriteString(" ")
+			}
+			continue
+		}
+		if cur != nil && (w.SpeakerID != cur.Speaker || w.End-cur.Start > maxTurnSeconds) {
+			flush()
+		}
+		if cur == nil {
+			cur = &api.TranscriptionSegment{Start: w.Start, Speaker: w.SpeakerID}
+		}
+		text.WriteString(w.Text)
+		cur.End = w.End
+	}
+	flush()
+	if !labelled {
+		return nil
+	}
+	return turns
 }

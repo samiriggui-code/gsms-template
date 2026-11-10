@@ -161,7 +161,7 @@ func (a *protocolASR) Transcribe(ctx context.Context, audio []byte, fileName str
 	}
 	result := &TranscriptionResult{Text: out.Text, Duration: out.Duration}
 	for _, s := range out.Segments {
-		result.Segments = append(result.Segments, Segment{Start: s.Start, End: s.End, Text: s.Text})
+		result.Segments = append(result.Segments, Segment{Start: s.Start, End: s.End, Text: s.Text, Speaker: s.Speaker})
 	}
 	logger.Infof(ctx, "[ASR] transcription completed, text length=%d", len(result.Text))
 	return result, nil
