@@ -5,7 +5,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const vitepressPort = 5173;
+const vitepressPort = Number(process.env.VITEPRESS_DEV_PORT ?? 5173);
 const homepagePort = 3001;
 const gatewayPort = Number(process.env.HOMEPAGE_DEV_PORT ?? 3000);
 const vitepressOrigin = `http://127.0.0.1:${vitepressPort}`;
