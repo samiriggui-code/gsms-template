@@ -256,7 +256,7 @@ onMounted(reload)
 }
 
 .tile-value {
-  font-size: 24px;
+  font-size: var(--app-text-4xl);
   font-weight: 600;
   color: var(--td-text-color-primary);
   font-variant-numeric: tabular-nums;
@@ -300,10 +300,10 @@ onMounted(reload)
 .bar {
   width: 100%;
   max-width: 24px;
-  border-radius: 4px 4px 0 0;
+  border-radius: var(--app-radius-xs) var(--app-radius-xs) 0 0;
   background: var(--td-brand-color);
   opacity: 0.85;
-  transition: opacity 0.15s;
+  transition: opacity var(--app-motion-fast);
 
   &.active {
     opacity: 1;
@@ -311,7 +311,7 @@ onMounted(reload)
 }
 
 .bars.dense .bar {
-  border-radius: 2px 2px 0 0;
+  border-radius: var(--app-radius-xs) var(--app-radius-xs) 0 0;
 }
 
 .tooltip {
