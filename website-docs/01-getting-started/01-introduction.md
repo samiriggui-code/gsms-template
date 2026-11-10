@@ -1,6 +1,6 @@
 # Présentation de GsKnora
 
-GsKnora est un système de questions-réponses sur base de connaissances, édité par Global-IT-SS. Il est basé sur [WeKnora](https://github.com/Tencent/WeKnora), projet open source publié par Tencent (voir [Licences et crédits](07-licences-credits.md)). Il permet d’importer des PDF, Word, pages web et des contenus depuis Feishu, Notion, Confluence, Yuque, DingTalk, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
+GsKnora est un système de questions-réponses sur base de connaissances, édité par Global-IT-SS et hébergé en France. Il permet d’importer des PDF, Word, pages web et des contenus depuis Notion, Confluence, Seafile, GitLab, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
 
 Le système repose sur la génération augmentée par récupération (RAG) : les documents sont analysés et indexés, puis des passages pertinents sont récupérés pour que un grand modèle de langage produise la réponse.
 
@@ -12,14 +12,16 @@ L’architecture comprend un backend Go, une interface Vue 3 et le service Pytho
   hint="Vue d’ensemble après connexion : barre latérale (bases, agents, paramètres) et un échange avec citations." />
 
 
-## Nouveautés v0.9.0
+## Ce qui distingue GsKnora
 
-- [Assistant GsKnora](../03-features/26-weknora-assistant.md) : réponses sur versions, fonctionnalités et configuration, contextualisées à la page, recherche et tâches avec votre identité.
-- [Collaboration multi-agents](../03-features/26-weknora-assistant.md#collaboration) : sous-tâches indépendantes puis synthèse.
-- [Automatisations](../03-features/27-automations.md) : travail répétitif ponctuel ou planifié.
-- [Permissions d’exécution et approbations](../03-features/28-agent-permissions.md) : lecture seule, confirmation avant modification ou exécution automatique, autorisations limitées.
+- **En français d’abord** : interface, assistant, prompts et documentation en français, anglais en second.
+- **Hébergé en France** : documents, index et conversations restent sur votre serveur ; lecture des scans par [Docling](../03-features/03-document-parsing.md) ou Mistral OCR.
+- **Garde-fous** : détection des détournements, termes refusés et masquage des données personnelles, journalisés ou bloqués ([Garde-fous](../03-features/31-guardrails.md)).
+- **Évaluations** : jeux de questions de référence pour vérifier la qualité des réponses d’un agent dans le temps ([Évaluations](../03-features/32-test-sets.md)).
+- **Coûts et usage** : jetons, coûts estimés et temps de réponse par modèle, agent et canal ([Coûts et usage](../03-features/33-costs.md)).
+- **Assistant, automatisations et permissions** : un [assistant](../03-features/26-weknora-assistant.md) qui agit avec vos droits, des [automatisations](../03-features/27-automations.md) planifiées et des [approbations](../03-features/28-agent-permissions.md) avant toute modification.
 
-Détails complets et exigences de montée de version : [notes de version v0.9.0](../07-releases/v0.9.0.md).
+Voir aussi les [nouveautés de GsKnora](../07-releases/gsknora.md).
 
 ## Cas d’usage {#_cas-dusage}
 

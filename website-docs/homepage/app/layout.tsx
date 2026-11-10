@@ -20,7 +20,7 @@ const almarai = Almarai({
 export const metadata: Metadata = {
   title: "Global-IT-SS — Services informatiques & moteur IA GsKnora",
   description:
-    "Global-IT-SS : infogérance, réseau, cybersécurité, cloud, développement, IA, domotique, dépannage et formation. Moteur de connaissances GsKnora, basé sur WeKnora (RAG, agents, Wiki), en déploiement privé.",
+    "Global-IT-SS : infogérance, réseau, cybersécurité, cloud, développement, IA, domotique, dépannage et formation. Moteur de connaissances GsKnora (RAG, agents, pilotage), hébergé en France ou en déploiement privé.",
   icons: { icon: "/docs/_home/brand-gis/icon.png" },
 };
 

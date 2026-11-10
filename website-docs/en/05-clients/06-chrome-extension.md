@@ -20,7 +20,7 @@ Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/
 See **Settings → Publish integrations → Chrome extension** for the guide and copy your instance API URL. Steps:
 
 1. **Get API credentials**: under **Settings → Publish integrations → API integration**, copy the API key and API URL (the guide’s **Open API info** button goes there). Create a dedicated key and restrict capabilities if needed (at minimum search and ingestion; see the API key chapter in [Tenants, users, and authentication](../03-features/01-tenant-auth.md));
-2. **Fixed port (desktop recommended)**: with WeKnora Desktop, set a fixed port on the **API integration** page (e.g. 37841). Otherwise the port changes on each launch and the extension will not reconnect;
+2. **Fixed port (desktop recommended)**: with GsKnora Desktop, set a fixed port on the **API integration** page (e.g. 37841). Otherwise the port changes on each launch and the extension will not reconnect;
 3. **Install the extension** from the Chrome Web Store;
 4. **Connect in the extension**: open settings, **Enterprise / developer** mode, enter API URL and API key.
 

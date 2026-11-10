@@ -65,10 +65,7 @@ const titles = {
     en: 'Agent prompt assembly and editable fields',
   },
   '06-development/06-wemm-transformers.md': { fr: 'Déploiement WeMM Transformers', en: 'WeMM Transformers deployment' },
-  '07-releases/v0.8.0.md': { fr: 'Notes de version v0.8.0', en: 'Release notes v0.8.0' },
-  '07-releases/v0.8.2.md': { fr: 'Notes de version v0.8.2', en: 'Release notes v0.8.2' },
-  '07-releases/v0.8.3.md': { fr: 'Notes de version v0.8.3', en: 'Release notes v0.8.3' },
-  '07-releases/v0.9.0.md': { fr: 'Notes de version v0.9.0', en: 'Release notes v0.9.0' },
+  '07-releases/gsknora.md': { fr: 'Nouveautés de GsKnora', en: 'What’s new in GsKnora' },
   '02-architecture/03-document-pipeline.md': {
     en: 'Document ingestion pipeline',
   },
