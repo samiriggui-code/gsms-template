@@ -91,10 +91,6 @@ func (f *fakeEmbedChannelService) LookupEnabledChannel(
 	return ch, nil
 }
 
-func (f *fakeEmbedChannelService) FindSiteChannel(context.Context, string) (*types.EmbedChannel, error) {
-	return nil, nil
-}
-
 func (f *fakeEmbedChannelService) IssueSessionToken(
 	ctx context.Context, channelID string,
 ) (string, int, error) {
@@ -131,6 +127,10 @@ func (f *fakeEmbedChannelService) IssuePreviewSession(
 	ctx context.Context, tenantID uint64, channelID string,
 ) (string, int, error) {
 	return "", 0, nil
+}
+
+func (f *fakeEmbedChannelService) FindSiteChannel(context.Context, string) (*types.EmbedChannel, error) {
+	return nil, nil
 }
 
 func (f *fakeEmbedChannelService) EmbedDisplayTitle(ctx context.Context, ch *types.EmbedChannel) string {

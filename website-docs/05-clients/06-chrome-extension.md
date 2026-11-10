@@ -23,7 +23,7 @@ Installez-la depuis le [Chrome Web Store](https://chromewebstore.google.com/deta
 Consultez « Paramètres → Intégrations de publication → Extension Chrome » pour le guide et copiez l’URL API de l’instance. Étapes :
 
 1. **Obtenir les identifiants API** : dans « Paramètres → Intégrations de publication → Intégration API », copiez la clé API et l’URL API (le bouton « Ouvrir les infos API » du guide y mène). Créez une clé dédiée et restreignez les capacités si besoin (au minimum recherche et ingestion ; voir le chapitre clés API dans [Espace, utilisateurs et authentification](../03-features/01-tenant-auth.md)) ;
-2. **Port fixe (desktop recommandé)** : avec WeKnora Desktop, fixez un port dans la page « Intégration API » (ex. 37841). Sinon le port change à chaque lancement et l’extension ne se connecte plus ;
+2. **Port fixe (desktop recommandé)** : avec GsKnora Desktop, fixez un port dans la page « Intégration API » (ex. 37841). Sinon le port change à chaque lancement et l’extension ne se connecte plus ;
 3. **Installer l’extension** : depuis le Chrome Web Store ;
 4. **Connexion dans l’extension** : ouvrez les paramètres, mode « Entreprise / développeur », saisissez URL API et clé API.
 

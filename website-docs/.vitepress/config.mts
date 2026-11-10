@@ -90,7 +90,6 @@ function tokenize(text: string): string[] {
   return tokens
 }
 
-const repo = 'https://github.com/Tencent/WeKnora'
 
 export default withMermaid(
   defineConfig({
@@ -116,7 +115,6 @@ export default withMermaid(
           lightModeSwitchTitle: 'Switch to light',
           darkModeSwitchTitle: 'Switch to dark',
           lastUpdated: { text: 'Last updated', formatOptions: { dateStyle: 'medium', timeStyle: undefined } },
-          editLink: { pattern: `${repo}/edit/main/website-docs/:path`, text: 'Edit this page on GitHub' },
           search: {
             provider: 'local',
             options: {
@@ -133,8 +131,8 @@ export default withMermaid(
             },
           },
           footer: {
-            message: `Built from WeKnora ${repoVersionLabel} · MIT License`,
-            copyright: '© Tencent WeKnora',
+            message: 'GsKnora by Global-IT-SS · <a href="/docs/en/01-getting-started/07-licences-credits.html">Licenses and credits</a>',
+            copyright: '© Global-IT-SS',
           },
         },
       },
@@ -198,8 +196,6 @@ export default withMermaid(
 
       sidebar,
 
-      socialLinks: [{ icon: 'github', link: repo }],
-
       outline: { level: [2, 3], label: 'Sur cette page' },
 
       docFooter: { prev: 'Précédent', next: 'Suivant' },
@@ -212,11 +208,6 @@ export default withMermaid(
       lastUpdated: {
         text: 'Dernière mise à jour',
         formatOptions: { dateStyle: 'medium', timeStyle: undefined },
-      },
-
-      editLink: {
-        pattern: `${repo}/edit/main/website-docs/:path`,
-        text: 'Modifier cette page sur GitHub',
       },
 
       search: {
@@ -248,8 +239,8 @@ export default withMermaid(
       },
 
       footer: {
-        message: `Documentation issue de WeKnora ${repoVersionLabel} · MIT License`,
-        copyright: '© Tencent WeKnora',
+        message: 'GsKnora par Global-IT-SS · <a href="/docs/01-getting-started/07-licences-credits.html">Licences et crédits</a>',
+        copyright: '© Global-IT-SS',
       },
     },
 

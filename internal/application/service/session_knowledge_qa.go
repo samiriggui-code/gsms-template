@@ -27,13 +27,6 @@ func (s *sessionService) KnowledgeQA(
 	eventBus *event.EventBus,
 ) error {
 	webSearchEnabled := resolveWebSearchEnabled(req)
-	logger.Infof(
-		ctx,
-		"Knowledge base question answering parameters, session ID: %s, query: %s, webSearchEnabled: %v",
-		req.Session.ID,
-		req.Query,
-		webSearchEnabled,
-	)
 	// IM/MCP call KnowledgeQA without executeQA's send-side lease, so hold one
 	// for the pipeline. HTTP send already took it before persisting the turn
 	// and says so on the request; taking a second would double every rewind
@@ -52,6 +45,18 @@ func (s *sessionService) KnowledgeQA(
 		}
 		defer releaseTurn()
 		ctx = turnCtx
+	}
+
+	refused, logQuery := s.guardQuestion(ctx, req, eventBus, false)
+	logger.Infof(
+		ctx,
+		"Knowledge base question answering parameters, session ID: %s, query: %s, webSearchEnabled: %v",
+		req.Session.ID,
+		logQuery,
+		webSearchEnabled,
+	)
+	if refused {
+		return nil
 	}
 
 	// Span the request setup (KB / model resolution, search target building,
