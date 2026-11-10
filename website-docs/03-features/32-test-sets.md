@@ -2,7 +2,7 @@
 
 Les évaluations vérifient la qualité des réponses d'un agent sur des questions de référence, et la suivent dans le temps. On les relance après avoir changé un prompt, un modèle, un document ou un réglage de recherche, pour voir si les réponses s'améliorent ou se dégradent.
 
-Réglage : **Paramètres → Évaluations**, réservé aux administrateurs de l'espace.
+Page : **Pilotage → Évaluations** dans le menu principal, réservée aux administrateurs de l’espace.
 
 ## Créer un jeu de questions
 

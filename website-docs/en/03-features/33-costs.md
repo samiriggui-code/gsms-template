@@ -2,15 +2,15 @@
 
 The cost dashboard shows what the workspace uses: tokens, estimated costs and answer times, by day, model, agent and channel.
 
-Setting: **Settings → Costs and usage**, for workspace administrators.
+Page: **Monitoring → Costs and usage** in the main menu, for workspace administrators. Prices are set in **Settings → Model prices**.
 
 ## What is counted
 
 Every assistant answer already records the tokens the provider billed (input and output) and the time before the answer. The dashboard adds these answers up over 7, 30 or 90 days: estimated cost (tokens × prices below), tokens, answers, average time to answer and the time 95% of answers stay under. Deleted conversations still count, since their tokens were spent. Answers without a token count from the provider are reported.
 
-## Price list
+## Model prices
 
-At the bottom of the page, enter for each chat model the price per million input and output tokens, as shown by your provider (OpenRouter shows it on each model page), and pick the currency. Prices only estimate: nothing is blocked or capped. Cached input tokens are counted at the normal price, so the estimate is slightly high.
+In **Settings → Model prices**, enter for each chat model the price per million input and output tokens, as shown by your provider (OpenRouter shows it on each model page), and pick the currency. Prices only estimate: nothing is blocked or capped. Cached input tokens are counted at the normal price, so the estimate is slightly high.
 
 ## API
 

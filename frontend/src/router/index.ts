@@ -150,6 +150,13 @@ const router = createRouter({
           meta: { requiresInit: true, requiresAuth: true }
         },
         {
+          // Pilotage : évaluations et coûts de l'espace (administrateurs).
+          path: "pilotage/:tab?",
+          name: "pilotage",
+          component: () => import("../views/pilotage/PilotagePage.vue"),
+          meta: { requiresInit: true, requiresAuth: true }
+        },
+        {
           path: "agents",
           name: "agentList",
           component: () => import("../views/agent/AgentList.vue"),

@@ -7322,6 +7322,10 @@ export default {
     failed: 'Could not save the avatar.',
     badFile: 'Choose a PNG, JPG or WebP image under 10 MB.',
   },
+  pilotage: {
+    title: 'Monitoring',
+    description: 'Answer quality and usage of the workspace.',
+  },
   costDashboard: {
     title: 'Costs and usage',
     description: 'Tokens used, estimated costs and answer times of the workspace, by day, model, agent and channel.',
@@ -7331,7 +7335,7 @@ export default {
     saveFailed: 'Save failed: {message}',
     estimated: 'Estimate from your price list',
     partial: 'Partial estimate: some models have no price',
-    noPrices: 'Fill in the prices below to estimate costs',
+    noPrices: 'Set prices in Settings → Model prices',
     inOut: 'Input {input} · output {output}',
     perAnswer: '{tokens} tokens per answer on average',
     p95: '95% of answers in under {value}',
@@ -7347,7 +7351,7 @@ export default {
     empty: 'No answer in this period',
     unknownModel: 'Unknown model',
     noAgent: 'No agent',
-    pricesTitle: 'Price list',
+    pricesTitle: 'Model prices',
     pricesDescription: 'Price per million tokens, as billed by your provider (for example on the model page at OpenRouter). Only used to estimate costs; nothing is blocked.',
     currency: 'Currency',
     used: 'Used',
@@ -9625,6 +9629,7 @@ export default {
     }
   },
   menu: {
+    pilotage: 'Monitoring',
     sessionInProgress: '会话进行中',
     sessionUnread: '有新回复',
     knowledgeBase: '知识库',

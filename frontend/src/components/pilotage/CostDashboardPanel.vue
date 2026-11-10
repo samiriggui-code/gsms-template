@@ -1,10 +1,5 @@
 <template>
-  <div class="cost-settings">
-    <div class="section-header">
-      <h2>{{ t('costDashboard.title') }}</h2>
-      <p class="section-description">{{ t('costDashboard.description') }}</p>
-    </div>
-
+  <div class="cost-panel">
     <div class="filters">
       <t-radio-group v-model="days" variant="default-filled" size="small">
         <t-radio-button v-for="p in COST_PERIODS" :key="p" :value="p">
@@ -57,7 +52,7 @@
       <t-alert v-if="dash.unpriced_models.length" theme="warning" class="block">
         <template #message>
           {{ t('costDashboard.unpriced', { models: dash.unpriced_models.map((m) => m.label).join(', ') }) }}
-          <t-link theme="primary" @click="scrollToPrices">{{ t('costDashboard.setPrices') }}</t-link>
+          <t-link theme="primary" @click="openPrices">{{ t('costDashboard.setPrices') }}</t-link>
         </template>
       </t-alert>
       <p v-if="dash.answers_without_usage" class="muted">
@@ -102,46 +97,17 @@
       </div>
     </template>
 
-    <!-- Price list -->
-    <h3 ref="pricesTitle" class="group-title prices-title">{{ t('costDashboard.pricesTitle') }}</h3>
-    <p class="muted">{{ t('costDashboard.pricesDescription') }}</p>
-    <div class="currency-row">
-      <span>{{ t('costDashboard.currency') }}</span>
-      <t-select v-model="config.currency" :options="currencyOptions" size="small" class="currency-select" />
-    </div>
-    <t-table row-key="id" :data="priceRows" :columns="priceColumns" size="small" table-layout="auto"
-      :empty="t('costDashboard.noModels')">
-      <template #name="{ row }">
-        {{ row.name }}
-        <t-tag v-if="row.used" size="small" variant="light" theme="primary" class="used-tag">
-          {{ t('costDashboard.used') }}
-        </t-tag>
-      </template>
-      <template #input="{ row }">
-        <t-input-number v-model="prices[row.id].input_per_million" :min="0" :max="10000" :decimal-places="4"
-          theme="normal" size="small" class="price-input" />
-      </template>
-      <template #output="{ row }">
-        <t-input-number v-model="prices[row.id].output_per_million" :min="0" :max="10000" :decimal-places="4"
-          theme="normal" size="small" class="price-input" />
-      </template>
-    </t-table>
-    <div class="actions">
-      <t-button theme="primary" :loading="saving" :disabled="!dirty" @click="savePrices">
-        {{ t('costDashboard.savePrices') }}
-      </t-button>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
-import { listModels } from '@/api/model'
+import { useUIStore } from '@/stores/ui'
 import {
-  COST_CURRENCIES,
   COST_PERIODS,
   barRatios,
   cleanPrices,
@@ -150,15 +116,15 @@ import {
   getCostConfig,
   getUsageDashboard,
   money,
-  updateCostConfig,
   type CostConfig,
-  type ModelPrice,
   type UsageBucket,
   type UsageDashboard,
 } from '@/api/costDashboard'
 
 const { t, locale } = useI18n()
 const authStore = useAuthStore()
+const uiStore = useUIStore()
+const router = useRouter()
 
 const days = ref<number>(30)
 const dash = ref<UsageDashboard | null>(null)
@@ -225,68 +191,20 @@ const breakdowns = computed(() => {
   ]
 })
 
-// Price list.
+// The price list lives in Settings; only its currency and keys are read here.
 const savedConfig = ref<CostConfig>(defaultCostConfig())
-const config = reactive<CostConfig>(defaultCostConfig())
-const prices = reactive<Record<string, ModelPrice>>({})
-const models = ref<{ id: string; name: string }[]>([])
-const saving = ref(false)
-const pricesTitle = ref<HTMLElement | null>(null)
-
-const currencyOptions = COST_CURRENCIES.map((c) => ({ label: c, value: c }))
-const priceColumns = computed(() => [
-  { colKey: 'name', title: t('costDashboard.columns.model') },
-  { colKey: 'input', title: t('costDashboard.columns.input', { currency: config.currency }) },
-  { colKey: 'output', title: t('costDashboard.columns.output', { currency: config.currency }) },
-])
-
-const priceRows = computed(() => {
-  const used = new Set((dash.value?.by_model || []).map((m) => m.key))
-  const rows = models.value.map((m) => ({ ...m, used: used.has(m.id) }))
-  for (const m of dash.value?.by_model || []) {
-    if (m.key && !rows.some((r) => r.id === m.key)) rows.push({ id: m.key, name: m.label || m.key, used: true })
-  }
-  for (const row of rows) {
-    if (!prices[row.id]) prices[row.id] = { input_per_million: 0, output_per_million: 0 }
-  }
-  return rows.sort((a, b) => Number(b.used) - Number(a.used) || a.name.localeCompare(b.name))
-})
-
-const nextConfig = (): CostConfig => ({ currency: config.currency, prices: cleanPrices(prices) })
-const dirty = computed(() => JSON.stringify(nextConfig()) !== JSON.stringify(savedConfig.value))
-
-const applyConfig = (cfg: CostConfig) => {
-  savedConfig.value = { currency: cfg.currency || 'EUR', prices: cleanPrices(cfg.prices || {}) }
-  config.currency = savedConfig.value.currency
-  for (const key of Object.keys(prices)) prices[key] = { input_per_million: 0, output_per_million: 0 }
-  for (const [id, p] of Object.entries(savedConfig.value.prices)) prices[id] = { ...p }
-}
-
 const loadPrices = async () => {
   try {
-    const [cfg, list] = await Promise.all([getCostConfig(), listModels('KnowledgeQA').catch(() => [])])
-    applyConfig(cfg?.data || defaultCostConfig())
-    models.value = (list || []).filter((m) => m.id).map((m) => ({ id: m.id as string, name: m.display_name || m.name }))
-  } catch (e: any) {
-    MessagePlugin.error(t('costDashboard.loadFailed', { message: e?.message || '' }))
+    const cfg = await getCostConfig()
+    savedConfig.value = { currency: cfg?.data?.currency || 'EUR', prices: cleanPrices(cfg?.data?.prices || {}) }
+  } catch {
+    savedConfig.value = defaultCostConfig()
   }
 }
-
-const savePrices = async () => {
-  saving.value = true
-  try {
-    const res = await updateCostConfig(nextConfig())
-    applyConfig(res.data)
-    MessagePlugin.success(t('costDashboard.pricesSaved'))
-    await load()
-  } catch (e: any) {
-    MessagePlugin.error(t('costDashboard.saveFailed', { message: e?.message || '' }))
-  } finally {
-    saving.value = false
-  }
+const openPrices = () => {
+  uiStore.openSettings()
+  void router.push({ path: '/platform/settings', query: { section: 'costs' } })
 }
-
-const scrollToPrices = () => pricesTitle.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 const reload = () => {
   void loadPrices()
@@ -300,12 +218,8 @@ onMounted(reload)
 <style lang="less" scoped>
 @import (reference) '@/components/css/settings-section.less';
 
-.cost-settings {
+.cost-panel {
   width: 100%;
-}
-
-.section-header {
-  .settings-section-header();
 }
 
 .filters {

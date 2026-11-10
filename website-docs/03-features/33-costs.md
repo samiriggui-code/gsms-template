@@ -2,7 +2,7 @@
 
 Le tableau de bord des coûts montre ce que consomme l'espace : jetons, coûts estimés et temps de réponse, par jour, par modèle, par agent et par canal.
 
-Réglage : **Paramètres → Coûts et usage**, réservé aux administrateurs de l'espace.
+Page : **Pilotage → Coûts et usage** dans le menu principal, réservée aux administrateurs de l’espace. Les prix se saisissent dans **Paramètres → Prix des modèles**.
 
 ## Ce qui est compté
 
@@ -17,9 +17,9 @@ Le graphique montre le coût par jour (ou les jetons tant qu'aucun prix n'est sa
 
 Les conversations supprimées restent comptées, car leurs jetons ont bien été consommés. Quand un fournisseur ne transmet pas le décompte des jetons, la réponse est comptée sans jetons et le tableau de bord le signale.
 
-## Grille de prix
+## Prix des modèles
 
-GsKnora ne connaît pas vos tarifs. En bas de la page, saisissez pour chaque modèle de chat le prix par million de jetons en entrée et en sortie, tel que l'indique votre fournisseur (sur OpenRouter, la page de chaque modèle l'affiche), et choisissez la devise. Les modèles utilisés sur la période sont signalés, et un bandeau liste ceux qui n'ont pas encore de prix.
+GsKnora ne connaît pas vos tarifs. Dans **Paramètres → Prix des modèles**, saisissez pour chaque modèle de chat le prix par million de jetons en entrée et en sortie, tel que l'indique votre fournisseur (sur OpenRouter, la page de chaque modèle l'affiche), et choisissez la devise. Les modèles utilisés sur la période sont signalés, et un bandeau liste ceux qui n'ont pas encore de prix.
 
 Les prix servent seulement à estimer : rien n'est bloqué ni plafonné. Les jetons lus en cache, souvent moins chers, sont comptés au prix normal : l'estimation est donc légèrement haute.
 
