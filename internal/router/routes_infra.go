@@ -120,6 +120,16 @@ func RegisterEvalSuiteRoutes(r *gin.RouterGroup, h *handler.EvalSuiteHandler, g 
 	}
 }
 
+// RegisterUsageDashboardRoutes registers the workspace cost dashboard. It
+// shows spend per agent and model, which is workspace administration.
+func RegisterUsageDashboardRoutes(r *gin.RouterGroup, h *handler.UsageDashboardHandler, g *rbacGuards) {
+	if h == nil {
+		return
+	}
+	g.apiKeyRoute(r, http.MethodGet, "/usage-dashboard", apiKeyManageTenantSettings(apiKeyFullAccess()),
+		g.Admin(), h.Get)
+}
+
 func RegisterInitializationRoutes(r *gin.RouterGroup, handler *handler.InitializationHandler, g *rbacGuards) {
 	// 初始化接口
 	// GetCurrentConfigByKB 是只读，Viewer+ 即可（KB 受限 key 可读其范围内的 KB）。

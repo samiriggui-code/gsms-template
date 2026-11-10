@@ -125,6 +125,8 @@ type Tenant struct {
 	// Guardrails config: checks run on every question and answer of the workspace.
 	// Read and written through /tenants/kv/guardrails-config only.
 	GuardrailsConfig *GuardrailsConfig `yaml:"guardrails_config" json:"-" gorm:"type:jsonb"`
+	// CostConfig is the price list of the cost dashboard.
+	CostConfig *CostConfig `yaml:"cost_config" json:"-" gorm:"type:jsonb"`
 	// API principal config: controls how X-API-Key requests map to terminal principals.
 	APIPrincipalConfig *APIPrincipalConfig `yaml:"api_principal_config" json:"-" gorm:"type:jsonb"`
 	// Creation time

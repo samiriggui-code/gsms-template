@@ -1265,7 +1265,7 @@ func (h *TenantHandler) SearchTenants(c *gin.Context) {
 // @Summary      获取空间KV配置
 // @Description  获取空间级别的KV配置。支持 web-search-config、prompt-templates、parser-engine-config、
 // @Description  storage-engine-config、chat-history-config、retrieval-config、memory-config、
-// @Description  assistant-config、guardrails-config、default-settings。
+// @Description  assistant-config、guardrails-config、cost-config、default-settings。
 // @Tags         空间管理
 // @Accept       json
 // @Produce      json
@@ -1280,7 +1280,8 @@ func (h *TenantHandler) GetTenantKV(c *gin.Context) {
 	key := secutils.SanitizeForLog(c.Param("key"))
 
 	switch key {
-	case "web-search-config", "parser-engine-config", "storage-engine-config", "guardrails-config":
+	case "web-search-config", "parser-engine-config", "storage-engine-config", "guardrails-config",
+		"cost-config":
 		if !dto.CanViewIntegrationSecrets(ctx) {
 			c.Error(errors.NewForbiddenError("integration configuration requires admin access"))
 			return
@@ -1314,6 +1315,9 @@ func (h *TenantHandler) GetTenantKV(c *gin.Context) {
 		return
 	case "guardrails-config":
 		h.GetTenantGuardrailsConfig(c)
+		return
+	case "cost-config":
+		h.GetTenantCostConfig(c)
 		return
 	case "default-settings":
 		h.GetTenantDefaultSettings(c)
@@ -1376,6 +1380,9 @@ func (h *TenantHandler) UpdateTenantKV(c *gin.Context) {
 		return
 	case "guardrails-config":
 		h.updateTenantGuardrailsConfigInternal(c)
+		return
+	case "cost-config":
+		h.updateTenantCostConfigInternal(c)
 		return
 	case "default-settings":
 		h.updateTenantDefaultSettingsInternal(c)

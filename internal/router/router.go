@@ -64,7 +64,8 @@ type RouterParams struct {
 	SandboxSkillHandler          *handler.SandboxSkillHandler
 	MeEnvVarHandler              *handler.MeEnvVarHandler
 	EvaluationHandler            *handler.EvaluationHandler
-	EvalSuiteHandler             *handler.EvalSuiteHandler `optional:"true"`
+	EvalSuiteHandler             *handler.EvalSuiteHandler      `optional:"true"`
+	UsageDashboardHandler        *handler.UsageDashboardHandler `optional:"true"`
 	AuthHandler                  *handler.AuthHandler
 	InitializationHandler        *handler.InitializationHandler
 	SystemHandler                *handler.SystemHandler
@@ -316,6 +317,7 @@ func NewRouter(params RouterParams) *gin.Engine {
 		v1.POST("/me/browser", params.SessionHandler.BrowserSkillAccount)
 		RegisterEvaluationRoutes(v1, params.EvaluationHandler, rbacGuards)
 		RegisterEvalSuiteRoutes(v1, params.EvalSuiteHandler, rbacGuards)
+		RegisterUsageDashboardRoutes(v1, params.UsageDashboardHandler, rbacGuards)
 		RegisterInitializationRoutes(v1, params.InitializationHandler, rbacGuards)
 		params.SystemHandler.BindDeploymentCapabilities(deploymentCapabilitiesFromRouter(params))
 		RegisterSystemRoutes(v1, params.SystemHandler, rbacGuards)
