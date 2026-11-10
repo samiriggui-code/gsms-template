@@ -3078,6 +3078,7 @@ export default {
       coverage: 'Coverage',
       judge: 'AI grade',
       duration: 'Avg. time',
+      time: 'Time',
       tokens: 'Tokens',
       question: 'Question',
       before: 'Before',

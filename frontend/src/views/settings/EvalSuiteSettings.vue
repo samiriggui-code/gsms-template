@@ -73,47 +73,51 @@
         </div>
       </div>
 
-      <h3 class="group-title">
-        {{ t('evalSuiteSettings.questionsTitle', { count: draft.cases.length, max: MAX_EVAL_CASES }) }}
-      </h3>
-      <p class="desc block-desc">{{ t('evalSuiteSettings.questionsDescription') }}</p>
+      <t-tabs v-model="tab" class="set-tabs">
+        <t-tab-panel v-if="draft.id" value="runs" :label="t('evalSuiteSettings.runsTitle')" />
+        <t-tab-panel value="questions"
+          :label="t('evalSuiteSettings.questionsTitle', { count: draft.cases.length, max: MAX_EVAL_CASES })" />
+      </t-tabs>
 
-      <div v-for="(item, index) in draft.cases" :key="index" class="case-card">
-        <div class="case-head">
-          <span class="case-number">{{ index + 1 }}</span>
-          <t-button variant="text" theme="danger" size="small" @click="draft.cases.splice(index, 1)">
-            <template #icon><t-icon name="delete" /></template>
-          </t-button>
+      <template v-if="tab === 'questions' || !draft.id">
+        <p class="desc block-desc">{{ t('evalSuiteSettings.questionsDescription') }}</p>
+
+        <div v-for="(item, index) in draft.cases" :key="index" class="case-card">
+          <div class="case-head">
+            <span class="case-number">{{ index + 1 }}</span>
+            <t-button variant="text" theme="danger" size="small" @click="draft.cases.splice(index, 1)">
+              <template #icon><t-icon name="delete" /></template>
+            </t-button>
+          </div>
+          <t-textarea v-model="item.question" :autosize="{ minRows: 1, maxRows: 4 }" :maxlength="2000"
+            :placeholder="t('evalSuiteSettings.questionPlaceholder')" />
+          <t-textarea v-model="item.expected_answer" :autosize="{ minRows: 1, maxRows: 6 }" :maxlength="4000"
+            :placeholder="t('evalSuiteSettings.expectedAnswerPlaceholder')" />
+          <t-input v-model="item.sources_text" :placeholder="t('evalSuiteSettings.expectedSourcesPlaceholder')" />
         </div>
-        <t-textarea v-model="item.question" :autosize="{ minRows: 1, maxRows: 4 }" :maxlength="2000"
-          :placeholder="t('evalSuiteSettings.questionPlaceholder')" />
-        <t-textarea v-model="item.expected_answer" :autosize="{ minRows: 1, maxRows: 6 }" :maxlength="4000"
-          :placeholder="t('evalSuiteSettings.expectedAnswerPlaceholder')" />
-        <t-input :value="sourcesText[index]" :placeholder="t('evalSuiteSettings.expectedSourcesPlaceholder')"
-          @change="(v: any) => setSources(index, String(v))" />
-      </div>
 
-      <div class="case-actions">
-        <t-button variant="outline" :disabled="draft.cases.length >= MAX_EVAL_CASES" @click="addCase">
-          <template #icon><t-icon name="add" /></template>
-          {{ t('evalSuiteSettings.addQuestion') }}
-        </t-button>
-        <t-button variant="outline" @click="csvInput?.click()">
-          <template #icon><t-icon name="upload" /></template>
-          {{ t('evalSuiteSettings.importCsv') }}
-        </t-button>
-        <input ref="csvInput" type="file" accept=".csv,text/csv,text/plain" class="hidden-input" @change="importCsv" />
-        <span class="muted csv-hint">{{ t('evalSuiteSettings.csvHint') }}</span>
-      </div>
+        <div class="case-actions">
+          <t-button variant="outline" :disabled="draft.cases.length >= MAX_EVAL_CASES" @click="addCase">
+            <template #icon><t-icon name="add" /></template>
+            {{ t('evalSuiteSettings.addQuestion') }}
+          </t-button>
+          <t-button variant="outline" @click="csvInput?.click()">
+            <template #icon><t-icon name="upload" /></template>
+            {{ t('evalSuiteSettings.importCsv') }}
+          </t-button>
+          <input ref="csvInput" type="file" accept=".csv,text/csv,text/plain" class="hidden-input" @change="importCsv" />
+          <span class="muted csv-hint">{{ t('evalSuiteSettings.csvHint') }}</span>
+        </div>
 
-      <div class="actions">
+      </template>
+
+      <div v-if="tab === 'questions' || !draft.id || dirty" class="actions">
         <t-button theme="primary" :loading="saving" :disabled="!canSave" @click="saveSet">
           {{ t('evalSuiteSettings.save') }}
         </t-button>
       </div>
 
-      <template v-if="draft.id">
-        <h3 class="group-title">{{ t('evalSuiteSettings.runsTitle') }}</h3>
+      <template v-if="draft.id && tab === 'runs'">
         <p class="desc block-desc">{{ t('evalSuiteSettings.runsDescription') }}</p>
         <div class="run-bar">
           <div class="judge-switch">
@@ -305,17 +309,22 @@ const removeSet = async (id: string) => {
 }
 
 // Editor of one set.
-interface Draft { id: string; name: string; agent_id: string; cases: EvalCase[] }
+interface Draft { id: string; name: string; agent_id: string; cases: DraftCase[] }
 const editing = ref(false)
 const draft = reactive<Draft>({ id: '', name: '', agent_id: '', cases: [] })
 const savedJson = ref('')
 const saving = ref(false)
 const csvInput = ref<HTMLInputElement | null>(null)
+const tab = ref<'runs' | 'questions'>('questions')
 
-const sourcesText = computed(() => draft.cases.map((c) => c.expected_sources.join(' | ')))
-const setSources = (index: number, text: string) => {
-  draft.cases[index].expected_sources = parseSources(text)
-}
+// The sources field keeps what is typed; it is split on save.
+type DraftCase = EvalCase & { sources_text: string }
+const toDraftCase = (c: EvalCase): DraftCase => ({
+  question: c.question,
+  expected_answer: c.expected_answer || '',
+  expected_sources: [...(c.expected_sources || [])],
+  sources_text: (c.expected_sources || []).join(' | '),
+})
 
 const payload = () => ({
   name: draft.name.trim(),
@@ -324,7 +333,7 @@ const payload = () => ({
     .map((c) => ({
       question: c.question.trim(),
       expected_answer: c.expected_answer.trim(),
-      expected_sources: c.expected_sources,
+      expected_sources: parseSources(c.sources_text),
     }))
     .filter((c) => c.question),
 })
@@ -335,17 +344,14 @@ const fillDraft = (set: EvalSet | null) => {
   draft.id = set?.id || ''
   draft.name = set?.name || ''
   draft.agent_id = set?.agent_id || agents.value[0]?.id || ''
-  draft.cases = (set?.cases || []).map((c) => ({
-    question: c.question,
-    expected_answer: c.expected_answer || '',
-    expected_sources: [...(c.expected_sources || [])],
-  }))
-  if (!draft.cases.length) draft.cases.push(emptyEvalCase())
+  draft.cases = (set?.cases || []).map(toDraftCase)
+  if (!draft.cases.length) draft.cases.push(toDraftCase(emptyEvalCase()))
   savedJson.value = set ? JSON.stringify(payload()) : ''
 }
 
 const openNew = () => {
   fillDraft(null)
+  tab.value = 'questions'
   runs.value = []
   currentRun.value = null
   editing.value = true
@@ -355,6 +361,7 @@ const openSet = async (id: string) => {
   try {
     const res = await getEvalSet(id)
     fillDraft(res.data)
+    tab.value = 'runs'
     editing.value = true
     currentRun.value = null
     await loadRuns()
@@ -370,7 +377,7 @@ const closeSet = () => {
 }
 
 const addCase = () => {
-  if (draft.cases.length < MAX_EVAL_CASES) draft.cases.push(emptyEvalCase())
+  if (draft.cases.length < MAX_EVAL_CASES) draft.cases.push(toDraftCase(emptyEvalCase()))
 }
 
 const importCsv = async (event: Event) => {
@@ -385,7 +392,7 @@ const importCsv = async (event: Event) => {
   }
   const kept = draft.cases.filter((c) => c.question.trim())
   const room = MAX_EVAL_CASES - kept.length
-  draft.cases = [...kept, ...rows.slice(0, room)]
+  draft.cases = [...kept, ...rows.slice(0, room).map(toDraftCase)]
   MessagePlugin.success(t('evalSuiteSettings.csvImported', { count: Math.min(rows.length, room) }))
 }
 
@@ -432,7 +439,7 @@ const resultColumns = computed(() => [
   { colKey: 'source_hit', title: t('evalSuiteSettings.columns.sources') },
   { colKey: 'coverage', title: t('evalSuiteSettings.columns.coverage') },
   { colKey: 'judge', title: t('evalSuiteSettings.columns.judge') },
-  { colKey: 'duration', title: t('evalSuiteSettings.columns.duration') },
+  { colKey: 'duration', title: t('evalSuiteSettings.columns.time') },
   { colKey: 'error', title: '' },
 ])
 
@@ -610,6 +617,10 @@ onBeforeUnmount(stopPolling)
 
 .back {
   margin-bottom: 8px;
+}
+
+.set-tabs {
+  margin: 20px 0 12px;
 }
 
 .settings-group {

@@ -3069,6 +3069,7 @@ export default {
       coverage: 'Couverture',
       judge: 'Note IA',
       duration: 'Durée moy.',
+      time: 'Durée',
       tokens: 'Jetons',
       question: 'Question',
       before: 'Avant',
