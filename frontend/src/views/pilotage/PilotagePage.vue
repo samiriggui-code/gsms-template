@@ -51,7 +51,7 @@ const onTab = (value: string | number) => {
 
 .pilotage-page__header h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--app-text-3xl);
   font-weight: 600;
   color: var(--td-text-color-primary);
 }
