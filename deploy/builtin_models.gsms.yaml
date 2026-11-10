@@ -96,11 +96,11 @@ builtin_models:
 
   # Voix : dictée (ASR) et synthèse (TTS, voix de Jarvis).
   - id: gsms-elevenlabs-scribe
-    name: scribe_v1
+    name: scribe_v2
     type: ASR
     source: remote
     is_default: true
-    description: ElevenLabs, dictée
+    description: ElevenLabs Scribe v2, dictée
     parameters:
       base_url: https://api.elevenlabs.io/v1
       api_key: ${ELEVENLABS_API_KEY}
