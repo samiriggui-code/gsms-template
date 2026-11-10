@@ -63,6 +63,7 @@ type embedChannelRequest struct {
 	Name                   string   `json:"name"`
 	Enabled                *bool    `json:"enabled"`
 	AllowedOrigins         []string `json:"allowed_origins"`
+	SitePlacements         []string `json:"site_placements"`
 	WelcomeMessage         string   `json:"welcome_message"`
 	RateLimitPerMinute     int      `json:"rate_limit_per_minute"`
 	RateLimitPerDay        int      `json:"rate_limit_per_day"`
@@ -128,6 +129,10 @@ func (h *EmbedChannelHandler) CreateEmbedChannel(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
+	sitePlacements, ok := sitePlacementsJSON(c, req.SitePlacements)
+	if !ok {
+		return
+	}
 	originsJSON, _ := json.Marshal(req.AllowedOrigins)
 	enabled := true
 	if req.Enabled != nil {
@@ -149,6 +154,7 @@ func (h *EmbedChannelHandler) CreateEmbedChannel(c *gin.Context) {
 		Name:                   req.Name,
 		Enabled:                enabled,
 		AllowedOrigins:         originsJSON,
+		SitePlacements:         sitePlacements,
 		WelcomeMessage:         req.WelcomeMessage,
 		RateLimitPerMinute:     req.RateLimitPerMinute,
 		RateLimitPerDay:        req.RateLimitPerDay,
@@ -218,6 +224,10 @@ func (h *EmbedChannelHandler) UpdateEmbedChannel(c *gin.Context) {
 			return
 		}
 	}
+	sitePlacements, ok := sitePlacementsJSON(c, req.SitePlacements)
+	if !ok {
+		return
+	}
 	if req.WebhookURL != nil {
 		if err := service.ValidateEmbedWebhookURL(*req.WebhookURL); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
@@ -233,6 +243,7 @@ func (h *EmbedChannelHandler) UpdateEmbedChannel(c *gin.Context) {
 	update := &types.EmbedChannel{
 		Name:               req.Name,
 		AllowedOrigins:     originsJSON,
+		SitePlacements:     sitePlacements,
 		WelcomeMessage:     req.WelcomeMessage,
 		RateLimitPerMinute: req.RateLimitPerMinute,
 		RateLimitPerDay:    req.RateLimitPerDay,
@@ -250,6 +261,75 @@ func (h *EmbedChannelHandler) UpdateEmbedChannel(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": embedChannelResponse(ch, "")})
+}
+
+// sitePlacementsJSON validates the requested pages of the shipped site. A nil
+// slice means "leave unchanged". These pages belong to the whole instance, so
+// only a platform administrator may claim them. On failure it writes the
+// response and returns false.
+func sitePlacementsJSON(c *gin.Context, requested []string) ([]byte, bool) {
+	if requested == nil {
+		return nil, true
+	}
+	for _, placement := range requested {
+		if !types.IsEmbedSitePlacement(placement) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid site placement"})
+			return nil, false
+		}
+	}
+	if len(requested) > 0 && !types.IsSystemAdminFromContext(c.Request.Context()) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "site placements require a platform administrator"})
+		return nil, false
+	}
+	encoded, _ := json.Marshal(requested)
+	return encoded, true
+}
+
+// GetSiteWidget tells a page of the shipped site whether it shows a chat and,
+// if so, hands it a short-lived session token. It doubles as the widget's
+// token endpoint, so the long-lived publish token never reaches the browser.
+func (h *EmbedChannelHandler) GetSiteWidget(c *gin.Context) {
+	// The widget fetches with credentials, which browsers refuse with the global
+	// "*" CORS answer. No cookie is read here and a token needs an allowed origin.
+	origin := c.GetHeader("Origin")
+	if origin != "" {
+		c.Header("Access-Control-Allow-Origin", origin)
+		c.Header("Vary", "Origin")
+	}
+	c.Header("Cache-Control", "no-store")
+
+	ctx := c.Request.Context()
+	disabled := gin.H{"enabled": false}
+	placement := c.Param("placement")
+	if !types.IsEmbedSitePlacement(placement) || origin == "" {
+		c.JSON(http.StatusOK, disabled)
+		return
+	}
+	ch, err := h.embedSvc.FindSiteChannel(ctx, placement)
+	if err != nil {
+		logger.Error(ctx, "Failed to load the site chat channel", err)
+		c.JSON(http.StatusOK, disabled)
+		return
+	}
+	if ch == nil || !embedpolicy.Allows(origin, ch.AllowedOriginsList()) {
+		c.JSON(http.StatusOK, disabled)
+		return
+	}
+	token, expiresIn, err := h.embedSvc.IssueSessionToken(ctx, ch.ID)
+	if err != nil {
+		logger.Error(ctx, "Failed to issue the site chat session", err)
+		c.JSON(http.StatusOK, disabled)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"enabled":      true,
+		"channel":      ch.ID,
+		"token":        token,
+		"expiresIn":    expiresIn,
+		"position":     ch.WidgetPosition,
+		"primaryColor": ch.PrimaryColor,
+		"title":        ch.PageTitle,
+	})
 }
 
 func (h *EmbedChannelHandler) DeleteEmbedChannel(c *gin.Context) {
@@ -816,6 +896,7 @@ func embedChannelResponse(ch *types.EmbedChannel, publishToken string) gin.H {
 		"name":                     ch.Name,
 		"enabled":                  ch.Enabled,
 		"allowed_origins":          ch.AllowedOriginsList(),
+		"site_placements":          ch.SitePlacementsList(),
 		"welcome_message":          ch.WelcomeMessage,
 		"rate_limit_per_minute":    ch.RateLimitPerMinute,
 		"rate_limit_per_day":       ch.RateLimitPerDay,

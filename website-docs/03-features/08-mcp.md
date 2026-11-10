@@ -1,11 +1,11 @@
 # Intégration MCP (Model Context Protocol)
 
-MCP sert de pont entre les agents et les outils externes. WeKnora peut se connecter à des services MCP distants et exposer un serveur MCP intégré pour d’autres clients :
+MCP sert de pont entre les agents et les outils externes. GsKnora peut se connecter à des services MCP distants et exposer un serveur MCP intégré pour d’autres clients :
 
-1. **WeKnora en client MCP** : dans « Boîte à outils → Services MCP », branchez n’importe quel serveur MCP externe (SSE / Streamable HTTP). Les outils sont chargés à la demande via un catalogue, pour que l’Agent les appelle en conversation. Prise en charge de l’authentification API Key / Bearer / OAuth 2.0 (enregistrement dynamique du client et PKCE, ou client pré-enregistré ; assertion JWT Bearer pour obtenir un token au nom de l’utilisateur), activation/désactivation par outil, approbation manuelle et OAuth dans la conversation (in-conversation).
-2. **WeKnora en serveur MCP** : dans « Paramètres → Intégrations publiées → MCP Server », créez un ou plusieurs points de terminaison pour l’espace courant, chacun avec son propre jeton, périmètre de bases de connaissances et liste d’outils. Les clients Streamable HTTP avec en-tête Bearer se connectent directement, sans processus relais supplémentaire ; voir ci-dessous pour la configuration. Le service Python du répertoire `mcp-server/` est l’ancienne approche, marquée comme obsolète.
+1. **GsKnora en client MCP** : dans « Boîte à outils → Services MCP », branchez n’importe quel serveur MCP externe (SSE / Streamable HTTP). Les outils sont chargés à la demande via un catalogue, pour que l’Agent les appelle en conversation. Prise en charge de l’authentification API Key / Bearer / OAuth 2.0 (enregistrement dynamique du client et PKCE, ou client pré-enregistré ; assertion JWT Bearer pour obtenir un token au nom de l’utilisateur), activation/désactivation par outil, approbation manuelle et OAuth dans la conversation (in-conversation).
+2. **GsKnora en serveur MCP** : dans « Paramètres → Intégrations publiées → MCP Server », créez un ou plusieurs points de terminaison pour l’espace courant, chacun avec son propre jeton, périmètre de bases de connaissances et liste d’outils. Les clients Streamable HTTP avec en-tête Bearer se connectent directement, sans processus relais supplémentaire ; voir ci-dessous pour la configuration. Le service Python du répertoire `mcp-server/` est l’ancienne approche, marquée comme obsolète.
 
-Connecter des services externes enrichit la boîte à outils des agents WeKnora ; exposer le serveur MCP WeKnora permet à des clients externes d’utiliser recherche, Q&R et gestion des bases de connaissances.
+Connecter des services externes enrichit la boîte à outils des agents GsKnora ; exposer le serveur MCP GsKnora permet à des clients externes d’utiliser recherche, Q&R et gestion des bases de connaissances.
 
 Un administrateur d’espace crée un service dans la barre latérale « Boîte à outils → Services MCP » (l’ancien lien « Paramètres → Services MCP » redirige ici), configure la connexion, synchronise les outils et rédige les instructions d’usage, puis sélectionne le service dans l’agent. Pour maîtriser les écritures ou les actions sortantes, activez l’approbation manuelle sur les outils concernés : une carte de confirmation s’affiche avant l’appel.
 
@@ -27,7 +27,7 @@ La création d’un service se fait en deux étapes :
 1. **Configuration de connexion** : nom, URL du service, transport SSE ou Streamable HTTP, authentification (aucune / en-têtes personnalisés, API Key / Token, OAuth 2.0), délais et nouvelles tentatives. « Importer depuis le code » accepte un JSON `mcpServers` standard pour préremplir le formulaire ; les configurations stdio avec uniquement `command` / `args` ne sont pas prises en charge. Après enregistrement, testez la connexion ; pour OAuth, « Autoriser » enregistre d’abord automatiquement, puis lance l’autorisation pour l’utilisateur courant.
 2. **Outils et instructions d’usage** : une fois connecté, récupérez les Tools ; le système enregistre descriptions et schémas complets. Renseignez ensuite « Instructions d’usage » (rôle du service, cas d’usage, contraintes). Après synchronisation, « Génération IA » peut produire un texte concis à partir des outils activés. Dans la liste, réglez « Activer l’outil » et « Appel soumis à approbation » par outil ; les changements sont immédiats et un rafraîchissement du catalogue ne les écrase pas.
 
-Le modèle lit d’abord les instructions du service, puis charge les outils à la demande : la qualité des instructions conditionne le choix du service par l’Agent. OAuth est autorisé par appelant. Si un outil exige une approbation, les paramètres sont vérifiés dans la conversation avant confirmation ; un outil désactivé n’est pas exécuté à l’exécution. Le client MCP WeKnora ne prend pas en charge le transport stdio.
+Le modèle lit d’abord les instructions du service, puis charge les outils à la demande : la qualité des instructions conditionne le choix du service par l’Agent. OAuth est autorisé par appelant. Si un outil exige une approbation, les paramètres sont vérifiés dans la conversation avant confirmation ; un outil désactivé n’est pas exécuté à l’exécution. Le client MCP GsKnora ne prend pas en charge le transport stdio.
 
 Après approbation manuelle, si OAuth n’est pas encore accordé ou a expiré, la conversation propose à nouveau l’autorisation OAuth ; approbation d’outil et autorisation tierce restent deux étapes distinctes. Les appelants sans navigateur peuvent utiliser une assertion JWT Bearer pour obtenir un token pour leur principal, si l’amont le supporte — voir [OAuth API](../04-api/02-api-agent-mcp.md).
 
@@ -37,7 +37,7 @@ Créez un point de terminaison dans « Paramètres → Intégrations publiées �
 
 Pour les clients stdio-only ou sans HTTP/Bearer natif, utilisez `mcp-remote@0.15.1` (version figée). L’exemple STDIO garde le littéral `Authorization:${WEKNORA_MCP_AUTH}` dans `args` ; placez `Bearer <token>` complet dans `env.WEKNORA_MCP_AUTH` du service, sans mettre le jeton dans les arguments. Le jeton reste dans la config client : traitez-le comme un secret.
 
-Avec un reverse proxy personnalisé, en plus de `/api/`, transférez `/mcp/` vers le backend WeKnora en conservant `Authorization` et les en-têtes MCP, sans buffering de réponse, avec des timeouts adaptés aux connexions longues. Nginx, Vite dev et preview du dépôt incluent déjà ce proxy : utilisez le domaine du site sans exposer le port 8080.
+Avec un reverse proxy personnalisé, en plus de `/api/`, transférez `/mcp/` vers le backend GsKnora en conservant `Authorization` et les en-têtes MCP, sans buffering de réponse, avec des timeouts adaptés aux connexions longues. Nginx, Vite dev et preview du dépôt incluent déjà ce proxy : utilisez le domaine du site sans exposer le port 8080.
 
 <Screenshot
   src="/screenshots/mcp-server-endpoint.png"
@@ -89,14 +89,14 @@ Les outils réutilisent directement les outils natifs de l’Agent (`internal/ag
 
 ## Tableau comparatif des modes d’accès {#acces-comparatif}
 
-| Dimension | WeKnora client MCP | WeKnora serveur MCP |
+| Dimension | GsKnora client MCP | GsKnora serveur MCP |
 |---|---|---|
 | Emplacement du code | `internal/mcp/` + handler/service/repository + `internal/agent/tools/` | `internal/mcpserver/` + `internal/middleware/mcp_endpoint_auth.go` + `internal/handler/mcp_endpoint.go` |
 | Bibliothèque de protocole | `github.com/mark3labs/mcp-go` (client) | `github.com/mark3labs/mcp-go` (serveur, Streamable HTTP, mode sans état) |
 | Transport | SSE, Streamable HTTP (stdio désactivé pour la sécurité) | Streamable HTTP ; secours STDIO via `mcp-remote@0.15.1` si HTTP/Bearer natif indisponible |
 | Authentification | API Key / Bearer / OAuth 2.0 (DCR + PKCE, token chiffré AES, isolé par principal) | Entrant `Authorization: Bearer mcp_…`, jeton par point de terminaison (stockage SHA-256, rotation possible) |
 | Contrôles de sécurité | Approbation manuelle par outil, validation SSRF, préfixe de sortie non fiable, secrets isolés au niveau DTO | Liste blanche d’outils par point de terminaison (liste + appel), périmètre KB, limite par minute, jeton affiché une seule fois |
-| Consommateurs | Agent WeKnora (appels automatiques en conversation) | Claude Desktop / Cursor / Claude Code / VS Code Copilot et tout client MCP |
+| Consommateurs | Agent GsKnora (appels automatiques en conversation) | Claude Desktop / Cursor / Claude Code / VS Code Copilot et tout client MCP |
 
 ## Configuration et référence d’implémentation
 
@@ -257,7 +257,7 @@ Sémantique pointeur dans le body PUT : **absent = conserver**, **chaîne vide =
 
 #### Flux OAuth 2.0 complet {#_1-6-oauth-complet}
 
-Quand le serveur MCP exige OAuth (`auth_type: "oauth"`), WeKnora implémente le flux authorization code : **découverte RFC 9728 / RFC 8414 → enregistrement dynamique RFC 7591 → Authorization Code + PKCE → persistance chiffrée des tokens → refresh automatique avec bail distribué**. Isolation des tokens par `(tenant_id, principal_type, principal_id, service_id)` — même service, un token par utilisateur (ou visiteur embed, utilisateur IM, etc., voir `internal/types/principal.go`).
+Quand le serveur MCP exige OAuth (`auth_type: "oauth"`), GsKnora implémente le flux authorization code : **découverte RFC 9728 / RFC 8414 → enregistrement dynamique RFC 7591 → Authorization Code + PKCE → persistance chiffrée des tokens → refresh automatique avec bail distribué**. Isolation des tokens par `(tenant_id, principal_type, principal_id, service_id)` — même service, un token par utilisateur (ou visiteur embed, utilisateur IM, etc., voir `internal/types/principal.go`).
 
 ##### Séquence d’autorisation
 
@@ -265,8 +265,8 @@ Quand le serveur MCP exige OAuth (`auth_type: "oauth"`), WeKnora implémente le 
 sequenceDiagram
     autonumber
     participant B as "Navigateur utilisateur"
-    participant FE as "Frontend WeKnora"
-    participant BE as "Backend WeKnora (OAuthManager)"
+    participant FE as "Frontend GsKnora"
+    participant BE as "Backend GsKnora (OAuthManager)"
     participant ST as "Stockage state (Redis / mémoire, TTL 10 min)"
     participant AS as "Serveur d’autorisation OAuth"
     participant DB as "PostgreSQL (mcp_oauth_clients / mcp_oauth_tokens)"
@@ -312,7 +312,7 @@ Modèle `MCPOAuthToken` table `mcp_oauth_tokens` : index unique `(tenant_id, pri
 Deux niveaux dans `internal/mcp/oauth_tokenstore.go` :
 
 - `dbTokenStore` : implémente `transport.TokenStore` mcp-go ; après auth/refresh, callback `SaveToken` (défaut `TokenType` → `Bearer`, `ExpiresIn` → `ExpiresAt`).
-- `managedTokenStore` : wrapper runtime — **`GetToken` efface `ExpiresAt`** pour que mcp-go considère le token toujours valide et n’auto-refresh pas ; la décision de refresh reste dans le cycle de vie WeKnora (sinon contournement du bail multi-instances et erreurs génériques authorization-required).
+- `managedTokenStore` : wrapper runtime — **`GetToken` efface `ExpiresAt`** pour que mcp-go considère le token toujours valide et n’auto-refresh pas ; la décision de refresh reste dans le cycle de vie GsKnora (sinon contournement du bail multi-instances et erreurs génériques authorization-required).
 
 ##### Refresh token et bail multi-instances (`oauth_lifecycle.go`)
 
@@ -370,7 +370,7 @@ Une mention (@) ne fait que prioriser un service, sans changer la portée `all /
 
 ##### Échecs d’appel d’outil et nouvelles tentatives
 
-L’outil distant peut avoir exécuté l’action alors que la réponse est perdue sur le réseau, ou le serveur renvoie une erreur après coup. WeKnora signale alors un résultat incertain et **ne relance pas automatiquement** le même appel. Vérifiez d’abord côté système distant si l’action a abouti, puis décidez d’un nouvel appel soumis aux mêmes règles d’approbation.
+L’outil distant peut avoir exécuté l’action alors que la réponse est perdue sur le réseau, ou le serveur renvoie une erreur après coup. GsKnora signale alors un résultat incertain et **ne relance pas automatiquement** le même appel. Vérifiez d’abord côté système distant si l’action a abouti, puis décidez d’un nouvel appel soumis aux mêmes règles d’approbation.
 
 Si le client n’est pas encore connecté, ou si le serveur répond HTTP 404 (session invalide), une reconnexion avec au plus une nouvelle tentative est autorisée ; une requête annulée ne déclenche pas cette retry. Le refresh OAuth sur 401 suit le flux d’autorisation existant.
 
@@ -441,7 +441,7 @@ Le point `/mcp/:endpoint_id` intégré supporte les clients `2026-07-28` et `202
 
 Un outil hors liste blanche renvoie JSON-RPC `-32602` sans exécution ; ce n’est pas la forme `isError=true` des anciens SDK. Un dépassement de périmètre KB reste refusé par les contrôles de scope existants.
 
-Lorsque WeKnora appelle un MCP externe, `mcp-go v1.1.1` négocie par pair : découverte récente d’abord, puis initialisation legacy. Un service ignoratif ajoute au plus ~5 s de sonde ; 401/503 en sonde déclenchent aussi legacy ; deux échecs ⇒ erreur d’init. Annulation ou timeout de la requête parente n’est pas compté comme init réussie. Cette négociation est indépendante de la version du client qui appelle WeKnora.
+Lorsque GsKnora appelle un MCP externe, `mcp-go v1.1.1` négocie par pair : découverte récente d’abord, puis initialisation legacy. Un service ignoratif ajoute au plus ~5 s de sonde ; 401/503 en sonde déclenchent aussi legacy ; deux échecs ⇒ erreur d’init. Annulation ou timeout de la requête parente n’est pas compté comme init réussie. Cette négociation est indépendante de la version du client qui appelle GsKnora.
 
 Le répertoire d’outils externes conserve le JSON Schema complet ; les appels récents génèrent des en-têtes `Mcp-Param-*` selon `x-mcp-header` du schéma. Un refresh raté ne remplace pas les définitions d’en-têtes du dernier répertoire complet par un résultat partiel ; déconnexion ⇒ effacement de ces définitions.
 
@@ -518,7 +518,7 @@ Le service Python sous `mcp-server/` précède le serveur MCP intégré : un pro
 :::
 
 
-`mcp-server/` est un paquet Python autonome, PyPI **`tencent-weknora-mcp`** (1.1.1, Python ≥ 3.10, deps `mcp>=2,<3`, `requests>=2.31.0`, `starlette`, `uvicorn`). Cœur : `mcp-server/weknora_mcp_server.py` — `WeKnoraClient` appelle l’API REST WeKnora avec `X-API-Key` via `requests.Session` ; `MCPServer("weknora-server", version="1.1.1")` enregistre les outils et expose le transport choisi.
+`mcp-server/` est un paquet Python autonome, PyPI **`tencent-weknora-mcp`** (1.1.1, Python ≥ 3.10, deps `mcp>=2,<3`, `requests>=2.31.0`, `starlette`, `uvicorn`). Cœur : `mcp-server/weknora_mcp_server.py` — `WeKnoraClient` appelle l’API REST GsKnora avec `X-API-Key` via `requests.Session` ; `MCPServer("weknora-server", version="1.1.1")` enregistre les outils et expose le transport choisi.
 
 ::: warning Nom de paquet et API (v1.1.x)
 - Paquet officiel `tencent-weknora-mcp` (Trusted Publishing Tencent/WeKnora) ; l’ancien `weknora-mcp` communautaire n’est plus utilisé. Entrées CLI : `weknora-mcp-server` / `weknora-server`.
@@ -580,7 +580,7 @@ Lues par `weknora_mcp_server.py` / `upload_paths.py` :
 
 | Variable | Défaut | Description |
 |---|---|---|
-| `WEKNORA_BASE_URL` | `http://localhost:8080/api/v1` | URL de base API WeKnora |
+| `WEKNORA_BASE_URL` | `http://localhost:8080/api/v1` | URL de base API GsKnora |
 | `WEKNORA_API_KEY` | (vide) | Clé API espace, en-tête `X-API-Key` |
 | `WEKNORA_CHAT_TIMEOUT` | `300` | Timeout lecture SSE chat / agent_chat (s), valeur invalide ⇒ 300 |
 | `WEKNORA_VERIFY_SSL` | `true` | `false` désactive la vérif SSL (dev, certificats auto-signés uniquement) |
@@ -719,7 +719,7 @@ Après installation PyPI, `command` peut être `weknora-mcp-server`, ou exécuti
 
 Déploiement distant (Docker / `--transport http`) : le client se connecte à `http://<host>:8000/mcp` avec `Authorization: Bearer <MCP_SERVER_AUTH_TOKEN>`.
 
-WeKnora (partie client MCP) peut aussi se brancher sur ce mcp-server : « Boîte à outils → Services MCP », service Streamable HTTP vers `/mcp`, auth « API Key / Token », en-tête `Authorization`, valeur `Bearer <MCP_SERVER_AUTH_TOKEN>`, pour qu’un Agent WeKnora pilote une autre instance WeKnora.
+GsKnora (partie client MCP) peut aussi se brancher sur ce mcp-server : « Boîte à outils → Services MCP », service Streamable HTTP vers `/mcp`, auth « API Key / Token », en-tête `Authorization`, valeur `Bearer <MCP_SERVER_AUTH_TOKEN>`, pour qu’un Agent GsKnora pilote une autre instance GsKnora.
 
 #### Sécurité des chemins d’upload (`upload_paths.py`) {#securite-chemins-upload-mcp-python}
 

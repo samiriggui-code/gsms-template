@@ -9,7 +9,7 @@ Après enregistrement, l’image suit la pipeline `default` ou `smartocr` défin
 
 ## Architecture globale {#_1-architecture-globale}
 
-La chaîne d’ingestion WeKnora est une **pipeline asynchrone distribuée basée sur Asynq (Redis)**. Le handler HTTP ne fait que persister et enfiler ; tout le travail coûteux (parsing, vectorisation, enrichissement LLM) est consommé par des pools de workers indépendants.
+La chaîne d’ingestion GsKnora est une **pipeline asynchrone distribuée basée sur Asynq (Redis)**. Le handler HTTP ne fait que persister et enfiler ; tout le travail coûteux (parsing, vectorisation, enrichissement LLM) est consommé par des pools de workers indépendants.
 
 ```mermaid
 flowchart TD

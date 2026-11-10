@@ -42,7 +42,7 @@ Key conventions:
 - Asynq workers and the HTTP server run in **the same process**; task handlers reuse the same Services.
 
 ## Dependency injection: internal/container (uber/dig) {#dependency-injection-internal-container-uber-dig}
-WeKnora uses **`go.uber.org/dig` v1.19.0** (constructor injection container, not code-generated wire). Entry point: `BuildContainer` in `internal/container/container.go`:
+GsKnora uses **`go.uber.org/dig` v1.19.0** (constructor injection container, not code-generated wire). Entry point: `BuildContainer` in `internal/container/container.go`:
 
 ```go
 // cmd/server/main.go

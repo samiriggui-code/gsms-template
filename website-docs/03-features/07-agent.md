@@ -27,7 +27,7 @@ La configuration fixe les sources et outils accessibles ; les appels effectifs r
 
 ## Assistant, collaboration et droits d’exécution
 
-v0.9.0 ajoute l’[assistant WeKnora](26-weknora-assistant.md) intégré : documentation produit et tâches KB, configuration et administration dans le périmètre autorisé. Pour le travail répétitif, utilisez les [automatisations](27-automations.md).
+v0.9.0 ajoute l’[assistant GsKnora](26-weknora-assistant.md) intégré : documentation produit et tâches KB, configuration et administration dans le périmètre autorisé. Pour le travail répétitif, utilisez les [automatisations](27-automations.md).
 
 Le raisonnement intelligent prend en charge la [collaboration multi-agents](26-weknora-assistant.md#collaboration) : sous-tâches puis synthèse. Lecture, écriture et actions destructives passent par [droits d’exécution et approbations](28-agent-permissions.md) ; la collaboration ou une autorisation n’élargit pas les droits sur les ressources.
 

@@ -149,3 +149,7 @@ func TestExchangeEmbedSessionRejectsSessionToken(t *testing.T) {
 		t.Fatalf("status = %d, want 403", w.Code)
 	}
 }
+
+func (*exchangeEmbedSvc) FindSiteChannel(context.Context, string) (*types.EmbedChannel, error) {
+	return nil, nil
+}

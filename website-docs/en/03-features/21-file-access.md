@@ -12,13 +12,13 @@ Knowledge base images and attachments live in the file backend. Body text uses s
 | --- | --- | --- | --- |
 | **Internal reference** | `resource://<handle>` | Stable handle resolved server-side, not usable directly as URL | — |
 | **Authenticated proxy** | `/files`, `/api/v1/knowledge-bases/:id/files`, `/api/v1/embed/:channel_id/files`, message-level `/api/v1/sessions/:id/messages/:message_id/files` | Client with suitable credentials (session / KB rights / Embed token) | While credential valid |
-| **Short signed link** | `/r/<token>` | Anyone with the link (**anonymous read**) | Grant issued by WeKnora, 2 h |
+| **Short signed link** | `/r/<token>` | Anyone with the link (**anonymous read**) | Grant issued by GsKnora, 2 h |
 | **Storage presign** | Backend http(s) link | Anyone with the link (**anonymous read**) | Storage-dependent; MinIO default 24 h |
 
 Short signed links and presigned URLs allow anonymous read for their lifetime. When sharing or archiving these links, treat them according to file sensitivity. Revoking org sharing or leaving an organization does not invalidate links already issued—they stay valid until expiry (short link 2 h, storage presign up to 24 h).
 
 ::: tip Default access mode
-By default the system returns internal references; authenticated clients read via proxy. External links require a storage endpoint reachable from the Internet, or `APP_EXTERNAL_URL` for WeKnora-issued access links. Default MinIO address `minio:9000` is reachable only on the container network.
+By default the system returns internal references; authenticated clients read via proxy. External links require a storage endpoint reachable from the Internet, or `APP_EXTERNAL_URL` for GsKnora-issued access links. Default MinIO address `minio:9000` is reachable only on the container network.
 :::
 
 ## File access by channel {#file-access-by-channel}
@@ -46,7 +46,7 @@ For images in responses from a shared Agent or org-shared knowledge base, prefer
 
 ### IM bot {#im-bot}
 
-IM platforms cannot carry WeKnora credentials: they need publicly reachable HTTP(S) URLs. Before sending a message, the system generates an external link from storage and deployment:
+IM platforms cannot carry GsKnora credentials: they need publicly reachable HTTP(S) URLs. Before sending a message, the system generates an external link from storage and deployment:
 
 `resource://` uses the storage instance actually bound to the resource; a shared resource uses the owner workspace’s instance. If the knowledge base is already bound to OSS or another object store, you need not change global `STORAGE_TYPE`. If the bound instance is unavailable, the original reference is kept with alert; no other instance or global storage replaces it.
 

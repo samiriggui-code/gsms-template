@@ -268,6 +268,8 @@ import KnowledgeBaseEditorModal from '@/views/knowledge/KnowledgeBaseEditorModal
 import { useKnowledgeBaseCreationNavigation } from '@/hooks/useKnowledgeBaseCreationNavigation';
 import { useChatStreamHandler, isAwaitingInput, isPromptCard } from '@/composables/useChatStreamHandler';
 import { useChatScrollFollow } from '@/composables/useChatScrollFollow';
+import { useVoiceTurnSource } from '@/composables/useVoiceConversation';
+import { voiceTurnFromMessages } from '@/composables/voiceConversation';
 import { clearCitationChunkCache } from '@/utils/citationChunkCache';
 import ChatReferencesDrawer from '@/components/ChatReferencesDrawer.vue';
 import ChatAttachmentPreviewDrawer from '@/components/ChatAttachmentPreviewDrawer.vue';
@@ -719,6 +721,12 @@ const sessionArtifactsCollecting = computed(() =>
 );
 const steerQueue = ref([]);
 const isReplying = ref(false);
+// Voice conversation: the voice mode reads the latest answer from here, and
+// stops for any approval or question card waiting in the chat.
+useVoiceTurnSource(
+    () => voiceTurnFromMessages(messagesList, isReplying.value, composerApprovals.value.length),
+    props.embeddedMode ? 'panel' : 'page',
+);
 const currentAssistantMessageId = ref(''); // 当前正在生成的 assistant message ID
 // True only while attaching to an in-flight *IM-originated* reply via continue-stream.
 // Such replies are generated on the IM side and never stream through this server, so

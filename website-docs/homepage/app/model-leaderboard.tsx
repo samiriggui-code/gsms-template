@@ -125,7 +125,7 @@ export function ModelLeaderboard() {
             <div><dt>correctness</dt><dd><b>Les affirmations sont-elles étayées par les preuves ?</b></dd></div>
             <div><dt>completeness</dt><dd><b>Les sous-questions clés sont-elles couvertes ?</b></dd></div>
             <div><dt>constraint</dt><dd><b>Les contraintes explicites sont-elles respectées ?</b></dd></div>
-            <div><dt>Jeu de données</dt><dd><b>Benchmark WeKnora</b></dd></div>
+            <div><dt>Jeu de données</dt><dd><b>Benchmark GsKnora</b></dd></div>
             <div><dt>Modèle juge</dt><dd><b>GPT-6 Astra</b></dd></div>
             <div><dt>Découpage</dt><dd><code>chunk_size=1000</code>, <code>chunk_overlap=200</code></dd></div>
             <div><dt>Embed</dt><dd><b>nvidia/Nemotron-3-Embed-8B-BF16</b></dd></div>
@@ -177,7 +177,7 @@ export function ModelLeaderboard() {
             <div><dt>correctness</dt><dd><b>Les affirmations sont-elles étayées par les preuves ?</b></dd></div>
             <div><dt>completeness</dt><dd><b>Les sous-questions clés sont-elles couvertes ?</b></dd></div>
             <div><dt>constraint</dt><dd><b>Les contraintes explicites sont-elles respectées ?</b></dd></div>
-            <div><dt>Jeu de données</dt><dd><b>Benchmark WeKnora</b></dd></div>
+            <div><dt>Jeu de données</dt><dd><b>Benchmark GsKnora</b></dd></div>
             <div><dt>Modèle juge</dt><dd><b>GPT-6 Astra</b></dd></div>
             <div><dt>Découpage</dt><dd><code>chunk_size=1000</code>, <code>chunk_overlap=200</code></dd></div>
             <div><dt>Embed</dt><dd><b>nvidia/Nemotron-3-Embed-8B-BF16</b></dd></div>
@@ -434,9 +434,9 @@ export function ModelLeaderboard() {
 
 <footer>
   <div className="wrap foot-in">
-    <span>Benchmarks WeKnora</span>
+    <span>Benchmarks GsKnora</span>
     <span>Données au 2026-10-08</span>
-    <span>WeKnora v0.8.0</span>
+    <span>Moteur v0.8.0</span>
   </div>
 </footer>
       </div>

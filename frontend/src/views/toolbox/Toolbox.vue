@@ -42,6 +42,8 @@
       </div>
 
       <section v-if="selectedItem" class="toolbox-main" role="tabpanel">
+        <!-- Ce que les agents savent faire (views/espace-ia) -->
+        <ToolboxGuide :readiness="readiness" :sections="visibleKeys" />
         <div class="toolbox-panel">
           <SkillSettings v-if="selectedItem.key === 'skills'" ref="panel" :key="sandboxId"
             :initial-sandbox-id="sandboxId" @count="counts.skills = $event" />
@@ -51,7 +53,10 @@
       </section>
     </template>
 
-    <EmptyState v-else icon="tools" :title="t('toolbox.unavailable')" />
+    <section v-else class="toolbox-main">
+      <ToolboxGuide :readiness="readiness" :sections="visibleKeys" />
+      <EmptyState icon="tools" :title="t('toolbox.unavailable')" />
+    </section>
   </main>
 </template>
 
@@ -76,6 +81,9 @@ import EmptyState from '@/components/EmptyState.vue'
 import SkillSettings from '@/views/settings/SkillSettings.vue'
 import McpSettings from '@/views/settings/McpSettings.vue'
 import BrowserConnectionSettings from '@/views/settings/BrowserConnectionSettings.vue'
+import ToolboxGuide from '@/views/espace-ia/ToolboxGuide.vue'
+import { useWorkspaceReadiness } from '@/views/espace-ia/useWorkspaceReadiness'
+import { toolboxSectionWorks } from '@/views/espace-ia/workspaceReadiness'
 
 const route = useRoute()
 const router = useRouter()
@@ -83,6 +91,7 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 const browserConnection = useBrowserConnectionStore()
 const capabilities = useDeploymentCapabilitiesStore()
+const { readiness } = useWorkspaceReadiness()
 const panel = ref<{ openAdd?: () => void } | null>(null)
 const counts = reactive<Partial<Record<ToolboxSection, number>>>({})
 const requestedSection = computed(() => typeof route.params.section === 'string' ? route.params.section : '')
@@ -92,8 +101,10 @@ const visibleItems = computed(() => TOOLBOX_ITEMS.filter((item) => canAccessTool
   canAccessAllTenants: authStore.canAccessAllTenants,
   hasRole: (role) => authStore.hasRole(role),
   isSupported: (capability) => capabilities.isSupported(capability),
-})))
+  // Onglets qui ne peuvent pas marcher ici d'après l'API (aucun environnement d'exécution, navigateur non proposé).
+}) && toolboxSectionWorks(item.key, readiness)))
 const selectedItem = computed(() => visibleItems.value.find((item) => item.key === requestedSection.value))
+const visibleKeys = computed(() => visibleItems.value.map((item) => item.key))
 
 const browserStatus = computed(() => {
   if (!browserConnection.loaded || !browserConnection.enabled) return ''
@@ -349,6 +360,12 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
   > :deep(* > .section-header) {
     display: none;
   }
+}
+
+// 390 px : le titre reste sur une ligne, le bouton d'ajout passe dessous si besoin.
+@media (max-width: 720px) {
+  .toolbox-title-row { flex-wrap: wrap; gap: var(--app-space-2); }
+  .toolbox-header h2 { white-space: nowrap; }
 }
 
 @media (max-width: 768px) {

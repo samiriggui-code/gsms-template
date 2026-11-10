@@ -129,6 +129,10 @@ func (f *fakeEmbedChannelService) IssuePreviewSession(
 	return "", 0, nil
 }
 
+func (f *fakeEmbedChannelService) FindSiteChannel(context.Context, string) (*types.EmbedChannel, error) {
+	return nil, nil
+}
+
 func (f *fakeEmbedChannelService) EmbedDisplayTitle(ctx context.Context, ch *types.EmbedChannel) string {
 	return ""
 }

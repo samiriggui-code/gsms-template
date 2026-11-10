@@ -403,6 +403,54 @@
             </div>
           </div>
         </section>
+
+        <!-- Docling: self-hosted docling-serve -->
+        <section v-if="currentEngine.Name === 'docling'" class="setting-drawer__section">
+          <h4 class="setting-drawer__section-title">{{ $t('settings.parser.configSection') }}</h4>
+          <div class="form-item">
+            <label class="form-label required">Endpoint</label>
+            <t-input v-model="config.docling_endpoint" placeholder="http://docling:5001" clearable />
+          </div>
+          <div class="form-item">
+            <label class="form-label">API Key</label>
+            <t-input
+              v-model="config.docling_api_key"
+              type="password"
+              :placeholder="$t('settings.parser.doclingApiKeyPlaceholder')"
+              clearable
+            >
+              <template #prefix-icon><t-icon name="lock-on" /></template>
+            </t-input>
+          </div>
+          <div class="form-item">
+            <label class="form-label">{{ $t('settings.parser.doclingOcrMode') }}</label>
+            <t-select v-model="config.docling_ocr_mode">
+              <t-option value="french" :label="$t('settings.parser.doclingOcrModeFrench')" />
+              <t-option value="fast" :label="$t('settings.parser.doclingOcrModeFast')" />
+            </t-select>
+            <p class="form-desc">{{ $t('settings.parser.doclingOcrModeHint') }}</p>
+          </div>
+        </section>
+
+        <!-- Mistral OCR API -->
+        <section v-if="currentEngine.Name === 'mistral_ocr'" class="setting-drawer__section">
+          <h4 class="setting-drawer__section-title">{{ $t('settings.parser.configSection') }}</h4>
+          <div class="form-item">
+            <label class="form-label required">API Key</label>
+            <t-input
+              v-model="config.mistral_ocr_api_key"
+              type="password"
+              :placeholder="$t('settings.parser.mistralOcrApiKeyPlaceholder')"
+              clearable
+            >
+              <template #prefix-icon><t-icon name="lock-on" /></template>
+            </t-input>
+          </div>
+          <div class="form-item">
+            <label class="form-label">Model</label>
+            <t-input v-model="config.mistral_ocr_model" placeholder="mistral-ocr-latest" clearable />
+          </div>
+        </section>
       </div>
     </SettingDrawer>
   </div>
@@ -430,12 +478,21 @@ const { t } = useI18n()
 const uiStore = useUIStore()
 const authStore = useAuthStore()
 
-const CONFIGURABLE_ENGINES = new Set(['mineru', 'mineru_cloud', 'paddleocr_vl', 'paddleocr_vl_cloud'])
+const CONFIGURABLE_ENGINES = new Set([
+  'docling',
+  'mistral_ocr',
+  'mineru',
+  'mineru_cloud',
+  'paddleocr_vl',
+  'paddleocr_vl_cloud',
+])
 
 /** 各解析引擎的项目/官方文档地址 */
 const ENGINE_DOC_LINKS: Record<string, string> = {
   weknoracloud: 'https://developers.weixin.qq.com/doc/aispeech/knowledge/atomic_capability/atomic_interface.html',
   markitdown: 'https://github.com/microsoft/markitdown',
+  docling: 'https://docling-project.github.io/docling/',
+  mistral_ocr: 'https://docs.mistral.ai/studio/document-processing/basic_ocr',
   mineru: 'https://github.com/opendatalab/MinerU',
   mineru_cloud: 'https://mineru.net/apiManage/docs',
   paddleocr_vl: 'https://github.com/PaddlePaddle/PaddleOCR',
@@ -465,6 +522,11 @@ const DEFAULT_PARSER_CONFIG: ParserEngineConfig = {
   paddleocr_vl_endpoint: '',
   paddleocr_vl_use_seal_recognition: true,
   paddleocr_vl_use_chart_recognition: false,
+  docling_endpoint: '',
+  docling_api_key: '',
+  docling_ocr_mode: 'french',
+  mistral_ocr_api_key: '',
+  mistral_ocr_model: 'mistral-ocr-latest',
   paddleocr_vl_cloud_token: '',
   paddleocr_vl_cloud_model: 'PaddleOCR-VL-1.6',
   paddleocr_vl_cloud_use_seal_recognition: true,
@@ -511,6 +573,8 @@ const ENGINE_ORDER: Record<string, number> = {
   weknoracloud: 1,
   simple: 2,
   anydoc: 3,
+  docling: 3.1,
+  mistral_ocr: 3.2,
   markitdown: 4,
   mineru: 5,
   mineru_cloud: 6,
@@ -606,6 +670,11 @@ async function loadConfig() {
       paddleocr_vl_endpoint: data?.paddleocr_vl_endpoint ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_endpoint ?? '',
       paddleocr_vl_use_seal_recognition: data?.paddleocr_vl_use_seal_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_use_seal_recognition ?? true,
       paddleocr_vl_use_chart_recognition: data?.paddleocr_vl_use_chart_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_use_chart_recognition ?? false,
+      docling_endpoint: data?.docling_endpoint ?? DEFAULT_PARSER_CONFIG.docling_endpoint ?? '',
+      docling_api_key: data?.docling_api_key ?? DEFAULT_PARSER_CONFIG.docling_api_key ?? '',
+      docling_ocr_mode: data?.docling_ocr_mode || DEFAULT_PARSER_CONFIG.docling_ocr_mode,
+      mistral_ocr_api_key: data?.mistral_ocr_api_key ?? DEFAULT_PARSER_CONFIG.mistral_ocr_api_key ?? '',
+      mistral_ocr_model: data?.mistral_ocr_model ?? DEFAULT_PARSER_CONFIG.mistral_ocr_model ?? '',
       paddleocr_vl_cloud_token: data?.paddleocr_vl_cloud_token ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_token ?? '',
       paddleocr_vl_cloud_model: data?.paddleocr_vl_cloud_model ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_model ?? 'PaddleOCR-VL-1.6',
       paddleocr_vl_cloud_use_seal_recognition: data?.paddleocr_vl_cloud_use_seal_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_use_seal_recognition ?? true,
@@ -647,6 +716,11 @@ function buildConfigPayload(): ParserEngineConfig {
     paddleocr_vl_endpoint: config.value.paddleocr_vl_endpoint?.trim() ?? '',
     paddleocr_vl_use_seal_recognition: config.value.paddleocr_vl_use_seal_recognition,
     paddleocr_vl_use_chart_recognition: config.value.paddleocr_vl_use_chart_recognition,
+    docling_endpoint: config.value.docling_endpoint?.trim() ?? '',
+    docling_api_key: config.value.docling_api_key?.trim() ?? '',
+    docling_ocr_mode: config.value.docling_ocr_mode,
+    mistral_ocr_api_key: config.value.mistral_ocr_api_key?.trim() ?? '',
+    mistral_ocr_model: config.value.mistral_ocr_model?.trim() ?? '',
     paddleocr_vl_cloud_token: config.value.paddleocr_vl_cloud_token?.trim() ?? '',
     paddleocr_vl_cloud_model: config.value.paddleocr_vl_cloud_model?.trim() ?? '',
     paddleocr_vl_cloud_use_seal_recognition: config.value.paddleocr_vl_cloud_use_seal_recognition,
