@@ -74,10 +74,15 @@ func (s *sessionService) AgentQA(
 		return errors.New("custom agent configuration is required for agent QA")
 	}
 
+	refused, logQuery := s.guardQuestion(ctx, req, eventBus, true)
+	if refused {
+		return nil
+	}
+
 	// Resolve retrieval tenant using shared helper
 	agentTenantID := s.resolveRetrievalTenantID(ctx, req)
 	logger.Infof(ctx, "Start agent-based question answering, session ID: %s, agent tenant ID: %d, query: %s, session: %s",
-		sessionID, agentTenantID, req.Query, string(sessionJSON))
+		sessionID, agentTenantID, logQuery, string(sessionJSON))
 
 	var tenantInfo *types.Tenant
 	if v := ctx.Value(types.TenantInfoContextKey); v != nil {

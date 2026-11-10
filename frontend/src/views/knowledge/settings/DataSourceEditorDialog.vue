@@ -281,9 +281,10 @@ const feishuParseMode = computed({
     form.value.config.settings = settings
   },
 })
-// Seafile resource IDs are "<repo_id>:<path>"; one data source syncs one
-// library, so the picker refuses a selection that spans two libraries.
-const isSeafileConnector = (type: string) => type === 'seafile'
+// Seafile and SharePoint resource IDs are "<library_id>:<path>"; one data
+// source syncs one library, so the picker refuses a selection that spans two
+// libraries.
+const isSeafileConnector = (type: string) => type === 'seafile' || type === 'onedrive'
 const seafileLibraryOf = (id: string) => id.split(':')[0]
 // Seafile IDs encode the hierarchy, so a saved selection whose node has
 // vanished from the tree can still be recognised as living under `parent`.
@@ -773,6 +774,35 @@ const connectorDefs = computed<ConnectorDef[]>(() => [
       { key: 'api_token', labelKey: 'datasource.seafile.apiToken', placeholder: '', secret: true, hintKey: 'datasource.seafile.apiTokenHint' },
     ],
   },
+  {
+    // SharePoint document libraries (and Teams files) through Microsoft
+    // Graph, as an Entra ID application with read-only app permissions.
+    type: 'onedrive',
+    available: true,
+    docUrl: 'https://learn.microsoft.com/fr-fr/graph/auth-register-app-v2',
+    permissionDocUrl: 'https://learn.microsoft.com/fr-fr/graph/permissions-reference#sitesreadall',
+    permissionPageUrl: 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade',
+    requiredPermissions: ['Sites.Read.All'],
+    fields: [
+      { key: 'tenant_id', labelKey: 'datasource.sharepoint.tenantId', placeholder: 'contoso.onmicrosoft.com', hintKey: 'datasource.sharepoint.tenantIdHint' },
+      { key: 'client_id', labelKey: 'datasource.sharepoint.clientId', placeholder: '00000000-0000-0000-0000-000000000000' },
+      { key: 'client_secret', labelKey: 'datasource.sharepoint.clientSecret', placeholder: '', secret: true, hintKey: 'datasource.sharepoint.clientSecretHint' },
+    ],
+  },
+  {
+    // Google Drive through the Drive API, as a Google Cloud service account
+    // (read-only). Optional domain-wide delegation impersonates one user.
+    type: 'google_drive',
+    available: true,
+    docUrl: 'https://developers.google.com/workspace/drive/api/guides/about-auth?hl=fr',
+    permissionDocUrl: 'https://developers.google.com/identity/protocols/oauth2/service-account?hl=fr',
+    permissionPageUrl: 'https://console.cloud.google.com/iam-admin/serviceaccounts',
+    requiredPermissions: ['https://www.googleapis.com/auth/drive.readonly'],
+    fields: [
+      { key: 'service_account_json', labelKey: 'datasource.gdrive.serviceAccountJson', placeholder: '{ "type": "service_account", … }', secret: true, multiline: true, hintKey: 'datasource.gdrive.serviceAccountJsonHint' },
+      { key: 'impersonate_email', labelKey: 'datasource.gdrive.impersonateEmail', placeholder: 'prenom.nom@exemple.fr', optional: true, hintKey: 'datasource.gdrive.impersonateEmailHint' },
+    ],
+  },
 ])
 
 
@@ -1255,7 +1285,7 @@ function toggleResource(id: string) {
     }
   }
   if (seafile && new Set([...cover].map(seafileLibraryOf)).size > 1) {
-    MessagePlugin.warning(t('datasource.seafile.singleLibraryOnly'))
+    MessagePlugin.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.singleLibraryOnly`))
     return
   }
   selectedResourceIds.value = [...cover]
@@ -1312,9 +1342,14 @@ async function nextStep() {
       return
     }
   }
+  // Google Drive has no "whole account" scope either.
+  if (step.value === 2 && form.value.type === 'google_drive' && selectedResourceIds.value.length === 0) {
+    MessagePlugin.warning(t('datasource.gdrive.selectionRequired'))
+    return
+  }
   // Seafile has no "whole account" scope: the backend rejects an empty selection.
   if (step.value === 2 && isSeafileConnector(form.value.type) && selectedResourceIds.value.length === 0) {
-    MessagePlugin.warning(t('datasource.seafile.selectionRequired'))
+    MessagePlugin.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.selectionRequired`))
     return
   }
   step.value++
@@ -1463,7 +1498,7 @@ const hasExpandableNodes = computed(() => resources.value.some(r => r.has_childr
 function resourceIconName(r: Resource): string {
   // Seafile libraries expand like folders but are the top-level unit a data
   // source binds to, so they keep the root icon.
-  if (r.type === 'library') return 'root-list'
+  if (r.type === 'library' || r.type === 'document_library' || r.type === 'shared_drive') return 'root-list'
   if (r.has_children) return 'folder'
   switch (r.type) {
     case 'wiki_space':
@@ -1495,6 +1530,8 @@ const resourceTypeLabelMap: Record<string, string> = {
   doc_category: 'datasource.resourceType.docCategory',
   book: 'datasource.resourceType.book',
   library: 'datasource.resourceType.library',
+  document_library: 'datasource.resourceType.documentLibrary',
+  shared_drive: 'datasource.resourceType.sharedDrive',
 }
 
 function resourceTypeLabel(type: string): string {

@@ -1,6 +1,6 @@
 # GsKnora product overview
 
-GsKnora is a knowledge-base Q&A system published by Global-IT-SS. It is based on [WeKnora](https://github.com/Tencent/WeKnora), an open-source project released by Tencent (see [Licenses and credits](07-licences-credits.md)). Import PDFs, Word, web pages, and content from Feishu, Notion, Confluence, Yuque, DingTalk, and similar platforms. Users ask questions over those sources and open citations to the original text in answers.
+GsKnora is a knowledge-base Q&A system published by Global-IT-SS and hosted in France. Import PDFs, Word, web pages, and content from Notion, Confluence, Seafile, GitLab, and similar platforms. Users ask questions over those sources and open citations to the original text in answers.
 
 The system uses retrieval-augmented generation (RAG): documents are parsed and indexed, relevant passages are retrieved for each question, and a large language model generates the answer.
 
@@ -12,14 +12,16 @@ The stack is a Go backend, Vue 3 frontend, and Python docreader service for docu
   hint="Post-login overview: sidebar (knowledge bases, agents, settings) and one Q&A turn with citations." />
 
 
-## What's new in v0.9.0
+## What sets GsKnora apart
 
-- [GsKnora Assistant](../03-features/26-weknora-assistant.md): answers on versions, features, and configuration, aware of the current page, retrieves and runs tasks with your identity.
-- [Multi-agent collaboration](../03-features/26-weknora-assistant.md#collaboration): independent sub-tasks, then aggregated results.
-- [Automations](../03-features/27-automations.md): one-off or scheduled repetitive work.
-- [Execution permissions and approvals](../03-features/28-agent-permissions.md): read-only, confirm before changes, or auto-run, with scoped grants.
+- **French first**: interface, assistant, prompts and documentation in French, English second.
+- **Hosted in France**: documents, indexes and conversations stay on your server; scans are read by [Docling](../03-features/03-document-parsing.md) or Mistral OCR.
+- **Guardrails**: hijack detection, refused terms and personal data masking, logged or blocked ([Guardrails](../03-features/31-guardrails.md)).
+- **Evaluations**: reference question sets to check an agent's answers over time ([Evaluations](../03-features/32-test-sets.md)).
+- **Costs and usage**: tokens, estimated costs and answer times by model, agent and channel ([Costs and usage](../03-features/33-costs.md)).
+- **Assistant, automations and permissions**: an [assistant](../03-features/26-weknora-assistant.md) acting with your rights, scheduled [automations](../03-features/27-automations.md) and [approvals](../03-features/28-agent-permissions.md) before any change.
 
-Full changes and upgrade requirements: [v0.9.0 release notes](../07-releases/v0.9.0.md).
+See also [what's new in GsKnora](../07-releases/gsknora.md).
 
 ## Use cases {#use-cases}
 
