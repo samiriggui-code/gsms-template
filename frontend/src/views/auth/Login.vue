@@ -1553,7 +1553,7 @@ onMounted(async () => {
   padding: 8px 12px;
   border: 1px dashed var(--td-warning-color);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--app-text-sm);
 }
 
 .submit-button {
