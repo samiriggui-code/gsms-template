@@ -2,10 +2,12 @@
 import { computed, h, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import Search from 'vitepress/dist/client/theme-default/components/VPNavBarSearch.vue'
-import { repositoryUrl, headerIcons, siteBrand } from '../../shared/header'
+import { proAppUrl, headerIcons, siteBrand } from '../../shared/header'
 const { isDark } = useData()
 const route = useRoute()
-const isEn = computed(() => route.path === '/en' || route.path.startsWith('/en/'))
+// route.path includes the /docs base; compare and rebuild links without it.
+const pagePath = computed(() => route.path.replace(/^\/docs(?=\/|$)/, '') || '/')
+const isEn = computed(() => pagePath.value === '/en' || pagePath.value.startsWith('/en/'))
 const docsNavigation = computed(() => {
   const root = isEn.value ? '/docs/en' : '/docs'
   const sectionRoot = isEn.value ? '/en' : ''
@@ -19,7 +21,7 @@ const docsNavigation = computed(() => {
     ['/04-api/01-api-overview', '/04-api/'],
     ['/05-clients/01-frontend', '/05-clients/'],
     ['/06-development/01-dev-guide', '/06-development/'],
-    ['/07-releases/v0.9.0', '/07-releases/'],
+    ['/07-releases/gsknora', '/07-releases/'],
   ] as const
   return pages.map(([href, section], index) => ({
     label: t[index],
@@ -28,7 +30,7 @@ const docsNavigation = computed(() => {
   }))
 })
 const otherLocaleHref = computed(() => {
-  const path = route.path === '/' ? '' : route.path
+  const path = pagePath.value === '/' ? '' : pagePath.value
   if (isEn.value) return `/docs${path.replace(/^\/en/, '') || '/'}`
   return `/docs/en${path}`
 })
@@ -59,13 +61,13 @@ onUnmounted(() => document.removeEventListener('keydown', closeMenu))
         </span>
       </a>
       <nav id="main-navigation" class="wk-navigation" :class="{ 'is-open': open }" :aria-label="isEn ? 'Documentation' : 'Navigation de la documentation'">
-        <a v-for="item in docsNavigation" :key="item.href" :href="item.href" :aria-current="route.path.startsWith(item.section) ? 'page' : undefined" @click="open = false">{{ item.label }}</a>
+        <a v-for="item in docsNavigation" :key="item.href" :href="item.href" :aria-current="pagePath.startsWith(item.section) ? 'page' : undefined" @click="open = false">{{ item.label }}</a>
         <a class="wk-locale" :href="otherLocaleHref">{{ isEn ? 'FR' : 'EN' }}</a>
         <div class="wk-header-search"><Search /></div>
-        <a class="wk-mobile-github" :href="repositoryUrl" target="_blank" rel="noreferrer">GitHub <HeaderIcon name="external" /></a>
+        <a class="wk-mobile-github" :href="proAppUrl" target="_blank" rel="noreferrer">{{ isEn ? 'Pro space' : 'Espace pro' }} <HeaderIcon name="external" /></a>
       </nav>
       <button class="wk-theme-toggle" type="button" role="switch" :aria-checked="isDark" :aria-label="label" :title="label" @click="isDark = !isDark"><HeaderIcon :name="isDark ? 'moon' : 'sun'" /></button>
-      <a class="wk-header-github" :href="repositoryUrl" target="_blank" rel="noreferrer"><HeaderIcon name="github" /><span>GitHub</span></a>
+      <a class="wk-header-github" :href="proAppUrl" target="_blank" rel="noreferrer"><HeaderIcon name="external" /><span>{{ isEn ? 'Pro space' : 'Espace pro' }}</span></a>
       <button ref="menu" class="wk-menu-toggle" type="button" :aria-label="open ? (isEn ? 'Close menu' : 'Fermer le menu') : (isEn ? 'Open menu' : 'Ouvrir le menu')" :aria-expanded="open" aria-controls="main-navigation" @click="open = !open"><HeaderIcon :name="open ? 'close' : 'menu'" /></button>
     </div>
   </header>

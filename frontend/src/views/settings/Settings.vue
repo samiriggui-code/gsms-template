@@ -116,6 +116,16 @@
           <MemoryWorkspaceSettings />
         </div>
 
+        <!-- Garde-fous de l'espace -->
+        <div v-if="currentSection === 'guardrails'" class="section">
+          <GuardrailsSettings />
+        </div>
+
+        <!-- Prix des modèles : grille du tableau de bord des coûts (Pilotage) -->
+        <div v-if="currentSection === 'costs'" class="section">
+          <CostPricesSettings />
+        </div>
+
         <!-- 助手（个人偏好 + 空间名称与权限上限） -->
         <div v-if="currentSection === 'assistant'" class="section">
           <AssistantSettings />
@@ -230,6 +240,8 @@ import EnvVarSettings from './EnvVarSettings.vue'
 import MemoryWorkspaceSettings from './MemoryWorkspaceSettings.vue'
 import DefaultSettings from './DefaultSettings.vue'
 import AssistantSettings from './AssistantSettings.vue'
+import GuardrailsSettings from './GuardrailsSettings.vue'
+import CostPricesSettings from './CostPricesSettings.vue'
 import VectorStoreSettings from './VectorStoreSettings.vue'
 import ParserEngineSettings from './ParserEngineSettings.vue'
 import StorageBackendSettings from './StorageBackendSettings.vue'
@@ -375,6 +387,8 @@ const navItems = computed(() => {
     { key: 'chathistory', icon: 'chat', label: t('chatHistorySettings.title') },
     { key: 'defaults', icon: 'setting-1', label: t('defaultSettings.title') },
     { key: 'memory', icon: 'bulletpoint', label: t('memoryWorkspaceSettings.title') },
+    { key: 'guardrails', icon: 'secured', label: t('guardrailsSettings.title') },
+    { key: 'costs', icon: 'wallet', label: t('costDashboard.pricesTitle') },
     { key: 'vectorstore', icon: 'data-base', label: t('settings.vectorStoreEngine') },
     { key: 'parser', icon: 'file-search', label: t('settings.parserEngine') },
     { key: 'storage', icon: 'cloud', label: t('settings.storageEngine') },
@@ -418,7 +432,7 @@ const navGroups = computed<NavGroup[]>(() => {
     {
       key: 'workspace',
       label: t('settings.navGroups.workspace'),
-      items: pickItems(['tenant', 'members', 'defaults', 'chathistory', 'memory']),
+      items: pickItems(['tenant', 'members', 'defaults', 'chathistory', 'memory', 'guardrails', 'costs']),
     },
     {
       key: 'models_runtime',

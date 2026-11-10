@@ -104,8 +104,12 @@ withDefaults(
 
 .wk-empty-state__actions {
   display: flex;
+  // 390 px : deux boutons côte à côte passent sur deux lignes au lieu d'être coupés.
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 12px;
+  max-width: 100%;
   margin-top: 20px;
 }
 </style>

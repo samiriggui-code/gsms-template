@@ -25,6 +25,7 @@ services:
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-}
       - PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://www.global-it-ss.com}
       - DOCS_BASE_URL=${DOCS_BASE_URL:-https://www.global-it-ss.com/docs/}
+      - SHOW_CHINA_INTEGRATIONS=${SHOW_CHINA_INTEGRATIONS:-false}
       - APP_HOST=${APP_HOST:-app}
       # APP_BACKEND_PORT: the port NGINX proxies to (default 8080).
       # For local deployment this is the App container's listening port, independent of host-mapped APP_PORT.
@@ -357,7 +358,7 @@ services:
       # DB host would skip the 5432 port block.)
       # doris-be: Stream Load follows FE→BE redirects that must receive Basic
       # credentials on whitelisted BE hosts.
-      - SSRF_WHITELIST_EXTRA=${SSRF_WHITELIST_EXTRA:-searxng,qdrant,milvus,weaviate,doris-fe,doris-be,minio}
+      - SSRF_WHITELIST_EXTRA=${SSRF_WHITELIST_EXTRA:-searxng,qdrant,milvus,weaviate,doris-fe,doris-be,minio,docling}
       # 仅允许白名单出站（默认关闭）。开启前请把所有需要访问的地址加入白名单，
       # 见 website-docs/01-getting-started/04-configuration.md「开启 SSRF_DNS_WHITELIST_ONLY 之前」。
       - SSRF_DNS_WHITELIST_ONLY=${SSRF_DNS_WHITELIST_ONLY:-}
@@ -377,6 +378,8 @@ services:
       - WEKNORA_MINERU_TIMEOUT=${WEKNORA_MINERU_TIMEOUT:-}
       # MinerU 云端每个批次/分片轮询解析结果的最长时间（Go duration，默认 30m）
       - WEKNORA_MINERU_CLOUD_TIMEOUT=${WEKNORA_MINERU_CLOUD_TIMEOUT:-}
+      - WEKNORA_DOCLING_TIMEOUT=${WEKNORA_DOCLING_TIMEOUT:-}
+      - WEKNORA_MISTRAL_OCR_TIMEOUT=${WEKNORA_MISTRAL_OCR_TIMEOUT:-}
       # PaddleOCR-VL 云端轮询解析结果的最长时间（Go duration，默认 600s）
       - WEKNORA_PADDLEOCR_VL_CLOUD_TIMEOUT=${WEKNORA_PADDLEOCR_VL_CLOUD_TIMEOUT:-}
       # WeKnoraCloud 托管 docreader 轮询任务结果的最长时间（Go duration，默认 20m，应小于 DocReader RPC 超时）
@@ -594,6 +597,19 @@ services:
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  # Docling document parser (optional): docker compose --profile docling up -d docling,
+  # or COMPOSE_PROFILES=docling in .env. Not exposed on the host; in Settings > Parser
+  # engines > Docling, set the endpoint to http://docling:5001.
+  docling:
+    image: ghcr.io/docling-project/docling-serve-cpu:v1.21.0
+    profiles:
+      - docling
+    restart: unless-stopped
+    environment:
+      - DOCLING_SERVE_API_KEY=${DOCLING_SERVE_API_KEY:-}
+    networks:
+      - WeKnora-network
 
   # OpenDataLoader hybrid backend (optional). Default --no-ocr (no EasyOCR/libGL).
   # Local build only — not published to Docker Hub; use --profile odl-hybrid --build.

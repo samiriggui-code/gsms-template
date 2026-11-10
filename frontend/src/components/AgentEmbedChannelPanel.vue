@@ -126,7 +126,27 @@
         <section class="setting-drawer__section embed-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('embedPublish.sectionSecurity') }}</h4>
 
-          <div class="form-item">
+          <div v-if="canUseSitePlacements" class="form-item">
+            <label class="form-label">{{ $t('embedPublish.originType') }}</label>
+            <t-select v-model="originType" :disabled="!isAdmin">
+              <t-option value="external" :label="$t('embedPublish.originTypeExternal')" />
+              <t-option value="internal" :label="$t('embedPublish.originTypeInternal')" />
+            </t-select>
+            <p class="form-desc">{{ $t('embedPublish.originTypeHint') }}</p>
+          </div>
+
+          <div v-if="isInternalOrigin" class="form-item">
+            <label class="form-label">{{ $t('embedPublish.sitePlacements') }}</label>
+            <t-select v-model="sitePlacements" multiple :disabled="!isAdmin"
+              :status="sitePlacementsError ? 'error' : 'default'" @change="sitePlacementsError = ''">
+              <t-option value="homepage" :label="$t('embedPublish.sitePlacementHomepage')" />
+              <t-option value="docs" :label="$t('embedPublish.sitePlacementDocs')" />
+            </t-select>
+            <p v-if="sitePlacementsError" class="form-desc form-desc--error">{{ sitePlacementsError }}</p>
+            <p v-else class="form-desc">{{ $t('embedPublish.sitePlacementsHint', { origin: siteOrigin }) }}</p>
+          </div>
+
+          <div v-else class="form-item">
             <label class="form-label">{{ $t('embedPublish.allowedOrigins') }}</label>
             <t-textarea v-model="originsText" :disabled="!isAdmin" :placeholder="$t('embedPublish.originsPlaceholder')"
               :status="originsError ? 'error' : 'default'" :autosize="{ minRows: 2, maxRows: 4 }"
@@ -284,9 +304,10 @@
       <div v-else-if="editingId" class="im-step-body">
         <section class="setting-drawer__section embed-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('embedPublish.sectionDeploy') }}</h4>
-          <p class="form-desc form-desc--block">{{ $t('embedPublish.deployIntro') }}</p>
+          <p v-if="isInternalOrigin" class="snippet-note snippet-note--ok">{{ $t('embedPublish.deployInternalReady') }}</p>
+          <p v-else class="form-desc form-desc--block">{{ $t('embedPublish.deployIntro') }}</p>
 
-          <div class="deploy-block">
+          <div v-if="!isInternalOrigin" class="deploy-block">
             <h5 class="deploy-block__title">{{ $t('embedPublish.deployStepEmbed') }}</h5>
             <p class="deploy-block__desc">{{ $t('embedPublish.deployStepEmbedDesc') }}</p>
 
@@ -349,7 +370,7 @@
             </template>
           </div>
 
-          <div class="deploy-block">
+          <div v-if="!isInternalOrigin" class="deploy-block">
             <h5 class="deploy-block__title">{{ $t('embedPublish.channelKey') }}</h5>
             <p class="deploy-block__desc">{{ $t('embedPublish.channelKeyDesc') }}</p>
 
@@ -399,6 +420,7 @@ import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 import { copyWithToast } from '@/utils/clipboard'
 import { useAuthStore } from '@/stores/auth'
+import { docsBaseUrl } from '@/utils/runtimeConfig'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import EmbedChannelPreview from '@/components/EmbedChannelPreview.vue'
 import {
@@ -461,6 +483,13 @@ const editingEnabled = ref(true)
 const wizardStep = ref(0)
 const originsText = ref('')
 const originsError = ref('')
+// "internal" means a page of the site shipped with GsKnora: no snippet, no token to paste.
+const originType = ref<'external' | 'internal'>('external')
+const sitePlacements = ref<string[]>([])
+const sitePlacementsError = ref('')
+const canUseSitePlacements = computed(() => authStore.isSystemAdmin)
+const isInternalOrigin = computed(() => canUseSitePlacements.value && originType.value === 'internal')
+const siteOrigin = computed(() => new URL(docsBaseUrl()).origin)
 const drawerSnippetTab = ref<'iframe' | 'widget' | 'secure'>('iframe')
 const secureServerLangTab = ref<'node' | 'go'>('node')
 const sessionStats = ref<Record<string, number>>({})
@@ -621,7 +650,8 @@ function validateWizardStep(step: number): boolean {
     return false
   }
   if (step === 1) {
-    const originsValidation = validateAllowedOrigins(parseOrigins())
+    if (!validateSitePlacements()) return false
+    const originsValidation = validateAllowedOrigins(effectiveOrigins())
     if (!originsValidation.ok) {
       originsError.value = originsValidationMessage(originsValidation.error)
       MessagePlugin.warning(originsError.value)
@@ -832,6 +862,9 @@ const fillFormFromChannel = (ch: EmbedChannel) => {
   }
   originsText.value = (ch.allowed_origins || []).join('\n')
   originsError.value = ''
+  sitePlacements.value = ch.site_placements || []
+  originType.value = sitePlacements.value.length > 0 ? 'internal' : 'external'
+  sitePlacementsError.value = ''
   drawerSnippetTab.value = 'iframe'
   secureServerLangTab.value = 'node'
 }
@@ -846,6 +879,9 @@ const openCreate = () => {
   applyDefaultChannelNameIfNeeded()
   originsText.value = ''
   originsError.value = ''
+  originType.value = 'external'
+  sitePlacements.value = []
+  sitePlacementsError.value = ''
   drawerSnippetTab.value = 'iframe'
   secureServerLangTab.value = 'node'
   showDrawer.value = true
@@ -873,6 +909,16 @@ const closeDrawer = () => {
 
 const parseOrigins = () => parseAllowedOrigins(originsText.value)
 
+// An internal channel is allowed on the shipped site's own origin, set for the admin.
+const effectiveOrigins = () => (isInternalOrigin.value ? [siteOrigin.value] : parseOrigins())
+
+function validateSitePlacements(): boolean {
+  if (!isInternalOrigin.value || sitePlacements.value.length > 0) return true
+  sitePlacementsError.value = t('embedPublish.sitePlacementsRequired')
+  MessagePlugin.warning(sitePlacementsError.value)
+  return false
+}
+
 const originsValidationMessage = (error: AllowedOriginsValidationError) => {
   if (error.code === 'required') return t('embedPublish.originsRequired')
   if (error.code === 'wildcard_prod') return t('embedPublish.originsWildcardProd')
@@ -899,7 +945,8 @@ const saveForm = async () => {
     MessagePlugin.warning(t('integrations.selectAgentHint'))
     return
   }
-  const originsValidation = validateAllowedOrigins(parseOrigins())
+  if (!validateSitePlacements()) return
+  const originsValidation = validateAllowedOrigins(effectiveOrigins())
   if (!originsValidation.ok) {
     originsError.value = originsValidationMessage(originsValidation.error)
     MessagePlugin.warning(originsError.value)
@@ -926,6 +973,7 @@ const saveForm = async () => {
       webhook_secret: form.value.webhook_secret || undefined,
       enabled: editingId.value ? editingEnabled.value : true,
       agent_id: createAgentId.value,
+      ...(canUseSitePlacements.value ? { site_placements: isInternalOrigin.value ? sitePlacements.value : [] } : {}),
     }
     if (editingId.value) {
       const previousAgentId = drawerChannel.value?.agent_id

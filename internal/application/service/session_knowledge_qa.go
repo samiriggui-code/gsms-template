@@ -27,13 +27,6 @@ func (s *sessionService) KnowledgeQA(
 	eventBus *event.EventBus,
 ) error {
 	webSearchEnabled := resolveWebSearchEnabled(req)
-	logger.Infof(
-		ctx,
-		"Knowledge base question answering parameters, session ID: %s, query: %s, webSearchEnabled: %v",
-		req.Session.ID,
-		req.Query,
-		webSearchEnabled,
-	)
 	// IM/MCP call KnowledgeQA without executeQA's send-side lease, so hold one
 	// for the pipeline. HTTP send already took it before persisting the turn
 	// and says so on the request; taking a second would double every rewind
@@ -52,6 +45,18 @@ func (s *sessionService) KnowledgeQA(
 		}
 		defer releaseTurn()
 		ctx = turnCtx
+	}
+
+	refused, logQuery := s.guardQuestion(ctx, req, eventBus, false)
+	logger.Infof(
+		ctx,
+		"Knowledge base question answering parameters, session ID: %s, query: %s, webSearchEnabled: %v",
+		req.Session.ID,
+		logQuery,
+		webSearchEnabled,
+	)
+	if refused {
+		return nil
 	}
 
 	// Span the request setup (KB / model resolution, search target building,
@@ -172,6 +177,8 @@ func (s *sessionService) KnowledgeQA(
 			UserMessageID: req.UserMessageID,
 		},
 	}
+	chatManage.AssistantName = workspaceAssistantName(ctx)
+	chatManage.OrganisationName = workspaceOrganisationName(ctx)
 
 	// Apply custom agent overrides (system prompt, temperature, retrieval params,
 	// rewrite, fallback, FAQ strategy, history turns)
@@ -899,6 +906,8 @@ func (s *sessionService) SearchKnowledge(ctx context.Context,
 			RewriteQuery: query,
 		},
 	}
+	chatManage.AssistantName = workspaceAssistantName(ctx)
+	chatManage.OrganisationName = workspaceOrganisationName(ctx)
 	applyKnowledgeSearchOverrides(chatManage, opts)
 
 	results, err := s.runKnowledgeSearchPipeline(ctx, chatManage, len(searchTargets))
@@ -1161,6 +1170,7 @@ func (s *sessionService) renderFallbackPrompt(ctx context.Context, chatManage *t
 		"kb_documents": kbDocuments,
 	})
 
+	result += types.AssistantIdentityPrompt(chatManage.AssistantName, chatManage.OrganisationName)
 	if chatManage.ImageDescription != "" && !chatManage.ChatModelSupportsVision {
 		result += "\n\n[Contenu de l'image envoyée par l'utilisateur]\n" + chatManage.ImageDescription
 	}
@@ -1398,4 +1408,22 @@ func (s *sessionService) resolveWebSearchMaxResults(ctx context.Context, req *ty
 		return types.EffectiveWebSearchConfig(tenantInfo.WebSearchConfig).MaxResults
 	}
 	return types.DefaultWebSearchMaxResults
+}
+
+// workspaceAssistantName is the name the workspace gave its assistant (empty when unset).
+func workspaceAssistantName(ctx context.Context) string {
+	tenant, ok := types.TenantInfoFromContext(ctx)
+	if !ok || tenant == nil || tenant.AssistantConfig == nil {
+		return ""
+	}
+	return strings.TrimSpace(tenant.AssistantConfig.DisplayName)
+}
+
+// workspaceOrganisationName is the workspace (space) name, used as the organisation the assistant speaks for.
+func workspaceOrganisationName(ctx context.Context) string {
+	tenant, ok := types.TenantInfoFromContext(ctx)
+	if !ok || tenant == nil {
+		return ""
+	}
+	return strings.TrimSpace(tenant.Name)
 }

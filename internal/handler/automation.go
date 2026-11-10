@@ -67,6 +67,9 @@ type CreateAutomationRequest struct {
 	Limits                 types.AutomationLimits `json:"limits"`
 	// Whether a successful run notifies the owner; failures always do
 	NotifyOnSuccess bool `json:"notify_on_success" extensions:"x-agent"`
+	// Whether the assistant reads a successful run's answer aloud to the owner
+	// when it lands (a morning brief, for instance); default false
+	AnnounceByVoice bool `json:"announce_by_voice" extensions:"x-agent"`
 }
 
 func (r CreateAutomationRequest) patch() *types.AutomationPatch {
@@ -75,6 +78,7 @@ func (r CreateAutomationRequest) patch() *types.AutomationPatch {
 		Trigger: &r.Trigger, SessionMode: &r.SessionMode, CarryLastResult: &r.CarryLastResult,
 		MisfirePolicy: &r.MisfirePolicy, OverlapPolicy: &r.OverlapPolicy, AccessLevel: &r.AccessLevel,
 		ApprovalTimeoutMinutes: &r.ApprovalTimeoutMinutes, Limits: &r.Limits, NotifyOnSuccess: &r.NotifyOnSuccess,
+		AnnounceByVoice: &r.AnnounceByVoice,
 	}
 }
 

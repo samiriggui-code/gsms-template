@@ -1,6 +1,6 @@
 # Installation
 
-WeKnora supports Docker Compose, Kubernetes Helm, a Lite single binary, and a desktop app. Use Compose or Helm on servers, Lite locally, and a separate dev stack for development. Dependencies, start commands, and data directories for each mode are below.
+GsKnora supports Docker Compose, Kubernetes Helm, a Lite single binary, and a desktop app. Use Compose or Helm on servers, Lite locally, and a separate dev stack for development. Dependencies, start commands, and data directories for each mode are below.
 
 ## Deployment options
 
@@ -71,7 +71,7 @@ Open `http://localhost` for the frontend (`FRONTEND_PORT`, default 80); first vi
 
 For an existing deploy with a newer release:
 
-> If the database is still ParadeDB `v0.22.2-pg17`, follow [ParadeDB upgrade](06-paradedb-upgrade.md): stop writes, backup, keep the volume, change image, upgrade `pg_search`, then restore app. Image swap alone does not update extension SQL; migration `000099` handles WeKnora DB `0.22.2–0.22.5` when eligible—check other databases separately.
+> If the database is still ParadeDB `v0.22.2-pg17`, follow [ParadeDB upgrade](06-paradedb-upgrade.md): stop writes, backup, keep the volume, change image, upgrade `pg_search`, then restore app. Image swap alone does not update extension SQL; migration `000099` handles GsKnora DB `0.22.2–0.22.5` when eligible—check other databases separately.
 
 ```bash
 # Set WEKNORA_VERSION in .env (e.g. 0.9.0) or keep latest
@@ -105,7 +105,7 @@ Enable with `docker compose --profile <name> up -d`:
 | `weaviate` | `weaviate` | 9035 HTTP / 50052 gRPC | Vectors |
 | `doris` | `doris-fe` + `doris-be` | 8030 / 9030 / 8040 | Apache Doris 4.1 (>= 3.0, HNSW ANN) |
 | `dex` (in `full`) | `dex` | 5556 | OIDC test IdP (`misc/dex-config.yaml`) |
-| `langfuse` (in `full`) | langfuse stack | 3000 UI / 9100–9101 MinIO | Self-hosted Langfuse; shares WeKnora postgres (`langfuse` DB) and redis (DB 1) |
+| `langfuse` (in `full`) | langfuse stack | 3000 UI / 9100–9101 MinIO | Self-hosted Langfuse; shares GsKnora postgres (`langfuse` DB) and redis (DB 1) |
 | `odl-hybrid` | `odl-hybrid` | expose 5002 | OpenDataLoader/Docling PDF hybrid (local build; `DOCREADER_ODL_HYBRID`) |
 | `full` | `sandbox`, `mcp`, and services marked full | mcp `${MCP_PORT:-8082}:8000` | `sandbox` for build/pull only (`command: ["true"]`). Docker sandbox off by default—`WEKNORA_SANDBOX_DOCKER_ENABLED=true` + `docker.sock` (host root). Cube/E2B need no local daemon. `mcp` = MCP Server |
 

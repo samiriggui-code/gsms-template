@@ -29,7 +29,7 @@ Après modification de la configuration, retraiter les documents existants pour 
 
 ## Référence du mécanisme de découpage
 
-WeKnora découpe **côté Go** (`internal/infrastructure/chunker`) : profil document → stratégie par paliers → validation → repli progressif. `docreader/splitter/` conserve le découpeur récursif aligné pour le sidecar docreader (chemin de prod = Go ; défauts alignés, voir commentaire dans `splitter.py`).
+GsKnora découpe **côté Go** (`internal/infrastructure/chunker`) : profil document → stratégie par paliers → validation → repli progressif. `docreader/splitter/` conserve le découpeur récursif aligné pour le sidecar docreader (chemin de prod = Go ; défauts alignés, voir commentaire dans `splitter.py`).
 
 ### Modèle de configuration {#_1-modele-de-configuration}
 

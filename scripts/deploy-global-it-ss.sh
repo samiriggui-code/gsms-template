@@ -23,12 +23,16 @@ COMPOSE_FILES=(
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/deploy-global-it-ss.sh [--no-cache]
+Usage: ./scripts/deploy-global-it-ss.sh [--no-cache] [--sans-sauvegarde]
 
   Validates the three-file Compose stack (includes deploy/docker-compose.traefik.gsms.yml:
   project-prefixed container names, no published app port), builds site,
   frontend, app and docreader locally, then runs `up -d --no-build --remove-orphans` (drops the legacy
   landing container). Does not pull any of them.
+
+  Before restarting the stack, saves the clients' data (./scripts/sauvegarde.sh avant-mise-a-jour) and
+  stops if the backup fails. --sans-sauvegarde skips it (emergencies only). Afterwards, makes sure the
+  nightly backup is scheduled (./scripts/installer-sauvegardes.sh). See deploy/sauvegardes.md.
 
   GIT_DEPLOY_REF (default: main) selects the branch fast-forwarded before the build.
 
@@ -37,10 +41,15 @@ EOF
 }
 
 NO_CACHE=()
+SANS_SAUVEGARDE=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-cache)
       NO_CACHE=(--no-cache)
+      shift
+      ;;
+    --sans-sauvegarde)
+      SANS_SAUVEGARDE=1
       shift
       ;;
     -h | --help)
@@ -122,7 +131,22 @@ echo "Build info: version=${VERSION_ARG} commit=${COMMIT_ID_ARG} time=${BUILD_TI
 echo "Building site, frontend, app and docreader (local gsms-* images)…"
 docker compose "${COMPOSE_FILES[@]}" build "${NO_CACHE[@]}" site frontend app docreader
 
+# Sauvegarde des données des clients juste avant le redémarrage (les migrations passent au démarrage).
+if [[ "${SANS_SAUVEGARDE}" == 1 ]]; then
+  echo "Sauvegarde avant mise à jour sautée (--sans-sauvegarde)."
+else
+  echo "Sauvegarde des données avant mise à jour…"
+  rc=0
+  ./scripts/sauvegarde.sh avant-mise-a-jour || rc=$?
+  if [[ $rc -ne 0 && $rc -ne 3 ]]; then
+    echo "Sauvegarde échouée : mise à jour arrêtée, l'appli en place continue de tourner." >&2
+    exit 1
+  fi
+fi
+
 echo "Starting stack (up -d --no-build; no pull for locally built images; removes legacy landing)…"
 docker compose "${COMPOSE_FILES[@]}" up -d --no-build --remove-orphans
+
+./scripts/installer-sauvegardes.sh || echo "Sauvegarde de nuit non programmée (voir deploy/sauvegardes.md)." >&2
 
 echo "Deploy finished. Verify: docker ps --filter name=${PROJECT_NAME:-globalitss}"

@@ -6,7 +6,7 @@ Les documents entrent dans le système par upload de fichier, import d’URL ou 
 Après enregistrement, l’image suit la pipeline `default` ou `smartocr` définie par la KB : actions manuelles ou décision après observation. Le prétraitement OCR est désactivé par défaut et activable par KB ; la configuration de pipeline est figée à la soumission de la tâche — une modification ultérieure ne bascule pas les tâches déjà enfilées. La trace d’exécution enregistre la pipeline réelle et le résultat de chaque étape ; voir [Traitement des images](../03-features/03-document-parsing.md#_4-图片处理与多模态分工).
 
 ## Architecture globale {#architecture-globale}
-La chaîne d’ingestion WeKnora est une **pipeline asynchrone distribuée basée sur Asynq (Redis)**. Le handler HTTP ne fait que persister et enfiler ; tout le travail coûteux (parsing, vectorisation, enrichissement LLM) est consommé par des pools de workers indépendants.
+La chaîne d’ingestion GsKnora est une **pipeline asynchrone distribuée basée sur Asynq (Redis)**. Le handler HTTP ne fait que persister et enfiler ; tout le travail coûteux (parsing, vectorisation, enrichissement LLM) est consommé par des pools de workers indépendants.
 
 ```mermaid
 flowchart TD

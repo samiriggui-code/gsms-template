@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Almarai, Montserrat } from "next/font/google";
 import "./globals.css";
 import { themeInitializationScript } from "./theme";
+import { SiteChat } from "./site-chat";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -17,9 +18,9 @@ const almarai = Almarai({
 });
 
 export const metadata: Metadata = {
-  title: "Global-IT-SS — Services informatiques & moteur IA WeKnora",
+  title: "Global-IT-SS — Services informatiques & moteur IA GsKnora",
   description:
-    "Global-IT-SS : infogérance, réseau, cybersécurité, cloud, développement, IA, domotique, dépannage et formation. Moteur de connaissances WeKnora (RAG, agents, Wiki) en déploiement privé.",
+    "Global-IT-SS : infogérance, réseau, cybersécurité, cloud, développement, IA, domotique, dépannage et formation. Moteur de connaissances GsKnora (RAG, agents, pilotage), hébergé en France ou en déploiement privé.",
   icons: { icon: "/docs/_home/brand-gis/icon.png" },
 };
 
@@ -31,7 +32,7 @@ export default function RootLayout({
   return (
     <html lang="fr" className={`h-full antialiased ${montserrat.variable} ${almarai.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeInitializationScript }} /></head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">{children}<SiteChat /></body>
     </html>
   );
 }

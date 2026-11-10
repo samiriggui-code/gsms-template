@@ -11,7 +11,7 @@ Utilisez un compte pouvant se connecter à Seafile avec au moins lecture sur la 
 
 Sur Seafile 10.0.1, « Web API Auth Token » dans les paramètres personnels est masqué par défaut : l’admin doit définir `ENABLE_GET_AUTH_TOKEN_BY_SESSION = True` dans `seahub_settings.py` et redémarrer Seahub. Sinon `POST /api2/auth-token/` avec identifiants ; avec 2FA, fournir le code selon `X-Seafile-OTP` dans la réponse.
 
-Le test WeKnora appelle `/api2/auth/ping/` ; visibilité bibliothèque et dossiers à la charge de l’arborescence.
+Le test GsKnora appelle `/api2/auth/ping/` ; visibilité bibliothèque et dossiers à la charge de l’arborescence.
 
 ## Configuration dans la base de connaissances
 
@@ -20,7 +20,7 @@ Le test WeKnora appelle `/api2/auth/ping/` ; visibilité bibliothèque et dossie
 3. Cocher racine bibliothèque, dossier ou fichier. Le premier niveau liste les bibliothèques non chiffrées accessibles ; expansion progressive ; une source = une bibliothèque, une seconde est refusée.
 4. Full/incrémental, planification, conflits, sync suppression ; sauvegarder puis sync manuelle test, logs et parsing.
 
-Cocher un dossier = sync récursive (nouveaux fichiers/sous-dossiers inclus) ; un fichier = ce fichier seul ; enfant couvert par parent = garder le parent. Le sélecteur n’affiche que les extensions importables WeKnora ; `.zip` etc. absents et non synchronisés.
+Cocher un dossier = sync récursive (nouveaux fichiers/sous-dossiers inclus) ; un fichier = ce fichier seul ; enfant couvert par parent = garder le parent. Le sélecteur n’affiche que les extensions importables GsKnora ; `.zip` etc. absents et non synchronisés.
 
 ## Réseau et SSRF
 

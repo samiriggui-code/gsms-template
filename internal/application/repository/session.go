@@ -208,7 +208,7 @@ func (r *sessionRepository) QueryPaged(
 		if kw := strings.TrimSpace(q.Keyword); kw != "" {
 			db = db.Where(titleLikeExpr, "%"+escapeLikeKeyword(kw)+"%", likeEscapeChar)
 		}
-		return db
+		return applySessionListFilters(r.db, db, q)
 	}
 
 	// LEFT JOIN IM mappings to surface origin fields and support source/agent filters.
@@ -299,6 +299,33 @@ func (r *sessionRepository) QueryPaged(
 	}
 
 	return items, total, nil
+}
+
+// applySessionListFilters adds the optional list filters. They only narrow the
+// result of the tenant and owner conditions already on db, never widen it.
+func applySessionListFilters(dialect *gorm.DB, db *gorm.DB, q *types.SessionListQuery) *gorm.DB {
+	if q.AssistantID != "" {
+		db = db.Where(sessionAssistantIDExpr(dialect)+" = ?", q.AssistantID)
+	}
+	if q.HasMessages {
+		db = db.Where("EXISTS (SELECT 1 FROM messages m WHERE m.session_id = s.id AND m.deleted_at IS NULL)")
+	}
+	if q.ActiveFrom != nil {
+		db = db.Where("s.updated_at >= ?", *q.ActiveFrom)
+	}
+	if q.ActiveTo != nil {
+		db = db.Where("s.updated_at <= ?", *q.ActiveTo)
+	}
+	return db
+}
+
+// sessionAssistantIDExpr reads last_request_state.agent_id, stored in the
+// agent_config JSON column, on Postgres and SQLite alike.
+func sessionAssistantIDExpr(db *gorm.DB) string {
+	if db.Name() == "postgres" {
+		return "s.agent_config ->> 'agent_id'"
+	}
+	return "json_extract(s.agent_config, '$.agent_id')"
 }
 
 // SetPinned toggles is_pinned/pinned_at for a single session.

@@ -13,6 +13,7 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ChatActionIcon from './ChatActionIcon.vue'
 import { markAutoRead, speak, stopSpeaking, useVoiceStatus } from '@/composables/useVoice'
+import { voiceConversationActive } from '@/composables/useVoiceConversation'
 
 const props = defineProps<{
   // Stable id of the answer, so one answer plays at a time.
@@ -53,6 +54,8 @@ const toggle = () => {
 }
 
 const maybeAutoRead = () => {
+  // The voice conversation reads its answers itself: no second voice.
+  if (voiceConversationActive.value) return
   if (props.live && status.value?.auto_read && props.text.trim() && markAutoRead(props.messageKey)) void play()
 }
 

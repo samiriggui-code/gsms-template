@@ -1,6 +1,6 @@
 # DeepSeek Harness plugin
 
-The DeepSeek Harness (dsh) plugin connects to an existing WeKnora deployment via REST: search passages, read full documents, and answer with citations. Source: `packages/dsh-weknora`.
+The DeepSeek Harness (dsh) plugin connects to an existing GsKnora deployment via REST: search passages, read full documents, and answer with citations. Source: `packages/dsh-weknora`.
 
 ## Install and connect
 
@@ -14,7 +14,7 @@ export WEKNORA_RESOURCE_URLS=public
 dsh web
 ```
 
-You can also run `dsh plugin --profile web add ./packages/dsh-weknora` from the repo root. The plugin requires Node ≥20.11; the validated dsh environment needs Node with zstd (≥22.15 or ≥24) and pnpm ≥10. Tested: dsh 0.1.0-rc.8 / WeKnora 0.8.0; for other versions, verify plugin interface compatibility.
+You can also run `dsh plugin --profile web add ./packages/dsh-weknora` from the repo root. The plugin requires Node ≥20.11; the validated dsh environment needs Node with zstd (≥22.15 or ≥24) and pnpm ≥10. Tested: dsh 0.1.0-rc.8 / GsKnora 0.8.0; for other versions, verify plugin interface compatibility.
 
 The service URL may include `/api/v1`; otherwise it is appended automatically. The API key is sent via `X-API-Key`, capability `retrieve` required; `ask` also requires `chat`. With a platform key, set `tenantId` (sent as `X-Tenant-ID`).
 
@@ -25,9 +25,9 @@ The service URL may include `/api/v1`; otherwise it is appended automatically. T
 | `weknora_list_knowledge_bases` | Visible knowledge bases and their IDs |
 | `weknora_search` | Hybrid chunk search, document titles included; returns knowledge ID, chunk index, and score |
 | `weknora_read_document` | Body ordered by document; first page with title/summary, pagination for long text |
-| `weknora_ask` | Creates or resumes a WeKnora session; response, citations, and server-side tool trace |
+| `weknora_ask` | Creates or resumes a GsKnora session; response, citations, and server-side tool trace |
 
-`search` supplies evidence for dsh to draft answers; `ask` invokes the model on WeKnora and creates session/messages, suited to multi-document synthesis. Neither modifies knowledge base content.
+`search` supplies evidence for dsh to draft answers; `ask` invokes the model on GsKnora and creates session/messages, suited to multi-document synthesis. Neither modifies knowledge base content.
 
 Without an explicit knowledge base scope, the plugin resolves all bases visible to the credential, caches in memory, and shares between search/ask. With `agentId`, `ask` follows the Agent flow; scope is resolved server-side.
 
@@ -67,7 +67,7 @@ Update replaces the entire `config` on that entry; include fields you want to ke
 | Search 401/403 | Valid key, retrieve capability, allowed workspace/bases |
 | ask denied | Key with `chat`, `tenantId` for platform key |
 | No direct image link | Key limited to bases or deploy without public URL |
-| Timeout on long questions | Adjust `chatTimeoutMs`, check WeKnora model calls |
+| Timeout on long questions | Adjust `chatTimeoutMs`, check GsKnora model calls |
 
 ## Implementation reference
 

@@ -268,6 +268,15 @@
               <t-switch v-model="form.notify_on_success" />
             </div>
           </div>
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>{{ t('espaceIa.briefs.announceLabel') }}</label>
+              <p class="desc">{{ t('espaceIa.briefs.announceHint') }}</p>
+            </div>
+            <div class="setting-control">
+              <t-switch v-model="form.announce_by_voice" />
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -318,6 +327,8 @@ import { useUIStore } from '@/stores/ui'
 const props = defineProps<{
   visible: boolean
   automation: Automation | null
+  /** Création préremplie (modèle d'automatisation) ; ignoré quand automation est fourni. */
+  draft?: AutomationInput | null
 }>()
 const emit = defineEmits<{ 'update:visible': [value: boolean]; saved: [value: Automation] }>()
 
@@ -352,6 +363,7 @@ const navGroups = computed(() => [
 ])
 
 const blank = (): Required<Omit<AutomationInput, 'trigger' | 'limits' | 'description'>> => ({
+  announce_by_voice: false,
   name: '',
   model_id: '',
   instruction: '',
@@ -421,10 +433,22 @@ watch(() => props.visible, (open) => {
       access_level: a.access_level,
       approval_timeout_minutes: a.approval_timeout_minutes,
       notify_on_success: a.notify_on_success,
+      announce_by_voice: !!a.announce_by_voice,
     })
     Object.assign(schedule, scheduleFormFromTrigger(a.trigger))
     timezone.value = a.trigger.timezone || 'UTC'
     maxMinutes.value = a.limits?.max_duration_minutes || 30
+  } else if (props.draft) {
+    const d = props.draft
+    const keys = Object.keys(blank()) as (keyof ReturnType<typeof blank>)[]
+    for (const key of keys) {
+      if (d[key] !== undefined) Object.assign(form, { [key]: d[key] })
+    }
+    if (d.trigger) {
+      Object.assign(schedule, scheduleFormFromTrigger(d.trigger))
+      timezone.value = d.trigger.timezone || timezone.value
+    }
+    if (d.limits?.max_duration_minutes) maxMinutes.value = d.limits.max_duration_minutes
   }
   previewRuns.value = []
   previewError.value = ''
@@ -475,6 +499,7 @@ async function save() {
   saving.value = true
   const input: AutomationInput = {
     ...form,
+    ...(!props.automation && props.draft?.description ? { description: props.draft.description } : {}),
     name: form.name.trim(),
     trigger: trigger.value!,
     limits: { max_duration_minutes: maxMinutes.value },

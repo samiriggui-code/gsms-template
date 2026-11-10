@@ -172,7 +172,7 @@ Toutes les images doc sont dans `website-docs/public/screenshots/` :
 | `datasource-seafile.png` | Source Seafile et sélection bibliothèque/dossier/fichier | Fonction Seafile |
 | `system-admin-create-user.png` | Création utilisateur réussie (compte démo, mot de passe masqué) | Admin plateforme |
 
-L’accueil réutilise `kb-image-gallery.png`, `kb-image-gallery-detail.png`, `kb-image-vector-settings.png`, `wiki-graph-groups.png`, `chat-source-location.png` ; remplacer les fichiers dans `website-docs/public/screenshots/` — `prebuild` / `predev` synchronisent les copies homonymes (y compris anciens noms de captures terminal). Pour une nouvelle capture accueil, créer d’abord une copie dans `website-docs/homepage/public/docs/_home/product/`. Puis `npm run build` et vérification manuelle par le mainteneur.
+Les captures de l’accueil sont des captures de GsKnora en français, nommées `gs-*.png` dans `website-docs/homepage/public/docs/_home/product/` (bases, agents, automatisations, garde-fous, Pilotage). Pour les refaire, prendre l’app en français avec des données de démonstration, enregistrer en PNG 1920 px de large sous le même nom, puis `npm run build` (l’audit `audit:content` vérifie la présence de chaque capture). `prebuild` / `predev` copient encore les captures homonymes de `website-docs/public/screenshots/` si un nom correspond.
 
 Checklists de soumission, rapprochement doc et traces de validation v0.8.3 : `docs/release-v0.8.3-audit.md` dans le dépôt principal (non publié sur le site autonome). Date de release v0.8.3 : 2026-10-14 ; page de version, CHANGELOG et README quadri-lingues alignés.
 
@@ -184,14 +184,9 @@ Fonds de chapitre alternés : 01/03/05/07 et entrées « utilisation » en fond 
 
 ## Matériel de release v0.9.0
 
-Date de release unifiée : 2026-10-29. État d’exécution tag, images et déploiement site : `docs/release-v0.9.0-audit.md` dans le dépôt principal ; effectuer l’acceptation build et les checks en ligne avant publication.
+Notes de version : une seule page `07-releases/gsknora.md` (« Nouveautés de GsKnora »), mise à jour au fil des fonctions activées. Les anciennes notes v0.8.x et v0.9.0 ont été retirées.
 
-Focus accueil actuel : assistant WeKnora, collaboration multi-agents, automatisations, permissions d’exécution. Galeries, Wiki, citations sources et navigateur restent dans leurs chapitres ; la zone vidéo privilégie v0.9.0 avec onglets horizontaux vers l’ancienne vue d’ensemble, lecteur partagé.
-
-- Doc et notes : `07-releases/v0.9.0.md` plus trois guides assistant, automatisations, permissions.
-- Captures : assistant « Q&R produit / aide aux tâches » → `assistant-release-guide.png`, `assistant-overview.png` ; automatisations « en une phrase / configuration manuelle » → `automation-conversation.png`, `automation-setup.png` ; aussi `agent-collaboration.png`, `assistant-permissions.png`. Captures navigateur réelles 1920×1056, même ratio que l’édition 3840×2112, sans upscaling ni recomposition UI. Base de connaissances en vue cartes.
-- Sources : `public/screenshots/` ; copies accueil synchronisées par prebuild.
-- Projet vidéo : `misc/release-v0.9.0-video/` (dépôt principal) ; 165 s, 1920×1080, 60 fps, UI anglaise, voix et sous-titres intégrés, effet frappe synchronisé, sans musique de fond. Vidéo, couverture et SRT dans `public/videos/`.
+Focus accueil actuel : fonctions actives de GsKnora (RAG, agents, automatisations, Pilotage : garde-fous, évaluations, coûts), avec des captures de l’app en français.
 - Annonce groupe et texte GitHub Release : `docs/release-v0.9.0-announcement.md`.
 
 Pages et captures des versions antérieures conservées pour les anciens liens.

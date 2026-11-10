@@ -307,6 +307,10 @@ func (h *Handler) GetSession(c *gin.Context) {
 // @Param        keyword    query     string  false  "标题模糊搜索"  extensions(x-agent)
 // @Param        source     query     string  false  "来源过滤：web / embed / api / feishu / wechat / slack / ...（api、embed、IM 渠道需 Admin+）"
 // @Param        agent_id   query     string  false  "按 Agent 过滤（仅对 IM 会话生效）"
+// @Param        assistant_id  query  string  false  "按会话最后一次请求使用的 Agent 过滤（last_request_state.agent_id）"
+// @Param        has_messages  query  bool    false  "true 时仅返回至少有一条消息的会话"
+// @Param        active_from   query  string  false  "最后活动时间下限（RFC3339）"
+// @Param        active_to     query  string  false  "最后活动时间上限（RFC3339）"
 // @Success      200        {object}  sessionListResponse  "会话列表"
 // @Failure      400        {object}  errors.AppError         "请求参数错误"
 // @Security     Bearer
@@ -330,17 +334,23 @@ func (h *Handler) GetSessionsByTenant(c *gin.Context) {
 		return
 	}
 
-	// Response items always include pin state and (when available) IM origin
-	// fields so the frontend can render pin icons / source badges without a
-	// second roundtrip. An omitted kind selects normal conversations.
-	result, err := h.sessionService.ListSessions(ctx, &types.SessionListQuery{
+	listQuery := &types.SessionListQuery{
 		Kind:     kind,
 		Keyword:  c.Query("keyword"),
 		Source:   c.Query("source"),
 		AgentID:  c.Query("agent_id"),
 		Page:     pagination.Page,
 		PageSize: pagination.PageSize,
-	})
+	}
+	if err := applySessionListParams(listQuery, c.Request.URL.Query()); err != nil {
+		_ = c.Error(errors.NewBadRequestError(err.Error()))
+		return
+	}
+
+	// Response items always include pin state and (when available) IM origin
+	// fields so the frontend can render pin icons / source badges without a
+	// second roundtrip. An omitted kind selects normal conversations.
+	result, err := h.sessionService.ListSessions(ctx, listQuery)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, nil)
 		c.Error(errors.NewInternalServerError(err.Error()))

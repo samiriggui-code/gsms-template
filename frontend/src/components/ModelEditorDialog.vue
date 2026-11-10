@@ -175,6 +175,8 @@
             <t-select v-model="formData.provider" :placeholder="$t('model.editor.providerPlaceholder')"
               :loading="loadingProviders" filterable
               @change="handleProviderChange"
+              @input-change="(value: string) => { providerQuery = value || '' }"
+              @popup-visible-change="(open: boolean) => { if (!open) providerQuery = '' }"
               :popup-props="{ overlayClassName: 'wk-popover provider-select-popup', overlayInnerStyle: matchTriggerWidth }">
               <!--
                 已选值：图标 + 本地化名称（描述只在下拉里展示，避免输入框过长）。
@@ -192,7 +194,13 @@
                 完整 label 的小气泡，但这里选项本身就是双行（主名 + 描述），不会
                 出现省略，tooltip 只会和已经命中的灰底打架。直接关掉。
               -->
-              <t-option v-for="opt in providerOptions" :key="opt.value" :value="opt.value"
+              <!--
+                Vendors used in France first; the ones aimed at China sit in a
+                collapsed « Autres fournisseurs » group (config/hiddenFeatures.ts).
+                The group opens on demand, while searching, or when the model
+                being edited uses one of them.
+              -->
+              <t-option v-for="opt in providerGroups.main" :key="opt.value" :value="opt.value"
                 :label="providerDisplayLabel(opt)" :show-overflow-tooltip="false">
                 <div class="provider-option">
                   <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
@@ -202,9 +210,41 @@
                   <div class="provider-option__text">
                     <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
                     <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
+                    <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
+                      {{ $t(modelProviderDataLocationKey(opt.value)) }}
+                    </span>
                   </div>
                 </div>
               </t-option>
+              <t-option-group v-if="providerOthersOpen && providerGroups.others.length"
+                :label="$t('hiddenIntegrations.autresFournisseurs')">
+                <t-option v-for="opt in providerGroups.others" :key="opt.value" :value="opt.value"
+                  :label="providerDisplayLabel(opt)" :show-overflow-tooltip="false">
+                  <div class="provider-option">
+                    <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
+                    <span v-else class="provider-icon provider-icon--placeholder" aria-hidden="true">
+                      {{ providerDisplayLabel(opt).slice(0, 1) }}
+                    </span>
+                    <div class="provider-option__text">
+                      <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
+                      <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
+                      <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
+                        {{ $t(modelProviderDataLocationKey(opt.value)) }}
+                      </span>
+                    </div>
+                  </div>
+                </t-option>
+              </t-option-group>
+              <template v-if="providerGroups.others.length && !providerOthersForced" #panelBottomContent>
+                <button type="button" class="provider-others-toggle"
+                  :aria-expanded="providerOthersOpen"
+                  @click="providerOthersExpanded = !providerOthersExpanded">
+                  <t-icon :name="providerOthersOpen ? 'chevron-up' : 'chevron-down'" size="14px" />
+                  {{ providerOthersOpen
+                    ? $t('hiddenIntegrations.masquerAutres')
+                    : $t('hiddenIntegrations.afficherAutres', { n: providerGroups.others.length }) }}
+                </button>
+              </template>
             </t-select>
             <p v-if="vendorDocLink" class="form-desc provider-doc-link">
               <a :href="vendorDocLink" target="_blank" rel="noopener noreferrer">
@@ -635,6 +675,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useUIStore } from '@/stores/ui'
 import { useModelProvidersStore } from '@/stores/modelProviders'
+import { groupModelProviders, modelProviderDataLocationKey, othersGroupOpen } from '@/config/hiddenFeatures'
 import {
   credentialLabelForModelType,
   extraFieldLabel,
@@ -777,6 +818,21 @@ const loadProviders = async (force = false) => {
 }
 
 const providerOptions = computed<ModelProviderOption[]>(() => providersStore.providersFor(activeModelType.value))
+
+// Picker order for this deployment (config/hiddenFeatures.ts): preferred
+// vendors first, the ones aimed at China hidden. providerOptions
+// itself keeps the catalog order.
+const providerGroups = computed(() => groupModelProviders(providerOptions.value, {
+  current: formData.value.provider,
+}))
+const providerOthersExpanded = ref(false)
+const providerQuery = ref('')
+// Open regardless of the toggle: a search is typed, or the edited model uses one.
+const providerOthersForced = computed(() => othersGroupOpen(providerGroups.value.others, {
+  current: formData.value.provider,
+  query: providerQuery.value,
+}))
+const providerOthersOpen = computed(() => providerOthersExpanded.value || providerOthersForced.value)
 
 const selectedProvider = computed<ModelProviderOption | undefined>(() => {
   const id = formData.value.provider
@@ -3177,6 +3233,29 @@ const handleCancel = () => {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+  }
+
+  // « Afficher les autres fournisseurs » (config/hiddenFeatures.ts).
+  .provider-others-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px;
+    border: 0;
+    border-top: 1px solid var(--td-component-stroke);
+    background: transparent;
+    color: var(--td-brand-color);
+    font: inherit;
+    font-size: var(--app-text-sm);
+    text-align: left;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: var(--td-bg-color-container-hover);
     }
   }
 }

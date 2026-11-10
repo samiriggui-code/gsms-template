@@ -286,7 +286,7 @@ v0.8.2 起的两处请求字段变化：
 
 `MCPService` 列表项带 `Catalog`（工具数、是否过期、同步时间）和 `UsageInstructions` 字段。
 
-### MCP 端点（WeKnora 作为 MCP Server）— `client/mcp_endpoint.go`
+### MCP 端点（GsKnora 作为 MCP Server）— `client/mcp_endpoint.go`
 | 方法 | 说明 |
 |---|---|
 | `ListMCPEndpoints` / `GetMCPEndpoint` / `CreateMCPEndpoint` / `UpdateMCPEndpoint` / `DeleteMCPEndpoint` | 工作空间对外发布的 MCP 端点 CRUD；创建响应中的 `Token` 只返回一次 |

@@ -1,14 +1,14 @@
 # Overall architecture
-WeKnora consists of a Web UI, a Go main service, and a Python document parsing service. Business data is persisted in a database; Redis schedules asynchronous tasks. Vector storage, object storage, the knowledge graph, and model services are configurable per deployment.
+GsKnora consists of a Web UI, a Go main service, and a Python document parsing service. Business data is persisted in a database; Redis schedules asynchronous tasks. Vector storage, object storage, the knowledge graph, and model services are configurable per deployment.
 
 
 ## Assistant and persistent tasks
-The built-in WeKnora Assistant builds on the existing Agent engine, an admin operations catalog, and product documentation shipped with the application. Page context helps interpret the task; actual operations still go through role and resource authorization. Collaboration instances, approvals, and run suspensions are persisted; the automation scheduler starts assistant sessions on behalf of the task owner and records runs and in-app notifications.
+The built-in GsKnora Assistant builds on the existing Agent engine, an admin operations catalog, and product documentation shipped with the application. Page context helps interpret the task; actual operations still go through role and resource authorization. Collaboration instances, approvals, and run suspensions are persisted; the automation scheduler starts assistant sessions on behalf of the task owner and records runs and in-app notifications.
 
-User entry points: [WeKnora Assistant](../03-features/26-weknora-assistant.md), [Automations](../03-features/27-automations.md), and [Execution permissions](../03-features/28-agent-permissions.md).
+User entry points: [GsKnora Assistant](../03-features/26-weknora-assistant.md), [Automations](../03-features/27-automations.md), and [Execution permissions](../03-features/28-agent-permissions.md).
 
 ## System composition {#system-composition}
-WeKnora uses a three-process core architecture—main service, frontend, and document parsing microservice—plus two infrastructure dependencies, PostgreSQL and Redis. Other components (vector database, knowledge graph, web search, etc.) are optional and enabled via Docker Compose profiles.
+GsKnora uses a three-process core architecture—main service, frontend, and document parsing microservice—plus two infrastructure dependencies, PostgreSQL and Redis. Other components (vector database, knowledge graph, web search, etc.) are optional and enabled via Docker Compose profiles.
 
 ### Core services (default startup) {#core-services-default-startup}
 | Service | Image / build | Port | Role |
@@ -18,7 +18,7 @@ WeKnora uses a three-process core architecture—main service, frontend, and doc
 | `docreader` | `wechatopenai/weknora-docreader` (`docker/Dockerfile.docreader`, Python) | `50051` (expose on compose network only, not mapped on host) | Parsing microservice: gRPC server, parsing and page rendering for PDF/DOCX/Excel/EPUB/Web and 25+ formats. Health check `grpc_health_probe` |
 | `postgres` | `paradedb/paradedb:v0.25.11-pg17` | `5432` (internal network) | Primary database. ParadeDB includes BM25 and pgvector; **default deployment does not require a separate vector database** (`RETRIEVE_DRIVER=postgres`) |
 | `redis` | `redis:7.0-alpine` (`appendonly` + `requirepass`) | `6379` (internal network) | Asynq queue, SSE stream management (multi-instance), `system_settings` pub/sub, rate limiting, and distributed per-model concurrency gates |
-| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Standard WeKnora runtime image; used directly for workspace Docker backend, or registered via template API when integrating CubeSandbox/E2B for Agent Skills |
+| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Standard GsKnora runtime image; used directly for workspace Docker backend, or registered via template API when integrating CubeSandbox/E2B for Agent Skills |
 
 `app` and `docreader` share volume `docreader-tmp` (mounted at `/tmp/docreader`) for parsed images; `app` local file storage volume is `data-files` (`/data/files`).
 
@@ -32,7 +32,7 @@ WeKnora uses a three-process core architecture—main service, frontend, and doc
 | `doris-fe` + `doris-be` | `doris` | Apache Doris 4.1 retrieval (FE MySQL 9030 / FE HTTP 8030 Stream Load / BE 8040) |
 | `odl-hybrid` | `odl-hybrid` | OpenDataLoader PDF hybrid backend (docreader calls HTTP `:5002`) |
 | `dex` | `dex` / `full` | OIDC test IdP (with `OIDC_AUTH_ENABLE`) |
-| `langfuse-*` (web/worker/clickhouse/minio/db-init) | `langfuse` | Self-hosted LLM observability stack; reuses WeKnora postgres (new `langfuse` DB) and redis (DB 1) |
+| `langfuse-*` (web/worker/clickhouse/minio/db-init) | `langfuse` | Self-hosted LLM observability stack; reuses GsKnora postgres (new `langfuse` DB) and redis (DB 1) |
 
 The Go backend can also connect directly to external engines not in compose: Elasticsearch v7/v8, OpenSearch, Tencent Cloud VectorDB, and eight object storage backends (local/MinIO/COS/TOS/S3/OSS/KS3/OBS).
 
@@ -184,8 +184,8 @@ The chat path (`POST /api/v1/knowledge-chat/:session_id` or agent-chat) is synch
 | `frontend/` | Vue3 + Vite + TDesign Web frontend; assets served by NGINX or embedded in Lite mode |
 | `docreader/` | Python gRPC parsing microservice: `main.py`, `parser/` (25+ parsers), `splitter/`, `proto/`, `Dockerfile.docreader` build |
 | `cli/` | `weknora` CLI: knowledge bases, documents, retrieval, sessions, agents, models, MCP, skills, `doctor`; see [CLI](../05-clients/02-cli.md) |
-| `client/` | Go SDK wrapping WeKnora API as HTTP client |
-| `mcp-server/` | Python MCP server (`weknora_mcp_server.py`) exposing WeKnora API as MCP tools |
+| `client/` | Go SDK wrapping GsKnora API as HTTP client |
+| `mcp-server/` | Python MCP server (`weknora_mcp_server.py`) exposing GsKnora API as MCP tools |
 | `miniprogram/` | WeChat mini program client (WXML/WXSS/JS) |
 | `migrations/` | golang-migrate: `versioned/` (Postgres `NNNNNN_*.up/down.sql`), `sqlite/` (Lite), `paradedb/`, `mysql/` |
 | `config/` | Runtime config: `config.yaml`, `builtin_agents.yaml`, `agent_type_presets.yaml`, `builtin_models.yaml.example`, `models.json.example`, `prompt_templates/` |

@@ -1,4 +1,4 @@
-# Handoff — Global-IT-SS AI Engine (2 nov. 2026)
+# Handoff — GsKnora (2 nov. 2026)
 
 Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé depuis le 1er nov.** (médias sous licence Metronic). Forks sources (lecture seule) : `samiriggui-code/WeKnora`, `samiriggui-code/TencentDB-Agent-Memory` (branche `feat/server_team@ecc01a5`).
 
@@ -19,6 +19,10 @@ Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé 
 - **Déployé :** **#39 à #42 ne sont pas encore déployés** (voix, masquages). Le VPS (`/opt/global-it-ss`, projet Compose `globalitss`) tourne sur `473bd9d81`, donc **avec #31 à #37** : images reconstruites le 1er nov. vers 02:25 (heure de Paris), base migrée de 134 à 137, sauvegarde préalable dans `backups/globalitss-20261101T012131Z.sql.gz`. Vérifié le 1er nov. après-midi : www, /docs/ et app.global-it-ss.com répondent 200, médias servis, aucune erreur fatale dans les journaux. `SYSTEM_AES_KEY` : la clé du VPS faisait 64 caractères (générée avec `openssl rand -hex 32`), donc le backend l'ignorait et ne chiffrait rien. La base ne contenait aucune valeur chiffrée ni aucun modèle. Le 1er nov., la seule ligne `SYSTEM_AES_KEY` a été remplacée par une clé de 32 caractères (`openssl rand -hex 16`), après une copie dans `.env.bak.20261101T131707Z`, puis le conteneur `app` a été recréé. **Cette clé ne doit plus changer** : la perdre rend irrécupérables les secrets chiffrés avec elle.
 - **Accès du VPS au dépôt privé :** clé de déploiement en lecture seule `/root/.ssh/gsms_template_deploy`, déclarée sur GitHub (« VPS global-it-ss (lecture seule) »). L'alias SSH `github-gsms-template` est dans `/root/.ssh/config`, et le remote `origin` de `/opt/global-it-ss` pointe sur `git@github-gsms-template:samiriggui-code/gsms-template.git`. `git ls-remote` testé OK : le prochain `git pull` fonctionnera.
 - **À faire en priorité :** voir §6.
+- **Marque :** la plateforme s’appelle **GsKnora** (« GS » de GSMS + « Knora », sur le modèle de WeKnora). Branche `feat/marque-gsknora` : nom visible dans l’interface (toutes les langues), l’assistant intégré, les prompts, la doc et le README ; page [Licences et crédits](website-docs/01-getting-started/07-licences-credits.md). Les noms techniques (`weknora`, `WEKNORA_*`, `X-WeKnora-Signature`, module Go, images Docker) ne changent pas.
+
+- **Report depuis la première appli bâtie sur le socle** (branche `feat/report-depuis-qualiopi`) : sauvegardes (`deploy/sauvegardes.md`), canal WhatsApp, conversation vocale, nom de l'assistant, masquage des intégrations propres à la Chine (`SHOW_CHINA_INTEGRATIONS`), dictionnaire de prononciation (vide, `RegisterPronunciations` / `RegisterDictationFixes`), Espace IA et briefs (`frontend/src/views/espace-ia/`), composants de page (`frontend/src/components/page-kit/`), conversations rangées (`frontend/src/views/conversations/`). Migration `000138` (SQLite `000055`).
+- **Fournisseurs de base, à garder disponibles et visibles :** **Ollama** (source locale des modèles et page Paramètres → Ollama), **l'API Claude d'Anthropic** (fournisseur `anthropic`, en tête de liste) et **ElevenLabs** (fournisseur `elevenlabs`, voix et transcription). Le masquage de la Chine ne les touche pas (`frontend/src/config/hiddenFeatures.ts`).
 
 ## 2. Travail du 31 oct. au 1er nov. (avec Claude)
 
@@ -88,6 +92,8 @@ Il permet de tester sans toucher au VPS.
 - Tout passe par branche + PR. Changements additifs par défaut ; une suppression n'est permise qu'avec l'accord explicite de samir. CodeRabbit relit, son Autofix reste désactivé, et Claude fait les corrections. La CI doit être verte, golangci-lint compris (lignes ≤ 120 caractères, gofumpt, errcheck).
 - Déploiement sur le VPS global-it-ss.com : depuis le PC de samir, jamais depuis GitHub Actions. **Aucune nouvelle instance LLM.** On réutilise les 2 LLM de Qualiopi, la même clé OpenRouter, le même utilisateur SMTP et le même compte admin, renseignés uniquement dans le `.env` du VPS, qu'il ne faut jamais écraser. Base de données séparée, projet Compose isolé `globalitss`.
 - Ne jamais écrire de secret dans le repo ou la mémoire.
+- Données des clients (bases de connaissances, agents, documents, données de chaque appli) : elles ne sont pas dans git mais dans la base et les volumes du VPS. `deploy-vps.sh` les sauvegarde avant chaque mise à jour et s'arrête si la sauvegarde échoue ; une sauvegarde de nuit tourne aussi (chaque semaine, et quand un déclencheur d'appli le demande). Voir [deploy/sauvegardes.md](./deploy/sauvegardes.md).
+- Séparation du code (samir, 7 nov.) : le socle GsKnora/gsms-template et chaque appli bâtie dessus restent séparés ; les réglages d'une appli ne vont pas dans les Paramètres du socle.
 - Langues : français principal, anglais secondaire. Les autres locales frontend (zh, ja, ko, ru) reçoivent les textes anglais, pour l'audit des clés.
 - Les PR empilées (une branche construite sur une autre) sont fusionnées en squash : après chaque fusion, intégrer `main` dans la branche suivante par une fusion normale, sans push forcé, et vérifier qu'aucun bloc n'est dupliqué.
 
