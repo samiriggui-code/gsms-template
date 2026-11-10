@@ -1,15 +1,17 @@
 # GsKnora CLI (command-line tool)
-GsKnora CLI（命令名 `weknora`）用于管理知识库与文档、执行检索和流式问答。交互使用可选择可读输出，脚本和 AI Agent 可使用 JSON 响应、类型化错误、`--dry-run` 预演及 `weknora schema` 契约查询；`weknora mcp serve` 提供 MCP 服务。
+The GsKnora CLI (command `weknora`) manages knowledge bases and documents, runs search and streaming question answering. Interactive use can print readable output; scripts and AI agents get JSON responses, typed errors, `--dry-run` previews and the `weknora schema` contract; `weknora mcp serve` provides an MCP server.
 
-源码位于 `cli/`，是独立的 Go module（`github.com/Tencent/WeKnora/cli`），源码构建需要 Go 1.26+。命令入口为 `cli/cmd/root.go`。
+The source lives in `cli/`, a separate Go module (`github.com/Tencent/WeKnora/cli`); building from source needs Go 1.26+. The entry point is `cli/cmd/root.go`.
 
-自 v0.8.2 起，控制台「设置 → 发布集成 → CLI」提供接入引导页，按当前部署生成可复制的命令：
+"Settings → Publishing integrations → CLI" offers a setup page with commands generated for the current deployment:
 
-1. **安装**：从源码构建（需要 Git 与 Go 1.26+，示例适用于 macOS / Linux）；
-2. **连接**：`weknora profile add weknora --host '<当前服务地址>' --use && weknora auth login`，创建并启用名为 `weknora` 的 profile 后用邮箱和密码登录。服务地址保留反向代理路径前缀，末尾无需 `/api/v1`；已有同名 profile 时请换一个名称；
-3. **验证**：运行 `weknora doctor` 和 `weknora kb list`，确认服务与凭证可用。
+1. **Install**: download the CLI the server builds for Windows, macOS (Apple Silicon or Intel) or Linux (x86-64 or ARM64). The browser's system is preselected and the install command is ready to copy (`curl` on macOS / Linux, PowerShell on Windows). The server serves the binaries without authentication at `/api/v1/cli/downloads` (list) and `/api/v1/cli/download?platform=…`. Without binaries (development instance), the page says to build from `cli/` with Go 1.26+;
+2. **Connect**: `weknora profile add weknora --host '<server address>' --use && weknora auth login` creates and activates a profile named `weknora`, then logs in with email and password. Keep any reverse-proxy path prefix and leave out `/api/v1`; pick another name if the profile already exists;
+3. **Verify**: run `weknora doctor` and `weknora kb list` to check the server and the credentials.
 
-页面右侧另给出常用命令（上传、检索、问答、列出智能体）和 MCP 客户端配置示例（`"args": ["--profile", "weknora", "mcp", "serve"]`）。
+The right-hand panel also lists common commands (upload, search, questions, agents) and an MCP client configuration example (`"args": ["--profile", "weknora", "mcp", "serve"]`).
+
+> The rest of this page has not been translated from Chinese yet.
 
 <Screenshot
   src="/screenshots/integration-cli.png"

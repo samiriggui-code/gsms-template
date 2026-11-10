@@ -58,6 +58,9 @@ var noAuthAPI = map[string][]string{
 	// Teams / Zoom / Google Meet OAuth redirect, authenticated by the single-use state.
 	"/api/v1/integrations/meetings-oauth/callback": {"GET"},
 	"/api/v1/auth/refresh":                         {"POST"},
+	// The command-line client: public binaries, fetched before any login.
+	"/api/v1/cli/downloads": {"GET"},
+	"/api/v1/cli/download":  {"GET"},
 	// IM platforms (Feishu, Slack, etc.) commonly issue a HEAD request
 	// before GET to validate Content-Type / Content-Length when rendering
 	// image previews — both verbs must be allowed for image links to work.

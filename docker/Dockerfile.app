@@ -101,6 +101,23 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     fi
 RUN --mount=type=cache,target=/go/pkg/mod cp -r /go/pkg/mod/github.com/yanyiwu/ /app/yanyiwu/
 
+# The command-line client, for each platform users download it on. Pure Go,
+# so it cross-compiles without cgo; the server serves these files at
+# /api/v1/cli/download (internal/handler/cli_download.go).
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    cd cli && mkdir -p /app/cli-dist && \
+    for target in windows/amd64 darwin/arm64 darwin/amd64 linux/amd64 linux/arm64; do \
+        os=${target%/*}; arch=${target#*/}; ext=""; \
+        if [ "$os" = "windows" ]; then ext=".exe"; fi; \
+        CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+            -ldflags "-s -w \
+                -X github.com/Tencent/WeKnora/cli/internal/build.Version=${VERSION_ARG:-dev} \
+                -X github.com/Tencent/WeKnora/cli/internal/build.Commit=${COMMIT_ID_ARG:-none} \
+                -X github.com/Tencent/WeKnora/cli/internal/build.Date=${BUILD_TIME_ARG:-unknown}" \
+            -o /app/cli-dist/weknora-$os-$arch$ext . || exit 1; \
+    done
+
 # Final stage
 FROM debian:12.12-slim
 
@@ -157,6 +174,7 @@ COPY --from=builder /app/migrations ./migrations
 COPY --from=builder /app/dataset/samples ./dataset/samples
 COPY --from=builder /root/.duckdb /home/appuser/.duckdb
 COPY --from=builder /app/WeKnora .
+COPY --from=builder /app/cli-dist ./cli-dist
 COPY --from=builder /license-bundle/ ./
 
 # Copy and make entrypoint script executable

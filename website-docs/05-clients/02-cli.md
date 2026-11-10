@@ -6,7 +6,7 @@ Sources : `cli/`, module Go indépendant (`github.com/Tencent/WeKnora/cli`), bui
 
 Depuis v0.8.2, « Paramètres → Intégrations de publication → CLI » propose un guide avec commandes copiables pour le déploiement courant :
 
-1. **Installation** : build depuis les sources (Git + Go 1.26+, exemples macOS / Linux) ;
+1. **Installation** : téléchargement de la CLI compilée par le serveur pour Windows, macOS (Apple Silicon ou Intel) ou Linux (x86-64 ou ARM64), avec le système du navigateur présélectionné et la commande d'installation prête à copier (`curl` sous macOS / Linux, PowerShell sous Windows). Le serveur sert les binaires sans authentification sur `/api/v1/cli/downloads` (liste) et `/api/v1/cli/download?platform=…`. Sans binaire (instance de développement), la page indique de compiler depuis `cli/` avec Go 1.26+ ;
 2. **Connexion** : `weknora profile add weknora --host '<adresse du service>' --use && weknora auth login` — profile nommé `weknora`, connexion email/mot de passe. Conserver le préfixe de chemin du reverse proxy ; pas de `/api/v1` en suffixe ; renommer le profile s’il existe déjà ;
 3. **Vérification** : `weknora doctor` et `weknora kb list`.
 
