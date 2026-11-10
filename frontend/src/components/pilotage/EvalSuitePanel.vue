@@ -16,7 +16,7 @@
         </t-button>
       </div>
       <t-table row-key="id" :data="sets" :columns="setColumns" :loading="loadingSets" size="small"
-        :empty="t('evalSuiteSettings.empty')" table-layout="auto" hover @row-click="({ row }) => openSet(row.id)">
+        :empty="t('evalSuiteSettings.empty')" table-layout="auto" hover @row-click="(ctx: any) => openSet(ctx.row.id)">
         <template #agent="{ row }">{{ agentName(row.agent_id) }}</template>
         <template #last_run="{ row }">
           <template v-if="row.last_run">
@@ -132,7 +132,7 @@
 
         <t-table row-key="id" :data="runs" :columns="runColumns" :loading="loadingRuns" size="small"
           :empty="t('evalSuiteSettings.noRuns')" table-layout="auto" hover
-          @row-click="({ row }) => openRun(row.id)">
+          @row-click="(ctx: any) => openRun(ctx.row.id)">
           <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
           <template #status="{ row }">
             <t-tag :theme="statusTheme(row.status)" variant="light" size="small">
