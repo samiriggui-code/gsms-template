@@ -31,6 +31,8 @@ export const SETTINGS_SECTION_MIN_ROLE: Record<string, SettingsRoleKey> = {
   memory: 'admin',
   // Blocked terms and the incident journal are workspace administration.
   guardrails: 'admin',
+  // The price list of the cost dashboard (Pilotage) is workspace administration.
+  costs: 'admin',
   // Members read which model each feature falls back to; editing is Admin+ inside.
   defaults: 'viewer',
   // Everyone sets their own preferences; the workspace part is Admin+ inside.

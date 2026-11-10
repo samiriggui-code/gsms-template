@@ -8,6 +8,7 @@
       </t-tabs>
     </header>
     <section class="pilotage-page__main">
+      <CostDashboardPanel v-if="tab === 'costs'" />
       <EvalSuitePanel v-if="tab === 'evaluations'" />
     </section>
   </main>
@@ -17,6 +18,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import CostDashboardPanel from '@/components/pilotage/CostDashboardPanel.vue'
 import EvalSuitePanel from '@/components/pilotage/EvalSuitePanel.vue'
 
 const { t } = useI18n()
@@ -25,6 +27,7 @@ const router = useRouter()
 
 // Workspace monitoring: what the agents answer, and what it costs.
 const tabs = computed(() => [
+  { key: 'costs', label: t('costDashboard.title') },
   { key: 'evaluations', label: t('evalSuiteSettings.title') },
 ])
 
