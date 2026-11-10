@@ -1,4 +1,4 @@
-# Global-IT-SS AI Engine — Audit WeKnora × TencentDB Agent Memory
+# GsKnora — Audit WeKnora × TencentDB Agent Memory
 
 Audit en lecture seule, réalisé le 29/10/2026. Aucun code n'a été modifié, aucune fusion n'a été commencée (phase 6 : attente de validation).
 

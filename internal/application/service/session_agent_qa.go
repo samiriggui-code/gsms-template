@@ -74,10 +74,15 @@ func (s *sessionService) AgentQA(
 		return errors.New("custom agent configuration is required for agent QA")
 	}
 
+	refused, logQuery := s.guardQuestion(ctx, req, eventBus, true)
+	if refused {
+		return nil
+	}
+
 	// Resolve retrieval tenant using shared helper
 	agentTenantID := s.resolveRetrievalTenantID(ctx, req)
 	logger.Infof(ctx, "Start agent-based question answering, session ID: %s, agent tenant ID: %d, query: %s, session: %s",
-		sessionID, agentTenantID, req.Query, string(sessionJSON))
+		sessionID, agentTenantID, logQuery, string(sessionJSON))
 
 	var tenantInfo *types.Tenant
 	if v := ctx.Value(types.TenantInfoContextKey); v != nil {
@@ -668,9 +673,10 @@ func (s *sessionService) buildAgentConfig(
 		if types.GrantsOperationCatalog(req.CustomAgent) {
 			agentConfig.OperationsAgentID = req.CustomAgent.ID
 			agentConfig.AssistantAccess = tenantInfo.AssistantConfig.EffectiveAccessLevel(req.AssistantAccess)
-			if cfg := tenantInfo.AssistantConfig; cfg != nil {
-				agentConfig.AssistantName = strings.TrimSpace(cfg.DisplayName)
-			}
+		}
+		// Every agent of the workspace answers under the name the workspace chose (not only the operations one).
+		if cfg := tenantInfo.AssistantConfig; cfg != nil {
+			agentConfig.AssistantName = strings.TrimSpace(cfg.DisplayName)
 		}
 		if agentConfig.AssistantAccess == types.AssistantAccessReadOnly {
 			// Wiki tools write outside the catalog; read-only covers them too.

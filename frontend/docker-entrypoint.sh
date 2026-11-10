@@ -16,6 +16,13 @@ if [ "$SKILL_MB" -gt 512 ] 2>/dev/null; then
   SKILL_MB=512
 fi
 
+# China-only integrations (WeCom, DingTalk, Feishu, Yuque...) stay hidden unless
+# SHOW_CHINA_INTEGRATIONS=true (frontend/src/config/hiddenFeatures.ts).
+RUNTIME_SHOW_CHINA_INTEGRATIONS=false
+case "${SHOW_CHINA_INTEGRATIONS:-}" in
+  true|1|yes) RUNTIME_SHOW_CHINA_INTEGRATIONS=true ;;
+esac
+
 PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-https://www.global-it-ss.com}"
 DOCS_BASE_URL="${DOCS_BASE_URL:-https://www.global-it-ss.com/docs/}"
 
@@ -25,7 +32,8 @@ window.__RUNTIME_CONFIG__ = {
   MAX_SKILL_BUNDLE_SIZE_MB: ${SKILL_MB},
   DEFAULT_LOCALE: "${RUNTIME_DEFAULT_LOCALE}",
   PUBLIC_SITE_URL: "${PUBLIC_SITE_URL}",
-  DOCS_BASE_URL: "${DOCS_BASE_URL}"
+  DOCS_BASE_URL: "${DOCS_BASE_URL}",
+  SHOW_CHINA_INTEGRATIONS: ${RUNTIME_SHOW_CHINA_INTEGRATIONS}
 };
 EOF
 

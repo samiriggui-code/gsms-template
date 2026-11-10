@@ -1,5 +1,5 @@
 # Frontend Web (frontend/)
-Le frontend Web de WeKnora est une application monopage (SPA) basée sur **Vue 3 + TypeScript + Vite**, comprenant toutes les interfaces interactives pour la gestion de la base de connaissances, les dialogues avec les agents, la collaboration organisationnelle et les paramètres du système. Le même code sert simultanément trois formes :
+Le frontend Web de GsKnora est une application monopage (SPA) basée sur **Vue 3 + TypeScript + Vite**, comprenant toutes les interfaces interactives pour la gestion de la base de connaissances, les dialogues avec les agents, la collaboration organisationnelle et les paramètres du système. Le même code sert simultanément trois formes :
 
 1. **Déploiement Web standard** : Les produits construits par Vite sont hébergés par un conteneur nginx, avec `/api` proxy inverse vers le backend ;
 2. **Intégration Web (Embed)** : Entrée légère indépendante `frontend/embed.html` + `frontend/src/embed-main.ts`, pour permettre aux sites tiers d'intégrer la conversation de l'agent via iframe / fenêtre flottante ;
@@ -58,7 +58,7 @@ flowchart TB
         WAILS["Bindings bureau (src/wailsjs)<br/>généré Wails"]
     end
 
-    BACKEND["API WeKnora<br/>(/api, /files)"]
+    BACKEND["API GsKnora<br/>(/api, /files)"]
 
     MAIN --> ROUTER --> VIEWS
     EMBED --> VIEWS

@@ -4,7 +4,7 @@ Dans une session, vous interrogez une base de connaissances ou des pièces joint
 
 ## Assistant et progression des tâches
 
-[L’assistant WeKnora](26-weknora-assistant.md) s’ouvre depuis la barre latérale, avec historique dédié. Les tâches multi-agents basculent entre dialogue principal et sous-tâches (sorties et actions en attente). Les cartes d’approbation restent utilisables après rechargement ; règles dans [Permissions d’exécution et approbations](28-agent-permissions.md).
+[L’assistant GsKnora](26-weknora-assistant.md) s’ouvre depuis la barre latérale, avec historique dédié. Les tâches multi-agents basculent entre dialogue principal et sous-tâches (sorties et actions en attente). Les cartes d’approbation restent utilisables après rechargement ; règles dans [Permissions d’exécution et approbations](28-agent-permissions.md).
 
 Les commandes Shell longues peuvent tourner en arrière-plan : carte avec état, sortie et annulation. Vous pouvez continuer à affiner pendant l’attente. Après annulation ou interruption, vérifier le résultat avant de relancer pour éviter de répéter une action déjà effective.
 

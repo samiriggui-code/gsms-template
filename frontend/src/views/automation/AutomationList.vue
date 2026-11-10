@@ -25,6 +25,8 @@
     </div>
 
     <section v-else class="automation-page__main">
+      <!-- Modèles prêts à l'emploi (views/espace-ia) -->
+      <AutomationTemplates @use="openTemplate" />
       <div v-if="automations.length > 0 && filtered.length === 0" class="empty-state">
         <t-empty :description="t('common.noResult')" />
         <t-button variant="outline" @click="query = ''">{{ t('common.clear') }}</t-button>
@@ -92,7 +94,7 @@
     </section>
 
     <AssistantCreateDialog v-model:visible="assistantCreateVisible" kind="automation" @manual="openEditor(null)" />
-    <AutomationEditor v-model:visible="editorVisible" :automation="editing" @saved="onSaved" />
+    <AutomationEditor v-model:visible="editorVisible" :automation="editing" :draft="draft" @saved="onSaved" />
     <AutomationDetail v-model:visible="detailVisible" :automation="detail"
       :focus-run-id="focusRunId" @changed="onSaved" @edit="openEditor" />
   </main>
@@ -120,6 +122,8 @@ import AutomationStatusTag from './AutomationStatusTag.vue'
 import ChatActionIcon from '@/components/ChatActionIcon.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 import AssistantCreateDialog from '@/components/assistant/AssistantCreateDialog.vue'
+import AutomationTemplates from '@/views/espace-ia/AutomationTemplates.vue'
+import type { AutomationInput } from '@/api/automation'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -199,8 +203,19 @@ function onSaved(item: Automation) {
   void load(true)
 }
 
+// Brouillon prérempli par un modèle ; vide pour une création ordinaire.
+const draft = ref<AutomationInput | null>(null)
+
+function openTemplate(input: AutomationInput) {
+  editing.value = null
+  draft.value = input
+  detailVisible.value = false
+  editorVisible.value = true
+}
+
 function openEditor(item: Automation | null) {
   editing.value = item
+  draft.value = null
   detailVisible.value = false
   editorVisible.value = true
 }
@@ -333,6 +348,13 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+// 390 px : le bouton « Nouvelle automatisation » et la recherche passent sous le titre au lieu d'être coupés.
+@media (max-width: 720px) {
+  .automation-page__title-row { flex-wrap: wrap; gap: var(--app-space-2); }
+  .automation-page__tools { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
+  .automation-page__search { flex: 1 1 160px; width: auto; }
 }
 
 .automation-page__search {

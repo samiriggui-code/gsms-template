@@ -1,6 +1,6 @@
 # Global-IT-SS — après `git clone`
 
-Ce dépôt (**gsms-template**) est le fork WeKnora / moteur GIS. Une étape **obligatoire** n’est pas faite par `git clone` seul.
+Ce dépôt (**gsms-template**) est le fork WeKnora qui porte la marque **GsKnora** (moteur GIS). Une étape **obligatoire** n’est pas faite par `git clone` seul.
 
 ## Dossier `research/` (veille Tencent)
 

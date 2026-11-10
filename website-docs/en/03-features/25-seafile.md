@@ -11,7 +11,7 @@ Use an account that can sign in to Seafile with at least read access on the targ
 
 On Seafile 10.0.1, **Web API Auth Token** in personal settings is hidden by default: the admin must set `ENABLE_GET_AUTH_TOKEN_BY_SESSION = True` in `seahub_settings.py` and restart Seahub. Otherwise `POST /api2/auth-token/` with credentials; with 2FA, supply the code per `X-Seafile-OTP` in the response.
 
-WeKnora’s test calls `/api2/auth/ping/`; library and folder visibility is handled when loading the tree.
+GsKnora’s test calls `/api2/auth/ping/`; library and folder visibility is handled when loading the tree.
 
 ## Configuration in the knowledge base
 
@@ -20,7 +20,7 @@ WeKnora’s test calls `/api2/auth/ping/`; library and folder visibility is hand
 3. Check library root, folder, or file. The first level lists accessible unencrypted libraries; progressive expansion; one source = one library, a second is rejected.
 4. Full/incremental, schedule, conflicts, sync deletion; save then test manual sync, logs, and parsing.
 
-Checking a folder = recursive sync (new files/subfolders included); a file = that file only; child covered by parent = keep the parent. The selector shows only WeKnora-importable extensions; `.zip` etc. are absent and not synced.
+Checking a folder = recursive sync (new files/subfolders included); a file = that file only; child covered by parent = keep the parent. The selector shows only GsKnora-importable extensions; `.zip` etc. are absent and not synced.
 
 ## Network and SSRF
 

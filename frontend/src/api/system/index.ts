@@ -138,6 +138,13 @@ export interface ParserEngineConfig {
   paddleocr_vl_endpoint?: string
   paddleocr_vl_use_seal_recognition?: boolean | null
   paddleocr_vl_use_chart_recognition?: boolean | null
+  // Docling (self-hosted docling-serve)
+  docling_endpoint?: string
+  docling_api_key?: string
+  docling_ocr_mode?: 'french' | 'fast'
+  // Mistral OCR API
+  mistral_ocr_api_key?: string
+  mistral_ocr_model?: string
   // PaddleOCR-VL 云 API 参数
   paddleocr_vl_cloud_token?: string
   paddleocr_vl_cloud_model?: string

@@ -51,6 +51,8 @@ export interface Automation {
   approval_timeout_minutes: number
   limits: AutomationLimits
   notify_on_success: boolean
+  /** A successful run sends a « brief ready » notification that offers to have it read aloud. */
+  announce_by_voice?: boolean
   next_run_at: string | null
   last_run_at: string | null
   last_success_at: string | null
@@ -77,6 +79,7 @@ export type AutomationInput = Partial<Pick<Automation,
   | 'approval_timeout_minutes'
   | 'limits'
   | 'notify_on_success'
+  | 'announce_by_voice'
 >>
 
 export interface AutomationRun {
@@ -200,6 +203,7 @@ export type NotificationKind =
   | 'automation.failed'
   | 'automation.awaiting_approval'
   | 'automation.paused'
+  | 'automation.brief_ready'
 
 export interface AppNotification {
   id: string

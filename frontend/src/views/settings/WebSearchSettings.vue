@@ -181,6 +181,7 @@
             <t-select
               v-model="providerForm.provider"
               :disabled="!!editingProvider"
+              :popup-props="{ overlayClassName: 'websearch-type-popup' }"
               @change="onProviderTypeChange"
             >
               <!--
@@ -189,7 +190,22 @@
                 "免费"分类对用户决策没什么帮助（DuckDuckGo / SearXNG 也都
                 需要可用的网络/自托管实例），反而占视觉空间。
               -->
-              <t-option v-for="pt in providerTypes" :key="pt.id" :value="pt.id" :label="pt.name" />
+              <t-option v-for="pt in providerTypeGroups.main" :key="pt.id" :value="pt.id" :label="pt.name" />
+              <!-- Search engines aimed at China: collapsed group (config/hiddenFeatures.ts). -->
+              <t-option-group v-if="providerTypeOthersOpen && providerTypeGroups.others.length"
+                :label="t('hiddenIntegrations.autresFournisseurs')">
+                <t-option v-for="pt in providerTypeGroups.others" :key="pt.id" :value="pt.id" :label="pt.name" />
+              </t-option-group>
+              <template v-if="providerTypeGroups.others.length && !providerTypeOthersForced" #panelBottomContent>
+                <button type="button" class="provider-others-toggle"
+                  :aria-expanded="providerTypeOthersOpen"
+                  @click="providerTypeOthersExpanded = !providerTypeOthersExpanded">
+                  <t-icon :name="providerTypeOthersOpen ? 'chevron-up' : 'chevron-down'" size="14px" />
+                  {{ providerTypeOthersOpen
+                    ? t('hiddenIntegrations.masquerAutres')
+                    : t('hiddenIntegrations.afficherAutres', { n: providerTypeGroups.others.length }) }}
+                </button>
+              </template>
             </t-select>
           </div>
 
@@ -356,6 +372,7 @@ import { useConfirmDelete } from '@/components/settings/useConfirmDelete'
 import { useAuthStore } from '@/stores/auth'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import { providerLogo } from './providerLogos'
+import { groupWebSearchProviders, othersGroupOpen } from '@/config/hiddenFeatures'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -365,6 +382,19 @@ const confirmDelete = useConfirmDelete()
 // ===== State =====
 const providerEntities = ref<WebSearchProviderEntity[]>([])
 const providerTypes = ref<WebSearchProviderTypeInfo[]>([])
+
+// Picker for this deployment (config/hiddenFeatures.ts): engines aimed at
+// China are hidden, unless the provider being edited is one of them.
+const providerTypeGroups = computed(() => groupWebSearchProviders(providerTypes.value, {
+  current: providerForm.value.provider,
+}))
+const providerTypeOthersExpanded = ref(false)
+const providerTypeOthersForced = computed(() => othersGroupOpen(providerTypeGroups.value.others, {
+  current: providerForm.value.provider,
+}))
+const providerTypeOthersOpen = computed(() => providerTypeOthersExpanded.value || providerTypeOthersForced.value)
+// First type offered to a new provider.
+const defaultProviderType = () => providerTypeGroups.value.main[0]?.id || providerTypes.value[0]?.id || 'duckduckgo'
 const showAddProviderDialog = ref(false)
 const editingProvider = ref<WebSearchProviderEntity | null>(null)
 const testing = ref(false)
@@ -567,10 +597,10 @@ const openAddDialog = () => {
   editingProvider.value = null
   providerForm.value = {
     name: '',
-    provider: providerTypes.value[0]?.id || 'duckduckgo',
+    provider: defaultProviderType(),
     description: '',
     parameters: {
-      extra_config: providerConfigDefaults(providerTypes.value[0]?.id || 'duckduckgo'),
+      extra_config: providerConfigDefaults(defaultProviderType()),
     },
     is_default: providerEntities.value.length === 0
   }
@@ -1161,5 +1191,28 @@ onMounted(async () => {
 .websearch-drawer--deepseek .setting-drawer__header-icon {
   background: rgba(77, 107, 254, 0.12);
   color: #4D6BFE;
+}
+
+// « Afficher les autres fournisseurs » (config/hiddenFeatures.ts).
+.websearch-type-popup .provider-others-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: 0;
+  border-top: 1px solid var(--td-component-stroke);
+  background: transparent;
+  color: var(--td-brand-color);
+  font: inherit;
+  font-size: var(--app-text-sm);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--td-bg-color-container-hover);
+  }
 }
 </style>

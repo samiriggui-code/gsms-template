@@ -1,4 +1,4 @@
-# gsms-template — moteur Global-IT-SS
+# gsms-template — GsKnora (moteur Global-IT-SS)
 
 Ce dépôt est le socle du template Global-IT-SS. Il part de WeKnora (Tencent, licence MIT) et accueillera les capacités portées depuis TencentDB Agent Memory (Tencent, licence MIT).
 

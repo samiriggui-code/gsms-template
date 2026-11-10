@@ -1,6 +1,6 @@
 # Vue d'ensemble de l'API
 
-L’API HTTP WeKnora utilise le préfixe `/api/v1`, avec authentification JWT, clé API et jeton Embed ; les points d’entrée du serveur MCP intégré emploient un jeton d’endpoint distinct. Avant d’appeler les ressources, choisissez les identifiants selon le type de client et respectez les conventions communes de réponse, d’erreurs, de pagination et d’événements en flux.
+L’API HTTP GsKnora utilise le préfixe `/api/v1`, avec authentification JWT, clé API et jeton Embed ; les points d’entrée du serveur MCP intégré emploient un jeton d’endpoint distinct. Avant d’appeler les ressources, choisissez les identifiants selon le type de client et respectez les conventions communes de réponse, d’erreurs, de pagination et d’événements en flux.
 
 Plans d’automatisation, historique d’exécution et notifications internes : [API Automatisations](02-api-automations.md) ; ces interfaces sont réservées aux utilisateurs connectés pour gérer leurs propres tâches et n’acceptent pas de clé API.
 
@@ -222,7 +222,7 @@ Interfaces concernées : `POST /knowledge-chat/{session_id}`, `POST /agent-chat/
 Points à connaître :
 
 - **Capacité lien externe requise** : lien direct = présigné backend stockage, ou `APP_EXTERNAL_URL` + `/r/<token>`. Si aucun (ex. stockage local sans `APP_EXTERNAL_URL`), la référence reste `resource://` ; repli `/files` possible ;
-- **Liens directs lisibles anonymement et limités dans le temps** (grant WeKnora 2 h, présigné MinIO 24 h) : toute personne avec le lien peut lire avant expiration — ne pas logger ni transférer à des tiers non autorisés ;
+- **Liens directs lisibles anonymement et limités dans le temps** (grant GsKnora 2 h, présigné MinIO 24 h) : toute personne avec le lien peut lire avant expiration — ne pas logger ni transférer à des tiers non autorisés ;
 - **Canaux embed non supportés** : routes `/api/v1/embed/...` imposent `handle` ; images visiteur via proxy auth au niveau canal ;
 - **Clé API KB restreinte + `public` → 403** : ces clés ne peuvent pas accéder au proxy `/files` ; un lien anonyme contournerait la même restriction ;
 - **Réutilisation du lien direct pour le même fichier** pendant la validité ; pas de réémission répétée de credentials, cache client/CDN efficace.

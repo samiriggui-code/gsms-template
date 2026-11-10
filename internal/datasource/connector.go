@@ -257,10 +257,10 @@ var ConnectorMetadataRegistry = map[string]ConnectorMetadata{
 	types.ConnectorTypeOneDrive: {
 		Type:         types.ConnectorTypeOneDrive,
 		Name:         "OneDrive / SharePoint",
-		Description:  "Sync documents and files from Microsoft OneDrive",
+		Description:  "Sync folders and files from SharePoint document libraries, including Teams files",
 		Priority:     6,
 		AuthType:     "oauth2",
-		Capabilities: []string{"incremental"},
+		Capabilities: []string{"incremental", "hierarchical", "deletion_sync"},
 	},
 	types.ConnectorTypeDingTalk: {
 		Type:         types.ConnectorTypeDingTalk,

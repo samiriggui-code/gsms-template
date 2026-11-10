@@ -8,6 +8,7 @@ import (
 )
 
 var parserOutboundURLKeys = []string{
+	"docling_endpoint",
 	"mineru_endpoint",
 	"mineru_vlm_server_url",
 	"odl_hybrid_url",

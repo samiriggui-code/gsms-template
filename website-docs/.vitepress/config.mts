@@ -90,22 +90,21 @@ function tokenize(text: string): string[] {
   return tokens
 }
 
-const repo = 'https://github.com/Tencent/WeKnora'
 
 export default withMermaid(
   defineConfig({
-    title: 'Global-IT-SS',
-    titleTemplate: ':title · Documentation WeKnora',
-    description: 'Documentation WeKnora (Global-IT-SS) : déploiement, configuration, fonctions, référence API et développement.',
+    title: 'GsKnora',
+    titleTemplate: ':title · Documentation GsKnora',
+    description: 'Documentation GsKnora (Global-IT-SS) : déploiement, configuration, fonctions, référence API et développement.',
     lang: 'fr',
     locales: {
       root: { label: 'Français', lang: 'fr' },
       en: {
         label: 'English',
         lang: 'en',
-        title: 'Global-IT-SS',
-        titleTemplate: ':title · WeKnora docs',
-        description: 'WeKnora documentation (Global-IT-SS): deploy, configure, features, API reference, and development.',
+        title: 'GsKnora',
+        titleTemplate: ':title · GsKnora docs',
+        description: 'GsKnora documentation (Global-IT-SS): deploy, configure, features, API reference, and development.',
         themeConfig: {
           sidebar: sidebarEn,
           outline: { level: [2, 3], label: 'On this page' },
@@ -116,7 +115,6 @@ export default withMermaid(
           lightModeSwitchTitle: 'Switch to light',
           darkModeSwitchTitle: 'Switch to dark',
           lastUpdated: { text: 'Last updated', formatOptions: { dateStyle: 'medium', timeStyle: undefined } },
-          editLink: { pattern: `${repo}/edit/main/website-docs/:path`, text: 'Edit this page on GitHub' },
           search: {
             provider: 'local',
             options: {
@@ -133,8 +131,8 @@ export default withMermaid(
             },
           },
           footer: {
-            message: `Built from WeKnora ${repoVersionLabel} · MIT License`,
-            copyright: '© Tencent WeKnora',
+            message: 'GsKnora by Global-IT-SS · <a href="/docs/en/01-getting-started/07-licences-credits.html">Licenses and credits</a>',
+            copyright: '© Global-IT-SS',
           },
         },
       },
@@ -164,7 +162,7 @@ export default withMermaid(
       ['link', { rel: 'icon', href: '/docs/_home/brand-gis/icon.png', type: 'image/png' }],
       ['meta', { name: 'theme-color', content: '#101f38' }],
       ['meta', { property: 'og:type', content: 'website' }],
-      ['meta', { property: 'og:title', content: 'Global-IT-SS · Documentation WeKnora' }],
+      ['meta', { property: 'og:title', content: 'GsKnora · Documentation (Global-IT-SS)' }],
       [
         'meta',
         {
@@ -189,7 +187,7 @@ export default withMermaid(
 
     themeConfig: {
       logoLink: { link: '/', target: '_self' },
-      siteTitle: 'Global-IT-SS',
+      siteTitle: 'GsKnora',
 
       nav: [],
 
@@ -197,8 +195,6 @@ export default withMermaid(
       weknoraScreenshotSizes: readScreenshotSizes(resolve(root, 'public/screenshots')),
 
       sidebar,
-
-      socialLinks: [{ icon: 'github', link: repo }],
 
       outline: { level: [2, 3], label: 'Sur cette page' },
 
@@ -212,11 +208,6 @@ export default withMermaid(
       lastUpdated: {
         text: 'Dernière mise à jour',
         formatOptions: { dateStyle: 'medium', timeStyle: undefined },
-      },
-
-      editLink: {
-        pattern: `${repo}/edit/main/website-docs/:path`,
-        text: 'Modifier cette page sur GitHub',
       },
 
       search: {
@@ -248,8 +239,8 @@ export default withMermaid(
       },
 
       footer: {
-        message: `Documentation issue de WeKnora ${repoVersionLabel} · MIT License`,
-        copyright: '© Tencent WeKnora',
+        message: 'GsKnora par Global-IT-SS · <a href="/docs/01-getting-started/07-licences-credits.html">Licences et crédits</a>',
+        copyright: '© Global-IT-SS',
       },
     },
 
@@ -258,6 +249,7 @@ export default withMermaid(
     //（vitepress-plugin-mermaid#98）。只在能解析到这两个包时才预构建：lockfile 里的
     // mermaid 11.16.0 没有 fastdom，无条件 include 会报 Failed to resolve dependency。
     vite: {
+      define: { __SITE_APP_URL__: JSON.stringify((process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '')) },
       optimizeDeps: {
         include: ['fastdom', 'fastdom/extensions/fastdom-promised.js'].filter(installedDep),
       },

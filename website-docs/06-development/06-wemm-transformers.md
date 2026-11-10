@@ -1,12 +1,12 @@
 # Déploiement WeMM avec Transformers
 
-Ce guide s’appuie sur le [code d’inférence Transformers officiel WeMM](https://github.com/Tencent/WeMM-Embedding#transformers). Le dépôt fournit `scripts/wemm-transformers/serve.py` comme service HTTP d’embeddings. Il peut tourner sur la même machine que WeKnora ou sur un serveur GPU dédié, branché via Base URL.
+Ce guide s’appuie sur le [code d’inférence Transformers officiel WeMM](https://github.com/Tencent/WeMM-Embedding#transformers). Le dépôt fournit `scripts/wemm-transformers/serve.py` comme service HTTP d’embeddings. Il peut tourner sur la même machine que GsKnora ou sur un serveur GPU dédié, branché via Base URL.
 
-CUDA, Apple MPS et CPU sont pris en charge avec le même script et protocole. Cette couche HTTP est maintenue par WeKnora (texte et image) ; les capacités vidéo du modèle ne sont pas encore exposées ici. Pour vLLM, voir [Configuration des modèles](../03-features/06-models.md#wemm-embedding).
+CUDA, Apple MPS et CPU sont pris en charge avec le même script et protocole. Cette couche HTTP est maintenue par GsKnora (texte et image) ; les capacités vidéo du modèle ne sont pas encore exposées ici. Pour vLLM, voir [Configuration des modèles](../03-features/06-models.md#wemm-embedding).
 
 ## Installation des dépendances
 
-À exécuter à la racine du dépôt WeKnora, Python 3.12. Environnement virtuel et poids hors dépôt :
+À exécuter à la racine du dépôt GsKnora, Python 3.12. Environnement virtuel et poids hors dépôt :
 
 ```bash
 python3.12 -m venv "$HOME/.venvs/weknora-wemm"
@@ -94,11 +94,11 @@ Service au premier plan ; Ctrl+C pour arrêter. Production : systemd, conteneur 
 
 ### Serveur dédié et authentification
 
-Sur une autre machine : `--host 0.0.0.0` et `WEMM_API_KEY` dans l’environnement du service. `/v1/models` et `/v1/embeddings` vérifient `Authorization: Bearer <key>` ; la même valeur dans WeKnora. Pas de TLS dans le service — reverse proxy HTTPS sur réseau non fiable. `/health` : état et métadonnées non sensibles, sans clé.
+Sur une autre machine : `--host 0.0.0.0` et `WEMM_API_KEY` dans l’environnement du service. `/v1/models` et `/v1/embeddings` vérifient `Authorization: Bearer <key>` ; la même valeur dans GsKnora. Pas de TLS dans le service — reverse proxy HTTPS sur réseau non fiable. `/health` : état et métadonnées non sensibles, sans clé.
 
-Par défaut : loopback, pas de clé. WeKnora en Docker : `127.0.0.1` = conteneur WeKnora — utiliser l’adresse joignable (nom de service réseau compose ou hôte configuré). Adresses privées : politique SSRF WeKnora — voir [Sécurité](../01-getting-started/04-configuration.md).
+Par défaut : loopback, pas de clé. GsKnora en Docker : `127.0.0.1` = conteneur GsKnora — utiliser l’adresse joignable (nom de service réseau compose ou hôte configuré). Adresses privées : politique SSRF GsKnora — voir [Sécurité](../01-getting-started/04-configuration.md).
 
-## Branchement WeKnora
+## Branchement GsKnora
 
 « Paramètres → Gestion des modèles » :
 
@@ -169,7 +169,7 @@ HTTP accepte le batch, mais le modèle traite séquentiellement pour isoler l’
 | `--dtype` | `auto` | CUDA BF16 si possible sinon FP16 ; MPS BF16 ; CPU FP32 ; forcer `bfloat16`, `float16`, `float32` |
 | `--max-tokens` | 8192 | Plafond tokens par entrée après template + images ; dépassement rejeté |
 | `--max-pixels` | 1048576 | Pixels max par image redimensionnée (min 65536) |
-| `--max-batch-size` | 32 | Entrées max par requête HTTP ; ne pas dépasser côté WeKnora |
+| `--max-batch-size` | 32 | Entrées max par requête HTTP ; ne pas dépasser côté GsKnora |
 | `--cpu-threads` | 8 | Threads PyTorch CPU |
 | `--mps-fallback` | off | Opérateurs MPS non supportés sur CPU |
 | `--local-files-only` | off | Fichiers locaux / cache uniquement |
@@ -200,6 +200,6 @@ Problèmes fréquents :
 
 - **CUDA/MPS indisponible** : wheel PyTorch, drivers, ou `--device cpu` explicite — pas de downgrade silencieux si device explicite.
 - **Opérateur MPS** : `--mps-fallback` ; `--dtype float32` si BF16 impossible, vérifier la RAM.
-- **OOM / timeout** : modèle plus petit, pixels, longueur, batch WeKnora ; worker unique — plus de concurrence HTTP ≠ plus de débit inférence.
+- **OOM / timeout** : modèle plus petit, pixels, longueur, batch GsKnora ; worker unique — plus de concurrence HTTP ≠ plus de débit inférence.
 - **Chargement lent** : premier téléchargement ; pré-télécharger + `--local-files-only` avec poids, tokenizer, processor et code Python officiel présents.
 - **Nom de modèle** : vérifier `/v1/models` ; répertoire custom → `--served-model-name` recommandé.

@@ -95,7 +95,7 @@ Bureau latéral : templates bureau Cube/E2B uniquement. Premier ouverture : dém
 Navigateur noVNC → relais ticket WeKnora → passerelle fournisseur → websockify :6080 → x11vnc local :5900
 ```
 
-Le navigateur ne détient pas clé API sandbox, token entrant ni mot de passe websockify. Ticket bureau à usage unique — voir [API session](../04-api/02-api-chat.md#sandbox-desktop). Template bureau Cube : `exposedPorts` n’expose que envd 49983 — **ne pas NAT 6080 sur l’hôte** ; le bureau passe par passerelle et relais WeKnora.
+Le navigateur ne détient pas clé API sandbox, token entrant ni mot de passe websockify. Ticket bureau à usage unique — voir [API session](../04-api/02-api-chat.md#sandbox-desktop). Template bureau Cube : `exposedPorts` n’expose que envd 49983 — **ne pas NAT 6080 sur l’hôte** ; le bureau passe par passerelle et relais GsKnora.
 
 Une seule relais bureau par session ; slots multi-réplica via Redis. Rebuild sandbox → `SANDBOX_REBUILT`, ne pas supposer fichiers temporaires conservés. Idle = activité RFB clavier/souris ; captures d’écran ≠ activité utilisateur.
 

@@ -51,6 +51,7 @@ export interface APIPrincipalTestToken {
 // Bounded per-key grants for non-full-access API keys.
 //  - 'retrieve': read/search knowledge-base data within scope
 //  - 'chat': run the conversation flow (sessions + agent listing + self identity)
+//  - 'voice': use dictation and reading aloud (billed by the voice provider)
 //  - 'read_agents': list/read agents without chat or authoring
 //  - 'ingest': write content into allowed knowledge bases (docs/chunks/FAQ/tags/wiki)
 //  - 'manage_kbs': manage the KB lifecycle (create/copy/duplicate/update/delete + config)
@@ -69,6 +70,7 @@ export interface APIPrincipalTestToken {
 export type TenantAPIKeyCapability =
   | 'retrieve'
   | 'chat'
+  | 'voice'
   | 'read_agents'
   | 'ingest'
   | 'manage_kbs'

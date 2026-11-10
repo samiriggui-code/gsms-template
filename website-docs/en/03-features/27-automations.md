@@ -1,12 +1,12 @@
 # Automations
 
-Hand repetitive work to the WeKnora Assistant on a schedule—for example a daily public-news digest, regular knowledge base checks, or summarizing working documents. Open **Automations** in the sidebar to create tasks, view runs, and handle pending approvals.
+Hand repetitive work to the GsKnora Assistant on a schedule—for example a daily public-news digest, regular knowledge base checks, or summarizing working documents. Open **Automations** in the sidebar to create tasks, view runs, and handle pending approvals.
 
 <Screenshot src="/screenshots/automation-conversation.png" caption="Describe the task and schedule in one sentence to configure an automation" />
 
 ## Create a task {#create-a-task}
 
-You can tell the WeKnora Assistant: “Every day at 9:00, summarize pending book-club tasks and let me confirm before creation.” It structures the task and schedule for your review. Or configure manually from the Automations page:
+You can tell the GsKnora Assistant: “Every day at 9:00, summarize pending book-club tasks and let me confirm before creation.” It structures the task and schedule for your review. Or configure manually from the Automations page:
 
 1. **New automation**—name and description. Specify sources, expected deliverables, and completion criteria.
 2. One-off or recurring execution; verify the time zone. Recurring tasks use a Cron expression with a minimum interval of 5 minutes.
@@ -15,7 +15,7 @@ You can tell the WeKnora Assistant: “Every day at 9:00, summarize pending book
 
 <Screenshot src="/screenshots/automation-setup.png" caption="Frequency, schedule, and time zone; preview of upcoming runs" />
 
-Automations run as the WeKnora Assistant; you can assign a dedicated model, otherwise the assistant’s model configuration applies. For other agents, describe the split in the instruction—the assistant coordinates.
+Automations run as the GsKnora Assistant; you can assign a dedicated model, otherwise the assistant’s model configuration applies. For other agents, describe the split in the instruction—the assistant coordinates.
 
 ## Runs and results {#runs-and-results}
 
@@ -44,4 +44,4 @@ For recurring approval needs, configure a long-lived grant on the task, scoped t
 
 Defaults: up to 100 tasks per workspace, 4 concurrent runs per process, 200 recent runs retained per task. The scheduler is part of the application—keep the app running and back up the database; sleep or stopped service prevents on-time execution.
 
-See also: [WeKnora Assistant](26-weknora-assistant.md) · [Automations API](../04-api/02-api-automations.md)
+See also: [GsKnora Assistant](26-weknora-assistant.md) · [Automations API](../04-api/02-api-automations.md)

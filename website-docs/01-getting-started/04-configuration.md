@@ -1,6 +1,6 @@
 # Guide de configuration
 
-La configuration de WeKnora repose sur **quatre couches**, par **priorité croissante** :
+La configuration de GsKnora repose sur **quatre couches**, par **priorité croissante** :
 
 | Couche | Emplacement | Rôle |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ Variables issues de la section `environment` app/docreader dans `docker-compose.
 `APP_EXTERNAL_URL` affecte le rendu d’images de base de connaissances dans les canaux IM. La plateforme IM a besoin d’URL http(s) publiques, deux options :
 
 1. Backend de stockage public (endpoint objet public, ou `MINIO_ENDPOINT` public) : `resource://` retombe sur URL présignée, pas besoin de cette variable ;
-2. Définir `APP_EXTERNAL_URL` : images `resource://` réécrites en `<APP_EXTERNAL_URL>/r/<token>` via WeKnora (nginx doit proxy `/r/`, image frontend officielle inclut cette location).
+2. Définir `APP_EXTERNAL_URL` : images `resource://` réécrites en `<APP_EXTERNAL_URL>/r/<token>` via GsKnora (nginx doit proxy `/r/`, image frontend officielle inclut cette location).
 
 MinIO interne et backend `local` nécessitent l’option 2. Canaux IM actifs sans variable : WARN au démarrage ; si la réécriture n’est pas http(s), référence conservée avec alerte actionnable.
 
@@ -335,7 +335,7 @@ Sandbox : config par espace/API — [Skills et sandbox](../03-features/22-skills
 
 ### Navigateur local (BrowserSkill, optionnel)
 
-Extension Chrome connecte le navigateur local à WeKnora. Image Docker app inclut `bsk` et l’extension ; URL dérivée de la page courante en général.
+Extension Chrome connecte le navigateur local à GsKnora. Image Docker app inclut `bsk` et l’extension ; URL dérivée de la page courante en général.
 
 | Nom | Défaut | Description |
 | --- | --- | --- |
@@ -360,12 +360,12 @@ Variables nécessaires seulement avec le profile compose correspondant.
 | Nom | Défaut | Description |
 | --- | --- | --- |
 | `SEARXNG_PORT` | 8888 | Port hôte ; ne pas confondre avec `APP_PORT` (8080) — collision → login reçoit HTML 404 SearXNG |
-| `SEARXNG_BIND` | 127.0.0.1 | **Localhost seulement** ; rate limit SearXNG désactivé dans le pack WeKnora — ne pas exposer LAN sans durcissement ; `0.0.0.0` explicite si besoin |
+| `SEARXNG_BIND` | 127.0.0.1 | **Localhost seulement** ; rate limit SearXNG désactivé dans le pack GsKnora — ne pas exposer LAN sans durcissement ; `0.0.0.0` explicite si besoin |
 | `SEARXNG_SECRET` | vide | Remplace `secret_key` dans `settings.yml` si exposé |
 
 Ajouter `127.0.0.1` à `SSRF_WHITELIST` pour SearXNG local. Voir [Recherche web](../03-features/11-web-search.md).
 
-**MCP Server** (WeKnora pour clients MCP, `--profile full`) :
+**MCP Server** (GsKnora pour clients MCP, `--profile full`) :
 
 | Nom | Défaut | Description |
 | --- | --- | --- |

@@ -11,7 +11,7 @@ Configuration utilisateur : [Automatisations](../03-features/27-automations.md) 
 
 ## Architecture globale : double mode d’exécution {#architecture-globale-double-mode-dexecution}
 
-WeKnora propose deux modes d’exécution des tâches, choisis selon la forme de déploiement :
+GsKnora propose deux modes d’exécution des tâches, choisis selon la forme de déploiement :
 
 - **Mode asynq (déploiement standard)** : les tâches sont sérialisées en payload JSON via `asynq.Client`, écrites dans une file Redis, puis consommées par plusieurs `asynq.Server` indépendants (pools de workers). Dans `internal/router/task.go`, `RunAsynqServer()` construit un `asynq.ServeMux` unifié et l’exécute sur 6 pools.
 - **Mode Lite (instance unique / app macOS, sans Redis)** : `SyncTaskExecutor` dans `internal/router/sync_task.go` implémente la même interface `interfaces.TaskEnqueuer` ; `Enqueue` dispatch la tâche directement dans une goroutine. Les options `ProcessIn` / `ProcessAt` (délai), `MaxRetry`, `Timeout` et `Deadline` sont prises en charge, que l’on les passe à `asynq.NewTask` ou à `Enqueue` (priorité à `Enqueue`). Sans timeout explicite, la tâche n’est pas limitée dans le temps — contrairement au défaut asynq de 30 minutes. Les reprises utilisent un backoff linéaire (`attempt * 5s`, plafond 30s) ; une tâche qui renvoie `asynq.SkipRetry` n’est plus reprise. Un panic dans le handler est capturé et traité comme un échec, sans faire quitter le processus. Après épuisement des reprises, le même finaliseur que le callback dead-letter du mode standard s’applique : pour les tâches documentaires, la connaissance passe à `failed`.

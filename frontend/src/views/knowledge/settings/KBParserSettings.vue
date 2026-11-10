@@ -69,6 +69,7 @@
 import { ref, watch, computed, onMounted, onUnmounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { type ParserEngineInfo } from '@/api/system'
+import { selectableParserEngines } from '@/config/hiddenFeatures'
 import { useEditorResourcesStore } from '@/stores/editorResources'
 import { useUIStore } from '@/stores/ui'
 import { storeToRefs } from 'pinia'
@@ -338,7 +339,7 @@ async function loadEngines(force = false) {
   loading.value = true
   try {
     await editorResources.ensureParserEngines(force)
-    parserEngines.value = editorResources.parserEngines as ParserEngineInfo[]
+    parserEngines.value = selectableParserEngines(editorResources.parserEngines as ParserEngineInfo[])
   } catch {
     parserEngines.value = []
   } finally {

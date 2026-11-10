@@ -10,7 +10,7 @@ Tout se fait dans **Paramètres → Intégrations → Réunions → Ajouter une 
 
 1. **Plateforme** : Teams, Zoom ou Google Meet.
 2. **Application** : l'éditeur exige qu'une « application » soit déclarée chez lui une fois (procédures ci-dessous, également rappelées dans le panneau). Copiez l'adresse de retour affichée dans cette application, puis collez ici son identifiant et son secret.
-3. **Compte** : **Se connecter avec…** ouvre une fenêtre de connexion de l'éditeur ; connectez-vous et acceptez l'accès. La fenêtre se ferme seule et WeKnora affiche le compte connecté.
+3. **Compte** : **Se connecter avec…** ouvre une fenêtre de connexion de l'éditeur ; connectez-vous et acceptez l'accès. La fenêtre se ferme seule et GsKnora affiche le compte connecté.
 4. **Import** : base de connaissances, import automatique, publication directe.
 
 Le secret et les jetons sont chiffrés en base si `SYSTEM_AES_KEY` (32 caractères) est défini sur le serveur. Un clic sur une connexion rouvre le panneau pour la modifier ; la corbeille la supprime, les documents déjà importés restent.
