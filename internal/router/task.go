@@ -323,6 +323,7 @@ func RunAsynqServer(params AsynqTaskParams) *asynq.ServeMux {
 	mux.HandleFunc(types.TypeMemoryExtract, params.MemoryService.Handle)
 	mux.HandleFunc(types.TypeMemoryProjectBrief, params.MemoryService.HandleProjectBrief)
 	mux.HandleFunc(types.TypeMemoryThemes, params.MemoryService.HandleThemes)
+	mux.HandleFunc(types.TypeMemoryPersona, params.MemoryService.HandlePersona)
 
 	// Run the same mux on every pool. Shared and dedicated servers intentionally
 	// overlap, but Redis dequeue is atomic, so each task still executes once.

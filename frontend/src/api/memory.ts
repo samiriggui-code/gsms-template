@@ -64,6 +64,28 @@ export interface MemoryConfig {
   themes?: MemoryThemesPolicy
   /** Model writing briefs and themes; blank falls back to the extraction model. */
   scene_model_id?: string
+  /** Layer 3: each person's long-term profile and the team's operating doctrine. */
+  persona?: MemoryPersonaPolicy
+}
+
+export interface MemoryPersonaPolicy {
+  /** A profile for each person's memory. */
+  enabled: boolean
+  /** The team's operating doctrine; needs the team scope. */
+  team: boolean
+  /** Notes a space gains before its profile is reconsidered. */
+  min_new_notes: number
+}
+
+/** Layer 3: the long-term profile of a memory space. */
+export interface MemoryPersona {
+  content: string
+  /** Set when written by hand: never rewritten automatically until regenerated. */
+  edited_at: string | null
+  built_at: string | null
+  checked_at: string | null
+  last_error: string
+  updated_at: string
 }
 
 export interface MemoryProjectsPolicy {
@@ -382,4 +404,23 @@ export function listTeamMemoryThemes() {
 
 export function rebuildTeamMemoryThemes() {
   return post<{ success: boolean }>('/api/v1/memory/shared/workspace/themes/rebuild', {})
+}
+
+// Layer 3: the caller's long-term profile, or the team's doctrine (admins).
+const personaPath = (team: boolean) => (team ? '/api/v1/memory/shared/workspace/persona' : '/api/v1/memory/persona')
+
+export function getMemoryPersona(team = false) {
+  return get<{ success: boolean; data: MemoryPersona | null }>(personaPath(team))
+}
+
+export function updateMemoryPersona(content: string, team = false) {
+  return put<{ success: boolean; data: MemoryPersona }>(personaPath(team), { content })
+}
+
+export function rebuildMemoryPersona(team = false) {
+  return post<{ success: boolean }>(`${personaPath(team)}/rebuild`, {})
+}
+
+export function deleteMemoryPersona(team = false) {
+  return del<{ success: boolean }>(personaPath(team))
 }

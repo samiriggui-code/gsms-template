@@ -151,6 +151,7 @@
         </div>
       </div>
 
+      <MemoryPersonaPanel />
       <MemoryThemesPanel />
       <t-tabs :value="tab" class="status-tabs" @change="handleTabChange">
         <t-tab-panel v-for="value in tabs" :key="value" :value="value">
@@ -382,6 +383,7 @@
 
 <script setup lang="ts">
 import MemoryThemesPanel from '@/views/settings/MemoryThemesPanel.vue'
+import MemoryPersonaPanel from '@/views/settings/MemoryPersonaPanel.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'

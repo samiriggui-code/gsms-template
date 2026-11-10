@@ -270,5 +270,6 @@ func RegisterSyncHandlers(params SyncTaskParams) {
 	params.Executor.RegisterHandler(types.TypeMemoryExtract, params.MemoryService.Handle)
 	params.Executor.RegisterHandler(types.TypeMemoryProjectBrief, params.MemoryService.HandleProjectBrief)
 	params.Executor.RegisterHandler(types.TypeMemoryThemes, params.MemoryService.HandleThemes)
+	params.Executor.RegisterHandler(types.TypeMemoryPersona, params.MemoryService.HandlePersona)
 	logger.Infof(context.Background(), "[SyncTask] All task handlers registered (Lite mode, no Redis)")
 }

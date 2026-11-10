@@ -81,6 +81,19 @@ Two independent options, in "Settings → Long-term memory → Projects and them
 
 API: `/api/v1/memory/projects` (read for members, changes for admins), `/api/v1/memory/themes` (personal themes), `/api/v1/memory/shared/workspace/themes` (team themes, admin).
 
+## Long-term profile {#long-term-profile}
+
+Ported from Agent Memory (layer 3, "persona"), set under "Settings → Long-term memory → Long-term profile" (admin). Two independent options, off by default:
+
+- **Profile of each person**: at most 2,000 characters, in four layers: base facts, interests, how to answer them, how they decide. It is written from the person's themes and memories, inventing nothing and keeping no sensitive data.
+- **Team doctrine**: at most 1,200 characters. These are the principles, routines, decision rules and boundaries the team keeps to, drawn from team memory. Project-specific facts, versions and progress stay out. It needs team memory to be on.
+
+**When the text is written.** A first time once the space holds at least 4 memories. Then after each batch of new memories (10 by default, configurable). Before a rewrite, a quick check compares the new memories with the current text. It only rewrites when they **contradict** it, **change the scope** of a rule or **add** a rule. When they only confirm it or add nothing durable, the text stays as it is, with no paid rewrite.
+
+**Where to see it.** Everyone sees, corrects or erases their profile in "My memory". Admins handle the team doctrine in the settings. A text **edited by hand** is no longer rewritten automatically, until someone clicks "Regenerate". The profile and the doctrine are added at the top of every conversation's context.
+
+API: `GET/PUT/DELETE /api/v1/memory/persona` and `POST /api/v1/memory/persona/rebuild` for one's own profile; the same routes under `/api/v1/memory/shared/workspace/persona` for the team doctrine (admin).
+
 ## Workspace configuration
 Workspace admin manages switch, extraction mode, and model in settings. Config in `memory_config`, read/updated via `GET/PUT /tenants/kv/memory-config`; full fields in the [Memory API](../04-api/02-api-memory.md).
 

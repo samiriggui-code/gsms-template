@@ -80,7 +80,7 @@ var queueDefinitions = []QueueDefinition{
 	{Name: QueueQuestion, Pool: WorkerPoolEnrichment, Weight: 1, SharedWeight: 1, TaskTypes: []string{TypeQuestionGeneration}},
 	{
 		Name: QueueMemory, Pool: WorkerPoolEnrichment, Weight: 1, SharedWeight: 1,
-		TaskTypes: []string{TypeMemoryExtract, TypeMemoryProjectBrief, TypeMemoryThemes},
+		TaskTypes: []string{TypeMemoryExtract, TypeMemoryProjectBrief, TypeMemoryThemes, TypeMemoryPersona},
 	},
 	{
 		Name: QueueSync, Pool: WorkerPoolMaintenance, Weight: 2,
@@ -266,6 +266,8 @@ const (
 	TypeMemoryProjectBrief = "memory:project_brief"
 	// TypeMemoryThemes regroups one memory space's notes into themes.
 	TypeMemoryThemes = "memory:themes"
+	// TypeMemoryPersona writes one memory space's long-term profile.
+	TypeMemoryPersona = "memory:persona"
 )
 
 // MemoryExtractPayload carries everything the background distillation task

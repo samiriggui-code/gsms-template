@@ -150,3 +150,35 @@ func (r *sceneRepository) themesBuiltAt(ctx context.Context, tenantID uint64, su
 	}
 	return rows[0].BuiltAt, nil
 }
+
+// getPersona returns a memory space's profile, nil when it has none.
+func (r *sceneRepository) getPersona(
+	ctx context.Context, tenantID uint64, subjectID string,
+) (*types.MemoryPersona, error) {
+	var rows []types.MemoryPersona
+	if err := r.db.WithContext(ctx).Where("tenant_id = ? AND subject_id = ?", tenantID, subjectID).
+		Limit(1).Find(&rows).Error; err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return &rows[0], nil
+}
+
+// savePersona writes a memory space's profile, creating the row if needed.
+func (r *sceneRepository) savePersona(ctx context.Context, p *types.MemoryPersona) error {
+	p.UpdatedAt = time.Now().UTC()
+	if p.CreatedAt.IsZero() {
+		p.CreatedAt = p.UpdatedAt
+	}
+	return r.db.WithContext(ctx).Clauses(clause.OnConflict{
+		Columns: []clause.Column{{Name: "tenant_id"}, {Name: "subject_id"}},
+		DoUpdates: clause.AssignmentColumns([]string{
+			"content", "edited_at", "built_at", "notes_at_build", "checked_at", "last_error", "updated_at",
+		}),
+	}).Create(p).Error
+}
+
+// deletePersona removes a memory space's profile.
+func (r *sceneRepository) deletePersona(ctx context.Context, tenantID uint64, subjectID string) error {
+	return r.db.WithContext(ctx).Where("tenant_id = ? AND subject_id = ?", tenantID, subjectID).
+		Delete(&types.MemoryPersona{}).Error
+}

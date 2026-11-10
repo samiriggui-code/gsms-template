@@ -120,11 +120,13 @@ func (s *Service) Recall(ctx context.Context, query string) interfaces.MemoryRec
 	shared := s.recallShared(ctx, query)
 	project, _ := s.recallProject(ctx)
 	themes := s.recallThemes(ctx, query)
-	if shared.Prompt == "" && project == "" && themes == "" {
+	// Layer 3 comes first: who the person is frames everything below it.
+	persona := s.recallPersona(ctx)
+	if persona == "" && shared.Prompt == "" && project == "" && themes == "" {
 		return personal
 	}
 	return interfaces.MemoryRecall{
-		Prompt: personal.Prompt + shared.Prompt + project + themes,
+		Prompt: persona + personal.Prompt + shared.Prompt + project + themes,
 		Items:  append(append([]*types.MemoryItem(nil), personal.Items...), shared.Items...),
 	}
 }
