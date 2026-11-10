@@ -1,0 +1,55 @@
+# Modèles intégrés de global-it-ss.com (VPS GSMS), visibles par tous les espaces.
+# Monté dans le conteneur app par deploy/docker-compose.traefik.gsms.yml.
+# Les clés ne sont jamais écrites ici : elles viennent du .env du serveur (${NOM}).
+# N'ajouter une entrée que quand sa clé est dans le .env, sinon le modèle apparaît
+# avec « ${NOM} » comme clé et échoue à chaque appel.
+# Relu à chaque démarrage de app : modifier puis `docker compose … up -d app`.
+
+builtin_models:
+  # Conversation : Mistral, par son API compatible OpenAI.
+  - id: gsms-mistral-large
+    name: mistral-large-latest
+    type: KnowledgeQA
+    source: remote
+    is_default: true
+    description: Mistral Large (conversation, agents)
+    parameters:
+      base_url: https://api.mistral.ai/v1
+      api_key: ${MISTRAL_API_KEY}
+      provider: generic
+      context_window: 128000
+
+  - id: gsms-mistral-small
+    name: mistral-small-latest
+    type: KnowledgeQA
+    source: remote
+    description: Mistral Small (rapide, économique)
+    parameters:
+      base_url: https://api.mistral.ai/v1
+      api_key: ${MISTRAL_API_KEY}
+      provider: generic
+      context_window: 128000
+
+  # Vision (lecture d'images dans les documents).
+  - id: gsms-mistral-vision
+    name: mistral-small-latest
+    type: VLLM
+    source: remote
+    is_default: true
+    description: Mistral Small (vision)
+    parameters:
+      base_url: https://api.mistral.ai/v1
+      api_key: ${MISTRAL_API_KEY}
+      provider: generic
+
+  # Embedding : bge-m3 sur l'Ollama du serveur (/opt/ollama, sans clé, données sur place).
+  - id: gsms-ollama-bge-m3
+    name: bge-m3
+    type: Embedding
+    source: local
+    is_default: true
+    description: bge-m3 multilingue (Ollama du serveur)
+    parameters:
+      embedding_parameters:
+        dimension: 1024
+        truncate_prompt_tokens: 0

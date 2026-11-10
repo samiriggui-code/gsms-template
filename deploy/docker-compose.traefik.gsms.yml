@@ -47,6 +47,9 @@ services:
   app:
     container_name: !reset null
     ports: !reset []
+    volumes:
+      # Modèles intégrés du serveur (clés lues dans .env) : deploy/builtin_models.gsms.yaml
+      - ./deploy/builtin_models.gsms.yaml:/app/config/builtin_models.yaml:ro
 
   postgres:
     container_name: !reset null
