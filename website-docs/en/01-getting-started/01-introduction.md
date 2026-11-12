@@ -19,6 +19,7 @@ The stack is a Go backend, Vue 3 frontend, and Python docreader service for docu
 - **Guardrails**: hijack detection, refused terms and personal data masking, logged or blocked ([Guardrails](../03-features/31-guardrails.md)).
 - **Evaluations**: reference question sets to check an agent's answers over time ([Evaluations](../03-features/32-test-sets.md)).
 - **Costs and usage**: tokens, estimated costs and answer times by model, agent and channel ([Costs and usage](../03-features/33-costs.md)).
+- **Answer feedback**: users' thumbs up or down, turned into test questions or FAQ entries ([Feedback](../03-features/35-retours.md)).
 - **Assistant, automations and permissions**: an [assistant](../03-features/26-weknora-assistant.md) acting with your rights, scheduled [automations](../03-features/27-automations.md) and [approvals](../03-features/28-agent-permissions.md) before any change.
 
 See also [what's new in GsKnora](../07-releases/gsknora.md).

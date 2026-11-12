@@ -527,6 +527,8 @@
                 </t-button>
                 <ReadAloudButton v-if="!embeddedMode" :message-key="`${voiceKey}:${getEventKey(event, index)}`"
                   :text="getActualContent(event)" :live="sawLive" />
+                <AnswerFeedbackButtons v-if="!embeddedMode" :session-id="sessionId || ''"
+                  :message-id="persistedAssistantId(session)" />
                 <t-button v-if="!embeddedMode" size="small" variant="outline" shape="round" @click.stop="handleAddToKnowledge(event)"
                   :title="$t('agent.addToKnowledgeBase')">
                   <ChatActionIcon name="bookmark-add" />
@@ -790,6 +792,7 @@ import { isAssistantPageLink } from '@/utils/assistantPageLink';
 import AskUserCard from './AskUserCard.vue';
 import ChatActionIcon from '@/components/ChatActionIcon.vue';
 import ReadAloudButton from '@/components/ReadAloudButton.vue';
+import AnswerFeedbackButtons from '@/components/feedback/AnswerFeedbackButtons.vue';
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue';
 import HostApprovalCard from './HostApprovalCard.vue';
 import { isHostApprovalEvent } from './hostApproval';

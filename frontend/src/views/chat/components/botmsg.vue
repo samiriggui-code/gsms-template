@@ -87,6 +87,8 @@
                     <ChatActionIcon name="copy" />
                 </t-button>
                 <ReadAloudButton v-if="!embeddedMode" :message-key="voiceKey" :text="getActualContent()" :live="sawLive" />
+                <AnswerFeedbackButtons v-if="!embeddedMode" :session-id="sessionId"
+                    :message-id="persistedAssistantId(session)" />
                 <t-button size="small" variant="outline" shape="round" @click.stop="handleAddToKnowledge"
                     :title="$t('agent.addToKnowledgeBase')">
                     <ChatActionIcon name="bookmark-add" />
@@ -155,6 +157,7 @@ import AgentStreamDisplay from './AgentStreamDisplay.vue';
 import RagPipelineProgress from './RagPipelineProgress.vue';
 import ChatActionIcon from '@/components/ChatActionIcon.vue';
 import ReadAloudButton from '@/components/ReadAloudButton.vue';
+import AnswerFeedbackButtons from '@/components/feedback/AnswerFeedbackButtons.vue';
 import AssistantActionsButton from '@/components/assistant/AssistantActionsButton.vue';
 import ChatRequestInfoButton from '@/components/ChatRequestInfoButton.vue';
 import ChatCitationFloat from '@/components/ChatCitationFloat.vue';
