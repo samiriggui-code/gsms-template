@@ -165,6 +165,7 @@ const channelLabelMap: Record<string, string> = {
   seafile: 'knowledgeBase.channelSeafile',
   onedrive: 'knowledgeBase.channelSharePoint',
   google_drive: 'knowledgeBase.channelGoogleDrive',
+  web_crawler: 'knowledgeBase.channelWebCrawler',
   confluence: 'knowledgeBase.channelConfluence',
   dingtalk: 'knowledgeBase.channelDingtalk',
   slack: 'knowledgeBase.channelSlack',

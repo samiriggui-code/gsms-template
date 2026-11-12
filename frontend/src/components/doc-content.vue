@@ -984,6 +984,7 @@ const channelLabelMap: Record<string, string> = {
   seafile: 'knowledgeBase.channelSeafile',
   onedrive: 'knowledgeBase.channelSharePoint',
   google_drive: 'knowledgeBase.channelGoogleDrive',
+  web_crawler: 'knowledgeBase.channelWebCrawler',
   confluence: 'knowledgeBase.channelConfluence',
   // Drive (云盘) connectors get their own channel so Drive docs show
   // "飞书云盘" / "Lark 云盘", distinct from the wiki connector's "飞书".

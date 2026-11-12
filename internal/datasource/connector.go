@@ -272,11 +272,11 @@ var ConnectorMetadataRegistry = map[string]ConnectorMetadata{
 	},
 	types.ConnectorTypeWebCrawler: {
 		Type:         types.ConnectorTypeWebCrawler,
-		Name:         "Web Crawler (Sitemap)",
-		Description:  "Crawl websites via Sitemap.xml",
+		Name:         "Website (sitemap)",
+		Description:  "Sync the pages of a website listed in its sitemap, honouring robots.txt",
 		Priority:     9,
 		AuthType:     "none",
-		Capabilities: []string{},
+		Capabilities: []string{"incremental", "deletion_sync"},
 	},
 	types.ConnectorTypeSlack: {
 		Type:         types.ConnectorTypeSlack,

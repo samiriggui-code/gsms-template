@@ -739,6 +739,7 @@ const sourceOptions = computed(() => [
   { label: t('knowledgeBase.channelSeafile'), value: 'seafile' },
   { label: t('knowledgeBase.channelSharePoint'), value: 'onedrive' },
   { label: t('knowledgeBase.channelGoogleDrive'), value: 'google_drive' },
+  { label: t('knowledgeBase.channelWebCrawler'), value: 'web_crawler' },
   { label: t('knowledgeBase.channelIma'), value: 'ima' },
   { label: t('knowledgeBase.channelWechat'), value: 'wechat' },
   { label: t('knowledgeBase.channelWecom'), value: 'wecom' },

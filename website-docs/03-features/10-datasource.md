@@ -37,6 +37,7 @@ La mise à jour des identifiants exige une configuration complète, validée en 
 | Seafile | `seafile` | Dossiers et fichiers du dépôt |
 | SharePoint / OneDrive | `onedrive` | Dossiers et fichiers d’une bibliothèque SharePoint (fichiers Teams compris) |
 | Google Drive | `google_drive` | Dossiers, Drive partagés et fichiers, Docs/Sheets/Slides exportés en Office |
+| Site web (sitemap) | `web_crawler` | Pages publiques d’un site listées dans son sitemap, robots.txt respecté |
 | RSS / Atom | `rss` | Articles de flux |
 
 Formats, authentification et détection de suppressions : section référence ci-dessous.
@@ -125,6 +126,10 @@ Application Entra ID (ID d’annuaire, ID d’application, secret), permission d
 #### Google Drive (`connector/gdrive/`)
 
 Compte de service Google Cloud (clé JSON), portée `drive.readonly`, délégation au niveau du domaine en option. Ressources = identifiants Drive ; plusieurs dossiers par source. Empreinte version+date+MD5 par identifiant ; Docs/Sheets/Slides exportés en docx/xlsx/pptx (10 Mo max côté Google). Voir [Google Drive](32-google-drive.md).
+
+#### Site web (`connector/webcrawler/`)
+
+Adresses de sites (page d’accueil, rubrique ou sitemap), chemins à inclure ou exclure, plafond de pages. Sitemap trouvé via robots.txt, `/sitemap.xml` ou `/sitemap_index.xml` (index et gzip lus) ; même hôte seulement ; robots.txt et `Crawl-delay` respectés. HTML → Markdown (contenu principal), PDF et Office importés tels quels. Empreinte lastmod + hash du contenu par URL ; pas de suppression si un sitemap imbriqué est illisible ou si le plafond est atteint. Voir [Site web](34-site-web.md).
 
 #### Tencent IMA (`connector/ima/`)
 
@@ -281,7 +286,7 @@ Interface dans `internal/datasource/connector.go` : `Type`, `Validate`, `ListRes
 
 **`StreamingConnector`** : `Emit` + `Checkpoint` (snapshot complet). Timeout 2 h, reprise au checkpoint. Feishu/Lark, GitLab, Confluence en streaming ; Feishu/Lark, Seafile, Confluence aussi `FullStreamingConnector`. DingTalk reste batch — gros espaces : privilégier l’incrémental.
 
-**Registre** (`initConnectorRegistry` dans `container.go`) : `feishu`, `lark`, `feishu_drive`, `lark_drive`, `notion`, `confluence`, `yuque`, `dingtalk`, `ima`, `rss`, `gitlab`, `seafile`. Entrées metadata non implémentées (GitHub, Google Drive, etc.) → `ErrConnectorNotFound`.
+**Registre** (`initConnectorRegistry` dans `container.go`) : `feishu`, `lark`, `feishu_drive`, `lark_drive`, `notion`, `confluence`, `yuque`, `dingtalk`, `ima`, `rss`, `gitlab`, `seafile`, `onedrive`, `google_drive`, `web_crawler`. Entrées metadata non implémentées (GitHub, etc.) → `ErrConnectorNotFound`.
 
 ### Modèles (`internal/types/datasource.go`)
 
