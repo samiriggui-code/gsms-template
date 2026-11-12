@@ -52,12 +52,20 @@
       <path d="M11 5 6 9H3v6h3l5 4V5Z" />
       <rect x="15" y="9" width="6" height="6" rx="1" />
     </template>
+    <template v-else-if="name === 'thumb-up'">
+      <path d="M7 10v11H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1h3Z" />
+      <path d="M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7" />
+    </template>
+    <template v-else-if="name === 'thumb-down'">
+      <path d="M17 14V3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3Z" />
+      <path d="M17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 6.4 3H17" />
+    </template>
   </svg>
 </template>
 
 <script setup lang="ts">
 defineProps<{
   name: 'copy' | 'git-branch' | 'rollback' | 'bookmark-add' | 'folder' | 'info-circle' | 'play' | 'resume' | 'pause'
-    | 'edit' | 'delete' | 'volume' | 'volume-stop'
+    | 'edit' | 'delete' | 'volume' | 'volume-stop' | 'thumb-up' | 'thumb-down'
 }>()
 </script>

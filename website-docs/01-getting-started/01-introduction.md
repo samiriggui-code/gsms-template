@@ -19,6 +19,7 @@ L’architecture comprend un backend Go, une interface Vue 3 et le service Pytho
 - **Garde-fous** : détection des détournements, termes refusés et masquage des données personnelles, journalisés ou bloqués ([Garde-fous](../03-features/31-guardrails.md)).
 - **Évaluations** : jeux de questions de référence pour vérifier la qualité des réponses d’un agent dans le temps ([Évaluations](../03-features/32-test-sets.md)).
 - **Coûts et usage** : jetons, coûts estimés et temps de réponse par modèle, agent et canal ([Coûts et usage](../03-features/33-costs.md)).
+- **Retours sur les réponses** : pouce haut ou bas des utilisateurs, transformés en questions de test ou en FAQ ([Retours](../03-features/35-retours.md)).
 - **Assistant, automatisations et permissions** : un [assistant](../03-features/26-weknora-assistant.md) qui agit avec vos droits, des [automatisations](../03-features/27-automations.md) planifiées et des [approbations](../03-features/28-agent-permissions.md) avant toute modification.
 
 Voir aussi les [nouveautés de GsKnora](../07-releases/gsknora.md).

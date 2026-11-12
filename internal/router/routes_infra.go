@@ -391,3 +391,26 @@ func RegisterWeKnoraCloudRoutes(r *gin.RouterGroup, handler *handler.WeKnoraClou
 	g.apiKeyRoute(r, http.MethodPost, "/weknoracloud/credentials", apiKeyManageModels(apiKeyFullAccess()), g.Admin(), handler.SaveCredentials)
 	g.apiKeyRoute(r, http.MethodGet, "/models/weknoracloud/status", apiKeyManageModels(apiKeyFullAccess()), g.Viewer(), handler.Status)
 }
+
+// RegisterMessageFeedbackRoutes registers the thumbs up and down on answers.
+// Rating an answer belongs to the conversation (any member who can read the
+// conversation); reviewing the workspace's feedback and turning it into test
+// questions or FAQ entries is for admins, like the test sets.
+func RegisterMessageFeedbackRoutes(r *gin.RouterGroup, h *handler.MessageFeedbackHandler, g *rbacGuards) {
+	if h == nil {
+		return
+	}
+	sessions := g.apiKeyGroup(r.Group("/sessions", g.Viewer()), apiKeyChat(apiKeyFullAccess()))
+	{
+		sessions.GET("/:id/feedback", h.MineInSession)
+		sessions.PUT("/:id/messages/:message_id/feedback", h.Rate)
+		sessions.DELETE("/:id/messages/:message_id/feedback", h.Remove)
+	}
+	review := g.apiKeyGroup(r.Group("/feedback"), apiKeyRunEvaluations(apiKeyFullAccess()))
+	{
+		review.GET("", g.Admin(), h.List)
+		review.POST("/:id/eval", g.Admin(), h.AddToEval)
+		review.POST("/:id/faq", g.Admin(), h.AddToFAQ)
+		review.POST("/:id/status", g.Admin(), h.SetStatus)
+	}
+}

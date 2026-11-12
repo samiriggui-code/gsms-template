@@ -7,6 +7,7 @@ GsKnora ships in small steps. This page sums up what each brings; details are on
 - **[Guardrails](../03-features/31-guardrails.md)**: every question and answer, on every channel, is checked (hijack attempts, refused terms, personal data, system prompt leaks). "Log only" by default, with an incident log; "Block" refuses without calling the model.
 - **[Evaluations](../03-features/32-test-sets.md)**: reference question sets asked to an agent as in a real chat, scored on sources found, expected answer coverage and an optional AI grade. Runs are kept and compared question by question.
 - **[Costs and usage](../03-features/33-costs.md)**: tokens, estimated costs and answer times by day, model, agent and channel, with a price list per model.
+- **[Answer feedback](../03-features/35-retours.md)**: thumbs up or down under each answer, with a comment and the right answer; reviewed in Monitoring, then added to the test questions or to a FAQ.
 
 ## Documents and search
 

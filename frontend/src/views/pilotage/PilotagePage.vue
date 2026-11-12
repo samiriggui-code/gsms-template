@@ -10,6 +10,7 @@
     <section class="pilotage-page__main">
       <CostDashboardPanel v-if="tab === 'costs'" />
       <EvalSuitePanel v-if="tab === 'evaluations'" />
+      <FeedbackReviewPanel v-if="tab === 'feedback'" />
     </section>
   </main>
 </template>
@@ -20,6 +21,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import CostDashboardPanel from '@/components/pilotage/CostDashboardPanel.vue'
 import EvalSuitePanel from '@/components/pilotage/EvalSuitePanel.vue'
+import FeedbackReviewPanel from '@/components/pilotage/FeedbackReviewPanel.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -29,6 +31,7 @@ const router = useRouter()
 const tabs = computed(() => [
   { key: 'costs', label: t('costDashboard.title') },
   { key: 'evaluations', label: t('evalSuiteSettings.title') },
+  { key: 'feedback', label: t('answerFeedback.review.tab') },
 ])
 
 const tab = computed(() => {

@@ -7,6 +7,7 @@ GsKnora évolue par petites livraisons. Cette page résume ce qu'apporte chacune
 - **[Garde-fous](../03-features/31-guardrails.md)** : chaque question et chaque réponse, sur tous les canaux, est contrôlée (tentatives de détournement, termes refusés, données personnelles, fuite du prompt système). Mode « Journaliser seulement » par défaut, avec un journal des incidents ; le mode « Bloquer » refuse sans appeler le modèle.
 - **[Évaluations](../03-features/32-test-sets.md)** : jeux de questions de référence posées à un agent comme dans un vrai chat, avec sources retrouvées, couverture de la réponse attendue et note par IA en option. Les campagnes restent en base et se comparent question par question.
 - **[Coûts et usage](../03-features/33-costs.md)** : jetons, coûts estimés et temps de réponse par jour, modèle, agent et canal, avec une grille de prix par modèle.
+- **[Retours sur les réponses](../03-features/35-retours.md)** : pouce haut ou bas sous chaque réponse, avec commentaire et bonne réponse ; revue dans Pilotage, puis ajout aux questions de test ou à une FAQ.
 
 ## Documents et recherche
 
