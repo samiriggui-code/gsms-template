@@ -12,7 +12,7 @@
       </t-button>
     </div>
 
-    <t-alert v-if="error" theme="error" :message="error" class="block" />
+    <t-alert v-if="error" theme="error" :message="error" class="cost-alert" />
 
     <template v-if="dash">
       <div class="tiles">
@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <t-alert v-if="dash.unpriced_models?.length" theme="warning" class="block">
+      <t-alert v-if="dash.unpriced_models?.length" theme="warning" class="cost-alert">
         <template #message>
           {{ t('costDashboard.unpriced', { models: dash.unpriced_models.map((m) => m.label).join(', ') }) }}
           <t-link theme="primary" @click="openPrices">{{ t('costDashboard.setPrices') }}</t-link>
@@ -230,7 +230,7 @@ onMounted(reload)
   margin-bottom: 16px;
 }
 
-.block {
+.cost-alert {
   margin-bottom: 12px;
 }
 

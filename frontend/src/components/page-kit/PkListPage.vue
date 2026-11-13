@@ -62,7 +62,7 @@
             <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
             <div v-if="useTable" class="table-wrap" @keydown.enter="rowKeydown">
               <t-table :data="pageItems" :columns="tableColumns" :row-key="rowKey" hover :size="density === 'compact' ? 'small' : 'medium'"
-                class="table" :class="{ 'is-clickable': !!rowTo }" table-layout="auto" :sort="sort.sortBy ? sort : undefined"
+                class="pk-list-table" :class="{ 'is-clickable': !!rowTo }" table-layout="auto" :sort="sort.sortBy ? sort : undefined"
                 :header-affixed-top="{ container: () => mainEl ?? win }" :row-attributes="rowAttributes" :row-class-name="rowClass"
                 @sort-change="onSort" :on-row-click="rowClick">
                 <template v-for="col in visibleColumns" :key="col.colKey" #[col.colKey]="{ row }">
@@ -331,7 +331,7 @@ const win = globalThis.window
 .pk-toolbar { .pk-toolbar(); }
 .cards { .pk-grid(); }
 .card { .pk-card(); }
-.table { .pk-table(); }
+.pk-list-table { .pk-table(); }
 .link-btn { .pk-link-button(); }
 // Grand écran : barre d'outils, tableau et pagination dans une même carte (disposition en carte unique).
 .list-card {
@@ -340,7 +340,7 @@ const win = globalThis.window
   overflow: hidden;
   .pk-elevated();
   .table-bar { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--td-component-stroke); }
-  .table { border: 0; border-radius: 0; box-shadow: none; }
+  .pk-list-table { border: 0; border-radius: 0; box-shadow: none; }
   .pager { margin: 0; padding: 10px 16px; border-top: 1px solid var(--td-component-stroke); }
 }
 .table-bar {
@@ -373,7 +373,7 @@ const win = globalThis.window
   :deep(tbody tr) { transition: background-color var(--app-motion-instant) ease; }
   :deep(tbody tr:focus-visible) { outline: 2px solid var(--td-brand-color); outline-offset: -2px; }
   :deep(tbody tr.is-last-opened) { box-shadow: inset 3px 0 0 var(--td-brand-color); background: var(--app-selection-bg); }
-  .table:not(.is-clickable) :deep(tbody tr) { cursor: default; }
+  .pk-list-table:not(.is-clickable) :deep(tbody tr) { cursor: default; }
 }
 .cell-link { color: var(--td-text-color-primary); font-weight: 500; text-decoration: none; &:hover { color: var(--td-brand-color); } }
 .cell-link:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; border-radius: var(--app-radius-xs); }

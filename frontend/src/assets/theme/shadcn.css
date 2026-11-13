@@ -1,0 +1,134 @@
+/*
+ * Socle shadcn-vue (Tailwind v4) à côté de TDesign.
+ *
+ * - Pas de « preflight » Tailwind : la remise à zéro globale casserait les écrans TDesign.
+ * - Utilitaires générés uniquement pour les fichiers listés par @source (les nouveaux
+ *   composants), pour que des classes existantes comme `flex` ou `hidden` dans les
+ *   écrans TDesign ne changent pas de sens.
+ * - Tout est dans des @layer : les styles TDesign et Less (hors couche) gardent la priorité.
+ * - Les couleurs reprennent les jetons TDesign de theme.css : même bleu #0051ff,
+ *   et le mode sombre (attribut `theme-mode` sur <html>) suit tout seul.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+
+@source "../../components/ui";
+@source "../../components/gs";
+@source "../../views/gs";
+
+@custom-variant dark (&:where([theme-mode="dark"], [theme-mode="dark"] *));
+
+@theme inline {
+  --font-sans: var(--app-font-family);
+  --font-mono: var(--app-font-family-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* Jetons shadcn branchés sur les jetons TDesign (clair et sombre via theme.css). */
+:root {
+  --radius: 0.625rem;
+  --background: var(--td-bg-color-container);
+  --foreground: var(--td-text-color-primary);
+  --card: var(--td-bg-color-container);
+  --card-foreground: var(--td-text-color-primary);
+  --popover: var(--td-bg-color-container);
+  --popover-foreground: var(--td-text-color-primary);
+  --primary: var(--td-brand-color);
+  --primary-foreground: var(--td-text-color-anti);
+  --secondary: var(--td-bg-color-secondarycontainer);
+  --secondary-foreground: var(--td-text-color-primary);
+  --muted: var(--td-bg-color-secondarycontainer);
+  --muted-foreground: var(--td-text-color-secondary);
+  --accent: var(--td-bg-color-container-hover);
+  --accent-foreground: var(--td-text-color-primary);
+  --destructive: var(--td-error-color);
+  --success: var(--td-success-color);
+  --warning: var(--td-warning-color);
+  --border: var(--td-component-stroke);
+  --input: var(--td-component-border);
+  --ring: var(--td-brand-color-3);
+  --chart-1: var(--td-brand-color);
+  --chart-2: var(--td-brand-color-2);
+  --sidebar: var(--td-bg-color-sidebar);
+  --sidebar-foreground: var(--td-text-color-primary);
+  --sidebar-primary: var(--td-brand-color);
+  --sidebar-primary-foreground: var(--td-text-color-anti);
+  --sidebar-accent: var(--td-bg-color-container-hover);
+  --sidebar-accent-foreground: var(--td-text-color-primary);
+  --sidebar-border: var(--td-component-stroke);
+  --sidebar-ring: var(--td-brand-color-3);
+}
+
+/* Remise à zéro limitée aux composants shadcn (ils portent tous data-slot). */
+@layer base {
+  [data-slot],
+  [data-slot] *,
+  [data-slot]::before,
+  [data-slot]::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: var(--color-border);
+    outline-color: color-mix(in oklab, var(--color-ring) 50%, transparent);
+  }
+  button[data-slot],
+  [data-slot] button,
+  input[data-slot],
+  textarea[data-slot] {
+    font: inherit;
+    color: inherit;
+    background-color: transparent;
+    margin: 0;
+  }
+  [data-slot] :where(h1, h2, h3, h4, p) {
+    margin: 0;
+  }
+  [data-slot] :where(ul, ol) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  [data-slot] :where(a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  [data-slot] :where(svg) {
+    display: block;
+    vertical-align: middle;
+  }
+}

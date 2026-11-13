@@ -142,3 +142,10 @@ than in `licenses/sources/modules.tsv`, which records Go modules only
 - Corresponding source: [PyPI](https://pypi.org/project/numpy/2.3.4/) and
   [upstream repository](https://github.com/numpy/numpy).
 
+
+## shadcn-vue components (frontend)
+
+- Files: `frontend/src/components/ui/**` (copied from the `new-york-v4` registry).
+- Source: [unovue/shadcn-vue](https://github.com/unovue/shadcn-vue) at commit `d1bf1b3`.
+- License: MIT. Copyright (c) 2023 unovue.
+- Modifications by GsKnora: import paths rewritten to `@/components/ui` and `@/lib/utils`; `Badge` gains `success`, `warning` and `info` variants.
