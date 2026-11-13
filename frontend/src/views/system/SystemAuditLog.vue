@@ -1,5 +1,5 @@
 <template>
-  <div class="system-audit-log">
+  <div class="gs-ui system-audit-log">
     <header class="section-header audit-page-header">
       <div class="audit-page-header__title">
         <h2>{{ t('system.globalSettings.audit.tabLabel') }}</h2>
@@ -13,34 +13,29 @@
         :aria-label="t('system.globalSettings.audit.refresh')"
         @click="reloadAuditLog"
       >
-        <t-icon
+        <AppIcon
           :name="auditLoading ? 'loading' : 'refresh'"
-          :class="{ 'rq-refresh-spin': auditLoading }"
-        />
+          :class="{ 'rq-refresh-spin': auditLoading }" />
       </button>
     </header>
 
     <div class="audit-page-body">
       <div v-if="auditError" class="audit-page-branch audit-page-branch--error">
-        <t-alert theme="error" :message="auditError">
-          <template #operation>
-            <t-button size="small" @click="reloadAuditLog">
+        <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ auditError }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="reloadAuditLog">
               {{ t('system.globalSettings.audit.retry') }}
-            </t-button>
-          </template>
-        </t-alert>
+            </Button></div></AlertDescription></Alert>
       </div>
 
       <div
         v-else-if="!auditLoading && auditEntries.length === 0"
         class="audit-page-branch audit-page-branch--empty"
       >
-        <t-empty :description="t('system.globalSettings.audit.empty')" />
+        <Empty><EmptyDescription>{{ t('system.globalSettings.audit.empty') }}</EmptyDescription></Empty>
       </div>
 
       <div v-else class="audit-scroll-area narrow-scrollbar audit-page-branch" ref="auditScrollRoot">
         <div class="data-table-shell audit-table-shell">
-          <t-table
+          <GsDataTable
             row-key="id"
             :data="auditEntries"
             :columns="auditColumns"
@@ -66,9 +61,9 @@
               </div>
             </template>
             <template #action="{ row }">
-              <t-tag :theme="auditActionTheme(row.action)" size="small" variant="light-outline">
+              <Badge :variant="tagVariant(auditActionTheme(row.action))">
                 {{ formatAuditAction(row.action) }}
-              </t-tag>
+              </Badge>
             </template>
             <template #target="{ row }">
               <div class="audit-target">
@@ -78,17 +73,17 @@
               </div>
             </template>
             <template #outcome="{ row }">
-              <t-tag :theme="auditOutcomeTheme(row.outcome)" size="small" variant="light">
+              <Badge :variant="tagVariant(auditOutcomeTheme(row.outcome))">
                 {{ t('system.globalSettings.audit.outcome.' + row.outcome) }}
-              </t-tag>
+              </Badge>
             </template>
-          </t-table>
+          </GsDataTable>
         </div>
 
         <div ref="auditLoadSentinelEl" class="audit-load-sentinel" aria-hidden="true" />
 
         <div v-if="auditLoading && auditEntries.length > 0" class="audit-loading-more">
-          <t-loading size="small" />
+          <Spinner />
           <span>{{ t('system.globalSettings.audit.loading') }}</span>
         </div>
 
@@ -171,6 +166,15 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { CircleAlertIcon } from '@lucide/vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsDataTable from '@/components/gs/GsDataTable.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -659,8 +663,9 @@ onUnmounted(() => {
   cursor: pointer;
   transition: color var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1), background var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1);
 
-  :deep(.t-icon) {
-    font-size: var(--app-text-sm);
+  :deep(svg) {
+    width: var(--app-text-sm);
+    height: var(--app-text-sm);
   }
 
   &:hover:not(:disabled) {
@@ -870,8 +875,8 @@ onUnmounted(() => {
     background-color: var(--td-bg-color-secondarycontainer) !important;
   }
 
-  &:deep(.t-table td),
-  &:deep(.t-table th) {
+  &:deep(td),
+  &:deep(th) {
     padding-top: 14px;
     padding-bottom: 14px;
     vertical-align: middle;
@@ -886,11 +891,11 @@ onUnmounted(() => {
     box-shadow: inset 0 -1px 0 var(--td-component-stroke);
   }
 
-  &:deep(.t-table tbody tr) {
+  &:deep(tbody tr) {
     cursor: pointer;
   }
 
-  &:deep(.t-table tbody tr:hover > td) {
+  &:deep(tbody tr:hover > td) {
     background-color: var(--td-bg-color-container-hover);
   }
 }

@@ -3,6 +3,7 @@ import test from 'node:test'
 import { reactive } from 'vue'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
 import * as hiddenFeatures from '../../config/hiddenFeatures.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 test('assistant provider changes refresh settings and the shared picker snapshot', async t => {
   const f = fixture(t)
@@ -12,9 +13,9 @@ test('assistant provider changes refresh settings and the shared picker snapshot
     ensureWebSearchProviders: t.mock.fn(async (_force: boolean) => { resources.webSearchProviders = saved }),
   })
   const { vm, close } = f.component(new URL('./WebSearchSettings.vue', import.meta.url), {
+    ...shadcnStubs,
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: { error: assert.fail } },
-    'tdesign-icons-vue-next': {},
+    'vue-sonner': { toast: { error: assert.fail } },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true }) },
     '@/stores/chatResources': { useChatResourcesStore: () => resources },
     '@/components/settings/useConfirmDelete': { useConfirmDelete: () => ({}) },

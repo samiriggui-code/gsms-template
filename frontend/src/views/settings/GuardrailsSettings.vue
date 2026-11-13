@@ -1,12 +1,12 @@
 <template>
-  <div class="guardrails-settings">
+  <div class="gs-ui guardrails-settings">
     <div class="section-header">
       <h2>{{ t('guardrailsSettings.title') }}</h2>
       <p class="section-description">{{ t('guardrailsSettings.description') }}</p>
     </div>
 
     <div class="intro">
-      <t-icon name="secured" class="intro-icon" />
+      <AppIcon name="secured" class="intro-icon" />
       <div>
         <p class="intro-title">{{ t('guardrailsSettings.introTitle') }}</p>
         <p class="intro-desc">{{ t('guardrailsSettings.introDescription') }}</p>
@@ -20,11 +20,11 @@
           <p class="desc">{{ t(`guardrailsSettings.modes.${draft.mode}.desc`) }}</p>
         </div>
         <div class="setting-control">
-          <t-radio-group v-model="draft.mode" :disabled="loading">
-            <t-radio-button v-for="mode in GUARDRAILS_MODES" :key="mode" :value="mode">
+          <ToggleGroup type="single" variant="outline" size="sm" :model-value="draft.mode" :disabled="loading" @update:model-value="(v) => { if (v === undefined || v === null || v === '') return; draft.mode = v as any }">
+            <ToggleGroupItem :value="mode" v-for="mode in GUARDRAILS_MODES" :key="mode" class="px-3">
               {{ t(`guardrailsSettings.modes.${mode}.label`) }}
-            </t-radio-button>
-          </t-radio-group>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -34,7 +34,7 @@
           <p class="desc">{{ t(`guardrailsSettings.checks.${check}.desc`) }}</p>
         </div>
         <div class="setting-control">
-          <t-switch v-model="draft[check]" :disabled="loading || draft.mode === 'off'" />
+          <Switch v-model="draft[check]" :disabled="loading || draft.mode === 'off'" />
         </div>
       </div>
 
@@ -43,8 +43,7 @@
           <label>{{ t('guardrailsSettings.blockedTermsLabel') }}</label>
           <p class="desc">{{ t('guardrailsSettings.blockedTermsDescription') }}</p>
         </div>
-        <t-textarea v-model="termsText" :autosize="{ minRows: 3, maxRows: 10 }"
-          :placeholder="t('guardrailsSettings.blockedTermsPlaceholder')" :disabled="loading || draft.mode === 'off'" />
+        <Textarea v-model="termsText" rows="3" :placeholder="t('guardrailsSettings.blockedTermsPlaceholder')" :disabled="loading || draft.mode === 'off'" class="max-h-[236px]" />
         <p class="desc hint">
           {{ t('guardrailsSettings.blockedTermsCount', { count: terms.length, max: MAX_GUARDRAILS_BLOCKED_TERMS }) }}
         </p>
@@ -55,48 +54,55 @@
           <label>{{ t('guardrailsSettings.blockedMessageLabel') }}</label>
           <p class="desc">{{ t('guardrailsSettings.blockedMessageDescription') }}</p>
         </div>
-        <t-textarea v-model="draft.blocked_message" :autosize="{ minRows: 2, maxRows: 5 }"
-          :maxlength="MAX_GUARDRAILS_BLOCKED_MESSAGE_LENGTH"
-          :placeholder="t('guardrailsSettings.blockedMessagePlaceholder')" :disabled="loading || draft.mode === 'off'" />
+        <Textarea v-model="draft.blocked_message" rows="2" :maxlength="MAX_GUARDRAILS_BLOCKED_MESSAGE_LENGTH" :placeholder="t('guardrailsSettings.blockedMessagePlaceholder')" :disabled="loading || draft.mode === 'off'" class="max-h-[126px]" />
       </div>
     </div>
 
     <div class="actions">
-      <t-button theme="primary" :loading="saving" :disabled="loading || !dirty" @click="save">
+      <Button :disabled="(loading || !dirty) || (saving)" @click="save"><Spinner v-if="saving" />
         {{ t('guardrailsSettings.save') }}
-      </t-button>
+      </Button>
     </div>
 
     <h3 class="group-title">{{ t('guardrailsSettings.journalTitle') }}</h3>
     <p class="desc journal-desc">{{ t('guardrailsSettings.journalDescription') }}</p>
-    <t-alert v-if="journalError" theme="error" :message="journalError" class="journal-alert" />
-    <t-table row-key="id" :data="journal" :columns="columns" :loading="journalLoading" size="small"
-      :empty="t('guardrailsSettings.journalEmpty')" table-layout="auto">
+    <Alert v-if="journalError" variant="destructive" class="journal-alert"><AlertDescription>{{ journalError }}</AlertDescription></Alert>
+    <GsDataTable row-key="id" :data="journal" :columns="columns" :loading="journalLoading" size="small" :empty="t('guardrailsSettings.journalEmpty')">
       <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
       <template #outcome="{ row }">
-        <t-tag :theme="row.outcome === 'denied' ? 'danger' : 'warning'" variant="light" size="small">
+        <Badge :variant="tagVariant(row.outcome === 'denied' ? 'danger' : 'warning')">
           {{ t(row.outcome === 'denied' ? 'guardrailsSettings.outcomes.refused' : 'guardrailsSettings.outcomes.logged') }}
-        </t-tag>
+        </Badge>
       </template>
       <template #kinds="{ row }">
-        <t-tag v-for="kind in detailsOf(row).kinds || []" :key="kind" variant="outline" size="small" class="kind-tag">
+        <Badge variant="secondary" v-for="kind in detailsOf(row).kinds || []" :key="kind" class="kind-tag">
           {{ t(`guardrailsSettings.kinds.${kind}`) }}
-        </t-tag>
+        </Badge>
       </template>
       <template #channel="{ row }">{{ channelLabel(detailsOf(row).channel) }}</template>
       <template #excerpt="{ row }"><span class="excerpt">{{ detailsOf(row).excerpt }}</span></template>
-    </t-table>
+    </GsDataTable>
     <div v-if="journalHasMore" class="journal-more">
-      <t-button variant="text" :loading="journalLoading" @click="loadJournal(false)">
+      <Button variant="ghost" :disabled="journalLoading" @click="loadJournal(false)"><Spinner v-if="journalLoading" />
         {{ t('guardrailsSettings.journalMore') }}
-      </t-button>
+      </Button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import GsDataTable from '@/components/gs/GsDataTable.vue'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import {
@@ -148,7 +154,7 @@ const load = async () => {
     const res = await getTenantGuardrailsConfig()
     syncDraft({ ...defaultGuardrailsConfig(), ...(res?.data || {}) })
   } catch (error: any) {
-    MessagePlugin.error(t('guardrailsSettings.loadFailed', { message: error?.message || '' }))
+    toast.error(t('guardrailsSettings.loadFailed', { message: error?.message || '' }))
   } finally {
     loading.value = false
   }
@@ -157,16 +163,16 @@ const load = async () => {
 const save = async () => {
   const next = nextConfig()
   if (next.blocked_terms.length > MAX_GUARDRAILS_BLOCKED_TERMS) {
-    MessagePlugin.warning(t('guardrailsSettings.tooManyTerms', { max: MAX_GUARDRAILS_BLOCKED_TERMS }))
+    toast.warning(t('guardrailsSettings.tooManyTerms', { max: MAX_GUARDRAILS_BLOCKED_TERMS }))
     return
   }
   saving.value = true
   try {
     const res = await updateTenantGuardrailsConfig(next)
     syncDraft({ ...defaultGuardrailsConfig(), ...(res?.data || next) })
-    MessagePlugin.success(t('guardrailsSettings.saved'))
+    toast.success(t('guardrailsSettings.saved'))
   } catch (error: any) {
-    MessagePlugin.error(t('guardrailsSettings.saveFailed', { message: error?.message || '' }))
+    toast.error(t('guardrailsSettings.saveFailed', { message: error?.message || '' }))
   } finally {
     saving.value = false
   }

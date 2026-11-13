@@ -7,6 +7,7 @@ import * as vue from 'vue'
 import * as pinia from 'pinia'
 import ts from 'typescript'
 import type { AssistantConfig } from '@/api/assistant'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 const source = readFileSync(new URL('./AssistantSettings.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
@@ -64,7 +65,9 @@ async function fixture() {
   const component = evaluate(script, {
     vue: { ...vue, onMounted: (callback: () => void) => { mounted = callback } },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: {
+    ...shadcnStubs,
+    '@/components/gs/AppIcon.vue': { default: {} },
+    'vue-sonner': { toast: {
       success: () => notifications.push('success'), error: () => notifications.push('error'),
     } },
     '@/stores/auth': { useAuthStore: () => auth },

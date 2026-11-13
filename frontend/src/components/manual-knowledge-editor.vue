@@ -1652,7 +1652,7 @@ onBeforeUnmount(() => {
 .manual-editor-drawer {
   /* 没有副标题的抽屉不需要 65px 的头：收一圈内边距、缩小图标徽章，
      把高度还给正文。只作用于本抽屉，不动共用的 SettingDrawer。 */
-  .t-drawer__header {
+  .setting-drawer__chrome-header {
     /* TDesign 给 header 兜了 56px 的 min-height，不解开就只是白留一圈空 */
     min-height: 0;
     padding: 9px 18px;
@@ -1669,7 +1669,7 @@ onBeforeUnmount(() => {
     font-size: var(--app-text-md);
   }
 
-  .t-drawer__body {
+  .setting-drawer__chrome-body {
     display: flex;
     flex-direction: column;
     overflow: auto;

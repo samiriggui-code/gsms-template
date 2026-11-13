@@ -8,16 +8,13 @@
     @update:visible="(v: boolean) => dialogVisible = v" @confirm="handleConfirm" @cancel="handleCancel">
 
     <template v-if="formData.source === 'remote'" #footer-left>
-      <t-button variant="outline" @click="checkRemoteAPI" :loading="checking"
-        :disabled="saving || !formData.modelName || (!formData.baseUrl && formData.provider !== 'weknoracloud') || (formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured')">
-        <template #icon>
-          <t-icon v-if="!checking && remoteChecked && remoteAvailable" name="check-circle-filled"
+      <Button variant="outline" :disabled="(saving || !formData.modelName || (!formData.baseUrl && formData.provider !== 'weknoracloud') || (formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured')) || (checking)" @click="checkRemoteAPI"><Spinner v-if="checking" /><AppIcon v-else-if="remoteChecked && remoteAvailable" name="check-circle-filled"
             class="status-icon available" />
-          <t-icon v-else-if="!checking && remoteChecked && !remoteAvailable" name="close-circle-filled"
+          <AppIcon v-else-if="!checking && remoteChecked && !remoteAvailable" name="close-circle-filled"
             class="status-icon unavailable" />
-        </template>
+        
         {{ checking ? $t('model.editor.testing') : $t('model.editor.testConnection') }}
-      </t-button>
+      </Button>
       <span v-if="remoteChecked" :class="['connection-status', remoteAvailable ? 'success' : 'error']">
         {{ remoteAvailable ? $t('model.editor.connectionSuccess') : $t('model.editor.connectionFailed') }}
       </span>
@@ -38,9 +35,9 @@
               <AssistantActionButton :label="$t('assistant.actions.diagnose')"
                 :query="$t('assistant.prompts.modelFailure')" :disabled="remoteStale || checking || saving"
                 :selection="{ field: $t('model.editor.connectionFailed'), text: remoteMessage }" />
-              <t-button size="small" variant="text" @click="copyWithToast(remoteMessage, 'common.copied')">
+              <Button variant="ghost" size="sm" @click="copyWithToast(remoteMessage, 'common.copied')">
                 {{ $t('common.copy') }}
-              </t-button>
+              </Button>
             </div>
           </div>
           <div class="connection-result__details" tabindex="0">{{ remoteMessage }}</div>
@@ -48,7 +45,7 @@
       </div>
     </template>
 
-    <t-form :inert="saving || undefined" ref="formRef" :data="formData" :rules="rules" layout="vertical">
+    <div class="gs-ui" :inert="saving || undefined">
 
       <section v-if="!isEdit" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('model.editor.sectionType') }}</h4>
@@ -63,7 +60,7 @@
             :aria-checked="activeModelType === opt.value"
             @click="selectModelType(opt.value)"
           >
-            <t-icon :name="opt.icon" class="model-type-option__icon" />
+            <AppIcon :name="opt.icon" class="model-type-option__icon" />
             <span class="model-type-option__label">{{ opt.label }}</span>
           </button>
         </div>
@@ -89,7 +86,7 @@
               :aria-checked="formData.source === 'remote'"
               @click="formData.source = 'remote'"
             >
-              <t-icon name="cloud" class="source-option__icon" />
+              <AppIcon name="cloud" class="source-option__icon" />
               <span class="source-option__label">{{ $t('model.editor.sourceRemote') }}</span>
             </button>
             <button
@@ -102,7 +99,7 @@
               :aria-checked="formData.source === 'local'"
               @click="formData.source = 'local'"
             >
-              <t-icon name="server" class="source-option__icon" />
+              <AppIcon name="server" class="source-option__icon" />
               <span class="source-option__label">{{ $t('model.editor.sourceLocal') }}</span>
             </button>
           </div>
@@ -110,12 +107,12 @@
           <!-- Ollama不可用时的提示信息 -->
           <div v-if="shouldShowOllamaUnavailableTip(formData.source, activeModelType, ollamaServiceStatus)"
             class="ollama-unavailable-tip">
-            <t-icon name="error-circle-filled" class="tip-icon" />
+            <AppIcon name="error-circle-filled" class="tip-icon" />
             <span class="tip-text">{{ $t('model.editor.ollamaUnavailable') }}</span>
-            <t-button variant="text" size="small" @click="goToOllamaSettings" class="tip-link">
-              <template #icon><t-icon name="jump" /></template>
+            <Button variant="ghost" size="sm" @click="goToOllamaSettings" class="tip-link"><AppIcon name="jump" />
+              
               {{ $t('model.editor.goToOllamaSettings') }}
-            </t-button>
+            </Button>
           </div>
         </div>
 
@@ -123,43 +120,53 @@
         <div v-if="formData.source === 'local'" class="form-item">
           <label class="form-label required">{{ $t('model.modelName') }}</label>
           <div class="model-select-row">
-            <t-select v-model="formData.modelName" :loading="loadingOllamaModels" :class="{ 'downloading': downloading }"
-              :style="downloading ? `--progress: ${downloadProgress}%` : ''" filterable :filter="handleModelFilter"
-              :placeholder="$t('model.searchPlaceholder')" @focus="loadOllamaModels"
-              @visible-change="handleDropdownVisibleChange">
-              <!-- 已下载的模型 -->
-              <t-option v-for="model in filteredOllamaModels" :key="model.name" :value="model.name" :label="model.name">
-                <div class="model-option">
-                  <t-icon name="check-circle-filled" class="downloaded-icon" />
-                  <span class="model-name">{{ model.name }}</span>
-                  <span class="model-size">{{ formatModelSize(model.size) }}</span>
-                </div>
-              </t-option>
-
-              <!-- 下载新模型选项（仅当搜索词不在列表中时显示） -->
-              <t-option v-if="showDownloadOption" :value="`__download__${searchKeyword}`"
-                :label="$t('model.editor.downloadLabel', { keyword: searchKeyword })" class="download-option">
-                <div class="model-option download">
-                  <t-icon name="download" class="download-icon" />
-                  <span class="model-name">{{ $t('model.editor.downloadLabel', { keyword: searchKeyword }) }}</span>
-                </div>
-              </t-option>
-
-              <!-- 下载进度后缀 -->
-              <template v-if="downloading" #suffix>
-                <div class="download-suffix">
-                  <t-icon name="loading" class="spinning" />
-                  <span class="progress-text">{{ downloadProgress.toFixed(1) }}%</span>
-                </div>
-              </template>
-            </t-select>
+            <Combobox :model-value="formData.modelName" :ignore-filter="true"
+              @update:model-value="(v) => { formData.modelName = String(v ?? '') }"
+              @update:open="(open) => { if (open) loadOllamaModels(); handleDropdownVisibleChange(open) }">
+              <ComboboxAnchor as-child>
+                <ComboboxTrigger as-child>
+                  <Button variant="outline" role="combobox" class="model-select-trigger min-w-0 flex-1 justify-between font-normal"
+                    :class="{ 'downloading': downloading }" :style="downloading ? `--progress: ${downloadProgress}%` : ''"
+                    :aria-label="$t('model.modelName')">
+                    <span class="truncate" :class="{ 'text-muted-foreground': !formData.modelName }">
+                      {{ formData.modelName || $t('model.searchPlaceholder') }}</span>
+                    <!-- 下载进度后缀 -->
+                    <span v-if="downloading" class="download-suffix">
+                      <AppIcon name="loading" class="spinning" />
+                      <span class="progress-text">{{ downloadProgress.toFixed(1) }}%</span>
+                    </span>
+                    <ChevronsUpDownIcon v-else class="ml-2 size-4 shrink-0 opacity-50" />
+                  </Button>
+                </ComboboxTrigger>
+              </ComboboxAnchor>
+              <ComboboxList class="w-(--reka-combobox-trigger-width) min-w-[260px]">
+                <ComboboxInput v-model="searchKeyword" :placeholder="$t('model.searchPlaceholder')" />
+                <div v-if="loadingOllamaModels" class="flex justify-center py-3"><Spinner /></div>
+                <ComboboxGroup class="max-h-64 overflow-y-auto p-1">
+                  <!-- 已下载的模型 -->
+                  <ComboboxItem v-for="model in filteredOllamaModels" :key="model.name" :value="model.name">
+                    <div class="model-option">
+                      <AppIcon name="check-circle-filled" class="downloaded-icon" />
+                      <span class="model-name">{{ model.name }}</span>
+                      <span class="model-size">{{ formatModelSize(model.size) }}</span>
+                    </div>
+                  </ComboboxItem>
+                  <!-- 下载新模型选项（仅当搜索词不在列表中时显示） -->
+                  <ComboboxItem v-if="showDownloadOption" :value="`__download__${searchKeyword}`" class="download-option">
+                    <div class="model-option download">
+                      <AppIcon name="download" class="download-icon" />
+                      <span class="model-name">{{ $t('model.editor.downloadLabel', { keyword: searchKeyword }) }}</span>
+                    </div>
+                  </ComboboxItem>
+                </ComboboxGroup>
+              </ComboboxList>
+            </Combobox>
 
             <!-- 刷新按钮 -->
-            <t-button variant="text" size="small" :loading="loadingOllamaModels" @click="refreshOllamaModels"
-              class="refresh-btn">
-              <t-icon name="refresh" />
+            <Button variant="ghost" size="sm" :disabled="loadingOllamaModels" @click="refreshOllamaModels" class="refresh-btn"><Spinner v-if="loadingOllamaModels" />
+              <AppIcon name="refresh" />
               {{ $t('model.editor.refreshList') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </section>
@@ -172,84 +179,83 @@
           <!-- 厂商选择器 -->
           <div class="form-item">
             <label class="form-label">{{ $t('model.editor.providerLabel') }}</label>
-            <t-select v-model="formData.provider" :placeholder="$t('model.editor.providerPlaceholder')"
-              :loading="loadingProviders" filterable
-              @change="handleProviderChange"
-              @input-change="(value: string) => { providerQuery = value || '' }"
-              @popup-visible-change="(open: boolean) => { if (!open) providerQuery = '' }"
-              :popup-props="{ overlayClassName: 'wk-popover provider-select-popup', overlayInnerStyle: matchTriggerWidth }">
-              <!--
-                已选值：图标 + 本地化名称（描述只在下拉里展示，避免输入框过长）。
-                目录里已经没有这个 provider 时（厂商下线 / 旧数据）退回显示原始 id，
-                否则输入框会整个空掉，看起来像"没选厂商"，但保存时仍会带上它。
-              -->
-              <template #valueDisplay>
-                <span v-if="formData.provider" class="provider-value">
-                  <img v-if="selectedProviderIcon" :src="selectedProviderIcon" class="provider-icon" alt="" />
-                  <span class="provider-value__name">{{ selectedProviderDisplayLabel }}</span>
-                </span>
-              </template>
-              <!--
-                show-overflow-tooltip=false: TDesign 默认在 hover 时给选项浮一个
-                完整 label 的小气泡，但这里选项本身就是双行（主名 + 描述），不会
-                出现省略，tooltip 只会和已经命中的灰底打架。直接关掉。
-              -->
-              <!--
-                Vendors used in France first; the ones aimed at China sit in a
-                collapsed « Autres fournisseurs » group (config/hiddenFeatures.ts).
-                The group opens on demand, while searching, or when the model
-                being edited uses one of them.
-              -->
-              <t-option v-for="opt in providerGroups.main" :key="opt.value" :value="opt.value"
-                :label="providerDisplayLabel(opt)" :show-overflow-tooltip="false">
-                <div class="provider-option">
-                  <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
-                  <span v-else class="provider-icon provider-icon--placeholder" aria-hidden="true">
-                    {{ providerDisplayLabel(opt).slice(0, 1) }}
-                  </span>
-                  <div class="provider-option__text">
-                    <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
-                    <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
-                    <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
-                      {{ $t(modelProviderDataLocationKey(opt.value)) }}
+            <!--
+              Vendors used in France first; the ones aimed at China sit in a
+              collapsed « Autres fournisseurs » group (config/hiddenFeatures.ts).
+              The group opens on demand, while searching, or when the model
+              being edited uses one of them.
+            -->
+            <Combobox :model-value="formData.provider" :ignore-filter="true"
+              @update:model-value="(v) => { formData.provider = String(v ?? ''); handleProviderChange(String(v ?? '')) }"
+              @update:open="(open) => { if (!open) providerQuery = '' }">
+              <ComboboxAnchor as-child>
+                <ComboboxTrigger as-child>
+                  <Button variant="outline" role="combobox" class="w-full justify-between font-normal"
+                    :disabled="loadingProviders" :aria-label="$t('model.editor.providerPlaceholder')">
+                    <!-- 已选值：图标 + 本地化名称；目录里没有时退回原始 id -->
+                    <span v-if="formData.provider" class="provider-value">
+                      <img v-if="selectedProviderIcon" :src="selectedProviderIcon" class="provider-icon" alt="" />
+                      <span class="provider-value__name">{{ selectedProviderDisplayLabel }}</span>
                     </span>
-                  </div>
-                </div>
-              </t-option>
-              <t-option-group v-if="providerOthersOpen && providerGroups.others.length"
-                :label="$t('hiddenIntegrations.autresFournisseurs')">
-                <t-option v-for="opt in providerGroups.others" :key="opt.value" :value="opt.value"
-                  :label="providerDisplayLabel(opt)" :show-overflow-tooltip="false">
-                  <div class="provider-option">
-                    <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
-                    <span v-else class="provider-icon provider-icon--placeholder" aria-hidden="true">
-                      {{ providerDisplayLabel(opt).slice(0, 1) }}
-                    </span>
-                    <div class="provider-option__text">
-                      <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
-                      <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
-                      <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
-                        {{ $t(modelProviderDataLocationKey(opt.value)) }}
+                    <span v-else class="truncate text-muted-foreground">{{ $t('model.editor.providerPlaceholder') }}</span>
+                    <Spinner v-if="loadingProviders" class="ml-2" />
+                    <ChevronsUpDownIcon v-else class="ml-2 size-4 shrink-0 opacity-50" />
+                  </Button>
+                </ComboboxTrigger>
+              </ComboboxAnchor>
+              <ComboboxList class="provider-select-popup w-(--reka-combobox-trigger-width) min-w-[280px]">
+                <ComboboxInput v-model="providerQuery" :placeholder="$t('pilotage.search')" />
+                <div class="max-h-80 overflow-y-auto p-1">
+                  <ComboboxGroup>
+                    <ComboboxItem v-for="opt in providerGroups.main.filter(providerMatches)" :key="opt.value" :value="opt.value">
+                    <div class="provider-option">
+                      <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
+                      <span v-else class="provider-icon provider-icon--placeholder" aria-hidden="true">
+                        {{ providerDisplayLabel(opt).slice(0, 1) }}
                       </span>
+                      <div class="provider-option__text">
+                        <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
+                        <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
+                        <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
+                          {{ $t(modelProviderDataLocationKey(opt.value)) }}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                </t-option>
-              </t-option-group>
-              <template v-if="providerGroups.others.length && !providerOthersForced" #panelBottomContent>
-                <button type="button" class="provider-others-toggle"
+                    </ComboboxItem>
+                  </ComboboxGroup>
+                  <ComboboxGroup v-if="providerOthersOpen && providerGroups.others.length">
+                    <div class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ $t('hiddenIntegrations.autresFournisseurs') }}</div>
+                    <ComboboxItem v-for="opt in providerGroups.others.filter(providerMatches)" :key="opt.value" :value="opt.value">
+                    <div class="provider-option">
+                      <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
+                      <span v-else class="provider-icon provider-icon--placeholder" aria-hidden="true">
+                        {{ providerDisplayLabel(opt).slice(0, 1) }}
+                      </span>
+                      <div class="provider-option__text">
+                        <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
+                        <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
+                        <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
+                          {{ $t(modelProviderDataLocationKey(opt.value)) }}
+                        </span>
+                      </div>
+                    </div>
+                    </ComboboxItem>
+                  </ComboboxGroup>
+                </div>
+                <button v-if="providerGroups.others.length && !providerOthersForced" type="button" class="provider-others-toggle"
                   :aria-expanded="providerOthersOpen"
                   @click="providerOthersExpanded = !providerOthersExpanded">
-                  <t-icon :name="providerOthersOpen ? 'chevron-up' : 'chevron-down'" size="14px" />
+                  <AppIcon :name="providerOthersOpen ? 'chevron-up' : 'chevron-down'" :size="14" />
                   {{ providerOthersOpen
                     ? $t('hiddenIntegrations.masquerAutres')
                     : $t('hiddenIntegrations.afficherAutres', { n: providerGroups.others.length }) }}
                 </button>
-              </template>
-            </t-select>
+              </ComboboxList>
+            </Combobox>
             <p v-if="vendorDocLink" class="form-desc provider-doc-link">
               <a :href="vendorDocLink" target="_blank" rel="noopener noreferrer">
                 {{ $t('model.editor.providerDocs', { provider: selectedProviderDisplayLabel }) }}
-                <t-icon name="jump" size="12px" />
+                <AppIcon name="jump" :size="12" />
               </a>
             </p>
           </div>
@@ -258,20 +264,20 @@
           <template v-if="formData.provider === 'weknoracloud'">
             <!-- 凭证已配置 -->
             <div v-if="wkcCredentialState === 'configured'" class="weknoracloud-hint weknoracloud-hint--ok">
-              <t-icon name="check-circle-filled" class="hint-icon hint-icon--ok" />
+              <AppIcon name="check-circle-filled" class="hint-icon hint-icon--ok" />
               <div>
                 {{ $t('settings.weknoraCloud.modelHintConfigured') }}
                 <a href="https://developers.weixin.qq.com/doc/aispeech/knowledge/atomic_capability/atomic_interface.html"
                   target="_blank" rel="noopener noreferrer" class="doc-link">
                   {{ $t('settings.weknoraCloud.modelHintDocsLink') }}
-                  <t-icon name="link" class="link-icon" />
+                  <AppIcon name="link" class="link-icon" />
                 </a>
               </div>
             </div>
 
             <!-- 未配置 / 失效 -->
             <div v-else-if="wkcCredentialState !== 'loading'" class="weknoracloud-hint weknoracloud-hint--warn">
-              <t-icon name="error-circle-filled" class="hint-icon hint-icon--warn" />
+              <AppIcon name="error-circle-filled" class="hint-icon hint-icon--warn" />
               <div style="flex: 1;">
                 <template v-if="wkcCredentialState === 'expired'">
                   {{ $t('settings.weknoraCloud.credentialExpired') }}
@@ -280,18 +286,17 @@
                   {{ $t('settings.weknoraCloud.credentialUnconfigured') }}
                 </template>
                 <div style="margin-top: 8px;">
-                  <t-button variant="text" size="small" @click="goToWeKnoraCloudSettings"
-                    style="padding: 0; height: auto;">
-                    <template #icon><t-icon name="jump" /></template>
+                  <Button variant="ghost" size="sm" @click="goToWeKnoraCloudSettings" style="padding: 0; height: auto;"><AppIcon name="jump" />
+                    
                     {{ $t('settings.weknoraCloud.goToSettings') }}
-                  </t-button>
+                  </Button>
                 </div>
               </div>
             </div>
 
             <!-- 加载中 -->
             <div v-else class="weknoracloud-hint">
-              <t-icon name="loading" class="spinning hint-icon hint-icon--loading" />
+              <AppIcon name="loading" class="spinning hint-icon hint-icon--loading" />
               <span>{{ $t('settings.weknoraCloud.checkingStatus') }}</span>
             </div>
           </template>
@@ -308,53 +313,63 @@
               用户能打字、但没有任何方式提交，失焦后输入直接丢失。自定义
               (OpenAI 兼容接口) 正是这种情况，所以那里根本填不进模型名。
             -->
-            <t-input
-              v-if="catalogModelOptions.length === 0"
-              v-model="formData.modelName"
-              :placeholder="getModelNamePlaceholder()"
-              :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'"
-              clearable
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <t-select
-              v-else
-              v-model="formData.modelName"
-              filterable
-              creatable
-              clearable
-              :placeholder="getModelNamePlaceholder()"
-              :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'"
-              :popup-props="{ overlayClassName: 'wk-popover catalog-model-select-popup', overlayInnerStyle: matchTriggerWidth }"
-              @create="handleCatalogModelCreate"
-              @change="handleCatalogModelChange"
-            >
-              <t-option v-for="opt in catalogModelOptions" :key="opt.value" :value="opt.value" :label="opt.label"
-                :show-overflow-tooltip="false">
-                <div class="catalog-model-option">
-                  <span class="catalog-model-option__name">{{ opt.label }}</span>
-                  <span v-if="opt.value !== opt.label" class="catalog-model-option__id">{{ opt.value }}</span>
-                  <span class="catalog-model-option__badges">
-                    <span v-if="opt.contextWindow" class="catalog-badge">{{ opt.contextWindow }}</span>
-                    <span v-if="opt.dimension" class="catalog-badge">{{ $t('model.editor.dimensionLabel') }} {{ opt.dimension }}</span>
-                    <span v-if="opt.reasoning" class="catalog-badge catalog-badge--accent">{{ $t('model.editor.catalog.reasoning') }}</span>
-                    <span v-if="opt.vision" class="catalog-badge catalog-badge--accent">{{ $t('model.editor.catalog.vision') }}</span>
-                  </span>
-                </div>
-              </t-option>
-            </t-select>
+            <Input v-model="formData.modelName" v-if="catalogModelOptions.length === 0" :placeholder="getModelNamePlaceholder()" :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'" autocomplete="off" spellcheck="false" />
+            <div v-else class="flex min-w-0 items-center gap-1">
+              <Combobox :model-value="formData.modelName" :ignore-filter="true"
+                :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'"
+                @update:model-value="(v) => { formData.modelName = String(v ?? ''); handleCatalogModelChange(v) }"
+                @update:open="(open) => { if (!open) catalogQuery = '' }">
+                <ComboboxAnchor as-child>
+                  <ComboboxTrigger as-child>
+                    <Button variant="outline" role="combobox" class="min-w-0 flex-1 justify-between font-normal"
+                      :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'"
+                      :aria-label="$t('model.modelName')">
+                      <span class="truncate" :class="{ 'text-muted-foreground': !formData.modelName }">
+                        {{ catalogModelOptions.find((o) => o.value === formData.modelName)?.label || formData.modelName || getModelNamePlaceholder() }}
+                      </span>
+                      <ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
+                    </Button>
+                  </ComboboxTrigger>
+                </ComboboxAnchor>
+                <ComboboxList class="catalog-model-select-popup w-(--reka-combobox-trigger-width) min-w-[280px]">
+                  <ComboboxInput v-model="catalogQuery" :placeholder="getModelNamePlaceholder()" />
+                  <ComboboxGroup class="max-h-80 overflow-y-auto p-1">
+                    <!-- creatable：目录外的名字也能直接使用 -->
+                    <ComboboxItem v-if="catalogQuery.trim() && !catalogModelOptions.some((o) => o.value === catalogQuery.trim())"
+                      :value="catalogQuery.trim()" @select="handleCatalogModelCreate(catalogQuery)">
+                      <span class="truncate">{{ catalogQuery.trim() }}</span>
+                    </ComboboxItem>
+                    <ComboboxItem v-for="opt in catalogModelOptions.filter(catalogMatches)" :key="opt.value" :value="opt.value">
+                      <div class="catalog-model-option">
+                        <span class="catalog-model-option__name">{{ opt.label }}</span>
+                        <span v-if="opt.value !== opt.label" class="catalog-model-option__id">{{ opt.value }}</span>
+                        <span class="catalog-model-option__badges">
+                          <span v-if="opt.contextWindow" class="catalog-badge">{{ opt.contextWindow }}</span>
+                          <span v-if="opt.dimension" class="catalog-badge">{{ $t('model.editor.dimensionLabel') }} {{ opt.dimension }}</span>
+                          <span v-if="opt.reasoning" class="catalog-badge catalog-badge--accent">{{ $t('model.editor.catalog.reasoning') }}</span>
+                          <span v-if="opt.vision" class="catalog-badge catalog-badge--accent">{{ $t('model.editor.catalog.vision') }}</span>
+                        </span>
+                      </div>
+                    </ComboboxItem>
+                  </ComboboxGroup>
+                </ComboboxList>
+              </Combobox>
+              <Button v-if="formData.modelName && !(formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured')"
+                type="button" variant="ghost" size="icon" class="shrink-0" :aria-label="$t('common.clear')"
+                @click="formData.modelName = ''"><XIcon /></Button>
+            </div>
             <p v-if="catalogModelOptions.length > 0" class="form-desc">{{ $t('model.editor.catalog.hint') }}</p>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('model.editor.displayNameLabel') }}</label>
-            <t-input v-model="formData.displayName" :placeholder="$t('model.editor.displayNamePlaceholder')" />
+            <Input v-model="formData.displayName" :placeholder="$t('model.editor.displayNamePlaceholder')" />
             <p class="form-desc">{{ $t('model.editor.displayNameDesc') }}</p>
           </div>
 
           <div v-if="formData.provider !== 'weknoracloud'" class="form-item">
             <label class="form-label required">{{ $t('model.editor.baseUrlLabel') }}</label>
-            <t-input v-model="formData.baseUrl" :placeholder="getBaseUrlPlaceholder()" />
+            <Input v-model="formData.baseUrl" :placeholder="getBaseUrlPlaceholder()" />
           </div>
 
           <div v-if="formData.provider !== 'weknoracloud'" class="form-item">
@@ -372,11 +387,17 @@
             -->
             <CredentialResource v-if="isEdit && props.modelData?.id" :api="credentialApi" :fields="credentialFields"
               :meta="credentialMeta" @changed="invalidateConnectionTest()" />
-            <t-input v-else v-model="formData.apiKey" type="password"
-              :placeholder="apiKeyPlaceholder"
-              class="api-key-input" autocomplete="new-password" spellcheck="false">
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup v-else class="api-key-input">
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="formData.apiKey" :type="revealed['apiKey'] ? 'text' : 'password'"
+                :placeholder="apiKeyPlaceholder" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" :aria-label="apiKeyLabel" :aria-pressed="!!revealed['apiKey']"
+                  @click="revealed['apiKey'] = !revealed['apiKey']">
+                  <EyeOffIcon v-if="revealed['apiKey']" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
             <p v-if="apiKeyHint" class="form-desc">{{ apiKeyHint }}</p>
           </div>
 
@@ -386,10 +407,17 @@
           -->
           <div v-if="secretExtraField && !isEdit && formData.provider !== 'weknoracloud'" class="form-item">
             <label class="form-label" :class="{ required: secretExtraField.required }">{{ extraFieldDisplayLabel(secretExtraField) }}</label>
-            <t-input v-model="formData.appSecret" type="password"
-              :placeholder="secretExtraField.placeholder || ''" autocomplete="new-password" spellcheck="false">
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup class="api-key-input">
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="formData.appSecret" :type="revealed['appSecret'] ? 'text' : 'password'"
+                :placeholder="secretExtraField.placeholder || ''" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" :aria-label="extraFieldDisplayLabel(secretExtraField)" :aria-pressed="!!revealed['appSecret']"
+                  @click="revealed['appSecret'] = !revealed['appSecret']">
+                  <EyeOffIcon v-if="revealed['appSecret']" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
             <p v-if="secretExtraField.placeholder" class="form-desc">{{ secretExtraField.placeholder }}</p>
           </div>
 
@@ -397,49 +425,42 @@
           <div v-for="field in plainExtraFields" :key="field.key" class="form-item">
             <label class="form-label" :class="{ required: field.required }">{{ extraFieldDisplayLabel(field) }}</label>
             <div v-if="field.type === 'boolean'" class="vision-toggle">
-              <t-switch :model-value="extraConfigBool(field.key)"
-                @update:model-value="(v: boolean) => setExtraConfig(field.key, v ? 'true' : 'false')" />
+              <Switch :model-value="extraConfigBool(field.key)" @update:model-value="(v: boolean) => setExtraConfig(field.key, v ? 'true' : 'false')" />
               <span v-if="extraFieldDisplayPlaceholder(field)" class="form-desc form-desc--inline">{{ extraFieldDisplayPlaceholder(field) }}</span>
             </div>
-            <t-select v-else-if="field.type === 'select'" :model-value="formData.extraConfig[field.key] || ''"
-              :placeholder="extraFieldDisplayPlaceholder(field)" clearable
-              @update:model-value="(v: string) => setExtraConfig(field.key, v)">
-              <t-option v-for="opt in (field.options || [])" :key="opt.value" :value="opt.value"
-                :label="extraFieldDisplayOptionLabel(opt)" />
-            </t-select>
-            <t-input v-else-if="field.type === 'number'" :model-value="formData.extraConfig[field.key] || ''"
-              type="number" :placeholder="extraFieldDisplayPlaceholder(field)"
-              @update:model-value="(v: string | number) => setExtraConfig(field.key, String(v ?? ''))" />
-            <t-input v-else-if="field.type === 'password'" :model-value="formData.extraConfig[field.key] || ''"
-              type="password" :placeholder="extraFieldDisplayPlaceholder(field)" autocomplete="new-password" spellcheck="false"
-              @update:model-value="(v: string) => setExtraConfig(field.key, v)">
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
-            <t-input v-else :model-value="formData.extraConfig[field.key] || ''"
-              :placeholder="extraFieldDisplayPlaceholder(field)"
-              @update:model-value="(v: string) => setExtraConfig(field.key, v)" />
+            <GsSelect v-else-if="field.type === 'select'" :model-value="formData.extraConfig[field.key] || ''" :placeholder="extraFieldDisplayPlaceholder(field)" clearable :options="(field.options || []).map((opt) => ({ label: extraFieldDisplayOptionLabel(opt), value: opt.value }))" @update:model-value="(v: string) => setExtraConfig(field.key, v)" />
+            <Input :model-value="formData.extraConfig[field.key] || ''" v-else-if="field.type === 'number'" type="number" :placeholder="extraFieldDisplayPlaceholder(field)" @update:model-value="(v: string | number) => setExtraConfig(field.key, String(v ?? ''))" />
+            <InputGroup v-else-if="field.type === 'password'" class="api-key-input">
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput :model-value="formData.extraConfig[field.key] || ''" @update:model-value="(v) => setExtraConfig(field.key, String(v ?? ''))" :type="revealed['x:' + field.key] ? 'text' : 'password'"
+                :placeholder="extraFieldDisplayPlaceholder(field)" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" :aria-label="extraFieldDisplayLabel(field)" :aria-pressed="!!revealed['x:' + field.key]"
+                  @click="revealed['x:' + field.key] = !revealed['x:' + field.key]">
+                  <EyeOffIcon v-if="revealed['x:' + field.key]" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+            <Input :model-value="formData.extraConfig[field.key] || ''" v-else :placeholder="extraFieldDisplayPlaceholder(field)" @update:model-value="(v: string) => setExtraConfig(field.key, v)" />
           </div>
 
           <!-- 自定义 HTTP Header（类似 OpenAI Python SDK 的 extra_headers） -->
           <div v-if="formData.provider !== 'weknoracloud'" class="form-item">
             <div class="custom-headers-header">
               <label class="form-label" style="margin-bottom: 0;">{{ $t('model.editor.customHeadersLabel') }}</label>
-              <t-button variant="text" size="small" theme="primary" @click="addCustomHeader">
-                <template #icon><t-icon name="add" /></template>
+              <Button variant="ghost" size="sm" @click="addCustomHeader" class="text-primary hover:text-primary"><AppIcon name="add" />
+                
                 {{ $t('model.editor.customHeadersAdd') }}
-              </t-button>
+              </Button>
             </div>
             <p class="form-desc custom-headers-desc">{{ $t('model.editor.customHeadersDesc') }}</p>
             <div v-if="formData.customHeaders && formData.customHeaders.length > 0" class="custom-headers-list">
               <div v-for="(item, idx) in formData.customHeaders" :key="idx" class="custom-header-row">
-                <t-input v-model="item.key" :placeholder="$t('model.editor.customHeadersKeyPlaceholder')"
-                  class="custom-header-key" />
-                <t-input v-model="item.value" :placeholder="$t('model.editor.customHeadersValuePlaceholder')"
-                  class="custom-header-value" />
-                <t-button variant="text" shape="square" size="small" class="custom-header-remove"
-                  @click="removeCustomHeader(idx)" :aria-label="$t('common.delete')">
-                  <t-icon name="close" />
-                </t-button>
+                <Input v-model="item.key" :placeholder="$t('model.editor.customHeadersKeyPlaceholder')" class="custom-header-key" />
+                <Input v-model="item.value" :placeholder="$t('model.editor.customHeadersValuePlaceholder')" class="custom-header-value" />
+                <Button variant="ghost" size="icon-sm" @click="removeCustomHeader(idx)" :aria-label="$t('common.delete')" class="custom-header-remove">
+                  <AppIcon name="close" />
+                </Button>
               </div>
             </div>
           </div>
@@ -453,9 +474,9 @@
           <div v-if="showResolvedPanel" class="form-item">
             <div class="resolved-panel" aria-live="polite">
               <div class="resolved-panel__header">
-                <t-icon name="system-code" class="resolved-panel__icon" />
+                <AppIcon name="system-code" class="resolved-panel__icon" />
                 <span class="resolved-panel__title">{{ $t('model.editor.resolved.title') }}</span>
-                <t-icon v-if="resolving" name="loading" class="spinning resolved-panel__loading" />
+                <AppIcon v-if="resolving" name="loading" class="spinning resolved-panel__loading" />
               </div>
               <p v-if="!resolved && !resolving && !resolveFailed" class="form-desc">{{ $t('model.editor.resolved.empty') }}</p>
               <!-- 后端错误体形态不固定，取不到可读文案时只显示标题，不显示 [object Object] -->
@@ -519,15 +540,14 @@
         <div v-if="activeModelType === 'embedding'" class="form-item">
           <label class="form-label">{{ $t('model.editor.dimensionLabel') }}</label>
           <div class="dimension-control">
-            <t-input v-model.number="formData.dimension" type="number" :min="128" :max="4096"
+            <Input v-model.number="formData.dimension" type="number" :min="128" :max="4096"
               :placeholder="$t('model.editor.dimensionPlaceholder')"
               :disabled="!formData.supportsDimensionOverride || (formData.source === 'local' && checking)" />
             <!-- Ollama 本地模型：自动检测维度按钮 -->
-            <t-button v-if="formData.source === 'local' && formData.modelName" variant="text" size="small"
-              :loading="checking" @click="checkOllamaDimension" class="dimension-check-btn">
-              <t-icon name="refresh" />
+            <Button variant="ghost" size="sm" :disabled="checking" v-if="formData.source === 'local' && formData.modelName" @click="checkOllamaDimension" class="dimension-check-btn"><Spinner v-if="checking" />
+              <AppIcon name="refresh" />
               {{ $t('model.editor.checkDimension') }}
-            </t-button>
+            </Button>
           </div>
           <p v-if="dimensionChecked && dimensionMessage" class="dimension-hint" :class="{ success: dimensionSuccess }">
             {{ dimensionMessage }}
@@ -537,7 +557,7 @@
         <div v-if="activeModelType === 'embedding'" class="form-item">
           <label class="form-label">{{ $t('model.editor.dimensionOverrideLabel') }}</label>
           <div class="vision-toggle">
-            <t-switch v-model="formData.supportsDimensionOverride" />
+            <Switch v-model="formData.supportsDimensionOverride" />
             <span class="form-desc form-desc--inline">{{ $t('model.editor.dimensionOverrideDesc') }}</span>
           </div>
         </div>
@@ -546,7 +566,7 @@
         <div v-if="activeModelType === 'embedding'" class="form-item">
           <label class="form-label">{{ $t('model.editor.embeddingImageInputLabel') }}</label>
           <div class="vision-toggle">
-            <t-switch v-model="embeddingAcceptsImages" />
+            <Switch v-model="embeddingAcceptsImages" />
             <span class="form-desc form-desc--inline">{{ $t('model.editor.embeddingImageInputDesc') }}</span>
           </div>
         </div>
@@ -554,7 +574,7 @@
         <!-- Chat / VLM: context window. Agent compaction sizes itself from this. -->
         <div v-if="activeModelType === 'chat' || activeModelType === 'vllm'" class="form-item">
           <label class="form-label">{{ $t('model.editor.contextWindowLabel') }}</label>
-          <t-input v-model.number="formData.contextWindow" type="number" :min="1024" :max="10000000"
+          <Input v-model.number="formData.contextWindow" type="number" :min="1024" :max="10000000"
             :placeholder="$t('model.editor.contextWindowPlaceholder', { value: DEFAULT_MODEL_CONTEXT_WINDOW })" />
           <p class="form-desc">{{ $t('model.editor.contextWindowDesc') }}</p>
         </div>
@@ -563,7 +583,7 @@
         <div v-if="activeModelType === 'chat'" class="form-item">
           <label class="form-label">{{ $t('model.editor.supportsVisionLabel') }}</label>
           <div class="vision-toggle">
-            <t-switch v-model="formData.supportsVision" />
+            <Switch v-model="formData.supportsVision" />
             <span class="form-desc form-desc--inline">{{ $t('model.editor.supportsVisionDesc') }}</span>
           </div>
         </div>
@@ -571,7 +591,7 @@
         <!-- Chat / VLM: max output tokens (catalog default when empty). -->
         <div v-if="activeModelType === 'chat' || activeModelType === 'vllm'" class="form-item">
           <label class="form-label">{{ $t('model.editor.maxOutputTokensLabel') }}</label>
-          <t-input v-model.number="formData.maxOutputTokens" type="number" :min="1" :max="10000000"
+          <Input v-model.number="formData.maxOutputTokens" type="number" :min="1" :max="10000000"
             :placeholder="$t('model.editor.maxOutputTokensPlaceholder')" />
           <p class="form-desc">{{ $t('model.editor.maxOutputTokensDesc') }}</p>
         </div>
@@ -583,7 +603,7 @@
         -->
         <div v-if="['embedding', 'chat', 'vllm'].includes(activeModelType)" class="form-item">
           <label class="form-label">{{ $t('model.editor.maxConcurrencyLabel') }}</label>
-          <t-input v-model.number="formData.maxConcurrency" type="number" :min="0" :max="4096"
+          <Input v-model.number="formData.maxConcurrency" type="number" :min="0" :max="4096"
             :placeholder="$t('model.editor.maxConcurrencyPlaceholder')" />
           <p class="form-desc">{{ $t('model.editor.maxConcurrencyDesc') }}</p>
         </div>
@@ -591,10 +611,7 @@
         <!-- Chat: model that answers when this one fails (out of credit, key refused, provider down). -->
         <div v-if="activeModelType === 'chat'" class="form-item">
           <label class="form-label">{{ $t('model.editor.fallbackModelLabel') }}</label>
-          <t-select v-model="formData.fallbackModelId" clearable filterable
-            :placeholder="$t('model.editor.fallbackModelPlaceholder')">
-            <t-option v-for="m in fallbackChoices" :key="m.id" :value="m.id" :label="m.name" />
-          </t-select>
+          <GsSearchSelect v-model="formData.fallbackModelId" :placeholder="$t('model.editor.fallbackModelPlaceholder')" :options="[...(fallbackChoices).map((m) => ({ label: m.name, value: m.id }))]" />
           <p class="form-desc">{{ $t('model.editor.fallbackModelDesc') }}</p>
         </div>
 
@@ -604,7 +621,7 @@
         -->
         <template v-if="formData.source === 'remote' && formData.provider !== 'weknoracloud'">
           <button type="button" class="advanced-toggle" :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
-            <t-icon name="chevron-right" class="toggle-arrow" :class="{ open: advancedOpen }" />
+            <AppIcon name="chevron-right" class="toggle-arrow" :class="{ open: advancedOpen }" />
             <span>{{ $t('model.editor.advanced.toggle') }}</span>
           </button>
 
@@ -615,45 +632,34 @@
             -->
             <div v-if="isChatLike" class="form-item">
               <label class="form-label">{{ $t('model.editor.advanced.api.label') }}</label>
-              <t-select :model-value="formData.extraConfig.api || ''" clearable
-                @update:model-value="(v: string) => setExtraConfig('api', v)">
-                <t-option value="" :label="$t('model.editor.advanced.api.auto')" />
-                <t-option v-for="api in PROTOCOL_OPTIONS" :key="api" :value="api" :label="api" />
-              </t-select>
+              <GsSelect :model-value="formData.extraConfig.api || ''" clearable :options="[{ label: $t('model.editor.advanced.api.auto'), value: '' }, ...(PROTOCOL_OPTIONS).map((api) => ({ label: api, value: api }))]" @update:model-value="(v: string) => setExtraConfig('api', v)" />
               <p class="form-desc">{{ $t('model.editor.advanced.api.desc') }}</p>
             </div>
 
             <div class="form-item">
               <label class="form-label">{{ $t('model.editor.advanced.remoteModelName.label') }}</label>
-              <t-input :model-value="formData.extraConfig.remote_model_name || ''"
-                :placeholder="$t('model.editor.advanced.remoteModelName.placeholder')"
-                @update:model-value="(v: string) => setExtraConfig('remote_model_name', v)" />
+              <Input :model-value="formData.extraConfig.remote_model_name || ''" :placeholder="$t('model.editor.advanced.remoteModelName.placeholder')" @update:model-value="(v: string) => setExtraConfig('remote_model_name', v)" />
               <p class="form-desc">{{ $t('model.editor.advanced.remoteModelName.desc') }}</p>
             </div>
 
             <!-- 仅旧数据：extra_config.thinking_control 存在时才显示，可清空改走目录默认 -->
             <div v-if="showLegacyThinkingControl" class="form-item">
               <label class="form-label">{{ $t('model.editor.advanced.legacyThinking.label') }}</label>
-              <t-select :model-value="formData.thinkingControl || ''"
-                @update:model-value="(v: string) => formData.thinkingControl = v">
-                <t-option value="" :label="$t('model.editor.advanced.legacyThinking.catalog')" />
-                <t-option v-for="opt in LEGACY_THINKING_CONTROL_VALUES" :key="opt" :value="opt"
-                  :label="opt === 'none' ? $t('model.editor.advanced.legacyThinking.none') : opt" />
-              </t-select>
+              <GsSelect :model-value="formData.thinkingControl || ''" :options="[{ label: $t('model.editor.advanced.legacyThinking.catalog'), value: '' }, ...(LEGACY_THINKING_CONTROL_VALUES).map((opt) => ({ label: opt === 'none' ? $t('model.editor.advanced.legacyThinking.none') : opt, value: opt }))]" @update:model-value="(v: string) => formData.thinkingControl = v" />
               <p class="form-desc form-desc--warn">{{ $t('model.editor.advanced.legacyThinking.desc') }}</p>
             </div>
 
             <div class="form-item">
               <label class="form-label">{{ $t('model.editor.advanced.compat.label') }}</label>
-              <t-textarea v-model="formData.specCompat" :autosize="{ minRows: 3, maxRows: 10 }"
-                :placeholder="$t('model.editor.advanced.compat.placeholder')" class="compat-textarea"
-                :status="specCompatError ? 'error' : undefined" />
+              <Textarea v-model="formData.specCompat" rows="3"
+                :placeholder="$t('model.editor.advanced.compat.placeholder')" class="compat-textarea max-h-[240px]"
+                :aria-invalid="specCompatError ? true : undefined" />
               <p v-if="specCompatError" class="form-desc form-desc--error">{{ $t('model.editor.advanced.compat.invalid') }}: {{ specCompatError }}</p>
               <p v-else class="form-desc">
                 {{ $t('model.editor.advanced.compat.desc') }}
                 <a :href="COMPAT_DOC_URL" target="_blank" rel="noopener noreferrer" class="compat-doc-link">
                   {{ $t('model.editor.advanced.compat.docLink') }}
-                  <t-icon name="jump" size="12px" />
+                  <AppIcon name="jump" :size="12" />
                 </a>
               </p>
             </div>
@@ -661,13 +667,24 @@
         </template>
       </section>
 
-    </t-form>
+    </div>
   </SettingDrawer>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, onMounted, onUnmounted, nextTick } from 'vue'
-import { MessagePlugin, DialogPlugin } from 'tdesign-vue-next'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Textarea } from '@/components/ui/textarea'
+import { Combobox, ComboboxAnchor, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox'
+import { ChevronsUpDownIcon, EyeIcon, EyeOffIcon, LockIcon, XIcon } from '@lucide/vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { ref, reactive, watch, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import {
   checkOllamaModels, checkRemoteModel, testEmbeddingModel, checkRerankModel, checkASRModel, checkTTSModel, listOllamaModels,
   downloadOllamaModel, getDownloadProgress, checkOllamaStatus, resolveModelCatalog,
@@ -853,6 +870,19 @@ const providerOthersForced = computed(() => othersGroupOpen(providerGroups.value
   query: providerQuery.value,
 }))
 const providerOthersOpen = computed(() => providerOthersExpanded.value || providerOthersForced.value)
+// Recherche dans la liste des fournisseurs (nom affiché ou identifiant).
+const providerMatches = (opt: ModelProviderOption) => {
+  const q = providerQuery.value.trim().toLowerCase()
+  return !q || providerDisplayLabel(opt).toLowerCase().includes(q) || String(opt.value).toLowerCase().includes(q)
+}
+// Recherche dans le catalogue de modèles du fournisseur.
+const catalogQuery = ref('')
+const catalogMatches = (opt: { label: string; value: string }) => {
+  const q = catalogQuery.value.trim().toLowerCase()
+  return !q || opt.label.toLowerCase().includes(q) || opt.value.toLowerCase().includes(q)
+}
+// Champs secrets affichés en clair (bouton œil).
+const revealed = reactive<Record<string, boolean>>({})
 
 const selectedProvider = computed<ModelProviderOption | undefined>(() => {
   const id = formData.value.provider
@@ -870,21 +900,6 @@ const selectedProviderDisplayLabel = computed(() => (
     ? providerDisplayLabel(selectedProvider.value)
     : (formData.value.provider || '')
 ))
-/**
- * Pin a select's dropdown to the width of its input.
- *
- * TDesign sizes a select popup as max(popup content, trigger)
- * (select-input/hooks/useOverlayInnerStyle), so one long option — a vendor
- * whose description lists half a dozen model ids — stretches the whole menu
- * past the field it belongs to, leaving a wide band of empty space and
- * pushing the tick mark far from the text. Passing a function here replaces
- * that matching outright (the hook keeps a function as-is), and the option
- * rows already ellipsize, so the long ones simply truncate.
- */
-const matchTriggerWidth = (triggerElement: HTMLElement) => ({
-  width: `${triggerElement.offsetWidth}px`,
-})
-
 const extraFieldDisplayLabel = (field: ModelProviderExtraField) => extraFieldLabel(field, currentLocale.value)
 const extraFieldDisplayPlaceholder = (field: ModelProviderExtraField) =>
   extraFieldPlaceholder(field, currentLocale.value)
@@ -1293,7 +1308,6 @@ const apiKeyPlaceholder = computed(() => {
   return t('model.editor.apiKeyPlaceholder')
 })
 
-const formRef = ref()
 const saving = ref(false)
 const saveError = ref('')
 
@@ -1415,46 +1429,6 @@ const formData = ref<ModelFormData>({
   customHeaders: [],
   appSecret: '',
 })
-
-const rules = computed(() => ({
-  modelName: [
-    { required: true, message: t('model.editor.validation.modelNameRequired') },
-    {
-      validator: (val: string) => {
-        if (!val || !val.trim()) {
-          return { result: false, message: t('model.editor.validation.modelNameEmpty') }
-        }
-        if (val.trim().length > 100) {
-          return { result: false, message: t('model.editor.validation.modelNameMax') }
-        }
-        return { result: true }
-      },
-      trigger: 'blur'
-    }
-  ],
-  baseUrl: [
-    {
-      required: true,
-      message: t('model.editor.validation.baseUrlRequired'),
-      trigger: 'blur'
-    },
-    {
-      validator: (val: string) => {
-        if (!val || !val.trim()) {
-          return { result: false, message: t('model.editor.validation.baseUrlEmpty') }
-        }
-        // 简单的 URL 格式校验
-        try {
-          new URL(val.trim())
-          return { result: true }
-        } catch {
-          return { result: false, message: t('model.editor.validation.baseUrlInvalid') }
-        }
-      },
-      trigger: 'blur'
-    }
-  ]
-}))
 
 // 接入诊断的触发源：可见性 / 来源 / 厂商 / 模型名 / Base URL / 高级覆盖 / 模型类型
 watch(
@@ -1729,7 +1703,6 @@ const resetForm = () => {
   dimensionChecked.value = false
   dimensionSuccess.value = false
   dimensionMessage.value = ''
-  nextTick(() => formRef.value?.clearValidate?.())
 }
 
 // 处理厂商选择变化 (自动填充默认 URL)
@@ -1851,7 +1824,7 @@ const loadOllamaModels = async () => {
     ollamaModelList.value = models
   } catch (error) {
     console.error(t('model.editor.loadModelListFailed'), error)
-    MessagePlugin.error(t('model.editor.loadModelListFailed'))
+    toast.error(t('model.editor.loadModelListFailed'))
   } finally {
     loadingOllamaModels.value = false
   }
@@ -1861,7 +1834,7 @@ const loadOllamaModels = async () => {
 const refreshOllamaModels = async () => {
   ollamaModelList.value = [] // 清空以强制重新加载
   await loadOllamaModels()
-  MessagePlugin.success(t('model.editor.listRefreshed'))
+  toast.success(t('model.editor.listRefreshed'))
 }
 
 // 监听下拉框可见性变化
@@ -1923,13 +1896,13 @@ const checkOllamaDimension = async () => {
     if (result.available && result.dimension) {
       applyDetectedDimension(result.dimension)
       dimensionMessage.value = t('model.editor.dimensionDetected', { value: result.dimension })
-      MessagePlugin.success(dimensionMessage.value)
+      toast.success(dimensionMessage.value)
     } else {
       if (result.message) {
         console.debug('Backend dimension message:', result.message)
       }
       dimensionMessage.value = t('model.editor.dimensionFailed')
-      MessagePlugin.warning(dimensionMessage.value)
+      toast.warning(dimensionMessage.value)
     }
   } catch (error: any) {
     if (revision !== connectionRevision) return
@@ -1937,7 +1910,7 @@ const checkOllamaDimension = async () => {
     dimensionChecked.value = true
     dimensionSuccess.value = false
     dimensionMessage.value = t('model.editor.dimensionFailed')
-    MessagePlugin.error(dimensionMessage.value)
+    toast.error(dimensionMessage.value)
   } finally {
     if (revision === connectionRevision) checking.value = false
   }
@@ -1961,7 +1934,7 @@ const buildExtraConfig = (): Record<string, string> => {
 const checkRemoteAPI = async () => {
   if (checking.value || saving.value) return
   if (!formData.value.modelName || (!formData.value.baseUrl && formData.value.provider !== 'weknoracloud')) {
-    MessagePlugin.warning(t('model.editor.fillModelAndUrl'))
+    toast.warning(t('model.editor.fillModelAndUrl'))
     return
   }
 
@@ -2093,7 +2066,7 @@ const checkRemoteAPI = async () => {
         break
 
       default:
-        MessagePlugin.error(t('model.editor.unsupportedModelType'))
+        toast.error(t('model.editor.unsupportedModelType'))
         return
     }
 
@@ -2122,19 +2095,19 @@ const handleConfirm = async () => {
   try {
     // 手动校验必填字段
     if (!formData.value.modelName || !formData.value.modelName.trim()) {
-      MessagePlugin.warning(t('model.editor.validation.modelNameRequired'))
+      toast.warning(t('model.editor.validation.modelNameRequired'))
       return
     }
 
     if (formData.value.modelName.trim().length > 100) {
-      MessagePlugin.warning(t('model.editor.validation.modelNameMax'))
+      toast.warning(t('model.editor.validation.modelNameMax'))
       return
     }
 
     // 如果是 remote 类型且非 WeKnoraCloud，必须填写 baseUrl
     if (formData.value.source === 'remote' && formData.value.provider !== 'weknoracloud') {
       if (!formData.value.baseUrl || !formData.value.baseUrl.trim()) {
-        MessagePlugin.warning(t('model.editor.remoteBaseUrlRequired'))
+        toast.warning(t('model.editor.remoteBaseUrlRequired'))
         return
       }
 
@@ -2142,7 +2115,7 @@ const handleConfirm = async () => {
       try {
         new URL(formData.value.baseUrl.trim())
       } catch {
-        MessagePlugin.warning(t('model.editor.validation.baseUrlInvalid'))
+        toast.warning(t('model.editor.validation.baseUrlInvalid'))
         return
       }
     }
@@ -2151,24 +2124,20 @@ const handleConfirm = async () => {
       // 厂商声明的必填额外字段
       for (const field of plainExtraFields.value) {
         if (field.required && !(formData.value.extraConfig?.[field.key] || '').trim()) {
-          MessagePlugin.warning(t('model.editor.validation.extraFieldRequired', { name: extraFieldDisplayLabel(field) }))
+          toast.warning(t('model.editor.validation.extraFieldRequired', { name: extraFieldDisplayLabel(field) }))
           return
         }
       }
       if (!isEdit.value && secretExtraField.value?.required && !(formData.value.appSecret || '').trim()) {
-        MessagePlugin.warning(t('model.editor.validation.extraFieldRequired', { name: extraFieldDisplayLabel(secretExtraField.value) }))
+        toast.warning(t('model.editor.validation.extraFieldRequired', { name: extraFieldDisplayLabel(secretExtraField.value) }))
         return
       }
       if (specCompatError.value) {
         advancedOpen.value = true
-        MessagePlugin.warning(`${t('model.editor.advanced.compat.invalid')}: ${specCompatError.value}`)
+        toast.warning(`${t('model.editor.advanced.compat.invalid')}: ${specCompatError.value}`)
         return
       }
     }
-
-    // 执行表单验证
-    const validation = await formRef.value?.validate()
-    if (validation !== undefined && validation !== true) return
 
     // Credential removal in edit mode is handled inline by the
     // CredentialResource card (it confirms + DELETEs to /credentials), so
@@ -2220,7 +2189,7 @@ watch(() => formData.value.modelName, async (newValue, oldValue) => {
     newValue !== oldValue &&
     oldValue !== '') {
     // 提示用户可以检测维度
-    MessagePlugin.info(t('model.editor.dimensionHint'))
+    toast.info(t('model.editor.dimensionHint'))
   }
 })
 
@@ -2235,7 +2204,7 @@ const startDownload = async (modelName: string) => {
     const result = await downloadOllamaModel(modelName)
     const taskId = result.taskId
 
-    MessagePlugin.success(t('model.editor.downloadStarted', { name: modelName }))
+    toast.success(t('model.editor.downloadStarted', { name: modelName }))
 
     // 轮询下载进度
     downloadInterval = setInterval(async () => {
@@ -2249,7 +2218,7 @@ const startDownload = async (modelName: string) => {
           downloadInterval = null
           downloading.value = false
 
-          MessagePlugin.success(t('model.editor.downloadCompleted', { name: modelName }))
+          toast.success(t('model.editor.downloadCompleted', { name: modelName }))
 
           // 刷新模型列表
           await loadOllamaModels()
@@ -2266,7 +2235,7 @@ const startDownload = async (modelName: string) => {
           clearInterval(downloadInterval)
           downloadInterval = null
           downloading.value = false
-          MessagePlugin.error(progress.message || t('model.editor.downloadFailed', { name: modelName }))
+          toast.error(progress.message || t('model.editor.downloadFailed', { name: modelName }))
           downloadProgress.value = 0
           currentDownloadModel.value = ''
         }
@@ -2280,7 +2249,7 @@ const startDownload = async (modelName: string) => {
     downloadProgress.value = 0
     currentDownloadModel.value = ''
     console.error('Download start failed:', error)
-    MessagePlugin.error(t('model.editor.downloadStartFailed'))
+    toast.error(t('model.editor.downloadStartFailed'))
   }
 }
 
@@ -2355,13 +2324,6 @@ const handleCancel = () => {
   }
 }
 
-// 原生 t-form-item 容器置空（本组件使用自定义 .form-item + 手写 label）
-:deep(.t-form) {
-  .t-form-item {
-    display: none;
-  }
-}
-
 // 表单项样式
 .form-item {
   // No bottom margin — vertical rhythm is owned by the parent
@@ -2379,7 +2341,7 @@ const handleCancel = () => {
   line-height: 1.4;
 
   // TDesign-style required marker: leading asterisk before the label text,
-  // matching the rest of the app's <t-form-item required ...> appearance.
+  // matching the rest of the app's champ obligatoire appearance.
   &.required::before {
     content: '*';
     color: var(--td-error-color);
@@ -2456,43 +2418,6 @@ const handleCancel = () => {
   }
 }
 
-// 输入框样式：只在最外层 .t-input 上调字号，避免在内部 wrap/inner 上重复加边
-// 与 border-radius，造成视觉上"嵌套圆角容器"的错觉
-:deep(.t-input),
-:deep(.t-select),
-:deep(.t-textarea),
-:deep(.t-input-number) {
-  width: 100%;
-  font-size: var(--app-text-md);
-}
-
-// 厂商选择器样式 — 移至非 scoped 块，因为 t-select popup 渲染到 body 下
-// .provider-option 样式见文件末尾
-
-// 复选框
-:deep(.t-checkbox) {
-  font-size: var(--app-text-md);
-
-  .t-checkbox__label {
-    font-size: var(--app-text-md);
-    color: var(--td-text-color-primary);
-  }
-}
-
-// API Key 输入：前置 lock 图标 + 后置可点击的"显示/隐藏"小眼睛。
-// TDesign 默认会让 prefix-icon 显示成灰色，这里没动；suffix 上的眼睛
-// 用 placeholder 色，hover 时切到主文本色，避免抢戏。
-.api-key-input {
-  :deep(.t-input__prefix) {
-    color: var(--td-text-color-placeholder);
-  }
-
-  :deep(.t-input__suffix) {
-    color: var(--td-text-color-placeholder);
-  }
-
-}
-
 // API 测试区域 — 弱卡片化：用浅底 + dashed 边把"操作 + 反馈"框成一块，
 // 让用户视觉上把它当成一个独立的"动作单元"，而不是又一个普通字段。
 // （历史样式保留：仅当某个分支仍以 inline 方式渲染测试块时使用；当前 RemoteAPI
@@ -2518,14 +2443,6 @@ const handleCancel = () => {
     &.error {
       color: var(--td-error-color);
     }
-  }
-
-  :deep(.t-button) {
-    min-width: 88px;
-    height: 32px;
-    font-size: var(--app-text-md);
-    border-radius: var(--app-radius-sm);
-    flex-shrink: 0;
   }
 
   .status-icon {
@@ -2706,30 +2623,25 @@ const handleCancel = () => {
 }
 
 // 下载中的选择框进度条效果
-:deep(.t-select.downloading) {
-  .t-input {
+.model-select-trigger.downloading {
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--progress, 0%);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--td-brand-color) 8%, transparent), color-mix(in srgb, var(--td-brand-color) 15%, transparent));
+    transition: width var(--app-motion-slow) ease;
+    z-index: 0;
+  }
+
+  > * {
     position: relative;
-    overflow: hidden;
-
-    &::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: var(--progress, 0%);
-      background: linear-gradient(90deg, color-mix(in srgb, var(--td-brand-color) 8%, transparent), color-mix(in srgb, var(--td-brand-color) 15%, transparent));
-      transition: width var(--app-motion-slow) ease;
-      z-index: 0;
-      border-radius: 5px 0 0 5px;
-    }
-
-    .t-input__inner,
-    input {
-      position: relative;
-      z-index: 1;
-      background: transparent !important;
-    }
+    z-index: 1;
   }
 }
 
@@ -2737,10 +2649,6 @@ const handleCancel = () => {
   display: flex;
   align-items: center;
   gap: 8px;
-
-  .t-select {
-    flex: 1;
-  }
 }
 
 .refresh-btn {
@@ -2753,7 +2661,7 @@ const handleCancel = () => {
   align-items: center;
   gap: 8px;
 
-  :deep(.t-input) {
+  > input {
     flex: 1;
   }
 }
@@ -3070,13 +2978,6 @@ const handleCancel = () => {
       background: color-mix(in srgb, var(--td-brand-color) 12%, transparent) !important;
     }
 
-    .t-icon {
-      font-size: var(--app-text-base) !important;
-      margin: 0 !important;
-      line-height: 1 !important;
-      display: inline-flex !important;
-      align-items: center !important;
-    }
   }
 }
 
@@ -3085,27 +2986,11 @@ const handleCancel = () => {
 .clear-credential {
   display: inline-flex;
   margin-top: 8px;
-
-  :deep(.t-checkbox__label) {
-    color: var(--td-error-color);
-    font-size: var(--app-text-md);
-  }
 }
 </style>
 
-<!-- 非 scoped 样式：t-select popup 渲染到 body 下，scoped 样式无法覆盖 -->
+<!-- 非 scoped 样式：下拉浮层渲染到 body 下 -->
 <style lang="less">
-.catalog-model-select-popup {
-  padding: 4px;
-
-  .t-select-option {
-    height: auto !important;
-    padding: 8px 10px;
-    border-radius: var(--app-radius-sm);
-    margin: 2px 0;
-  }
-}
-
 .catalog-model-option {
   display: flex;
   align-items: center;
@@ -3157,53 +3042,7 @@ const handleCancel = () => {
 }
 
 .provider-select-popup {
-  // 容器留点呼吸：避免选项贴着 popup 圆角
-  padding: 4px;
-
-  // TDesign 给 select 浮层写死 max-height: 300px，而这里的选项是双行的
-  // （约 56px），正好只露出五条——下面还有二十多家厂商，但 macOS 的悬浮滚
-  // 动条不滚不显形，看上去就像"只有这几个"。放高到一屏能看到八九条，滚动
-  // 条也常驻，列表还有后续这件事才成立。&.wk-popover 只是为了压过 TDesign
-  // 自己那条同样两级的选择器。
-  &.wk-popover .t-popup__content {
-    max-height: min(480px, 60vh);
-    // Scrolling itself is restored for every skinned select in
-    // assets/theme/tdesign-overrides.less; this only makes the bar visible,
-    // because macOS overlay scrollbars stay hidden until something moves and
-    // a capped list then looks complete.
-    scrollbar-color: var(--td-component-border) transparent;
-    scrollbar-width: thin;
-  }
-
-  // TDesign 默认会在 t-select-option 上挂一个 overflow tooltip（浮在右侧
-  // 显示完整 label）。我们的选项排版是「主名称 + 次描述」两行，永远不会
-  // 触发省略，tooltip 反而成了视觉噪音 → 直接隐藏 popup 自带的提示。
-  + .t-popup .t-tooltip,
-  ~ .t-popup .t-tooltip {
-    display: none !important;
-  }
-
-  .t-select-option {
-    height: auto !important;
-    padding: 8px 10px;
-    border-radius: var(--app-radius-sm);
-    margin: 2px 0;
-    outline: none;
-    transition: background-color var(--app-motion-fast) ease;
-
-    &:focus,
-    &:focus-visible {
-      outline: none;
-    }
-
-
-  }
-
-  // 命中态不在这里定义：assets/theme/tdesign-overrides.less 已经把 TDesign
-  // 默认那条整行铺满的 --td-brand-color-light 换成了中性底色 + 一个主题色小
-  // 对勾，全站一致。这里再写一版只会让这个下拉跟「模型类型 / 模型来源」那两
-  // 排筛选对不上。选中行的主名称仍然点一下主题色，作为双行排版里的锚点。
-  .t-select-option.t-is-selected .provider-name {
+  [data-state='checked'] .provider-name {
     color: var(--td-brand-color);
   }
 
@@ -3236,7 +3075,7 @@ const handleCancel = () => {
       display: flex;
       flex-direction: column;
       gap: 2px;
-      // 允许收缩，描述才能在浮层宽度内省略（浮层宽度由 matchTriggerWidth 钉死）。
+      // 允许收缩，描述才能在浮层宽度内省略。
       min-width: 0;
       flex: 1;
     }

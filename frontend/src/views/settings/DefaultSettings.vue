@@ -1,12 +1,12 @@
 <template>
-  <div class="default-settings">
+  <div class="gs-ui default-settings">
     <div class="section-header">
       <h2>{{ t('defaultSettings.title') }}</h2>
       <p class="section-description">{{ t('defaultSettings.description') }}</p>
     </div>
 
     <div class="intro">
-      <t-icon name="info-circle" class="intro-icon" />
+      <AppIcon name="info-circle" class="intro-icon" />
       <div>
         <p class="intro-title">{{ t('defaultSettings.introTitle') }}</p>
         <p class="intro-desc">{{ t('defaultSettings.introDescription') }}</p>
@@ -15,11 +15,12 @@
     </div>
 
     <h3 class="group-title">{{ t('defaultSettings.modelGroup') }}</h3>
-    <t-alert v-if="settingsLoadFailed" theme="error" :message="t('defaultSettings.loadFailed')">
-      <template #operation>
-        <t-button variant="text" @click="loadSettings">{{ t('common.retry') }}</t-button>
-      </template>
-    </t-alert>
+    <Alert v-if="settingsLoadFailed" variant="destructive">
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ t('defaultSettings.loadFailed') }}</span>
+        <Button variant="ghost" @click="loadSettings">{{ t('common.retry') }}</Button>
+      </AlertDescription>
+    </Alert>
     <div class="settings-group">
       <div v-for="slot in modelSlots" :key="slot.field" class="setting-row">
         <div class="setting-info">
@@ -56,11 +57,7 @@
           </p>
         </div>
         <div class="setting-control">
-          <t-switch
-            :value="voice.dictation"
-            :disabled="!canEdit || saving || !settingsLoaded"
-            @change="(v: boolean) => onVoiceChange('dictation', v)"
-          />
+          <Switch :model-value="voice.dictation" :disabled="!canEdit || saving || !settingsLoaded" @update:model-value="(v: boolean) => onVoiceChange('dictation', v)" />
         </div>
       </div>
       <div class="setting-row">
@@ -69,13 +66,7 @@
           <p class="desc">{{ t('defaultSettings.voice.language.description') }}</p>
         </div>
         <div class="setting-control model-control">
-          <t-select
-            :value="voice.language"
-            :options="voiceLanguageOptions"
-            :disabled="!canEdit || saving || !settingsLoaded || !voice.dictation"
-            style="width: 100%"
-            @change="(v: unknown) => onVoiceChange('language', typeof v === 'string' ? v : '')"
-          />
+          <GsSelect :model-value="voice.language" :options="voiceLanguageOptions" :disabled="!canEdit || saving || !settingsLoaded || !voice.dictation" @update:model-value="(v: unknown) => onVoiceChange('language', typeof v === 'string' ? v : '')" />
         </div>
       </div>
       <div class="setting-row">
@@ -87,11 +78,7 @@
           </p>
         </div>
         <div class="setting-control">
-          <t-switch
-            :value="voice.read_aloud"
-            :disabled="!canEdit || saving || !settingsLoaded"
-            @change="(v: boolean) => onVoiceChange('read_aloud', v)"
-          />
+          <Switch :model-value="voice.read_aloud" :disabled="!canEdit || saving || !settingsLoaded" @update:model-value="(v: boolean) => onVoiceChange('read_aloud', v)" />
         </div>
       </div>
       <div class="setting-row">
@@ -100,11 +87,7 @@
           <p class="desc">{{ t('defaultSettings.voice.autoRead.description') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch
-            :value="voice.auto_read"
-            :disabled="!canEdit || saving || !settingsLoaded || !voice.read_aloud"
-            @change="(v: boolean) => onVoiceChange('auto_read', v)"
-          />
+          <Switch :model-value="voice.auto_read" :disabled="!canEdit || saving || !settingsLoaded || !voice.read_aloud" @update:model-value="(v: boolean) => onVoiceChange('auto_read', v)" />
         </div>
       </div>
       <div class="setting-row">
@@ -113,16 +96,7 @@
           <p class="desc">{{ t('defaultSettings.voice.voiceName.description') }}</p>
         </div>
         <div class="setting-control model-control">
-          <t-input
-            v-model="voiceNameDraft"
-            :maxlength="100"
-            :disabled="!canEdit || saving || !settingsLoaded || !voice.read_aloud"
-            :placeholder="t('defaultSettings.voice.voiceName.placeholder')"
-            clearable
-            @blur="onVoiceChange('voice_name', voiceNameDraft.trim())"
-            @enter="onVoiceChange('voice_name', voiceNameDraft.trim())"
-            @clear="onVoiceChange('voice_name', '')"
-          />
+          <Input v-model="voiceNameDraft" :maxlength="100" :disabled="!canEdit || saving || !settingsLoaded || !voice.read_aloud" :placeholder="t('defaultSettings.voice.voiceName.placeholder')" @blur="onVoiceChange('voice_name', voiceNameDraft.trim())" @keydown.enter="onVoiceChange('voice_name', voiceNameDraft.trim())" />
         </div>
       </div>
     </div>
@@ -137,16 +111,7 @@
             <p v-if="!webSearchDefaultId" class="desc hint warn">{{ t('defaultSettings.webSearch.unset') }}</p>
           </div>
           <div class="setting-control model-control">
-            <t-select
-              :value="webSearchDefaultId"
-              :options="webSearchOptions"
-              :disabled="!canEdit || saving || webSearchLoading"
-              :loading="webSearchLoading"
-              :placeholder="t('defaultSettings.webSearch.placeholder')"
-              clearable
-              style="width: 100%"
-              @change="onWebSearchChange"
-            />
+            <GsSelect :model-value="webSearchDefaultId" :options="webSearchOptions" :disabled="!canEdit || saving || webSearchLoading" :placeholder="t('defaultSettings.webSearch.placeholder')" clearable @update:model-value="onWebSearchChange" />
           </div>
         </div>
       </div>
@@ -155,8 +120,14 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ModelSelector from '@/components/ModelSelector.vue'
 import type { ModelConfig } from '@/api/model'
@@ -298,10 +269,10 @@ const onModelChange = async (field: ModelField, id: string) => {
     await chatResources.ensureModels(true).catch((error) => {
       console.error('Failed to refresh models after saving defaults:', error)
     })
-    MessagePlugin.success(t('defaultSettings.toasts.saveSuccess'))
+    toast.success(t('defaultSettings.toasts.saveSuccess'))
   } catch (error: any) {
     settings[field] = previous
-    MessagePlugin.error(t('defaultSettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('defaultSettings.toasts.saveFailed', { message: error?.message || '' }))
   } finally {
     saving.value = false
   }
@@ -324,11 +295,11 @@ const onVoiceChange = async <K extends keyof VoiceSettings>(key: K, value: Voice
       for (const slot of modelSlots) settings[slot.field] = latest.data[slot.field] || ''
     }
     await updateTenantDefaultSettings(payload())
-    MessagePlugin.success(t('defaultSettings.toasts.saveSuccess'))
+    toast.success(t('defaultSettings.toasts.saveSuccess'))
   } catch (error: any) {
     Object.assign(voice, previous)
     voiceNameDraft.value = voice.voice_name
-    MessagePlugin.error(t('defaultSettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('defaultSettings.toasts.saveFailed', { message: error?.message || '' }))
   } finally {
     saving.value = false
   }
@@ -384,9 +355,9 @@ const onWebSearchChange = async (value: unknown) => {
       provider.is_default = provider.id === id
     }
     await loadWebSearchProviders()
-    MessagePlugin.success(t('defaultSettings.toasts.saveSuccess'))
+    toast.success(t('defaultSettings.toasts.saveSuccess'))
   } catch (error: any) {
-    MessagePlugin.error(t('defaultSettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('defaultSettings.toasts.saveFailed', { message: error?.message || '' }))
   } finally {
     saving.value = false
   }

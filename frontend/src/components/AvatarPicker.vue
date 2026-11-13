@@ -1,12 +1,12 @@
 <template>
-  <div class="avatar-picker">
+  <div class="gs-ui avatar-picker">
     <div class="image-input">
       <div class="image-input__wrapper">
         <img :src="current || BLANK_AVATAR" :alt="$t('common.avatar')" />
       </div>
-      <t-tooltip :content="$t('avatarPicker.upload')" placement="top">
+      <GsTooltip :content="$t('avatarPicker.upload')" side="top">
         <label class="image-input__action image-input__action--edit" :class="{ busy: saving }">
-          <t-icon name="edit" />
+          <AppIcon name="edit" />
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -14,22 +14,22 @@
             @change="onFile"
           />
         </label>
-      </t-tooltip>
-      <t-tooltip v-if="current" :content="$t('avatarPicker.remove')" placement="top">
+      </GsTooltip>
+      <GsTooltip v-if="current" :content="$t('avatarPicker.remove')" side="top">
         <button
           type="button"
           class="image-input__action image-input__action--remove"
           :disabled="saving"
           @click="save('')"
         >
-          <t-icon name="close" />
+          <AppIcon name="close" />
         </button>
-      </t-tooltip>
+      </GsTooltip>
     </div>
     <p class="hint">{{ $t('avatarPicker.hint') }}</p>
 
     <button type="button" class="gallery-toggle" @click="showGallery = !showGallery">
-      <t-icon :name="showGallery ? 'chevron-up' : 'chevron-down'" />
+      <AppIcon :name="showGallery ? 'chevron-up' : 'chevron-down'" />
       {{ $t('avatarPicker.gallery') }}
     </button>
     <div v-if="showGallery" class="avatar-grid">
@@ -49,9 +49,11 @@
 </template>
 
 <script setup lang="ts">
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { updateMyAvatar } from '@/api/auth'
 
@@ -75,11 +77,11 @@ async function save(avatar: string) {
   const res = await updateMyAvatar(avatar)
   saving.value = false
   if (!res.success || !authStore.user) {
-    MessagePlugin.error(res.message || t('avatarPicker.failed'))
+    toast.error(res.message || t('avatarPicker.failed'))
     return
   }
   authStore.setUser({ ...authStore.user, avatar })
-  MessagePlugin.success(t('avatarPicker.saved'))
+  toast.success(t('avatarPicker.saved'))
 }
 
 /** Center-crops the image to a square and encodes it as a small WebP (JPEG fallback). */
@@ -128,13 +130,13 @@ async function onFile(event: Event) {
   input.value = ''
   if (!file) return
   if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > MAX_SOURCE_BYTES) {
-    MessagePlugin.warning(t('avatarPicker.badFile'))
+    toast.warning(t('avatarPicker.badFile'))
     return
   }
   try {
     await save(await resize(file))
   } catch {
-    MessagePlugin.error(t('avatarPicker.badFile'))
+    toast.error(t('avatarPicker.badFile'))
   }
 }
 </script>

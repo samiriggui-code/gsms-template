@@ -5,6 +5,7 @@ import { fixture, flush } from '../../test-utils/vueFixture'
 import { isTenantWebSearchReady } from '../../utils/agentWebSearch'
 import type { DefaultSettings } from '../../api/default-settings'
 import type { WebSearchProviderEntity } from '../../api/web-search-provider'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 const initial: DefaultSettings = {
   chat_model_id: 'chat', utility_model_id: 'utility', embedding_model_id: 'embed',
@@ -24,8 +25,9 @@ function setup(t: TestContext, read = async () => ({ data: { ...initial } })) {
     ensureWebSearchProviders: t.mock.fn(async (_force?: boolean) => {}),
   })
   const { vm } = f.component(new URL('./DefaultSettings.vue', import.meta.url), {
+    ...shadcnStubs,
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: { success() {}, error() {} } },
+    'vue-sonner': { toast: { success() {}, error() {} } },
     '@/api/default-settings': api,
     '@/api/web-search-provider': api,
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true }) },

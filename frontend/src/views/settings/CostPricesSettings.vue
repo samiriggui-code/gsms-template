@@ -1,5 +1,5 @@
 <template>
-  <div class="cost-prices">
+  <div class="gs-ui cost-prices">
     <div class="section-header">
       <h2>{{ t('costDashboard.pricesTitle') }}</h2>
       <p class="section-description">{{ t('costDashboard.pricesDescription') }}</p>
@@ -7,50 +7,54 @@
     <!-- Price list -->
     <div class="currency-row">
       <span>{{ t('costDashboard.currency') }}</span>
-      <t-select v-model="config.currency" :options="currencyOptions" size="small" class="currency-select" />
+      <GsSelect v-model="config.currency" :options="currencyOptions" size="sm" class="currency-select" />
     </div>
-    <t-table row-key="id" :data="priceRows" :columns="priceColumns" size="small" table-layout="auto"
-      :empty="t('costDashboard.noModels')">
+    <GsDataTable row-key="id" :data="priceRows" :columns="priceColumns" size="small" :empty="t('costDashboard.noModels')">
       <template #name="{ row }">
         {{ row.name }}
-        <t-tag v-if="row.used" size="small" variant="light" theme="primary" class="used-tag">
+        <Badge variant="info" v-if="row.used" class="used-tag">
           {{ t('costDashboard.used') }}
-        </t-tag>
+        </Badge>
       </template>
       <template #input="{ row }">
-        <t-input-number v-model="prices[row.id].input_per_million" :min="0" :max="10000" :decimal-places="4"
-          theme="normal" size="small" class="price-input" />
+        <NumberField v-model="prices[row.id].input_per_million" :min="0" :max="10000" :format-options="{ maximumFractionDigits: 4 }" class="price-input"><NumberFieldContent><NumberFieldInput /></NumberFieldContent></NumberField>
       </template>
       <template #output="{ row }">
-        <t-input-number v-model="prices[row.id].output_per_million" :min="0" :max="10000" :decimal-places="4"
-          theme="normal" size="small" class="price-input" />
+        <NumberField v-model="prices[row.id].output_per_million" :min="0" :max="10000" :format-options="{ maximumFractionDigits: 4 }" class="price-input"><NumberFieldContent><NumberFieldInput /></NumberFieldContent></NumberField>
       </template>
-    </t-table>
+    </GsDataTable>
     <!-- Monthly budget -->
     <div class="budget">
       <h3>{{ t('costDashboard.budget.title') }}</h3>
       <p class="section-description">{{ t('costDashboard.budget.description') }}</p>
       <div class="budget-row">
         <span>{{ t('costDashboard.budget.amount', { currency: config.currency }) }}</span>
-        <t-input-number v-model="config.monthly_budget" :min="0" :max="10000000" :decimal-places="2"
-          theme="normal" size="small" class="price-input" :placeholder="t('costDashboard.budget.none')" />
+        <NumberField v-model="config.monthly_budget" :min="0" :max="10000000" :format-options="{ maximumFractionDigits: 2 }" class="price-input"><NumberFieldContent><NumberFieldInput :placeholder="t('costDashboard.budget.none')" /></NumberFieldContent></NumberField>
       </div>
-      <t-radio-group v-model="config.budget_action" class="budget-actions">
-        <t-radio value="log">{{ t('costDashboard.budget.log') }}</t-radio>
-        <t-radio value="block">{{ t('costDashboard.budget.block') }}</t-radio>
-      </t-radio-group>
+      <RadioGroup class="budget-actions flex flex-wrap gap-x-4 gap-y-2" v-model="config.budget_action">
+        <Label class="flex items-center gap-2 font-normal"><RadioGroupItem value="log" />{{ t('costDashboard.budget.log') }}</Label>
+        <Label class="flex items-center gap-2 font-normal"><RadioGroupItem value="block" />{{ t('costDashboard.budget.block') }}</Label>
+      </RadioGroup>
     </div>
     <div class="actions">
-      <t-button theme="primary" :loading="saving" :disabled="!dirty" @click="savePrices">
+      <Button :disabled="(!dirty) || (saving)" @click="savePrices"><Spinner v-if="saving" />
         {{ t('costDashboard.savePrices') }}
-      </t-button>
+      </Button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import GsDataTable from '@/components/gs/GsDataTable.vue'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { listModels } from '@/api/model'
@@ -136,7 +140,7 @@ const load = async () => {
     models.value = (list || []).filter((m) => m.id).map((m) => ({ id: m.id as string, name: m.display_name || m.name }))
     used.value = (dash?.data?.by_model || []).filter((m) => m.key).map((m) => ({ id: m.key, name: m.label || m.key }))
   } catch (e: any) {
-    MessagePlugin.error(t('costDashboard.loadFailed', { message: e?.message || '' }))
+    toast.error(t('costDashboard.loadFailed', { message: e?.message || '' }))
   }
 }
 
@@ -145,9 +149,9 @@ const savePrices = async () => {
   try {
     const res = await updateCostConfig(nextConfig())
     applyConfig(res.data)
-    MessagePlugin.success(t('costDashboard.pricesSaved'))
+    toast.success(t('costDashboard.pricesSaved'))
   } catch (e: any) {
-    MessagePlugin.error(t('costDashboard.saveFailed', { message: e?.message || '' }))
+    toast.error(t('costDashboard.saveFailed', { message: e?.message || '' }))
   } finally {
     saving.value = false
   }

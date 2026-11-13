@@ -6287,6 +6287,7 @@ export default {
         tts: 'Text to speech'
       },
       actions: {
+        more: 'More actions',
         addModel: 'Add Model',
         debugModel: 'Model Test'
       },
@@ -9619,6 +9620,7 @@ export default {
     },
   },
   tenantMember: {
+    pageSize: 'Rows per page',
     title: 'Members',
     sectionDescription: 'Invite teammates to the workspace and manage their roles. Only Owner can add or remove members.',
     learnRbacGuide: 'Learn about RBAC',

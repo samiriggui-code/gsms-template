@@ -14,12 +14,14 @@
   region can relay it. Shared popup chrome comes from systemAdminDialog.less.
 -->
 <template>
-  <t-popup :visible="visible && active" trigger="click" placement="left-top" :destroy-on-close="!locked"
-    overlay-class-name="wk-popover wk-popover--form system-admin-action-popup-overlay" @visible-change="onVisibleChange">
-    <span class="system-admin-action-popup-anchor">
-      <slot />
-    </span>
-    <template #content>
+  <Popover :open="visible && active" @update:open="onVisibleChange">
+    <PopoverTrigger as-child>
+      <span class="system-admin-action-popup-anchor">
+        <slot />
+      </span>
+    </PopoverTrigger>
+    <PopoverContent side="left" align="start"
+      class="gs-ui w-auto p-1 wk-popover wk-popover--form system-admin-action-popup-overlay">
       <div class="system-admin-action-popup-inner" @click.stop>
         <div class="system-admin-action-popup-title">
           {{ createUserSuccess
@@ -54,63 +56,80 @@
             </div>
           </div>
           <div class="system-admin-action-popup-footer">
-            <t-button theme="primary" variant="outline" @click="copyAccountDetails">
+            <Button variant="outline" @click="copyAccountDetails" class="border-primary text-primary hover:text-primary">
               {{ t('system.globalSettings.createUser.generated.copyBtn') }}
-            </t-button>
-            <t-button theme="primary" @click="acknowledge">
+            </Button>
+            <Button @click="acknowledge">
               {{ t('system.globalSettings.createUser.generated.acknowledgeBtn') }}
-            </t-button>
+            </Button>
           </div>
         </template>
         <template v-else>
-          <t-form ref="formRef" :data="form" :rules="rules" label-align="top" class="system-admin-action-popup-form">
-            <t-form-item :label="t('system.globalSettings.createUser.usernameLabel')" name="username">
-              <t-input v-model="form.username" type="text" clearable autocomplete="off" :disabled="submitting"
-                :placeholder="t('system.globalSettings.createUser.usernamePlaceholder')" />
-            </t-form-item>
-            <t-form-item :label="t('system.globalSettings.createUser.emailLabel')" name="email">
-              <t-input v-model="form.email" type="text" clearable autocomplete="off" :disabled="submitting"
-                :placeholder="t('system.globalSettings.createUser.emailPlaceholder')" />
-            </t-form-item>
-            <t-form-item name="autoGenerate">
-              <t-checkbox v-model="form.autoGenerate" :disabled="submitting">
-                {{ t('system.globalSettings.createUser.autoGenerateLabel') }}
-              </t-checkbox>
-            </t-form-item>
+          <form class="system-admin-action-popup-form flex flex-col gap-3" novalidate @submit.prevent="submit">
+            <Field :data-invalid="!!formErrors.username || undefined">
+              <FieldLabel for="create-username">{{ t('system.globalSettings.createUser.usernameLabel') }}</FieldLabel>
+              <Input id="create-username" v-model="form.username" type="text" autocomplete="off" :disabled="submitting"
+                :aria-invalid="!!formErrors.username || undefined" :placeholder="t('system.globalSettings.createUser.usernamePlaceholder')" />
+              <FieldError v-if="formErrors.username">{{ formErrors.username }}</FieldError>
+            </Field>
+            <Field :data-invalid="!!formErrors.email || undefined">
+              <FieldLabel for="create-email">{{ t('system.globalSettings.createUser.emailLabel') }}</FieldLabel>
+              <Input id="create-email" v-model="form.email" type="text" autocomplete="off" :disabled="submitting"
+                :aria-invalid="!!formErrors.email || undefined" :placeholder="t('system.globalSettings.createUser.emailPlaceholder')" />
+              <FieldError v-if="formErrors.email">{{ formErrors.email }}</FieldError>
+            </Field>
+            <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="form.autoGenerate" :disabled="submitting" />{{ t('system.globalSettings.createUser.autoGenerateLabel') }}</Label>
             <template v-if="!form.autoGenerate">
-              <t-form-item :label="t('system.globalSettings.createUser.newPasswordLabel')" name="newPassword">
-                <t-input v-model="form.newPassword" type="password" autocomplete="new-password" :disabled="submitting"
-                  :placeholder="t('system.globalSettings.createUser.newPasswordPlaceholder')">
-                  <template #prefix-icon><t-icon name="lock-on" /></template>
-                </t-input>
-              </t-form-item>
-              <t-form-item :label="t('system.globalSettings.createUser.confirmPasswordLabel')" name="confirmPassword">
-                <t-input v-model="form.confirmPassword" type="password" autocomplete="new-password"
-                  :disabled="submitting" :placeholder="t('system.globalSettings.createUser.confirmPasswordPlaceholder')"
-                  @enter="submit">
-                  <template #prefix-icon><t-icon name="lock-on" /></template>
-                </t-input>
-              </t-form-item>
+              <Field :data-invalid="!!formErrors.newPassword || undefined">
+                <FieldLabel for="create-newPassword">{{ t('system.globalSettings.createUser.newPasswordLabel') }}</FieldLabel>
+                <InputGroup>
+                  <InputGroupAddon><AppIcon name="lock-on" /></InputGroupAddon>
+                  <InputGroupInput id="create-newPassword" v-model="form.newPassword" type="password" autocomplete="new-password"
+                    :disabled="submitting" :aria-invalid="!!formErrors.newPassword || undefined"
+                    :placeholder="t('system.globalSettings.createUser.newPasswordPlaceholder')" />
+                </InputGroup>
+                <FieldError v-if="formErrors.newPassword">{{ formErrors.newPassword }}</FieldError>
+              </Field>
+              <Field :data-invalid="!!formErrors.confirmPassword || undefined">
+                <FieldLabel for="create-confirmPassword">{{ t('system.globalSettings.createUser.confirmPasswordLabel') }}</FieldLabel>
+                <InputGroup>
+                  <InputGroupAddon><AppIcon name="lock-on" /></InputGroupAddon>
+                  <InputGroupInput id="create-confirmPassword" v-model="form.confirmPassword" type="password" autocomplete="new-password"
+                    :disabled="submitting" :aria-invalid="!!formErrors.confirmPassword || undefined"
+                    :placeholder="t('system.globalSettings.createUser.confirmPasswordPlaceholder')"
+                    @keydown.enter="submit" />
+                </InputGroup>
+                <FieldError v-if="formErrors.confirmPassword">{{ formErrors.confirmPassword }}</FieldError>
+              </Field>
             </template>
-          </t-form>
+          </form>
           <div class="system-admin-action-popup-footer">
-            <t-button variant="outline" :disabled="submitting" @click="emit('update:visible', false)">
+            <Button variant="outline" :disabled="submitting" @click="emit('update:visible', false)">
               {{ t('system.globalSettings.confirm.cancelBtn') }}
-            </t-button>
-            <t-button theme="primary" :loading="submitting" @click="submit">
+            </Button>
+            <Button :disabled="submitting" @click="submit"><Spinner v-if="submitting" />
               {{ t('system.globalSettings.createUser.confirmBtn') }}
-            </t-button>
+            </Button>
           </div>
         </template>
       </div>
-    </template>
-  </t-popup>
+    </PopoverContent>
+  </Popover>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
-import type { FormInstanceFunctions, FormRule } from 'tdesign-vue-next'
+import { validateForm, type FieldRule } from '@/lib/formRules'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useI18n } from 'vue-i18n'
 import { createSystemUser, type CreateSystemUserRequest } from '@/api/system'
 import { getAuthConfig } from '@/api/auth'
@@ -136,7 +155,7 @@ const { t } = useI18n()
 
 const submitting = ref(false)
 const dismissing = ref(false)
-const formRef = ref<FormInstanceFunctions>()
+const formErrors = ref<Record<string, string>>({})
 const form = reactive({
   username: '',
   email: '',
@@ -152,11 +171,11 @@ const loadAuthConfig = async () => {
   const resp = await getAuthConfig()
   complexPasswordEnabled.value = !!resp.complex_password_enabled
   if (!resp.success) {
-    MessagePlugin.warning(t('system.globalSettings.messages.loadFailed'))
+    toast.warning(t('system.globalSettings.messages.loadFailed'))
   }
 }
 
-const rules = computed<Record<string, FormRule[]>>(() => ({
+const rules = computed<Record<string, FieldRule[]>>(() => ({
   username: [
     { required: true, message: t('system.globalSettings.createUser.validation.usernameRequired'), trigger: 'blur' },
     { min: 2, max: 50, message: t('system.globalSettings.createUser.validation.usernameLength'), trigger: 'blur' },
@@ -188,7 +207,7 @@ watch(() => props.visible, async (visible) => {
   resetFormFields()
   await loadAuthConfig()
   await nextTick()
-  formRef.value?.clearValidate?.()
+  formErrors.value = {}
 })
 
 function onVisibleChange(visible: boolean) {
@@ -214,15 +233,15 @@ function resetFormFields() {
   form.autoGenerate = true
   form.newPassword = ''
   form.confirmPassword = ''
-  formRef.value?.clearValidate?.()
+  formErrors.value = {}
 }
 
 function announce(msg: string, kind: 'success' | 'error' = 'success') {
   emit('announced', msg)
   if (kind === 'error') {
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } else {
-    MessagePlugin.success(msg)
+    toast.success(msg)
   }
 }
 
@@ -230,8 +249,12 @@ async function submit() {
   if (!shouldAcceptCreateUserSubmit(submitting.value, createUserSuccess.value !== null)) return
   submitting.value = true
   try {
-    const valid = await formRef.value?.validate?.()
-    if (valid !== true) return
+    // Comme le formulaire TDesign, on ne valide que les champs affichés.
+    const shown = form.autoGenerate
+      ? (({ username, email }) => ({ username, email }))(rules.value)
+      : rules.value
+    formErrors.value = await validateForm(form, shown)
+    if (Object.keys(formErrors.value).length) return
 
     const payload: CreateSystemUserRequest = {
       username: form.username.trim(),
@@ -285,7 +308,7 @@ async function copyAccountDetails() {
 function acknowledge() {
   if (!createUserSuccess.value) return
   dismissing.value = true
-  MessagePlugin.success(t('system.globalSettings.createUser.success'))
+  toast.success(t('system.globalSettings.createUser.success'))
   emit('update:visible', false)
 }
 </script>

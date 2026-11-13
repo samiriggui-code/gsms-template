@@ -5,7 +5,7 @@
         @click.self="emit('close')">
         <div class="settings-modal" role="dialog" aria-modal="true" :aria-label="title">
           <div v-if="loading" class="editor-initializing" role="status" :aria-label="$t('common.loading')">
-            <t-loading size="medium" :text="$t('common.loading')" />
+            <Spinner />
           </div>
 
           <button class="close-btn" type="button" @click="emit('close')" :aria-label="$t('common.close')">
@@ -37,7 +37,7 @@
                       :data-guide="navItemGuidePrefix ? `${navItemGuidePrefix}-${item.key}` : undefined"
                       @click="emit('update:modelValue', item.key)">
                       <slot name="nav-icon" :item="item" :active="modelValue === item.key">
-                        <t-icon :name="item.icon" class="nav-icon" />
+                        <AppIcon :name="item.icon" class="nav-icon" />
                       </slot>
                       <span class="nav-label">{{ item.label }}</span>
                       <span v-if="showBadge(item)" :class="['nav-badge', item.badgeClass]">{{ item.badge }}</span>
@@ -80,6 +80,8 @@
 </template>
 
 <script setup lang="ts">
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, watch } from 'vue'
 import { useUIStore } from '@/stores/ui'
 import { usePlatformMobile } from '@/composables/usePlatformMobile'

@@ -610,6 +610,7 @@ export default {
     }
   },
   tenantMember: {
+    pageSize: '페이지당 행 수',
     title: '멤버 관리',
     sectionDescription: '워크스페이스에 동료를 초대하고 역할을 관리합니다. 소유자만 멤버를 추가하거나 제거할 수 있습니다.',
     learnRbacGuide: 'RBAC 알아보기',
@@ -4046,6 +4047,7 @@ export default {
       custom: '사용자 지정'
     },
     actions: {
+      more: '추가 작업',
       addModel: '모델 추가',
       debugModel: '모델 테스트'
     },

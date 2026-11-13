@@ -1,16 +1,16 @@
 <template>
-  <div class="model-catalog">
+  <div class="gs-ui model-catalog">
     <header class="section-header">
       <div class="section-header__top">
         <div class="section-header__main">
           <div class="section-header__titlewrap">
             <h2>{{ t('modelCatalog.title') }}</h2>
-            <t-popup placement="bottom-left" trigger="hover" show-arrow :overlay-inner-style="{ maxWidth: 'min(420px, calc(100vw - 64px))' }">
+            <GsTooltip side="bottom">
               <button type="button" class="hint-trigger" :aria-label="t('modelCatalog.howItWorks')">
-                <t-icon name="help-circle" size="16px" />
+                <AppIcon name="help-circle" :size="16" />
               </button>
               <template #content>
-                <div class="hint-popover">
+                <div class="hint-popover max-w-[min(420px,calc(100vw-64px))]">
                   <p class="hint-popover__title">{{ t('modelCatalog.howItWorks') }}</p>
                   <ol class="hint-popover__list">
                     <li>{{ t('modelCatalog.layers.builtin') }}</li>
@@ -20,79 +20,72 @@
                   </ol>
                 </div>
               </template>
-            </t-popup>
+            </GsTooltip>
           </div>
         </div>
         <div class="section-header__actions">
-          <t-button theme="primary" variant="text" class="header-action" :disabled="!state" @click="openAdd">
-            <template #icon><t-icon name="add" /></template>
+          <Button variant="ghost" :disabled="!state" @click="openAdd" class="header-action text-primary hover:text-primary"><AppIcon name="add" />
+            
             {{ t('modelCatalog.add') }}
-          </t-button>
-          <t-dropdown :options="moreOptions" placement="bottom-right" attach="body" trigger="click" :disabled="!state"
-            @click="onMore">
-            <t-button variant="text" class="header-action header-action--muted" :disabled="!state">
-              {{ t('modelCatalog.more') }}
-              <template #suffix><t-icon name="chevron-down" /></template>
-            </t-button>
-          </t-dropdown>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger as-child :disabled="!state">
+              <Button variant="ghost" :disabled="!state" class="header-action header-action--muted">
+                {{ t('modelCatalog.more') }}
+                <AppIcon name="chevron-down" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" class="gs-ui">
+              <template v-for="opt in moreOptions" :key="opt.value">
+                <DropdownMenuItem @select="onMore(opt)">{{ opt.content }}</DropdownMenuItem>
+                <DropdownMenuSeparator v-if="opt.divider" />
+              </template>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="importOverlay" />
         </div>
       </div>
       <p class="section-description">{{ t('modelCatalog.description') }}</p>
     </header>
 
-    <t-alert v-if="state?.deployment_error" theme="warning" class="catalog-alert"
-      :message="t('modelCatalog.deploymentError', { error: state.deployment_error })" />
-    <t-alert v-if="state?.sync_error" theme="warning" class="catalog-alert"
-      :message="t('modelCatalog.syncError', { error: state.sync_error })" />
+    <Alert v-if="state?.deployment_error" class="catalog-alert"><TriangleAlertIcon /><AlertDescription>{{ t('modelCatalog.deploymentError', { error: state.deployment_error }) }}</AlertDescription></Alert>
+    <Alert v-if="state?.sync_error" class="catalog-alert"><TriangleAlertIcon /><AlertDescription>{{ t('modelCatalog.syncError', { error: state.sync_error }) }}</AlertDescription></Alert>
 
     <div v-if="loadError && !state" class="catalog-state">
-      <t-alert theme="error" :message="loadError">
-        <template #operation>
-          <t-button size="small" @click="load">{{ t('common.retry') }}</t-button>
-        </template>
-      </t-alert>
+      <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ loadError }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="load">{{ t('common.retry') }}</Button></div></AlertDescription></Alert>
     </div>
 
     <div v-else-if="!state" class="catalog-state catalog-state--loading">
-      <t-loading size="small" />
+      <Spinner />
     </div>
 
     <template v-else>
       <div class="catalog-toolbar">
-        <t-input v-model="search" clearable class="catalog-toolbar__search" :placeholder="t('modelCatalog.search')">
-          <template #prefix-icon><t-icon name="search" /></template>
-        </t-input>
-        <t-select v-model="providerFilter" clearable filterable class="catalog-toolbar__select"
-          :placeholder="t('modelCatalog.allProviders')" :options="providerOptions" />
-        <t-select v-model="typeFilter" clearable class="catalog-toolbar__select catalog-toolbar__select--type"
-          :placeholder="t('modelCatalog.allTypes')" :options="typeOptions" />
-        <t-checkbox v-model="onlyModified" class="catalog-toolbar__check">
-          {{ t('modelCatalog.onlyModified') }}<span v-if="modifiedCount" class="catalog-toolbar__count">{{ modifiedCount }}</span>
-        </t-checkbox>
+        <GsSearchInput v-model="search" class="catalog-toolbar__search" :placeholder="t('modelCatalog.search')" />
+        <GsSearchSelect v-model="providerFilter" class="catalog-toolbar__select" :placeholder="t('modelCatalog.allProviders')" :options="providerOptions" />
+        <GsSelect v-model="typeFilter" clearable class="catalog-toolbar__select catalog-toolbar__select--type" :placeholder="t('modelCatalog.allTypes')" :options="typeOptions" />
+        <Label class="flex items-center gap-2 font-normal catalog-toolbar__check"><Checkbox v-model="onlyModified" />{{ t('modelCatalog.onlyModified') }}<span v-if="modifiedCount" class="catalog-toolbar__count">{{ modifiedCount }}</span></Label>
         <div class="catalog-toolbar__meta">
           <span>{{ t('modelCatalog.summary', { count: filteredRows.length, version: state.version }) }}</span>
           <button type="button" class="catalog-refresh" :disabled="loading" :title="t('common.refresh')"
             :aria-label="t('common.refresh')" @click="load">
-            <t-icon :name="loading ? 'loading' : 'refresh'" :class="{ 'catalog-refresh--spin': loading }" />
+            <AppIcon :name="loading ? 'loading' : 'refresh'" :class="{ 'catalog-refresh--spin': loading }" />
           </button>
         </div>
       </div>
 
       <div class="data-table-shell catalog-table-shell"
         :class="{ 'catalog-table-shell--single-page': filteredRows.length <= PAGE_SIZE }">
-        <t-table row-key="key" :data="pageRows" :columns="columns" :pagination="pagination" disable-data-page
-          size="medium" hover
-          :row-class-name="rowClassName" @row-click="({ row }: { row: CatalogRow }) => openEdit(row)"
-          @page-change="(info: { current: number }) => { page = info.current }">
+        <GsDataTable row-key="key" :data="pageRows" :columns="columns" size="medium" hover
+          @row-click="({ row }) => openEdit(row)">
           <template #model="{ row }">
-            <div class="catalog-model">
+            <div class="catalog-model" :class="{ 'catalog-row--hidden': row.model.deprecated }">
               <div class="catalog-model__id">
                 <code>{{ row.model.id || row.model.match }}</code>
-                <t-tooltip v-if="!row.model.id" :content="t('modelCatalog.ruleTip')">
-                  <t-tag size="small" variant="light">{{ t('modelCatalog.rule') }}</t-tag>
-                </t-tooltip>
-                <t-tag v-if="row.model.deprecated" size="small" variant="light">{{ t('modelCatalog.hidden') }}</t-tag>
+                <GsTooltip v-if="!row.model.id" :content="t('modelCatalog.ruleTip')">
+                  <Badge variant="secondary">{{ t('modelCatalog.rule') }}</Badge>
+                </GsTooltip>
+                <Badge variant="secondary" v-if="row.model.deprecated">{{ t('modelCatalog.hidden') }}</Badge>
               </div>
               <span class="catalog-model__name">
                 {{ providerLabel(row.provider) }}<template v-if="row.model.name && row.model.name !== row.model.id"> · {{ row.model.name }}</template>
@@ -117,21 +110,21 @@
             </div>
           </template>
           <template #source="{ row }">
-            <t-tag v-if="sourceOf(row) !== 'builtin'" size="small" variant="light"
-              :theme="sourceOf(row) === 'console' ? 'primary' : 'warning'">
+            <Badge :variant="tagVariant(sourceOf(row) === 'console' ? 'primary' : 'warning')" v-if="sourceOf(row) !== 'builtin'">
               {{ t(`modelCatalog.source.${sourceOf(row)}`) }}
-            </t-tag>
+            </Badge>
             <span v-else class="catalog-muted">{{ t('modelCatalog.source.builtin') }}</span>
           </template>
           <template #actions="{ row }">
-            <t-button variant="text" theme="primary" size="small" @click.stop="openEdit(row)">
+            <Button variant="ghost" size="sm" @click.stop="openEdit(row)" class="text-primary hover:text-primary">
               {{ row.model.id ? t('modelCatalog.edit') : t('modelCatalog.view') }}
-            </t-button>
+            </Button>
           </template>
           <template #empty>
-            <t-empty :description="t('modelCatalog.empty')" />
+            <Empty><EmptyDescription>{{ t('modelCatalog.empty') }}</EmptyDescription></Empty>
           </template>
-        </t-table>
+        </GsDataTable>
+        <GsPagination v-model:page="page" :total="filteredRows.length" :page-size="PAGE_SIZE" class="catalog-pagination" />
       </div>
     </template>
 
@@ -143,7 +136,7 @@
       :confirm-disabled="!editDirty" @update:visible="editVisible = $event" @confirm="saveEdit">
       <template v-if="selected">
         <section v-if="!selected.model.id" class="setting-drawer__section">
-          <t-alert theme="info" :message="t('modelCatalog.ruleNotice')" />
+          <Alert><InfoIcon /><AlertDescription>{{ t('modelCatalog.ruleNotice') }}</AlertDescription></Alert>
         </section>
 
         <section v-else class="setting-drawer__section">
@@ -151,16 +144,16 @@
           <p class="drawer-hint">
             {{ t(selectedInherited ? 'modelCatalog.fieldsHint' : 'modelCatalog.customHint') }}
             <a v-if="selected.model.source" :href="String(selected.model.source)" target="_blank" rel="noopener noreferrer"
-              class="drawer-link">{{ t('modelCatalog.sourceLink') }}<t-icon name="jump" /></a>
+              class="drawer-link">{{ t('modelCatalog.sourceLink') }}<AppIcon name="jump" /></a>
           </p>
           <div v-for="field in editFields" :key="field.key" class="drawer-row"
             :class="{ 'drawer-row--stacked': field.kind === 'levels' }">
             <div class="drawer-row__info">
               <div class="drawer-row__label">
                 {{ field.label }}
-                <t-tag v-if="selectedInherited && isOverridden(field.key)" size="small" theme="primary" variant="light">
+                <Badge variant="info" v-if="selectedInherited && isOverridden(field.key)">
                   {{ t('modelCatalog.modified') }}
-                </t-tag>
+                </Badge>
               </div>
               <p class="drawer-row__desc">{{ field.desc }}</p>
               <p v-if="selectedInherited && field.kind !== 'levels'" class="drawer-row__inherited">
@@ -172,7 +165,13 @@
                 <p v-if="!form.reasoning" class="drawer-row__inherited">{{ t('modelCatalog.levelsNeedReasoning') }}</p>
                 <p v-else-if="!levelsAvailable" class="drawer-row__inherited">{{ t('modelCatalog.levelsUnsupported') }}</p>
                 <template v-else>
-                  <t-checkbox-group v-model="form.thinking_levels" :options="levelOptions" class="drawer-levels" />
+                  <div class="drawer-levels flex items-center gap-x-4">
+                    <Label v-for="opt in levelOptions" :key="opt.value" class="flex items-center gap-2 font-normal">
+                      <Checkbox :model-value="(form.thinking_levels || []).includes(opt.value)"
+                        @update:model-value="toggleLevel(opt.value, $event === true)" />
+                      {{ opt.label }}
+                    </Label>
+                  </div>
                   <p v-if="selectedInherited" class="drawer-row__inherited">
                     {{ t('modelCatalog.inherited', { value: displayField('levels', fieldValue('deployment', selected, 'thinking_levels')) }) }}
                   </p>
@@ -208,14 +207,11 @@
         </section>
       </template>
       <template #footer-left>
-        <t-popconfirm v-if="selected && hasModelOverride(state?.overlay, selected.provider, selected.model)"
-          :content="t(selectedInherited ? 'modelCatalog.restoreConfirm' : 'modelCatalog.removeConfirm')"
-          :confirm-btn="{ content: t(selectedInherited ? 'modelCatalog.restore' : 'common.delete'), theme: 'danger' }"
-          :cancel-btn="{ content: t('common.cancel') }" placement="top-left" @confirm="restoreSelected">
-          <t-button variant="text" theme="danger" :disabled="saving">
+        <GsConfirm v-if="selected && hasModelOverride(state?.overlay, selected.provider, selected.model)" :content="t(selectedInherited ? 'modelCatalog.restoreConfirm' : 'modelCatalog.removeConfirm')" :confirm-text="t(selectedInherited ? 'modelCatalog.restore' : 'common.delete')" destructive @confirm="restoreSelected">
+          <Button variant="ghost" :disabled="saving" class="text-destructive hover:text-destructive">
             {{ t(selectedInherited ? 'modelCatalog.restore' : 'modelCatalog.remove') }}
-          </t-button>
-        </t-popconfirm>
+          </Button>
+        </GsConfirm>
       </template>
     </SettingDrawer>
 
@@ -227,15 +223,15 @@
       <section class="setting-drawer__section">
         <div class="drawer-field">
           <label>{{ t('modelCatalog.columns.provider') }}</label>
-          <t-select v-model="addForm.provider" filterable :options="providerOptions" />
+          <GsSearchSelect v-model="addForm.provider" :options="providerOptions" />
         </div>
         <div class="drawer-field">
           <label>{{ t('modelCatalog.columns.type') }}</label>
-          <t-select v-model="addForm.type" :options="addTypeOptions" />
+          <GsSelect v-model="addForm.type" :options="addTypeOptions" />
         </div>
         <div class="drawer-field">
           <label>{{ t('modelCatalog.modelId') }}</label>
-          <t-input v-model="addForm.id" :placeholder="t('modelCatalog.modelIdPlaceholder')" />
+          <Input v-model="addForm.id" :placeholder="t('modelCatalog.modelIdPlaceholder')" />
         </div>
       </section>
       <section class="setting-drawer__section">
@@ -262,8 +258,9 @@
       @update:visible="jsonVisible = $event" @confirm="confirmJson">
       <section class="setting-drawer__section">
         <p class="drawer-hint">{{ t('modelCatalog.jsonHint') }}</p>
-        <t-textarea v-model="draft" class="json-editor" :autosize="{ minRows: 16, maxRows: 40 }" spellcheck="false"
-          :status="jsonError ? 'error' : 'default'" :tips="jsonError" />
+        <Textarea v-model="draft" class="json-editor min-h-[22rem] max-h-[56rem]" spellcheck="false"
+          :aria-invalid="!!jsonError || undefined" />
+        <p v-if="jsonError" class="mt-1.5 text-sm text-destructive" role="alert">{{ jsonError }}</p>
       </section>
       <section v-if="jsonPreview" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">
@@ -275,9 +272,9 @@
           <p class="drawer-hint">{{ t('modelCatalog.publishHint') }}</p>
           <ul class="change-list">
             <li v-for="change in jsonChanges" :key="change.key" class="change-list__item">
-              <t-tag size="small" variant="light" :theme="changeTheme(change.kind)">
+              <Badge :variant="tagVariant(changeTheme(change.kind))">
                 {{ t(`modelCatalog.change.${change.kind}`) }}
-              </t-tag>
+              </Badge>
               <span class="change-list__target">
                 <span class="catalog-muted">{{ providerLabel(change.provider) }}</span>
                 <code v-if="change.kind !== 'provider'">{{ change.target }}</code>
@@ -290,8 +287,8 @@
         </template>
       </section>
       <template #footer-left>
-        <t-button variant="text" :disabled="saving" @click="fileInput?.click()">{{ t('modelCatalog.import') }}</t-button>
-        <t-button variant="text" :disabled="saving" @click="draft = emptyOverlay">{{ t('modelCatalog.jsonClear') }}</t-button>
+        <Button variant="ghost" :disabled="saving" @click="fileInput?.click()">{{ t('modelCatalog.import') }}</Button>
+        <Button variant="ghost" :disabled="saving" @click="draft = emptyOverlay">{{ t('modelCatalog.jsonClear') }}</Button>
       </template>
     </SettingDrawer>
 
@@ -303,7 +300,7 @@
         <div class="history-row">
           <div class="history-row__main">
             <span class="history-row__version">{{ t('modelCatalog.historyVersion', { version: state.version }) }}</span>
-            <t-tag size="small" theme="success" variant="light">{{ t('modelCatalog.historyCurrent') }}</t-tag>
+            <Badge variant="success">{{ t('modelCatalog.historyCurrent') }}</Badge>
             <span class="history-row__meta">{{ overrideSummary(state.overlay) }}</span>
           </div>
         </div>
@@ -314,14 +311,11 @@
           </div>
           <div class="history-row__side">
             <span class="history-row__meta">{{ revision.updated_by || '—' }} · {{ formatDate(revision.updated_at) }}</span>
-            <t-popconfirm :content="t('modelCatalog.historyRestoreConfirm', { version: revision.version })"
-              :confirm-btn="{ content: t('modelCatalog.historyRestore'), theme: 'primary' }"
-              :cancel-btn="{ content: t('common.cancel') }" placement="bottom-right"
-              @confirm="restoreRevision(revision.overlay)">
-              <t-button variant="text" theme="primary" size="small" :disabled="saving">
+            <GsConfirm :content="t('modelCatalog.historyRestoreConfirm', { version: revision.version })" :confirm-text="t('modelCatalog.historyRestore')" @confirm="restoreRevision(revision.overlay)">
+              <Button variant="ghost" size="sm" :disabled="saving" class="text-primary hover:text-primary">
                 {{ t('modelCatalog.historyRestore') }}
-              </t-button>
-            </t-popconfirm>
+              </Button>
+            </GsConfirm>
           </div>
         </div>
         <p v-if="state.history.length === 0" class="drawer-hint">{{ t('modelCatalog.historyEmpty') }}</p>
@@ -331,9 +325,29 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { CircleAlertIcon, InfoIcon, TriangleAlertIcon } from '@lucide/vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin, type TableProps } from 'tdesign-vue-next'
+import GsDataTable, { type GsColumn } from '@/components/gs/GsDataTable.vue'
+import GsPagination from '@/components/gs/GsPagination.vue'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Textarea } from '@/components/ui/textarea'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import { levelLabelKey } from '@/utils/reasoningEffort'
 import FieldControl from './ModelCatalogFieldControl.vue'
@@ -397,10 +411,9 @@ const filteredRows = computed(() => {
     && (!keyword || `${row.model.id} ${row.model.match || ''} ${row.model.name || ''}`.toLowerCase().includes(keyword)))
 })
 watch([search, providerFilter, typeFilter, onlyModified], () => { page.value = 1 })
-// Slice pages here instead of relying on t-table's local paging, which keeps
-// showing stale rows when the pagination prop toggles off after filtering.
+// Slice pages here: the table only receives the rows of the current page, so it never
+// shows stale rows after filtering.
 const pageRows = computed(() => filteredRows.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
-const pagination = computed(() => ({ current: page.value, pageSize: PAGE_SIZE, total: filteredRows.value.length, showPageSize: false }))
 
 const providerLabel = (id: string) => {
   const provider = state.value?.effective.find(p => p.id === id)
@@ -419,15 +432,14 @@ const capabilities = (model: CatalogModel) => [
   ...(model.reasoning ? ['reasoning'] : []),
   ...((model.input as string[] | undefined) || []).filter(kind => ['image', 'audio', 'video'].includes(kind)),
 ]
-const rowClassName = ({ row }: { row: CatalogRow }) => (row.model.deprecated ? 'catalog-row--hidden' : '')
 
-const columns = computed<TableProps['columns']>(() => [
+const columns = computed<GsColumn[]>(() => [
   { colKey: 'model', title: t('modelCatalog.columns.model'), minWidth: 240 },
   { colKey: 'type', title: t('modelCatalog.columns.type'), width: 100 },
-  { colKey: 'tokens', title: t('modelCatalog.columns.tokens'), width: 124, align: 'right' },
+  { colKey: 'tokens', title: t('modelCatalog.columns.tokens'), width: 124, align: 'right' as const },
   { colKey: 'capabilities', title: t('modelCatalog.columns.capabilities'), width: 148 },
   { colKey: 'source', title: t('modelCatalog.columns.source'), width: 108 },
-  { colKey: 'actions', title: '', width: 64, align: 'right' },
+  { colKey: 'actions', title: '', width: 64, align: 'right' as const },
 ])
 
 // ---------- 加载与发布 ----------
@@ -439,7 +451,7 @@ async function load() {
     loadError.value = ''
   } catch (e: any) {
     loadError.value = e?.message || t('modelCatalog.loadFailed')
-    if (state.value) MessagePlugin.error(loadError.value)
+    if (state.value) toast.error(loadError.value)
   } finally {
     loading.value = false
   }
@@ -447,11 +459,11 @@ async function load() {
 
 async function handleError(e: any) {
   if (e?.status === 409) {
-    MessagePlugin.warning(t('modelCatalog.conflict'))
+    toast.warning(t('modelCatalog.conflict'))
     await load()
     return
   }
-  MessagePlugin.error(e?.message || String(e))
+  toast.error(e?.message || String(e))
 }
 
 // Every edit publishes a whole overlay against the version it was based on;
@@ -465,7 +477,7 @@ async function commit(overlay: CatalogOverlay, message = t('modelCatalog.publish
     // Model responses contain resolved catalog capabilities as well. The
     // chat input only loads models on mount, so refetch the snapshot now.
     void chatResources.ensureModels(true).catch(() => {})
-    MessagePlugin.success(message)
+    toast.success(message)
     return true
   } catch (e: any) {
     await handleError(e)
@@ -636,12 +648,12 @@ function openAdd() {
 async function saveAdd() {
   const id = addForm.id.trim()
   if (!state.value || !addForm.provider || !id) {
-    MessagePlugin.warning(t('modelCatalog.required'))
+    toast.warning(t('modelCatalog.required'))
     return
   }
   const key = `${addForm.provider}:${addForm.type}:`
   if (allRows.value.some(row => row.key.toLowerCase() === (key + id).toLowerCase())) {
-    MessagePlugin.warning(t('modelCatalog.exists'))
+    toast.warning(t('modelCatalog.exists'))
     return
   }
   const fields: Record<string, unknown> = { deprecated: false }
@@ -721,13 +733,13 @@ async function importOverlay(event: Event) {
   input.value = ''
   if (!file) return
   if (file.size > 1024 * 1024) {
-    MessagePlugin.warning(t('modelCatalog.tooLarge'))
+    toast.warning(t('modelCatalog.tooLarge'))
     return
   }
   try {
     openJson(stableJSON(JSON.parse(await file.text())))
   } catch (e: any) {
-    MessagePlugin.error(e?.message || String(e))
+    toast.error(e?.message || String(e))
   }
 }
 
@@ -769,6 +781,14 @@ const moreOptions = computed(() => [
   { content: t('modelCatalog.import'), value: 'import' },
   { content: t('modelCatalog.export'), value: 'export' },
 ])
+
+// Même comportement que l'ancien groupe de cases : ajout en fin de liste, retrait sur place.
+function toggleLevel(level: string, on: boolean) {
+  const current: string[] = Array.isArray(form.thinking_levels) ? form.thinking_levels : []
+  const has = current.includes(level)
+  if (on && !has) form.thinking_levels = [...current, level]
+  else if (!on && has) form.thinking_levels = current.filter(l => l !== level)
+}
 
 function onMore(data: { value?: string | number }) {
   if (data.value === 'json') openJson()
@@ -821,7 +841,7 @@ onMounted(load)
   flex-wrap: wrap;
 }
 
-.header-action.t-button {
+.header-action {
   .settings-list-action();
 }
 
@@ -878,7 +898,6 @@ onMounted(load)
   margin-bottom: 16px;
   border-bottom: 1px solid var(--td-component-stroke);
 
-  :deep(.t-input), :deep(.t-select) { border-radius: var(--app-radius-sm); }
 }
 
 .catalog-toolbar__search {
@@ -950,9 +969,9 @@ onMounted(load)
     font-weight: 500;
   }
 
-  :deep(.t-table td), :deep(.t-table th) { vertical-align: middle; }
-  :deep(.t-table tbody tr:last-child td) { border-bottom: 0; }
-  :deep(.t-table__pagination) {
+  :deep(td), :deep(th) { vertical-align: middle; }
+  :deep(tbody tr:last-child td) { border-bottom: 0; }
+  .catalog-pagination {
     padding: 10px 16px;
     border-top: 1px solid var(--td-component-stroke);
   }
@@ -962,22 +981,18 @@ onMounted(load)
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 
-  :deep(.t-table__content > table) { min-width: 840px; }
+  :deep(table) { min-width: 840px; }
 
   @media (max-width: 768px) {
     margin-left: 0;
     margin-right: 0;
   }
 
-  &:deep(.t-table tbody tr) {
+  &:deep(tbody tr) {
     cursor: pointer;
   }
 
-  &--single-page :deep(.t-table__pagination) {
-    display: none;
-  }
-
-  &:deep(.catalog-row--hidden td) {
+  &:deep(tr:has(.catalog-row--hidden) td) {
     color: var(--td-text-color-placeholder);
   }
 }

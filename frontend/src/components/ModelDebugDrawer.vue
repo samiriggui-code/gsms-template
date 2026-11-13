@@ -15,13 +15,13 @@
     @confirm="runDebug"
   >
     <template v-if="result" #footer-left>
-      <t-button variant="outline" @click="copyResult">
-        <template #icon><t-icon name="file-copy" /></template>
+      <Button variant="outline" @click="copyResult"><AppIcon name="file-copy" />
+        
         {{ $t('modelSettings.debug.copyResult') }}
-      </t-button>
+      </Button>
     </template>
 
-    <div class="model-debug">
+    <div class="gs-ui model-debug">
       <section class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('modelSettings.debug.groupModel') }}</h4>
         <div v-if="availableModelTypes.length > 1" class="form-item">
@@ -36,37 +36,48 @@
               :aria-checked="selectedModelType === option.value"
               @click="selectModelType(option.value)"
             >
-              <t-icon :name="option.icon" class="model-type-option__icon" />
+              <AppIcon :name="option.icon" class="model-type-option__icon" />
               <span class="model-type-option__label">{{ option.label }}</span>
             </button>
           </div>
         </div>
         <div class="form-item">
           <label class="form-label">{{ $t('modelSettings.debug.model') }}</label>
-          <t-select
-            v-model="selectedModelId"
-            filterable
-            :placeholder="$t('modelSettings.debug.modelPlaceholder')"
-            :disabled="filteredModels.length === 0"
-            @change="resetResult"
-          >
-            <t-option
-              v-for="model in filteredModels"
-              :key="model.id"
-              :value="model.id!"
-              :label="modelLabel(model)"
-            >
-              <div class="model-option">
-                <span class="model-option__name">{{ modelLabel(model) }}</span>
-                <span class="model-option__meta">
-                  {{ vendorLabel(model) }}
-                  <template v-if="modelHasContextWindow(model.type)">
-                    · {{ formatContextWindow(model.parameters?.context_window) }}
-                  </template>
-                </span>
-              </div>
-            </t-option>
-          </t-select>
+          <Combobox :model-value="selectedModelId || ''" :ignore-filter="true" :disabled="filteredModels.length === 0"
+            @update:model-value="(v) => { selectedModelId = String(v ?? ''); resetResult() }"
+            @update:open="(open) => { if (!open) modelQuery = '' }">
+            <ComboboxAnchor as-child>
+              <ComboboxTrigger as-child>
+                <Button variant="outline" role="combobox" class="w-full justify-between font-normal"
+                  :disabled="filteredModels.length === 0" :aria-label="$t('modelSettings.debug.model')">
+                  <span class="truncate" :class="{ 'text-muted-foreground': !selectedModel }">
+                    {{ selectedModel ? modelLabel(selectedModel) : $t('modelSettings.debug.modelPlaceholder') }}
+                  </span>
+                  <ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
+                </Button>
+              </ComboboxTrigger>
+            </ComboboxAnchor>
+            <ComboboxList class="w-(--reka-combobox-trigger-width) min-w-[260px]">
+              <ComboboxInput v-model="modelQuery" :placeholder="$t('pilotage.search')" />
+              <ComboboxGroup class="max-h-64 overflow-y-auto p-1">
+                <ComboboxItem
+                  v-for="model in filteredModels.filter((m) => !modelQuery.trim() || modelLabel(m).toLowerCase().includes(modelQuery.trim().toLowerCase()))"
+                  :key="model.id"
+                  :value="model.id!"
+                >
+                  <div class="model-option">
+                    <span class="model-option__name">{{ modelLabel(model) }}</span>
+                    <span class="model-option__meta">
+                      {{ vendorLabel(model) }}
+                      <template v-if="modelHasContextWindow(model.type)">
+                        · {{ formatContextWindow(model.parameters?.context_window) }}
+                      </template>
+                    </span>
+                  </div>
+                </ComboboxItem>
+              </ComboboxGroup>
+            </ComboboxList>
+          </Combobox>
           <p v-if="filteredModels.length === 0" class="form-desc">
             {{ $t('modelSettings.debug.noModelsForType') }}
           </p>
@@ -77,28 +88,20 @@
         <section class="setting-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('modelSettings.debug.groupInput') }}</h4>
           <div v-if="hasImageMode || isEmbedding" class="form-item">
-            <t-radio-group v-model="inputMode" @change="clearFile">
-              <t-radio-button value="text">{{ isEmbedding ? $t('modelSettings.debug.embeddingInput') : $t('modelSettings.debug.documents') }}</t-radio-button>
-              <t-radio-button v-if="hasImageMode" value="image">{{ $t('modelSettings.debug.imageFile') }}</t-radio-button>
-              <t-radio-button v-if="isEmbedding" value="similarity">{{ $t('modelSettings.debug.similarityMode') }}</t-radio-button>
-            </t-radio-group>
+            <ToggleGroup type="single" variant="outline" size="sm" :model-value="inputMode" @update:model-value="(v) => { if (v === undefined || v === null || v === '') return; inputMode = v as any; clearFile(v) }">
+              <ToggleGroupItem value="text" class="px-3">{{ isEmbedding ? $t('modelSettings.debug.embeddingInput') : $t('modelSettings.debug.documents') }}</ToggleGroupItem>
+              <ToggleGroupItem value="image" v-if="hasImageMode" class="px-3">{{ $t('modelSettings.debug.imageFile') }}</ToggleGroupItem>
+              <ToggleGroupItem value="similarity" v-if="isEmbedding" class="px-3">{{ $t('modelSettings.debug.similarityMode') }}</ToggleGroupItem>
+            </ToggleGroup>
           </div>
           <div v-if="selectedModel.type !== 'ASR' && !(isEmbedding && useImageMode)" class="form-item">
             <label class="form-label">{{ inputLabel }}</label>
-            <t-textarea
-              v-model="input"
-              :placeholder="inputPlaceholder"
-              :autosize="{ minRows: useSimilarityMode ? 2 : 4, maxRows: 8 }"
-            />
+            <Textarea v-model="input" :placeholder="inputPlaceholder" class="max-h-[192px]" />
           </div>
 
           <div v-if="(selectedModel.type === 'Rerank' && !useImageMode) || useSimilarityMode" class="form-item">
             <label class="form-label">{{ useSimilarityMode ? $t('modelSettings.debug.similarityCandidates') : $t('modelSettings.debug.documents') }}</label>
-            <t-textarea
-              v-model="documentsText"
-              :placeholder="useSimilarityMode ? $t('modelSettings.debug.similarityCandidatesPlaceholder') : $t('modelSettings.debug.documentsPlaceholder')"
-              :autosize="{ minRows: 4, maxRows: 8 }"
-            />
+            <Textarea v-model="documentsText" :placeholder="useSimilarityMode ? $t('modelSettings.debug.similarityCandidatesPlaceholder') : $t('modelSettings.debug.documentsPlaceholder')" rows="4" class="max-h-[192px]" />
             <p class="form-desc">{{ useSimilarityMode ? $t('modelSettings.debug.similarityHint') : $t('modelSettings.debug.documentsHint') }}</p>
           </div>
 
@@ -112,15 +115,15 @@
                 :accept="selectedModel.type === 'ASR' ? 'audio/*' : 'image/*'"
                 @change="onNativeFileChange"
               >
-              <t-button variant="outline" size="small" @click="fileInputRef?.click()">
-                <template #icon><t-icon name="upload" /></template>
+              <Button variant="outline" size="sm" @click="fileInputRef?.click()"><AppIcon name="upload" />
+                
                 {{ $t('modelSettings.debug.chooseFile') }}
-              </t-button>
+              </Button>
             </div>
             <div v-if="file" class="selected-file">
               <img v-if="imagePreview" :src="imagePreview" :alt="file.name" class="image-preview">
               <p class="form-desc">{{ file.name }} · {{ formatBytes(file.size) }}</p>
-              <t-button variant="text" size="small" @click="clearFile">{{ $t('common.clear') }}</t-button>
+              <Button variant="ghost" size="sm" @click="clearFile">{{ $t('common.clear') }}</Button>
             </div>
           </div>
         </section>
@@ -130,37 +133,37 @@
           <div class="parameter-grid">
             <div class="form-item">
               <label class="form-label">Temperature</label>
-              <t-input-number v-model="temperature" :min="0" :max="2" :step="0.1" theme="column" />
+              <NumberField v-model="temperature" :min="0" :max="2" :step="0.1"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
             <div class="form-item">
               <label class="form-label">Top P</label>
-              <t-input-number v-model="topP" :min="0.01" :max="1" :step="0.1" theme="column" />
+              <NumberField v-model="topP" :min="0.01" :max="1" :step="0.1"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
             <div class="form-item">
               <label class="form-label">Max Tokens</label>
-              <t-input-number v-model="maxTokens" :min="1" :max="8192" :step="128" theme="column" />
+              <NumberField v-model="maxTokens" :min="1" :max="8192" :step="128"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('modelSettings.debug.systemPrompt') }}</label>
-            <t-textarea
-              v-model="systemPrompt"
-              :placeholder="$t('modelSettings.debug.systemPromptPlaceholder')"
-              :autosize="{ minRows: 2, maxRows: 4 }"
-            />
+            <Textarea v-model="systemPrompt" :placeholder="$t('modelSettings.debug.systemPromptPlaceholder')" rows="2" class="max-h-[104px]" />
           </div>
           <!-- 思考强度：由模型 capabilities.thinking_levels 决定；不能思考的模型不显示 -->
           <div v-if="supportsThinking" class="form-item">
             <label class="form-label">{{ $t('modelSettings.debug.reasoningEffort') }}</label>
-            <t-select v-model="reasoningEffort" :popup-props="{ overlayClassName: 'reasoning-level-select-popup' }">
-              <t-option v-for="level in reasoningOptions" :key="level" :value="level" :label="$t(levelLabelKey(level))"
-                :show-overflow-tooltip="false">
-                <div class="reasoning-level-option">
-                  <span class="reasoning-level-option__title">{{ $t(levelLabelKey(level)) }}</span>
-                  <span class="reasoning-level-option__hint">{{ $t(levelDescriptionKey(level)) }}</span>
-                </div>
-              </t-option>
-            </t-select>
+            <Select v-model="reasoningEffort">
+              <SelectTrigger class="w-full" :aria-label="$t('modelSettings.debug.reasoningEffort')">
+                <span class="truncate">{{ reasoningEffort ? $t(levelLabelKey(reasoningEffort)) : '' }}</span>
+              </SelectTrigger>
+              <SelectContent class="reasoning-level-select-popup">
+                <SelectItem v-for="level in reasoningOptions" :key="level" :value="level">
+                  <div class="reasoning-level-option">
+                    <span class="reasoning-level-option__title">{{ $t(levelLabelKey(level)) }}</span>
+                    <span class="reasoning-level-option__hint">{{ $t(levelDescriptionKey(level)) }}</span>
+                  </div>
+                </SelectItem>
+              </SelectContent>
+            </Select>
             <p class="form-desc">
               {{ $t('modelSettings.debug.reasoningEffortDesc') }}
               <template v-if="selectedModel.capabilities?.thinking_format">
@@ -192,7 +195,7 @@
 
           <div v-if="result" class="debug-result">
             <div class="result-banner" :class="result.ok ? 'result-banner--ok' : 'result-banner--error'">
-              <t-icon :name="result.ok ? 'check-circle-filled' : 'close-circle-filled'" />
+              <AppIcon :name="result.ok ? 'check-circle-filled' : 'close-circle-filled'" />
               <div class="result-banner__text">
                 <strong>{{ result.ok ? $t('modelSettings.debug.success') : $t('modelSettings.debug.failed') }}</strong>
                 <span>{{ result.elapsed_ms }} ms</span>
@@ -224,10 +227,12 @@
               </div>
             </div>
 
-            <t-tabs v-model="resultTab" class="result-tabs">
-              <t-tab-panel value="response" :label="$t('modelSettings.debug.rawResponse')" />
-              <t-tab-panel value="request" :label="$t('modelSettings.debug.requestPreview')" />
-            </t-tabs>
+            <Tabs v-model="resultTab" class="result-tabs">
+              <TabsList>
+                <TabsTrigger value="response">{{ $t('modelSettings.debug.rawResponse') }}</TabsTrigger>
+                <TabsTrigger value="request">{{ $t('modelSettings.debug.requestPreview') }}</TabsTrigger>
+              </TabsList>
+            </Tabs>
             <pre class="json-output">{{ formattedResult }}</pre>
           </div>
         </section>
@@ -237,8 +242,17 @@
 </template>
 
 <script setup lang="ts">
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Button } from '@/components/ui/button'
+import { Combobox, ComboboxAnchor, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ChevronsUpDownIcon } from '@lucide/vue'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { copyWithToast } from '@/utils/clipboard'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
@@ -294,6 +308,7 @@ const systemPrompt = ref('')
 const running = ref(false)
 const result = ref<ModelDebugResult | null>(null)
 const resultTab = ref<'response' | 'request'>('response')
+const modelQuery = ref('')
 const history = ref<Array<{
   id: number
   label: string
@@ -564,7 +579,7 @@ const runDebug = async () => {
     history.value = history.value.slice(0, 6)
     resultTab.value = 'response'
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('modelSettings.debug.requestFailed'))
+    toast.error(error?.message || t('modelSettings.debug.requestFailed'))
   } finally {
     running.value = false
   }
@@ -680,10 +695,6 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
-
-  :deep(.t-input-number) {
-    width: 100%;
-  }
 }
 
 .form-desc code {
@@ -873,10 +884,6 @@ onBeforeUnmount(() => {
 
 .result-tabs {
   margin-top: 12px;
-
-  :deep(.t-tabs__content) {
-    display: none;
-  }
 }
 
 .json-output {
@@ -903,16 +910,8 @@ onBeforeUnmount(() => {
 
 <!-- 非 scoped：t-select popup 渲染到 body 下 -->
 <style lang="less">
-.reasoning-level-select-popup {
-  padding: 4px;
-
-  .t-select-option {
-    height: auto !important;
-    padding: 6px 10px;
-    border-radius: 6px;
-    margin: 2px 0;
-    white-space: normal;
-  }
+.reasoning-level-select-popup [role='option'] {
+  white-space: normal;
 }
 
 .reasoning-level-option {

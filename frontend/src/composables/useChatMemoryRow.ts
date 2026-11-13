@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
 import { deleteMemoryItem } from '@/api/memory'
 
@@ -38,9 +38,9 @@ export function useChatMemoryRow(getUsedMemories: () => UsedMemory[] | undefined
     try {
       await deleteMemoryItem(memory.id)
       forgottenIds.value = [...forgottenIds.value, memory.id]
-      MessagePlugin.success(t('chat.memoryForgotten'))
+      toast.success(t('chat.memoryForgotten'))
     } catch (error: any) {
-      MessagePlugin.error(error?.message || t('chat.memoryForgetFailed'))
+      toast.error(error?.message || t('chat.memoryForgetFailed'))
     } finally {
       forgettingId.value = ''
     }

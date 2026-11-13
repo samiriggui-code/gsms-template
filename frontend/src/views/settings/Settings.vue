@@ -31,9 +31,9 @@
             </svg>
             <ResourceIcon v-else-if="item.key === 'assistant'" type="assistant" :size="17" class="nav-icon" />
             <span v-else-if="item.emoji" class="nav-icon nav-icon-emoji">{{ item.emoji }}</span>
-            <t-icon v-else :name="item.icon" class="nav-icon" />
+            <AppIcon v-else :name="item.icon" class="nav-icon" />
             <span class="nav-label">{{ item.label }}</span>
-            <t-icon v-if="item.children && item.children.length > 0"
+            <AppIcon v-if="item.children && item.children.length > 0"
               :name="expandedMenus.includes(item.key) ? 'chevron-down' : 'chevron-right'"
               class="expand-icon" />
           </div>
@@ -61,7 +61,7 @@
            的瞬间触发；这一段做兜底兼容旧 URL。 -->
       <div v-if="!canSeeSection(currentSection)" class="section role-denied">
         <div class="role-denied-icon">
-          <t-icon name="lock-on" size="48px" />
+          <AppIcon name="lock-on" :size="48" />
         </div>
         <div class="role-denied-title">{{ $t('settings.roleDenied.title') }}</div>
         <div class="role-denied-desc">{{ $t('settings.roleDenied.desc') }}</div>
@@ -195,6 +195,8 @@
 </template>
 
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { LocationQueryRaw } from 'vue-router'
@@ -202,7 +204,6 @@ import { useUIStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useModalShell } from '@/composables/useModalShell'
 import { useAssistantPageContext } from '@/composables/useAssistantPageContext'
 import SettingsModalShell from '@/components/SettingsModalShell.vue'
@@ -519,7 +520,7 @@ watch(() => uiStore.settingsInitialSection, (section) => {
     const normalizedSection = normalizeSettingsSection(section)
     if (redirectToToolbox(normalizedSection)) return
     if (deploymentCapabilities.loaded && !isSectionSupported(normalizedSection)) {
-      MessagePlugin.warning(t('settings.capabilityUnavailable'))
+      toast.warning(t('settings.capabilityUnavailable'))
       currentSection.value = navItems.value[0]?.key || 'general'
       currentSubSection.value = ''
       return
@@ -559,7 +560,7 @@ watch(
       typeof route.query.tab === 'string' ? route.query.tab : undefined,
     )
     if (capabilitiesLoaded && !isSectionSupported(normalizedSection)) {
-      MessagePlugin.warning(t('settings.capabilityUnavailable'))
+      toast.warning(t('settings.capabilityUnavailable'))
       const fallback = navItems.value[0]?.key || 'general'
       currentSection.value = fallback
       currentSubSection.value = ''
@@ -597,7 +598,7 @@ const handleSettingsNav = (e: CustomEvent) => {
     const normalizedSection = normalizeSettingsSection(section)
     if (redirectToToolbox(normalizedSection)) return
     if (deploymentCapabilities.loaded && !isSectionSupported(normalizedSection)) {
-      MessagePlugin.warning(t('settings.capabilityUnavailable'))
+      toast.warning(t('settings.capabilityUnavailable'))
       currentSection.value = navItems.value[0]?.key || 'general'
       currentSubSection.value = ''
       return

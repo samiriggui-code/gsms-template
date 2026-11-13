@@ -6274,6 +6274,7 @@ export default {
       tts: 'Synthèse vocale'
     },
     actions: {
+      more: 'Plus d\'actions',
       addModel: 'Ajouter un modèle',
       debugModel: 'Test de modèle'
     },
@@ -9613,6 +9614,7 @@ export default {
     }
   },
   tenantMember: {
+    pageSize: 'Lignes par page',
     title: 'Membres',
     sectionDescription: 'Invitez des collègues dans l\'espace de travail et gérez leurs rôles. Seul le Propriétaire peut ajouter ou retirer des membres.',
     learnRbacGuide: 'En savoir plus sur le RBAC',

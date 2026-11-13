@@ -6,8 +6,7 @@
     </div>
 
     <p v-if="error || refreshError" class="error" role="alert">{{ error || refreshError }}</p>
-    <t-skeleton v-if="!loaded && !refreshError" animation="gradient"
-      :row-col="[{ width: '100%', height: '132px', type: 'rect' }]" />
+    <Skeleton v-if="!loaded && !refreshError" class="h-4 w-full" />
     <p v-else-if="loaded && !status.enabled" class="empty-hint">{{ t('localBrowser.unavailable') }}</p>
 
     <div v-else-if="loaded" class="browser-layout">
@@ -27,7 +26,7 @@
             <p class="product-desc">
               {{ t('localBrowser.productDescription') }}
               <a class="product-link" href="https://github.com/Tencent/BrowserSkill" target="_blank"
-                rel="noopener noreferrer">GitHub<t-icon name="jump" size="12px" /></a>
+                rel="noopener noreferrer">GitHub<AppIcon name="jump" :size="12" /></a>
             </p>
           </div>
         </div>
@@ -35,22 +34,21 @@
         <template v-if="status.device">
           <div class="capabilities">
             <p v-if="!status.connected" class="capabilities-hint">
-              <t-icon name="time" size="14px" />{{ t('localBrowser.reconnectHint') }}
+              <AppIcon name="time" :size="14" />{{ t('localBrowser.reconnectHint') }}
             </p>
             <p v-else-if="extensionOutdated" class="capabilities-hint" role="status">
-              <t-icon name="error-circle" size="14px" />
+              <AppIcon name="error-circle" :size="14" />
               {{ t('localBrowser.extensionOutdated', { current: status.extension_version, version: MIN_EXTENSION_VERSION }) }}
             </p>
             <span class="capabilities-title">{{ t('localBrowser.capabilitiesTitle') }}</span>
             <ul class="capabilities-grid">
               <li v-for="item in capabilities" :key="item.label">
-                <t-icon :name="item.icon" size="16px" />{{ t(item.label) }}
+                <AppIcon :name="item.icon" :size="16" />{{ t(item.label) }}
               </li>
             </ul>
             <label class="sidebar-status-toggle">
               <span>{{ t('localBrowser.sidebarStatus') }}</span>
-              <t-switch size="small" :value="uiStore.sidebarBrowserStatus"
-                @change="(value: unknown) => uiStore.setSidebarBrowserStatus(value === true)" />
+              <Switch :model-value="uiStore.sidebarBrowserStatus" @update:model-value="(value: unknown) => uiStore.setSidebarBrowserStatus(value === true)" />
             </label>
           </div>
           <div class="device-block">
@@ -59,16 +57,14 @@
               <span>{{ t('localBrowser.lastSeen') }} {{ formatDate(status.device.last_seen_at) }}</span>
             </div>
             <div class="device-actions">
-              <t-button theme="default" variant="text" size="small" :disabled="busy" @click="pair">
+              <Button variant="ghost" size="sm" :disabled="busy" @click="pair">
                 {{ t('localBrowser.replaceDevice') }}
-              </t-button>
-              <t-popconfirm theme="warning" :content="t('localBrowser.revokeConfirm')"
-                :confirm-btn="{ content: t('localBrowser.revoke'), theme: 'danger' }"
-                :cancel-btn="{ content: t('common.cancel') }" placement="bottom" @confirm="disconnect">
-                <t-button class="revoke-action" theme="default" variant="text" size="small" :disabled="busy">
+              </Button>
+              <GsConfirm :content="t('localBrowser.revokeConfirm')" :confirm-text="t('localBrowser.revoke')" destructive @confirm="disconnect">
+                <Button variant="ghost" size="sm" :disabled="busy" class="revoke-action">
                   {{ t('localBrowser.revoke') }}
-                </t-button>
-              </t-popconfirm>
+                </Button>
+              </GsConfirm>
             </div>
           </div>
         </template>
@@ -80,15 +76,14 @@
               <strong>{{ t('localBrowser.usageStep1Title') }}</strong>
               <p>{{ t('localBrowser.extensionMinVersion', { version: MIN_EXTENSION_VERSION }) }}</p>
               <details class="install-guide">
-                <summary>{{ t('localBrowser.manualInstall') }}<t-icon name="chevron-down" size="12px" /></summary>
+                <summary>{{ t('localBrowser.manualInstall') }}<AppIcon name="chevron-down" :size="12" /></summary>
                 <div class="setup-help">
                   <p>{{ t('localBrowser.installHint') }}</p>
                   <p>{{ t('localBrowser.usageStep1Text') }}</p>
-                  <t-button class="setup-action fallback-download" theme="default" variant="outline" size="small"
-                    :disabled="!status.extension_available || downloading" @click="download">
-                    <template #icon><t-icon name="download" size="13px" /></template>
+                  <Button variant="outline" size="sm" :disabled="!status.extension_available || downloading" @click="download" class="setup-action fallback-download"><AppIcon name="download" :size="13" />
+                    
                     {{ t('localBrowser.downloadExtension') }}
-                  </t-button>
+                  </Button>
                   <p v-if="!status.extension_available" class="package-hint">{{ t('localBrowser.packageUnavailable') }}</p>
                 </div>
               </details>
@@ -96,7 +91,7 @@
             <div class="store-actions">
               <a v-for="store in EXTENSION_STORES" :key="store.label" class="setup-action setup-main-action store-action"
                 :href="store.url" target="_blank" rel="noopener noreferrer">
-                {{ t(store.label) }}<t-icon name="jump" size="13px" />
+                {{ t(store.label) }}<AppIcon name="jump" :size="13" />
               </a>
             </div>
           </li>
@@ -105,19 +100,19 @@
             <div class="step-copy">
               <strong>{{ t('localBrowser.pairBrowser') }}</strong>
               <details class="install-guide">
-                <summary>{{ t('localBrowser.pairGuide') }}<t-icon name="chevron-down" size="12px" /></summary>
+                <summary>{{ t('localBrowser.pairGuide') }}<AppIcon name="chevron-down" :size="12" /></summary>
                 <div class="setup-help"><p>{{ t('localBrowser.pairHint') }}</p></div>
               </details>
             </div>
             <button type="button" class="setup-action setup-main-action" :disabled="busy" @click="pair">
               {{ t(copied ? 'localBrowser.copyAgain' : 'localBrowser.copyPairing') }}
-              <t-icon name="file-copy" size="13px" />
+              <AppIcon name="file-copy" :size="13" />
             </button>
           </li>
         </ol>
 
         <div v-if="pairing" class="pairing-feedback" role="status">
-          <t-icon name="check-circle-filled" size="16px" />
+          <AppIcon name="check-circle-filled" :size="16" />
           <span>{{ t(copyFallback ? 'localBrowser.manualCopy' : 'localBrowser.pairingReady') }}</span>
           <input v-if="copyFallback" type="password" readonly :value="pairing"
             :aria-label="t('localBrowser.copyPairing')" @focus="($event.target as HTMLInputElement).select()" />
@@ -165,6 +160,11 @@
   </div>
 </template>
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { get, post, getDown } from '@/utils/request'

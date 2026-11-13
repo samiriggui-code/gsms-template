@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
 import * as vue from 'vue'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 const source = readFileSync(new URL('./RetrievalSettings.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
@@ -44,9 +45,12 @@ async function editConfig(
   const clearTimeout = (id: number) => timers.delete(id)
   const writes: Record<string, unknown>[] = []
   const mocks: Record<string, unknown> = {
+    ...shadcnStubs,
     // 这组序列化测试直接执行 setup；卸载行为由真实挂载的自动保存测试覆盖。
     vue: { ...vue, onMounted: (callback: () => Promise<void>) => { mounted = callback }, onUnmounted() {} },
-    'tdesign-vue-next': { MessagePlugin: { success() {}, error() {} } },
+    'vue-sonner': { toast: { success() {}, error() {} } },
+    '@/components/gs/GsTooltip.vue': {},
+    '@/components/gs/AppIcon.vue': {},
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
     '@/components/ModelSelector.vue': {},
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => canEdit }) },

@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted } from 'vue'
-import { DialogPlugin } from 'tdesign-vue-next'
+import { confirmDialog } from '@/lib/confirm'
 import { useI18n } from 'vue-i18n'
 import { registerUnsavedChanges } from '@/utils/unsavedChanges'
 
@@ -38,9 +38,18 @@ function serialize(value: unknown): string {
   }
 }
 
-/** 页面上是否有 TDesign 的弹窗 / 抽屉 / 弹层处于打开状态 */
+/**
+ * Une fenêtre, un tiroir ou un menu est-il ouvert par-dessus (TDesign, ou shadcn-vue / reka-ui depuis la migration) ?
+ * Échap le ferme d'abord, pas la fenêtre de réglages.
+ */
+const SHADCN_OPEN_LAYER = [
+  'dialog-content', 'alert-dialog-content', 'sheet-content', 'popover-content', 'select-content',
+  'dropdown-menu-content', 'dropdown-menu-sub-content', 'combobox-list', 'hover-card-content', 'context-menu-content',
+].map((slot) => `[data-slot="${slot}"][data-state="open"]`).join(', ')
+
 function hasOpenTDesignOverlay(): boolean {
   if (typeof document === 'undefined') return false
+  if (document.querySelector(SHADCN_OPEN_LAYER)) return true
   const dialogCtx = document.querySelector<HTMLElement>('.t-dialog__ctx')
   if (dialogCtx && dialogCtx.style.display !== 'none') return true
   if (document.querySelector('.t-drawer--open')) return true
@@ -78,21 +87,15 @@ export function useModalShell(options: ModalShellOptions) {
       return
     }
     confirming = true
-    const dialog = DialogPlugin.confirm({
-      header: t('common.unsavedChanges.title'),
+    void confirmDialog({
+      title: t('common.unsavedChanges.title'),
       body: t('common.unsavedChanges.body'),
-      theme: 'warning',
-      confirmBtn: { content: t('common.unsavedChanges.discard'), theme: 'danger' },
-      cancelBtn: t('common.unsavedChanges.keepEditing'),
-      onConfirm: () => {
-        confirming = false
-        dialog.destroy()
-        close()
-      },
-      onClose: () => {
-        confirming = false
-        dialog.destroy()
-      },
+      confirmText: t('common.unsavedChanges.discard'),
+      cancelText: t('common.unsavedChanges.keepEditing'),
+      destructive: true,
+    }).then((ok) => {
+      confirming = false
+      if (ok) close()
     })
   }
 

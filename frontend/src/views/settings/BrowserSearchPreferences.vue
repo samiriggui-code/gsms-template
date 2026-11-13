@@ -1,29 +1,32 @@
 <template>
-  <section class="browser-search-preferences" :aria-label="t('localBrowser.searchInstructionsTitle')">
+  <section class="gs-ui browser-search-preferences" :aria-label="t('localBrowser.searchInstructionsTitle')">
     <h3>{{ t('localBrowser.searchInstructionsTitle') }}</h3>
     <p class="description">{{ t('localBrowser.searchInstructionsDescription') }}</p>
-    <t-skeleton v-if="loading" animation="gradient" :row-col="[{ width: '100%', height: '64px' }]" />
+    <Skeleton v-if="loading" class="h-4 w-full" />
     <template v-else-if="loaded">
-      <t-textarea v-model="draft" :autosize="{ minRows: 3, maxRows: 8 }" :maxlength="4000"
-        :tips="t('localBrowser.searchInstructionsHint')"
+      <Textarea v-model="draft" rows="3" class="search-instructions max-h-[192px]" :maxlength="4000"
         :disabled="saving" :aria-label="t('localBrowser.searchInstructionsTitle')" />
+      <p class="text-xs text-muted-foreground">{{ t('localBrowser.searchInstructionsHint') }}</p>
       <div class="actions">
         <span v-if="saved && !dirty" role="status">{{ t('localBrowser.searchInstructionsSaved') }}</span>
-        <t-button size="small" theme="default" variant="text" :disabled="saving || draft === defaultInstructions"
-          @click="restoreDefault">{{ t('localBrowser.searchInstructionsReset') }}</t-button>
-        <t-button size="small" theme="primary" :loading="saving" :disabled="!dirty || saving" @click="save">
+        <Button variant="ghost" size="sm" :disabled="saving || draft === defaultInstructions" @click="restoreDefault">{{ t('localBrowser.searchInstructionsReset') }}</Button>
+        <Button size="sm" :disabled="(!dirty || saving) || (saving)" @click="save"><Spinner v-if="saving" />
           {{ t('common.save') }}
-        </t-button>
+        </Button>
       </div>
     </template>
     <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <t-button v-if="!loading && !loaded" size="small" theme="default" variant="outline" @click="load">
+    <Button variant="outline" size="sm" v-if="!loading && !loaded" @click="load">
       {{ t('common.retry') }}
-    </t-button>
+    </Button>
   </section>
 </template>
 
 <script setup lang="ts">
+import { Textarea } from '@/components/ui/textarea'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getCurrentUser, updateMyPreferences } from '@/api/auth'
@@ -80,11 +83,7 @@ onBeforeUnmount(() => { alive = false })
   .description { margin: 0 0 16px; color: var(--td-text-color-secondary); font-size: var(--app-text-md); line-height: 1.5; }
   .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 16px; }
   .actions span { color: var(--td-success-color); font-size: var(--app-text-sm); }
-  :deep(.t-textarea__inner) { padding: 14px 16px; border-radius: 10px; border-color: var(--td-component-stroke); font-size: var(--app-text-md); line-height: 1.7; transition: border-color .18s, box-shadow .18s; }
-  :deep(.t-textarea__inner:hover) { border-color: var(--td-component-border); }
-  :deep(.t-textarea__inner:focus) { border-color: var(--td-brand-color); }
-  :deep(.t-textarea__info_wrapper) { margin-top: 8px; font-size: var(--app-text-xs); line-height: 1.5; }
-  :deep(.t-textarea__limit) { font-variant-numeric: tabular-nums; }
+  .search-instructions { padding: 14px 16px; font-size: var(--app-text-md); line-height: 1.7; }
   .error { color: var(--td-error-color); font-size: var(--app-text-md); }
 }
 </style>

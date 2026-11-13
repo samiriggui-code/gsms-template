@@ -1,19 +1,10 @@
 /* Shared in-place popup chrome for SystemAdmin actions (create user /
    reset password). Matches TenantMembers invite / UserProfile password
-   popups: t-popup teleports to body, so this must be global CSS. */
+   popups: the Popover content teleports to body, so this must be global CSS. */
 
 .system-admin-action-popup-overlay {
   z-index: 3050 !important;
 
-}
-
-:root[theme-mode='dark'] .system-admin-action-popup-overlay .t-popup__content {
-  background: rgba(36, 36, 36, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.05),
-    0 2px 4px rgba(0, 0, 0, 0.12),
-    0 8px 32px rgba(0, 0, 0, 0.28) !important;
 }
 
 .system-admin-action-popup-anchor {
@@ -44,16 +35,6 @@
   color: var(--td-text-color-primary);
   font-size: var(--app-text-base);
   line-height: 24px;
-}
-
-.system-admin-action-popup-form {
-  .t-form__item {
-    margin-bottom: 14px;
-
-    &:last-child {
-      margin-bottom: 4px;
-    }
-  }
 }
 
 .system-admin-action-popup-footer {

@@ -5,7 +5,7 @@
       <span class="channels-count">{{ projects.length }}</span>
     </div>
 
-    <t-loading :loading="loading" size="small" class="channels-loading-wrap">
+    <div class="relative channels-loading-wrap">
       <div v-if="!loading" class="channel-grid">
         <button
           v-for="p in projects"
@@ -14,16 +14,16 @@
           class="channel-card channel-card--clickable"
           @click="openEdit(p)"
         >
-          <div class="channel-card__badge project-badge"><t-icon name="folder" /></div>
+          <div class="channel-card__badge project-badge"><AppIcon name="folder" /></div>
           <div class="channel-card__body">
             <div class="channel-card__header">
               <h3 class="channel-card__title">{{ p.name }}</h3>
-              <t-tag v-if="p.last_error" size="small" variant="light" theme="danger">
+              <Badge variant="destructive" v-if="p.last_error">
                 {{ t('memoryLayer2.tagError') }}
-              </t-tag>
-              <t-tag v-else-if="p.pending_since" size="small" variant="light" theme="warning">
+              </Badge>
+              <Badge variant="warning" v-else-if="p.pending_since">
                 {{ t('memoryLayer2.tagUpdating') }}
-              </t-tag>
+              </Badge>
             </div>
             <span class="channel-card__agent-name">
               {{ agentName(p.agent_id) || t('memoryLayer2.noAgent') }} ·
@@ -33,7 +33,7 @@
         </button>
 
         <button type="button" class="channel-card channel-card--add" @click="openCreate">
-          <span class="channel-card__badge" aria-hidden="true"><t-icon name="add" /></span>
+          <span class="channel-card__badge" aria-hidden="true"><AppIcon name="add" /></span>
           <div class="channel-card__body">
             <div class="channel-card__header">
               <span class="channel-card__title">{{ t('memoryLayer2.addProject') }}</span>
@@ -42,7 +42,7 @@
           <span class="channel-card__actions channel-card__actions--spacer" aria-hidden="true" />
         </button>
       </div>
-    </t-loading>
+    <div v-if="loading" class="absolute inset-0 z-[1] grid place-items-center bg-background/60"><Spinner /></div></div>
 
     <SettingDrawer
       v-model:visible="drawerVisible"
@@ -56,36 +56,26 @@
       @confirm="save"
       @cancel="drawerVisible = false"
     >
-      <template #headerIcon><t-icon name="folder" /></template>
+      <template #headerIcon><AppIcon name="folder" /></template>
       <template v-if="editing" #footer-left>
-        <t-popconfirm :content="t('memoryLayer2.deleteConfirm')" @confirm="remove">
-          <t-button variant="outline" theme="danger">{{ t('common.delete') }}</t-button>
-        </t-popconfirm>
+        <GsConfirm :content="t('memoryLayer2.deleteConfirm')" @confirm="remove">
+          <Button variant="outline" class="text-destructive hover:text-destructive">{{ t('common.delete') }}</Button>
+        </GsConfirm>
       </template>
 
       <section class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ t('memoryLayer2.sectionProject') }}</h4>
         <div class="form-item">
           <label class="form-label required">{{ t('memoryLayer2.name') }}</label>
-          <t-input v-model="form.name" :maxlength="200" :placeholder="t('memoryLayer2.namePlaceholder')" />
+          <Input v-model="form.name" :maxlength="200" :placeholder="t('memoryLayer2.namePlaceholder')" />
         </div>
         <div class="form-item">
           <label class="form-label">{{ t('memoryLayer2.description') }}</label>
-          <t-textarea
-            v-model="form.description"
-            :autosize="{ minRows: 2, maxRows: 4 }"
-            :placeholder="t('memoryLayer2.descriptionPlaceholder')"
-          />
+          <Textarea v-model="form.description" rows="2" :placeholder="t('memoryLayer2.descriptionPlaceholder')" class="max-h-[104px]" />
         </div>
         <div class="form-item">
           <label class="form-label">{{ t('memoryLayer2.agent') }}</label>
-          <t-select
-            v-model="form.agent_id"
-            :options="agentOptions"
-            :placeholder="t('memoryLayer2.agentPlaceholder')"
-            clearable
-            filterable
-          />
+          <GsSearchSelect v-model="form.agent_id" :options="agentOptions" :placeholder="t('memoryLayer2.agentPlaceholder')" />
           <p class="form-desc">{{ t('memoryLayer2.agentDescription') }}</p>
         </div>
       </section>
@@ -93,25 +83,19 @@
       <section class="setting-drawer__section">
         <div class="brief-head">
           <h4 class="setting-drawer__section-title">{{ t('memoryLayer2.brief') }}</h4>
-          <t-button v-if="editing" size="small" variant="outline" :loading="rebuilding" @click="rebuild">
-            <template #icon><t-icon name="refresh" /></template>
+          <Button variant="outline" size="sm" :disabled="rebuilding" v-if="editing" @click="rebuild"><Spinner v-if="rebuilding" /><AppIcon v-else name="refresh" />
+            
             {{ t('memoryLayer2.regenerate') }}
-          </t-button>
+          </Button>
         </div>
-        <t-alert v-if="current?.last_error" theme="error" :message="current.last_error" />
+        <Alert variant="destructive" v-if="current?.last_error"><AppIcon name="close-circle" /><AlertDescription>{{ current.last_error }}</AlertDescription></Alert>
         <p class="form-desc">
           {{ t('memoryLayer2.briefDescription') }}
           <template v-if="current?.brief_updated_at">
             {{ t('memoryLayer2.briefUpdated', { date: formatDate(current.brief_updated_at) }) }}
           </template>
         </p>
-        <t-textarea
-          v-model="form.brief"
-          :autosize="{ minRows: 8, maxRows: 20 }"
-          :maxlength="8000"
-          class="brief-input"
-          :placeholder="t('memoryLayer2.briefPlaceholder')"
-        />
+        <Textarea v-model="form.brief" rows="8" :maxlength="8000" :placeholder="t('memoryLayer2.briefPlaceholder')" class="brief-input max-h-[456px]" />
       </section>
 
       <section v-if="editing && sessionIds.length > 0" class="setting-drawer__section">
@@ -121,9 +105,9 @@
         <ul class="session-list">
           <li v-for="sid in sessionIds" :key="sid">
             <span class="mono">{{ sid }}</span>
-            <t-button size="small" variant="text" theme="danger" @click="unlink(sid)">
+            <Button variant="ghost" size="sm" @click="unlink(sid)" class="text-destructive hover:text-destructive">
               {{ t('memoryLayer2.unlink') }}
-            </t-button>
+            </Button>
           </li>
         </ul>
       </section>
@@ -132,9 +116,18 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import {
   createMemoryProject,
@@ -183,7 +176,7 @@ async function load() {
     projects.value = list.data || []
     agents.value = (agentList?.data || []).filter((a) => !a.is_builtin)
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     loading.value = false
   }
@@ -210,7 +203,7 @@ async function openEdit(p: MemoryProject) {
     current.value = res.data.project
     sessionIds.value = res.data.session_ids || []
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 
@@ -229,11 +222,11 @@ async function save() {
     } else {
       await createMemoryProject(body)
     }
-    MessagePlugin.success(t('memoryLayer2.saved'))
+    toast.success(t('memoryLayer2.saved'))
     drawerVisible.value = false
     await load()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     saving.value = false
   }
@@ -246,7 +239,7 @@ async function remove() {
     drawerVisible.value = false
     await load()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 
@@ -255,9 +248,9 @@ async function rebuild() {
   rebuilding.value = true
   try {
     await rebuildMemoryProjectBrief(current.value.id)
-    MessagePlugin.success(t('memoryLayer2.regenerateQueued'))
+    toast.success(t('memoryLayer2.regenerateQueued'))
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     rebuilding.value = false
   }
@@ -269,7 +262,7 @@ async function unlink(sessionId: string) {
     await unlinkMemoryProjectSession(current.value.id, sessionId)
     sessionIds.value = sessionIds.value.filter((s) => s !== sessionId)
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 

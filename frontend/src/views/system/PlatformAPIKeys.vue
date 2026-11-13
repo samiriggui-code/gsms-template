@@ -1,37 +1,37 @@
 <template>
-  <div class="platform-api-keys">
+  <div class="gs-ui platform-api-keys">
     <header class="section-header">
       <div class="section-header__top">
         <div class="section-header__titlewrap">
           <h2>{{ t('platformApiKeys.title') }}</h2>
-          <t-popup placement="bottom-left" trigger="hover" show-arrow>
+          <GsTooltip side="bottom">
             <button type="button" class="hint-trigger" :aria-label="t('platformApiKeys.title')">
-              <t-icon name="help-circle" size="16px" />
+              <AppIcon name="help-circle" :size="16" />
             </button>
             <template #content>
               <div class="security-hint" role="note">{{ t('platformApiKeys.securityNotice') }}</div>
             </template>
-          </t-popup>
+          </GsTooltip>
         </div>
-        <t-button size="small" variant="outline" class="header-action" @click="openCreate">
-          <template #icon><t-icon name="add" /></template>
+        <Button variant="outline" size="sm" @click="openCreate" class="header-action"><AppIcon name="add" />
+          
           {{ t('platformApiKeys.create') }}
-        </t-button>
+        </Button>
       </div>
       <p class="section-description">{{ t('platformApiKeys.description') }}</p>
     </header>
 
     <section class="keys-section">
       <div v-if="loading" class="keys-state">
-        <t-loading size="small" />
+        <Spinner />
         <span>{{ t('platformApiKeys.loading') }}</span>
       </div>
       <div v-else-if="keys.length === 0" class="keys-state keys-state--empty">
         <span>{{ t('platformApiKeys.empty') }}</span>
-        <t-button size="small" variant="outline" @click="openCreate">
-          <template #icon><t-icon name="add" /></template>
+        <Button variant="outline" size="sm" @click="openCreate"><AppIcon name="add" />
+          
           {{ t('platformApiKeys.create') }}
-        </t-button>
+        </Button>
       </div>
       <div v-else class="api-key-table-wrap">
         <table class="api-key-table">
@@ -62,21 +62,15 @@
                   >
                     {{ chip.label }}
                   </span>
-                  <t-popup
-                    v-if="hiddenCapabilityCount(key) > 0"
-                    trigger="click"
-                    placement="bottom-left"
-                    destroy-on-close
-                    overlay-class-name="platform-api-key-capability-popup-overlay"
-                  >
-                    <button
+                  <Popover v-if="hiddenCapabilityCount(key) > 0">
+<PopoverTrigger as-child><button
                       type="button"
                       class="api-key-capability-chip api-key-capability-chip--more"
                       :aria-label="t('platformApiKeys.viewAllCapabilities')"
                     >
                       {{ t('platformApiKeys.capabilityMore', { count: hiddenCapabilityCount(key) }) }}
-                    </button>
-                    <template #content>
+                    </button></PopoverTrigger>
+<PopoverContent align="start" class="gs-ui w-auto p-1 platform-api-key-capability-popup-overlay">
                       <div class="api-key-capability-popup">
                         <div class="api-key-capability-popup__title">{{ t('platformApiKeys.capability') }}</div>
                         <div
@@ -96,8 +90,8 @@
                           </div>
                         </div>
                       </div>
-                    </template>
-                  </t-popup>
+                    </PopoverContent>
+</Popover>
                 </div>
               </td>
               <td>
@@ -108,23 +102,11 @@
               </td>
               <td>
                 <div class="api-key-table__actions">
-                  <t-popconfirm
-                    :content="t('platformApiKeys.deleteConfirm', { name: key.name })"
-                    :confirm-btn="{ content: t('common.delete'), theme: 'danger' }"
-                    :cancel-btn="{ content: t('common.cancel') }"
-                    placement="bottom-right"
-                    @confirm="deleteKey(key)"
-                  >
-                    <t-button
-                      shape="square"
-                      variant="text"
-                      theme="danger"
-                      :title="t('common.delete')"
-                      @click.stop
-                    >
-                      <t-icon name="delete" />
-                    </t-button>
-                  </t-popconfirm>
+                  <GsConfirm :content="t('platformApiKeys.deleteConfirm', { name: key.name })" :confirm-text="t('common.delete')" destructive @confirm="deleteKey(key)">
+                    <Button variant="ghost" size="icon" :title="t('common.delete')" @click.stop class="text-destructive hover:text-destructive">
+                      <AppIcon name="delete" />
+                    </Button>
+                  </GsConfirm>
                 </div>
               </td>
             </tr>
@@ -154,7 +136,7 @@
           <div class="api-key-dialog-row__label">
             <label>{{ t('platformApiKeys.name') }}</label>
           </div>
-          <t-input v-model="form.name" :placeholder="t('platformApiKeys.namePlaceholder')" />
+          <Input v-model="form.name" :placeholder="t('platformApiKeys.namePlaceholder')" />
         </div>
 
         <div class="api-key-dialog-row">
@@ -170,17 +152,13 @@
             >
               <div class="api-key-capability-group__header">
                 <span>{{ t(group.labelKey) }}</span>
-                <t-button
-                  size="small"
-                  variant="text"
-                  @click="toggleGroup(group.capabilities.map(item => item.value))"
-                >
+                <Button variant="ghost" size="sm" @click="toggleGroup(group.capabilities.map(item => item.value))">
                   {{
                     groupSelected(group.capabilities.map(item => item.value))
                       ? t('integrations.api.apiKeyCapabilityClearGroup')
                       : t('integrations.api.apiKeyCapabilitySelectGroup')
                   }}
-                </t-button>
+                </Button>
               </div>
               <div class="api-key-capability-group__items">
                 <div
@@ -188,7 +166,7 @@
                   :key="item.value"
                   class="api-key-capability-item"
                 >
-                  <t-checkbox v-model="selected[item.value]">{{ t(item.labelKey) }}</t-checkbox>
+                  <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="selected[item.value]" />{{ t(item.labelKey) }}</Label>
                   <p class="scope-hint">{{ t(item.hintKey) }}</p>
                 </div>
               </div>
@@ -198,23 +176,35 @@
       </div>
     </SettingDrawer>
 
-    <t-dialog
-      v-model:visible="tokenVisible"
-      :header="t('platformApiKeys.createdTitle')"
-      :confirm-btn="{ content: t('platformApiKeys.copy'), theme: 'primary' }"
-      :cancel-btn="null"
-      :close-on-overlay-click="false"
-      @confirm="copyToken"
-    >
-      <p>{{ t('platformApiKeys.createdDescription') }}</p>
-      <t-textarea :value="createdToken" readonly autosize />
-    </t-dialog>
+    <Dialog v-model:open="tokenVisible">
+      <DialogContent class="gs-ui sm:max-w-lg" @interact-outside.prevent>
+        <DialogHeader>
+          <DialogTitle>{{ t('platformApiKeys.createdTitle') }}</DialogTitle>
+          <DialogDescription>{{ t('platformApiKeys.createdDescription') }}</DialogDescription>
+        </DialogHeader>
+        <Textarea :model-value="createdToken" readonly class="min-h-16" />
+        <DialogFooter>
+          <Button @click="copyToken">{{ t('platformApiKeys.copy') }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { onMounted, reactive, ref } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { copyWithToast } from '@/utils/clipboard'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
@@ -314,7 +304,7 @@ async function reload() {
     const response = await listPlatformAPIKeys()
     keys.value = response.data ?? []
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('platformApiKeys.loadFailed'))
+    toast.error(error?.message || t('platformApiKeys.loadFailed'))
   } finally {
     loading.value = false
   }
@@ -323,11 +313,11 @@ async function reload() {
 async function createKey() {
   const capabilities = allCapabilities.filter(capability => selected[capability])
   if (!form.name.trim()) {
-    MessagePlugin.warning(t('platformApiKeys.nameRequired'))
+    toast.warning(t('platformApiKeys.nameRequired'))
     return
   }
   if (capabilities.length === 0) {
-    MessagePlugin.warning(t('platformApiKeys.capabilityRequired'))
+    toast.warning(t('platformApiKeys.capabilityRequired'))
     return
   }
   creating.value = true
@@ -338,7 +328,7 @@ async function createKey() {
     tokenVisible.value = true
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('platformApiKeys.createFailed'))
+    toast.error(error?.message || t('platformApiKeys.createFailed'))
   } finally {
     creating.value = false
   }
@@ -347,10 +337,10 @@ async function createKey() {
 async function deleteKey(key: TenantAPIKey) {
   try {
     await deletePlatformAPIKey(key.id)
-    MessagePlugin.success(t('platformApiKeys.deleteSuccess'))
+    toast.success(t('platformApiKeys.deleteSuccess'))
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('platformApiKeys.deleteFailed'))
+    toast.error(error?.message || t('platformApiKeys.deleteFailed'))
   }
 }
 
@@ -402,7 +392,7 @@ onMounted(reload)
   line-height: 20px;
 }
 
-.header-action.t-button {
+.header-action {
   .settings-list-action();
 }
 
@@ -676,15 +666,15 @@ onMounted(reload)
   background: var(--td-brand-color);
 }
 
-.api-key-dialog-row :deep(.t-input) {
+.api-key-dialog-row :deep([data-slot='input']) {
   border-radius: var(--app-radius-xs);
   background-color: var(--td-bg-color-secondarycontainer);
   border-color: transparent;
   box-shadow: none !important;
 }
 
-.api-key-dialog-row :deep(.t-input:hover),
-.api-key-dialog-row :deep(.t-input.t-is-focused) {
+.api-key-dialog-row :deep([data-slot='input']:hover),
+.api-key-dialog-row :deep([data-slot='input']:focus-visible) {
   border-color: var(--td-component-border);
   background-color: var(--td-bg-color-container);
 }

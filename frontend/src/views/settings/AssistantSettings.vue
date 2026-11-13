@@ -1,12 +1,12 @@
 <template>
-  <div class="assistant-settings">
+  <div class="gs-ui assistant-settings">
     <div class="section-header">
       <h2>{{ t('assistantSettings.title') }}</h2>
       <p class="section-description">{{ t('assistantSettings.description', { name: assistantName }) }}</p>
     </div>
 
     <div class="intro">
-      <t-icon name="secured" class="intro-icon" />
+      <AppIcon name="secured" class="intro-icon" />
       <div>
         <p class="intro-title">{{ t('assistantSettings.introTitle') }}</p>
         <p class="intro-desc">{{ t('assistantSettings.introDescription') }}</p>
@@ -27,12 +27,13 @@
           </p>
         </div>
         <div class="setting-control">
-          <t-radio-group :value="assistant.effectiveAccessLevel" @change="onAccessChange">
-            <t-radio-button v-for="level in ASSISTANT_ACCESS_LEVELS" :key="level" :value="level"
+          <ToggleGroup type="single" variant="outline" :model-value="assistant.effectiveAccessLevel"
+            @update:model-value="(v) => { if (v) onAccessChange(v as AssistantAccessLevel) }">
+            <ToggleGroupItem v-for="level in ASSISTANT_ACCESS_LEVELS" :key="level" :value="level" class="px-3"
               :disabled="!withinCeiling(level)">
               {{ t(`assistant.access.levels.${level}.label`) }}
-            </t-radio-button>
-          </t-radio-group>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -42,11 +43,12 @@
           <p class="desc">{{ t('assistantSettings.entryDescription', { shortcut: `${modKey}K` }) }}</p>
         </div>
         <div class="setting-control">
-          <t-radio-group :value="assistant.entry" @change="(value: AssistantEntry) => assistant.setEntry(value)">
-            <t-radio-button value="sidebar">{{ t('assistantSettings.entries.sidebar') }}</t-radio-button>
-            <t-radio-button value="launcher">{{ t('assistantSettings.entries.launcher') }}</t-radio-button>
-            <t-radio-button value="palette">{{ t('assistantSettings.entries.palette') }}</t-radio-button>
-          </t-radio-group>
+          <ToggleGroup type="single" variant="outline" :model-value="assistant.entry"
+            @update:model-value="(v) => { if (v) assistant.setEntry(v as AssistantEntry) }">
+            <ToggleGroupItem value="sidebar" class="px-3">{{ t('assistantSettings.entries.sidebar') }}</ToggleGroupItem>
+            <ToggleGroupItem value="launcher" class="px-3">{{ t('assistantSettings.entries.launcher') }}</ToggleGroupItem>
+            <ToggleGroupItem value="palette" class="px-3">{{ t('assistantSettings.entries.palette') }}</ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -56,10 +58,11 @@
           <p class="desc">{{ t('assistantSettings.layoutDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-radio-group :value="assistant.layout" @change="(value: AssistantLayout) => assistant.setLayout(value)">
-            <t-radio-button value="docked">{{ t('assistantSettings.layouts.docked') }}</t-radio-button>
-            <t-radio-button value="floating">{{ t('assistantSettings.layouts.floating') }}</t-radio-button>
-          </t-radio-group>
+          <ToggleGroup type="single" variant="outline" :model-value="assistant.layout"
+            @update:model-value="(v) => { if (v) assistant.setLayout(v as AssistantLayout) }">
+            <ToggleGroupItem value="docked" class="px-3">{{ t('assistantSettings.layouts.docked') }}</ToggleGroupItem>
+            <ToggleGroupItem value="floating" class="px-3">{{ t('assistantSettings.layouts.floating') }}</ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
     </div>
@@ -75,8 +78,7 @@
           <p class="desc">{{ t('assistantSettings.nameDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-input v-model="draft.display_name" :maxlength="MAX_ASSISTANT_DISPLAY_NAME_LENGTH" show-limit-number
-            :placeholder="t('assistant.title')" :disabled="!canEdit" @blur="save" @enter="save" />
+          <Input v-model="draft.display_name" :maxlength="MAX_ASSISTANT_DISPLAY_NAME_LENGTH" :placeholder="t('assistant.title')" :disabled="!canEdit" @blur="save" @keydown.enter="save" />
         </div>
       </div>
 
@@ -86,11 +88,12 @@
           <p class="desc">{{ t('assistantSettings.ceilingDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-radio-group v-model="draft.max_access_level" :disabled="!canEdit" @change="save">
-            <t-radio-button v-for="level in ASSISTANT_ACCESS_LEVELS" :key="level" :value="level">
+          <ToggleGroup type="single" variant="outline" :model-value="draft.max_access_level" :disabled="!canEdit"
+            @update:model-value="(v) => { if (v) { draft.max_access_level = v as typeof draft.max_access_level; save() } }">
+            <ToggleGroupItem v-for="level in ASSISTANT_ACCESS_LEVELS" :key="level" :value="level" class="px-3">
               {{ t(`assistant.access.levels.${level}.label`) }}
-            </t-radio-button>
-          </t-radio-group>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
     </div>
@@ -98,8 +101,11 @@
 </template>
 
 <script setup lang="ts">
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Input } from '@/components/ui/input'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useAssistantStore, type AssistantEntry, type AssistantLayout } from '@/stores/assistant'
@@ -149,11 +155,11 @@ const save = async () => {
     // A save can finish after switching workspace or signing in as another user.
     if (workspaceOwner.value !== owner) return
     assistant.setWorkspaceConfig(res?.data || next)
-    MessagePlugin.success(t('assistantSettings.saved'))
+    toast.success(t('assistantSettings.saved'))
   } catch (error: any) {
     if (workspaceOwner.value !== owner) return
     syncDraft()
-    MessagePlugin.error(t('assistantSettings.saveFailed', { message: error?.message || '' }))
+    toast.error(t('assistantSettings.saveFailed', { message: error?.message || '' }))
   }
 }
 

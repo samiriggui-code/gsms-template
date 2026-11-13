@@ -1,5 +1,5 @@
 <template>
-  <div class="vectorstore-settings">
+  <div class="gs-ui vectorstore-settings">
     <div class="section-header">
       <h2>{{ t('vectorStoreSettings.title') }}</h2>
       <p class="section-description">{{ t('vectorStoreSettings.description') }}</p>
@@ -7,7 +7,7 @@
 
     <!-- Loading -->
     <div v-if="loading" class="loading-container">
-      <t-loading size="small" />
+      <Spinner />
     </div>
 
     <template v-else>
@@ -18,7 +18,7 @@
              env 来源是只读的 (engine_type / connection_config 由 .env 写入），所以没有更多菜单；
              user 来源沿用三点菜单的编辑 / 删除入口；测试结果作为卡片底部的彩色条出现。 -->
         <div v-if="stores.length === 0 && !authStore.hasRole('admin')" class="empty-stores">
-          <t-empty :description="t('vectorStoreSettings.emptyDesc')" />
+          <Empty><EmptyDescription>{{ t('vectorStoreSettings.emptyDesc') }}</EmptyDescription></Empty>
         </div>
         <div v-else class="store-grid">
           <div
@@ -67,17 +67,19 @@
                     class="store-card__actions"
                     @click.stop
                   >
-                    <t-dropdown
-                      :options="storeActionsFor(store)"
-                      placement="bottom-right"
-                      attach="body"
-                      trigger="click"
-                      @click="(action: any) => handleAction(action, store)"
-                    >
-                      <t-button variant="text" shape="square" size="small" class="store-card__more">
-                        <t-icon name="ellipsis" />
-                      </t-button>
-                    </t-dropdown>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger as-child>
+                          <Button :aria-label="$t('modelSettings.actions.more')" variant="ghost" size="icon-sm" class="store-card__more">
+                            <AppIcon name="ellipsis" />
+                          </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem v-for="opt in storeActionsFor(store)" :key="opt.value"
+                          :variant="opt.theme === 'error' ? 'destructive' : 'default'" @select="handleAction(opt, store)">
+                          {{ opt.content }}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
                 <div class="store-card__subtitle">
@@ -97,7 +99,7 @@
             @click="openAddDialog"
           >
             <span class="store-card--add__icon" aria-hidden="true">
-              <add-icon />
+              <PlusIcon />
             </span>
             <span class="store-card--add__label">{{ t('vectorStoreSettings.addStore') }}</span>
           </button>
@@ -144,29 +146,19 @@
         始终显示按钮，由 canTestConnection 控制 disabled。
       -->
       <template #footer-left>
-        <t-button
-          variant="outline"
-          :loading="testing"
-          :disabled="!canTestConnection"
-          @click="onDrawerTest"
-        >
-          <template #icon>
-            <t-icon
-              v-if="!testing && lastTestOk === true"
+        <Button variant="outline" :disabled="(!canTestConnection) || (testing)" @click="onDrawerTest"><Spinner v-if="testing" /><AppIcon v-else-if="lastTestOk === true"
               name="check-circle-filled"
-              class="status-icon available"
-            />
-            <t-icon
+              class="status-icon available" />
+            <AppIcon
               v-else-if="!testing && lastTestOk === false"
               name="close-circle-filled"
-              class="status-icon unavailable"
-            />
-          </template>
+              class="status-icon unavailable" />
+          
           {{ testing ? t('vectorStoreSettings.testing') : t('vectorStoreSettings.testConnection') }}
-        </t-button>
+        </Button>
       </template>
 
-      <t-form ref="formRef" :data="form" :rules="formRules" label-align="top" class="store-form">
+      <div class="gs-ui store-form">
         <!--
           Edit 模式特殊提示：engine_type / connection_config / index_config
           创建后不可改，仅 name 可编辑。用 inline-alert 而不是大块 banner，
@@ -176,13 +168,13 @@
           <h4 class="setting-drawer__section-title">{{ t('vectorStoreSettings.basicSection', '基本信息') }}</h4>
 
           <div class="inline-alert inline-alert--info">
-            <t-icon name="info-circle-filled" class="inline-alert__icon" />
+            <AppIcon name="info-circle-filled" class="inline-alert__icon" />
             <span class="inline-alert__text">{{ t('vectorStoreSettings.immutableNotice') }}</span>
           </div>
 
           <div class="form-item">
             <label class="form-label required">{{ t('vectorStoreSettings.nameLabel') }}</label>
-            <t-input v-model="form.name" :placeholder="t('vectorStoreSettings.namePlaceholder')" />
+            <Input v-model="form.name" :placeholder="t('vectorStoreSettings.namePlaceholder')" />
           </div>
 
           <!-- 只读字段以 inline list 展示（轻量 readonly 行） -->
@@ -220,19 +212,12 @@
 
             <div class="form-item">
               <label class="form-label required">{{ t('vectorStoreSettings.engineTypeLabel') }}</label>
-              <t-select v-model="form.engine_type" @change="onEngineTypeChange">
-                <t-option
-                  v-for="st in storeTypes"
-                  :key="st.type"
-                  :value="st.type"
-                  :label="st.display_name"
-                />
-              </t-select>
+              <GsSelect v-model="form.engine_type" :options="[...(storeTypes).map((st) => ({ label: st.display_name, value: st.type }))]" @update:model-value="onEngineTypeChange" />
             </div>
 
             <div class="form-item">
               <label class="form-label required">{{ t('vectorStoreSettings.nameLabel') }}</label>
-              <t-input v-model="form.name" :placeholder="t('vectorStoreSettings.namePlaceholder')" />
+              <Input v-model="form.name" :placeholder="t('vectorStoreSettings.namePlaceholder')" />
             </div>
           </section>
 
@@ -253,7 +238,7 @@
               <!-- boolean 字段：switch + 行内描述 / TLS 警告 -->
               <template v-if="field.type === 'boolean'">
                 <div class="vision-toggle">
-                  <t-switch v-model="form.connection_config[field.name]" />
+                  <Switch v-model="form.connection_config[field.name]" />
                 </div>
                 <p
                   v-if="field.name === 'insecure_skip_verify' && form.connection_config[field.name]"
@@ -264,30 +249,21 @@
               </template>
 
               <!-- 敏感字段（password / api key 等）：lock prefix + password -->
-              <t-input
-                v-else-if="field.type === 'string' && field.sensitive"
-                v-model="form.connection_config[field.name]"
-                type="password"
-                placeholder="********"
-              >
-                <template #prefix-icon><t-icon name="lock-on" /></template>
-              </t-input>
+              <InputGroup v-else-if="field.type === 'string' && field.sensitive">
+                <InputGroupAddon><LockIcon /></InputGroupAddon>
+                <InputGroupInput v-model="form.connection_config[field.name]" :type="revealed[field.name] ? 'text' : 'password'" placeholder="********" autocomplete="new-password" spellcheck="false" />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed[field.name]" @click="revealed[field.name] = !revealed[field.name]">
+                    <EyeOffIcon v-if="revealed[field.name]" /><EyeIcon v-else />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
 
               <!-- 数字字段：用 t-input + type=number，与 MCP 高级配置同款；无单位提示 -->
-              <t-input
-                v-else-if="field.type === 'number'"
-                v-model="connectionNumberTextProxy[field.name].value"
-                type="number"
-                :placeholder="field.default != null ? String(field.default) : ' '"
-                class="number-input"
-              />
+              <Input v-model="connectionNumberTextProxy[field.name].value" v-else-if="field.type === 'number'" type="number" :placeholder="field.default != null ? String(field.default) : ' '" class="number-input" />
 
               <!-- 普通字符串 -->
-              <t-input
-                v-else
-                v-model="form.connection_config[field.name]"
-                :placeholder="field.default?.toString() || ''"
-              />
+              <Input v-model="form.connection_config[field.name]" v-else :placeholder="field.default?.toString() || ''" />
             </div>
           </section>
 
@@ -301,7 +277,7 @@
               class="advanced-toggle"
               @click="showAdvanced = !showAdvanced"
             >
-              <t-icon :name="showAdvanced ? 'chevron-down' : 'chevron-right'" />
+              <AppIcon :name="showAdvanced ? 'chevron-down' : 'chevron-right'" />
               <span>{{ showAdvanced ? t('common.collapse', '收起') : t('common.expand', '展开') }}</span>
             </button>
 
@@ -314,46 +290,37 @@
                 <label class="form-label">{{ fieldLabel(field.name) }}</label>
 
                 <!-- 枚举 → 下拉 -->
-                <t-select
-                  v-if="field.enum && field.enum.length"
-                  v-model="form.index_config[field.name]"
-                  :placeholder="field.default?.toString() || ''"
-                >
-                  <t-option v-for="opt in field.enum" :key="opt" :value="opt" :label="opt" />
-                </t-select>
+                <GsSelect v-if="field.enum && field.enum.length" v-model="form.index_config[field.name]" :placeholder="field.default?.toString() || ''" :options="[...(field.enum).map((opt) => ({ label: opt, value: opt }))]" />
 
                 <!-- 数字 → number input -->
-                <t-input
-                  v-else-if="field.type === 'number'"
-                  v-model="indexNumberTextProxy[field.name].value"
-                  type="number"
-                  :placeholder="field.default?.toString()"
-                  :min="field.min ?? 1"
-                  :max="field.max ?? (isReplicaField(field.name) ? 10 : 64)"
-                  class="number-input"
-                />
+                <Input v-model="indexNumberTextProxy[field.name].value" v-else-if="field.type === 'number'" type="number" :placeholder="field.default?.toString()" :min="field.min ?? 1" :max="field.max ?? (isReplicaField(field.name) ? 10 : 64)" class="number-input" />
 
                 <!-- 字符串 -->
-                <t-input
-                  v-else
-                  v-model="form.index_config[field.name]"
-                  :placeholder="field.default?.toString() || ''"
-                  :maxlength="128"
-                />
+                <Input v-model="form.index_config[field.name]" v-else :placeholder="field.default?.toString() || ''" :maxlength="128" />
               </div>
             </template>
           </section>
         </template>
-      </t-form>
+      </div>
     </SettingDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, type WritableComputedRef } from 'vue'
-import { MessagePlugin, DialogPlugin } from 'tdesign-vue-next'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { ref, reactive, computed, onMounted, watch, type WritableComputedRef } from 'vue'
+import { confirmDialog } from '@/lib/confirm'
 import { useI18n } from 'vue-i18n'
-import { AddIcon } from 'tdesign-icons-vue-next'
+import { EyeIcon, EyeOffIcon, LockIcon, PlusIcon } from '@lucide/vue'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import {
   listVectorStores,
   listVectorStoreTypes,
@@ -380,7 +347,8 @@ const editingStore = ref<VectorStoreEntity | null>(null)
 const testing = ref(false)
 const saving = ref(false)
 const showAdvanced = ref(false)
-const formRef = ref<any>()
+// Champs secrets affichés en clair (bouton œil).
+const revealed = reactive<Record<string, boolean>>({})
 
 const form = ref<{
   name: string
@@ -455,40 +423,6 @@ const storeActionsFor = (store: VectorStoreEntity) => {
     { content: t('common.delete'), value: 'delete', theme: 'error' as const },
   ]
 }
-
-const formRules = computed(() => {
-  const rules: Record<string, any[]> = {
-    name: [{ required: true, message: t('vectorStoreSettings.validation.nameRequired') }],
-  }
-  if (!editingStore.value) {
-    rules.engine_type = [{ required: true, message: t('vectorStoreSettings.validation.engineTypeRequired') }]
-    if (selectedType.value) {
-      for (const field of selectedType.value.connection_fields) {
-        if (field.required) {
-          rules[`connection_config.${field.name}`] = [
-            { required: true, message: t('vectorStoreSettings.validation.fieldRequired', { field: fieldLabel(field.name) }) },
-          ]
-        }
-      }
-      // Index name/collection string fields: pattern validation (optional — empty is allowed)
-      for (const field of (selectedType.value.index_fields || [])) {
-        if (field.type === 'string') {
-          rules[`index_config.${field.name}`] = [
-            {
-              validator: (val: string) => !val || indexNamePattern.test(val),
-              message: t('vectorStoreSettings.validation.indexNamePattern'),
-              trigger: 'blur',
-            },
-          ]
-        }
-      }
-    }
-  }
-  return rules
-})
-
-// Index/collection name pattern: must start with letter, alphanumeric + _ + - only, max 128
-const indexNamePattern = /^[a-zA-Z][a-zA-Z0-9_-]{0,127}$/
 
 // ===== Methods =====
 const fieldLabel = (name: string): string => {
@@ -650,22 +584,11 @@ const editStore = (store: VectorStoreEntity) => {
 // SettingDrawer 的"保存"按钮触发：手动校验后写后端。
 // edit 模式只能改 name；create 模式提交完整 connection / index 配置。
 const onDrawerConfirm = async () => {
-  const result = await formRef.value?.validate()
-  if (result !== true && result !== undefined) {
-    // 取第一条错误展示
-    const firstError =
-      typeof result === 'object'
-        ? Object.values(result).map((errs: any) => Array.isArray(errs) ? errs[0]?.message : '').find(Boolean)
-        : ''
-    MessagePlugin.warning(firstError || (t('vectorStoreSettings.toasts.errorGeneric') as string))
-    return
-  }
-
   saving.value = true
   try {
     if (editingStore.value) {
       await updateVectorStore(editingStore.value.id!, { name: form.value.name.trim() })
-      MessagePlugin.success(t('vectorStoreSettings.toasts.storeUpdated'))
+      toast.success(t('vectorStoreSettings.toasts.storeUpdated'))
     } else {
       const data: Partial<VectorStoreEntity> = {
         name: form.value.name.trim(),
@@ -674,16 +597,16 @@ const onDrawerConfirm = async () => {
         index_config: showAdvanced.value ? { ...form.value.index_config } : {},
       }
       await createVectorStore(data)
-      MessagePlugin.success(t('vectorStoreSettings.toasts.storeCreated'))
+      toast.success(t('vectorStoreSettings.toasts.storeCreated'))
     }
     showDialog.value = false
     await loadStores()
   } catch (error: any) {
     const msg = error?.message || t('vectorStoreSettings.toasts.errorGeneric')
     if (msg.toLowerCase().includes('already exists') || msg.toLowerCase().includes('duplicate')) {
-      MessagePlugin.error(t('vectorStoreSettings.toasts.duplicateName'))
+      toast.error(t('vectorStoreSettings.toasts.duplicateName'))
     } else {
-      MessagePlugin.error(msg)
+      toast.error(msg)
     }
   } finally {
     saving.value = false
@@ -700,20 +623,19 @@ const handleAction = (action: { value: string }, store: VectorStoreEntity) => {
 }
 
 const confirmDelete = (store: VectorStoreEntity) => {
-  const dialog = DialogPlugin.confirm({
-    header: t('vectorStoreSettings.deleteConfirm'),
-    confirmBtn: { content: t('common.delete'), theme: 'danger' },
-    cancelBtn: t('common.cancel'),
-    theme: 'danger',
+  void confirmDialog({
+    title: t('vectorStoreSettings.deleteConfirm'),
+    confirmText: t('common.delete'),
+    cancelText: t('common.cancel'),
+    destructive: true,
     onConfirm: async () => {
       try {
         await deleteVectorStoreAPI(store.id!)
-        MessagePlugin.success(t('vectorStoreSettings.toasts.storeDeleted'))
+        toast.success(t('vectorStoreSettings.toasts.storeDeleted'))
         await loadStores()
       } catch (error: any) {
-        MessagePlugin.error(error?.message || t('vectorStoreSettings.toasts.errorGeneric'))
+        toast.error(error?.message || t('vectorStoreSettings.toasts.errorGeneric'))
       }
-      dialog.destroy()
     },
   })
 }
@@ -731,13 +653,13 @@ const onDrawerTest = async () => {
     const res = await testVectorStoreRaw(data)
     lastTestOk.value = !!res.success
     if (res.success) {
-      MessagePlugin.success(t('vectorStoreSettings.toasts.testSuccess'))
+      toast.success(t('vectorStoreSettings.toasts.testSuccess'))
     } else {
-      MessagePlugin.error(res.error || t('vectorStoreSettings.toasts.testFailed'))
+      toast.error(res.error || t('vectorStoreSettings.toasts.testFailed'))
     }
   } catch (error: any) {
     lastTestOk.value = false
-    MessagePlugin.error(error?.message || t('vectorStoreSettings.toasts.testFailed'))
+    toast.error(error?.message || t('vectorStoreSettings.toasts.testFailed'))
   } finally {
     testing.value = false
   }
@@ -964,9 +886,7 @@ onMounted(async () => {
   padding: 64px 0;
   text-align: center;
 
-  :deep(.t-empty__description) {
-    font-size: var(--app-text-base);
-    color: var(--td-text-color-placeholder);
+  > :deep(*:first-child) {
     margin-bottom: 16px;
   }
 }
@@ -1003,18 +923,6 @@ onMounted(async () => {
 
   // TLS 警告等"危险确认"用红字
   &--warn { color: var(--td-error-color); }
-}
-
-:deep(.t-input),
-:deep(.t-select),
-:deep(.t-textarea) {
-  width: 100%;
-  font-size: var(--app-text-md);
-}
-
-// 隐藏 t-form 默认 form-item 容器 — 走自定义 .form-item / .form-label
-:deep(.t-form) .t-form-item {
-  display: none;
 }
 
 .vision-toggle {
@@ -1103,7 +1011,7 @@ onMounted(async () => {
 
   &:hover { color: var(--td-brand-color); }
 
-  .t-icon { font-size: var(--app-text-base); }
+  svg { font-size: var(--app-text-base); }
 }
 
 // ---- Number input：去原生 spinner（与 MCP 高级配置同款）----

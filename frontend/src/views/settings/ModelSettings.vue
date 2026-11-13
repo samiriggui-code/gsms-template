@@ -1,14 +1,16 @@
 <template>
-  <div class="model-settings">
+  <div class="gs-ui model-settings">
     <div class="section-header">
       <div class="section-header__top">
         <div class="model-title">
           <h2>{{ $t('modelSettings.title') }}</h2>
-          <t-popup placement="bottom-left" trigger="hover" show-arrow>
-            <button type="button" class="model-title-help" :aria-label="$t('modelSettings.builtinModels.title')">
-              <t-icon name="help-circle" size="16px" />
-            </button>
-            <template #content>
+          <Popover>
+            <PopoverTrigger as-child>
+              <button type="button" class="model-title-help" :aria-label="$t('modelSettings.builtinModels.title')">
+                <AppIcon name="help-circle" :size="16" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" class="w-auto">
               <div class="builtin-models-hint" role="note">
                 <p class="builtin-hint-label">{{ $t('modelSettings.builtinModels.title') }}</p>
                 <p class="builtin-hint-text">
@@ -19,73 +21,55 @@
                 <a class="doc-link" :href="docsUrl('models')" target="_blank"
                   rel="noopener noreferrer">
                   {{ $t('modelSettings.builtinModels.viewGuide') }}
-                  <t-icon name="link" class="link-icon" />
+                  <AppIcon name="link" class="link-icon" />
                 </a>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+          </Popover>
         </div>
         <div class="model-header-actions">
-          <t-button
-            v-if="authStore.isSystemAdmin"
-            type="button"
-            theme="default"
-            variant="text"
-            size="small"
-            class="model-header-action"
-            @click="uiStore.openSettings('model-catalog')"
-          >
-            <template #icon><t-icon name="control-platform" /></template>
+          <Button variant="ghost" size="sm" v-if="authStore.isSystemAdmin" type="button" @click="uiStore.openSettings('model-catalog')" class="model-header-action"><AppIcon name="control-platform" />
+            
             {{ $t('modelCatalog.title') }}
-          </t-button>
-          <t-button
-            v-if="authStore.hasRole('admin')"
-            type="button"
-            theme="default"
-            variant="text"
-            size="small"
-            class="model-header-action"
-            @click="showDebugDrawer = true"
-          >
-            <template #icon><play-circle-icon /></template>
+          </Button>
+          <Button variant="ghost" size="sm" v-if="authStore.hasRole('admin')" type="button" @click="showDebugDrawer = true" class="model-header-action"><CirclePlayIcon />
+            
             {{ $t('modelSettings.actions.debugModel') }}
-          </t-button>
-          <t-button v-if="authStore.hasRole('admin')" theme="default" variant="text" size="small"
-            class="model-header-action" @click="openAddDialog">
-            <template #icon><add-icon /></template>
+          </Button>
+          <Button variant="ghost" size="sm" v-if="authStore.hasRole('admin')" @click="openAddDialog" class="model-header-action"><PlusIcon />
+            
             {{ $t('modelSettings.actions.addModel') }}
-          </t-button>
+          </Button>
         </div>
       </div>
       <p class="section-description">{{ $t('modelSettings.description') }}</p>
     </div>
 
     <div class="model-tabbar" data-guide="settings-models">
-      <t-tabs v-model="activeTypeFilter" class="model-type-tabs">
-        <t-tab-panel v-for="tab in modelTypeTabs" :key="tab.value" :value="tab.value">
-          <template #label>
+      <Tabs v-model="activeTypeFilter" class="model-type-tabs">
+        <TabsList class="model-type-tabs__list">
+          <TabsTrigger v-for="tab in modelTypeTabs" :key="tab.value" :value="tab.value">
             <span class="model-type-tab">
-              <t-icon :name="tab.icon" size="16px" />
+              <AppIcon :name="tab.icon" :size="16" />
               <span>{{ tab.label }}</span>
               <span class="model-tab-count">{{ tab.count }}</span>
             </span>
-          </template>
-        </t-tab-panel>
-      </t-tabs>
-      <t-input v-model="modelQuery" class="model-search" :placeholder="$t('menu.search')"
-        :aria-label="$t('menu.search')" clearable>
-        <template #prefix-icon><t-icon name="search" size="16px" /></template>
-      </t-input>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <GsSearchInput v-model="modelQuery" class="model-search" :placeholder="$t('menu.search')"
+        :aria-label="$t('menu.search')" />
     </div>
 
     <div class="model-list">
-      <t-loading :loading="loading" size="small" class="model-list-loading">
+      <div class="model-list-loading relative">
+        <div v-if="loading" class="flex justify-center py-8"><Spinner /></div>
         <div v-if="!loading && filteredModels.length === 0 && modelQuery.trim()" class="empty-state">
-          <t-empty :description="$t('common.noResult')" />
-          <t-button variant="outline" @click="modelQuery = ''">{{ $t('common.clear') }}</t-button>
+          <Empty><EmptyDescription>{{ $t('common.noResult') }}</EmptyDescription></Empty>
+          <Button variant="outline" @click="modelQuery = ''">{{ $t('common.clear') }}</Button>
         </div>
         <div v-else-if="!loading && filteredModels.length === 0 && !authStore.hasRole('admin')" class="empty-state">
-          <t-empty :description="emptyHint" />
+          <Empty><EmptyDescription>{{ emptyHint }}</EmptyDescription></Empty>
         </div>
         <div v-else-if="!loading" class="model-grid">
           <div v-for="model in filteredModels" :key="`${model._modelType}-${model.id}`" class="model-card" :class="[
@@ -99,44 +83,37 @@
             @click="onModelCardClick($event, model._modelType, model)"
             @keydown.enter="onModelCardClick($event, model._modelType, model)">
             <div class="model-card__badge" :aria-label="typeLabel(model._modelType)">
-              <t-icon :name="typeIcon(model._modelType)" size="16px" />
+              <AppIcon :name="typeIcon(model._modelType)" :size="16" />
             </div>
             <div class="model-card__body">
               <div class="model-card__header">
                 <h3 class="model-card__title" :title="modelDisplayName(model)">{{ modelDisplayName(model) }}</h3>
                 <span v-if="model.isBuiltin" class="model-card__lock" :title="$t('modelSettings.builtinTag')"
                   :aria-label="$t('modelSettings.builtinTag')">
-                  <t-icon :name="authStore.isSystemAdmin ? 'edit-1' : 'lock-on'" />
+                  <AppIcon :name="authStore.isSystemAdmin ? 'edit-1' : 'lock-on'" />
                 </span>
                 <div v-if="canManageModel(model)" class="model-card__actions" @click.stop>
-                  <t-dropdown :options="getModelOptions(model._modelType, model)" placement="bottom-right" attach="body"
-                    trigger="click"
-                    @click="(data: any) => handleMenuAction({ value: data.value }, model._modelType, model)">
-                    <t-button variant="text" shape="square" size="small" class="model-card__action-btn model-card__more">
-                      <t-icon name="ellipsis" />
-                    </t-button>
-                  </t-dropdown>
-                  <t-popconfirm
-                    v-if="canDeleteModel(model)"
-                    :content="$t('modelSettings.confirmDelete', { name: modelDisplayName(model) })"
-                    :confirm-btn="{ content: $t('common.delete'), theme: 'danger' }"
-                    :cancel-btn="{ content: $t('common.cancel') }"
-                    placement="bottom-right"
-                    @confirm="deleteModel(model._modelType, model.id)"
-                  >
-                    <t-tooltip :content="$t('common.delete')" placement="top">
-                      <t-button
-                        theme="danger"
-                        shape="square"
-                        variant="text"
-                        size="small"
-                        class="model-card__action-btn model-card__delete"
-                        @click.stop
-                      >
-                        <template #icon><t-icon name="delete" /></template>
-                      </t-button>
-                    </t-tooltip>
-                  </t-popconfirm>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger as-child>
+                      <Button variant="ghost" size="icon-sm" class="model-card__action-btn model-card__more"
+                        :aria-label="$t('modelSettings.actions.more')">
+                        <AppIcon name="ellipsis" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem v-for="opt in getModelOptions(model._modelType, model)" :key="opt.value"
+                        @select="handleMenuAction({ value: opt.value }, model._modelType, model)">
+                        {{ opt.content }}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <GsConfirm v-if="canDeleteModel(model)" :content="$t('modelSettings.confirmDelete', { name: modelDisplayName(model) })" :confirm-text="$t('common.delete')" destructive @confirm="deleteModel(model._modelType, model.id)">
+                    <GsTooltip :content="$t('common.delete')" side="top">
+                      <Button variant="ghost" size="icon-sm" @click.stop class="model-card__action-btn model-card__delete text-destructive hover:text-destructive"><AppIcon name="delete" />
+                        
+                      </Button>
+                    </GsTooltip>
+                  </GsConfirm>
                 </div>
               </div>
               <p class="model-card__subtitle">
@@ -161,7 +138,7 @@
                   <span class="model-card__sep">·</span>
                   <span class="model-card__vision" :title="$t('model.editor.supportsVisionLabel')"
                     :aria-label="$t('model.editor.supportsVisionLabel')">
-                    <t-icon name="image" size="12px" />
+                    <AppIcon name="image" :size="12" />
                   </span>
                 </template>
               </p>
@@ -175,21 +152,19 @@
             @click="openAddDialog"
           >
             <span class="model-card--add__icon" aria-hidden="true">
-              <add-icon />
+              <PlusIcon />
             </span>
             <span class="model-card--add__label">{{ $t('modelSettings.actions.addModel') }}</span>
           </button>
         </div>
-      </t-loading>
+      </div>
     </div>
 
-    <t-dialog
-      v-model:visible="showUsageDialog"
-      :header="$t('modelSettings.usage.title')"
-      :footer="false"
-      width="680px"
-      destroy-on-close
-    >
+    <Dialog v-model:open="showUsageDialog">
+      <DialogContent class="sm:max-w-[680px]">
+        <DialogHeader>
+          <DialogTitle>{{ $t('modelSettings.usage.title') }}</DialogTitle>
+        </DialogHeader>
       <div v-if="usageConflict" class="model-usage-dialog">
         <p class="model-usage-dialog__description">
           {{ $t('modelSettings.usage.description', { name: usageConflictModelName }) }}
@@ -207,24 +182,14 @@
                 <div class="model-usage-resource">
                   <strong>{{ resource.name || resource.id }}</strong>
                   <div class="model-usage-bindings">
-                    <t-tag
-                      v-for="(binding, index) in resource.bindings"
-                      :key="`${binding}-${index}`"
-                      size="small"
-                      variant="light"
-                    >
+                    <Badge variant="secondary" v-for="(binding, index) in resource.bindings" :key="`${binding}-${index}`">
                       {{ $t(modelUsageBindingI18nKey(binding)) }}
-                    </t-tag>
+                    </Badge>
                   </div>
                 </div>
-                <t-button
-                  theme="primary"
-                  variant="text"
-                  size="small"
-                  @click="openUsageResource('knowledge_base', resource.id, resource.bindings)"
-                >
+                <Button variant="ghost" size="sm" @click="openUsageResource('knowledge_base', resource.id, resource.bindings)" class="text-primary hover:text-primary">
                   {{ $t('modelSettings.usage.openConfiguration') }}
-                </t-button>
+                </Button>
               </li>
             </ul>
             <p
@@ -247,24 +212,14 @@
                 <div class="model-usage-resource">
                   <strong>{{ resource.name || resource.id }}</strong>
                   <div class="model-usage-bindings">
-                    <t-tag
-                      v-for="(binding, index) in resource.bindings"
-                      :key="`${binding}-${index}`"
-                      size="small"
-                      variant="light"
-                    >
+                    <Badge variant="secondary" v-for="(binding, index) in resource.bindings" :key="`${binding}-${index}`">
                       {{ $t(modelUsageBindingI18nKey(binding)) }}
-                    </t-tag>
+                    </Badge>
                   </div>
                 </div>
-                <t-button
-                  theme="primary"
-                  variant="text"
-                  size="small"
-                  @click="openUsageResource('agent', resource.id, resource.bindings)"
-                >
+                <Button variant="ghost" size="sm" @click="openUsageResource('agent', resource.id, resource.bindings)" class="text-primary hover:text-primary">
                   {{ $t('modelSettings.usage.openConfiguration') }}
-                </t-button>
+                </Button>
               </li>
             </ul>
             <p
@@ -282,24 +237,20 @@
             <h3>{{ $t('modelSettings.usage.longTermMemory') }}</h3>
             <div class="model-usage-memory">
               <div class="model-usage-bindings">
-                <t-tag
-                  v-for="(binding, index) in usageConflict.long_term_memory.bindings"
-                  :key="`${binding}-${index}`"
-                  size="small"
-                  variant="light"
-                >
+                <Badge variant="secondary" v-for="(binding, index) in usageConflict.long_term_memory.bindings" :key="`${binding}-${index}`">
                   {{ $t(modelUsageBindingI18nKey(binding)) }}
-                </t-tag>
+                </Badge>
               </div>
             </div>
           </section>
         </div>
 
         <div class="model-usage-dialog__actions">
-          <t-button @click="showUsageDialog = false">{{ $t('common.close') }}</t-button>
+          <Button @click="showUsageDialog = false">{{ $t('common.close') }}</Button>
         </div>
       </div>
-    </t-dialog>
+      </DialogContent>
+    </Dialog>
 
     <!-- 模型编辑器抽屉 -->
     <ModelEditorDialog v-model:visible="showDialog" :model-type="currentModelType" :model-data="editingModel"
@@ -310,9 +261,21 @@
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, nextTick, onMounted, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
-import { AddIcon, PlayCircleIcon } from 'tdesign-icons-vue-next'
+import { CirclePlayIcon, PlusIcon } from '@lucide/vue'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useAssistantPageContext } from '@/composables/useAssistantPageContext'
@@ -578,7 +541,7 @@ const loadModels = async () => {
     chatResources.replaceModels(models)
   } catch (error: any) {
     console.error('加载模型列表失败:', error)
-    MessagePlugin.error(error.message)
+    toast.error(error.message)
   } finally {
     loading.value = false
   }
@@ -620,7 +583,7 @@ const onModelCardClick = (event: Event, type: ModelType, model: any) => {
 // 编辑模型
 const editModel = (type: ModelType, model: any) => {
   if (model.isBuiltin && !authStore.isSystemAdmin) {
-    MessagePlugin.warning(t('modelSettings.toasts.builtinCannotEdit'))
+    toast.warning(t('modelSettings.toasts.builtinCannotEdit'))
     return
   }
   if (!model.isBuiltin && !authStore.hasRole('admin')) {
@@ -774,10 +737,10 @@ const handleModelSave = async (modelData: any) => {
 
     if (editingModel.value && editingModel.value.id) {
       await updateModelAPI(editingModel.value.id, apiModelData)
-      MessagePlugin.success(t('modelSettings.toasts.updated'))
+      toast.success(t('modelSettings.toasts.updated'))
     } else {
       await createModel(apiModelData)
-      MessagePlugin.success(t('modelSettings.toasts.added'))
+      toast.success(t('modelSettings.toasts.added'))
     }
 
     await loadModels()
@@ -791,13 +754,13 @@ const handleModelSave = async (modelData: any) => {
 const deleteModel = async (_type: ModelType, modelId: string) => {
   const model = allModels.value.find(m => m.id === modelId)
   if (model?.is_builtin) {
-    MessagePlugin.warning(t('modelSettings.toasts.builtinCannotDelete'))
+    toast.warning(t('modelSettings.toasts.builtinCannotDelete'))
     return
   }
 
   try {
     await deleteModelAPI(modelId)
-    MessagePlugin.success(t('modelSettings.toasts.deleted'))
+    toast.success(t('modelSettings.toasts.deleted'))
     await loadModels()
   } catch (error: any) {
     console.error('删除模型失败:', error)
@@ -807,7 +770,7 @@ const deleteModel = async (_type: ModelType, modelId: string) => {
       showUsageDialog.value = true
       return
     }
-    MessagePlugin.error(error.message || t('modelSettings.toasts.deleteFailed'))
+    toast.error(error.message || t('modelSettings.toasts.deleteFailed'))
   }
 }
 
@@ -904,7 +867,7 @@ const copyModel = async (_type: ModelType, modelId: string) => {
     return
   }
   if (source.is_builtin) {
-    MessagePlugin.warning(t('modelSettings.toasts.builtinCannotCopy'))
+    toast.warning(t('modelSettings.toasts.builtinCannotCopy'))
     return
   }
 
@@ -916,11 +879,11 @@ const copyModel = async (_type: ModelType, modelId: string) => {
       t('modelSettings.copySuffix'),
     )
     await copyModelConfig(source.id, displayName)
-    MessagePlugin.success(t('modelSettings.toasts.copied'))
+    toast.success(t('modelSettings.toasts.copied'))
     await loadModels()
   } catch (error: any) {
     console.error('复制模型失败:', error)
-    MessagePlugin.error(error.message || t('modelSettings.toasts.copyFailed'))
+    toast.error(error.message || t('modelSettings.toasts.copyFailed'))
   } finally {
     copyingModelId.value = null
   }
@@ -948,7 +911,7 @@ const openRequestedModel = () => {
   const { model_id: _id, ...rest } = route.query
   void router.replace({ path: route.path, query: rest })
   if (model) editModel(model._modelType, model)
-  else MessagePlugin.warning(t('modelSettings.toasts.linkedModelMissing'))
+  else toast.warning(t('modelSettings.toasts.linkedModelMissing'))
 }
 
 const openModelDraft = (draft: AssistantModelDraft) => {
@@ -1036,7 +999,7 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
   gap: 8px;
 }
 
-.model-header-action.t-button {
+.model-header-action {
   flex-shrink: 0;
   min-height: 32px;
   padding: 0 12px;
@@ -1056,7 +1019,7 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
     outline-offset: 2px;
   }
 
-  :deep(.t-icon) {
+  :deep(svg) {
     color: var(--td-brand-color);
   }
 }
@@ -1105,25 +1068,37 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
   min-width: 0;
   background: transparent;
 
-  :deep(.t-tabs__nav-container) { background: transparent; }
-  :deep(.t-tabs__nav-container.t-is-top::after) { display: none; }
-  :deep(.t-tabs__nav-item) {
+  :deep(.model-type-tabs__list) {
     height: 44px;
+    max-width: 100%;
+    justify-content: flex-start;
+    gap: 24px;
     padding: 0;
-    margin-right: 24px;
+    overflow-x: auto;
+    border-radius: 0;
+    background: transparent;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+  :deep([role='tab']) {
+    position: relative;
+    flex: none;
+    height: 44px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     font-size: var(--app-text-base);
     font-weight: 500;
     color: var(--td-text-color-secondary);
 
-    &:last-child { margin-right: 0; }
-    &:hover { background: transparent; color: var(--td-text-color-primary); }
+    &:hover { color: var(--td-text-color-primary); }
   }
-  :deep(.t-tabs__nav-item-wrapper) { padding: 0 2px; margin: 0; }
-  :deep(.t-tabs__nav-item:not(.t-is-disabled):hover .t-tabs__nav-item-wrapper) { background: transparent; }
-  :deep(.t-tabs__bar) { display: none; }
-  :deep(.t-tabs__nav-item.t-is-active) {
+  :deep([role='tab'][data-state='active']) {
     color: var(--td-text-color-primary);
-    text-shadow: none;
+    background: transparent;
+    box-shadow: none;
     &::after {
       content: '';
       position: absolute;
@@ -1134,19 +1109,12 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
       border-radius: var(--app-radius-pill);
       background: var(--td-brand-color);
     }
-    .t-icon { color: var(--td-brand-color); }
+    svg { color: var(--td-brand-color); }
     .model-tab-count {
       background: var(--td-brand-color-light);
       color: var(--td-brand-color);
     }
   }
-  :deep(.t-tabs__operations) { display: none; }
-  :deep(.t-tabs__nav-scroll) {
-    overflow-x: auto;
-    scrollbar-width: none;
-    &::-webkit-scrollbar { display: none; }
-  }
-  :deep(.t-tabs__content) { display: none; }
 }
 
 .model-type-tab {
@@ -1173,7 +1141,6 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
 .model-search {
   flex: 0 0 240px;
   width: 240px;
-  :deep(.t-input) { border-radius: var(--app-radius-sm); }
 }
 
 .model-list {
@@ -1312,10 +1279,6 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
   color: var(--td-text-color-placeholder);
   opacity: 0.6;
   transition: color var(--app-motion-fast) ease, opacity var(--app-motion-fast) ease;
-
-  .t-icon {
-    font-size: var(--app-text-md);
-  }
 }
 
 .model-card:hover .model-card__lock {
@@ -1422,9 +1385,7 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
   padding: 64px 0;
   text-align: center;
 
-  :deep(.t-empty__description) {
-    font-size: var(--app-text-base);
-    color: var(--td-text-color-placeholder);
+  > :deep(*:first-child) {
     margin-bottom: 16px;
   }
 }

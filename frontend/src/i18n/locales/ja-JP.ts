@@ -6287,6 +6287,7 @@ export default {
         tts: 'Text to speech'
       },
       actions: {
+        more: 'その他の操作',
         addModel: 'モデルを追加',
         debugModel: 'モデルテスト'
       },
@@ -9619,6 +9620,7 @@ export default {
     },
   },
   tenantMember: {
+    pageSize: '1ページあたりの行数',
     title: 'メンバー管理',
     sectionDescription: 'ワークスペースにメンバーを招待し、ロールを管理します。メンバーの追加と削除はオーナーのみ行えます。',
     learnRbacGuide: 'RBACについて',

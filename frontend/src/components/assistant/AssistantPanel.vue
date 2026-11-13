@@ -1024,5 +1024,19 @@ html.has-assistant-dock {
   .t-drawer--right:not(.t-drawer--attach):not(.chat-artifacts-drawer) {
     right: var(--assistant-dock-width);
   }
+
+  // Tiroirs et fenêtres shadcn-vue (lots 5 à 8) : même décalage que ceux de TDesign, le panneau reste visible.
+  [data-slot="sheet-overlay"],
+  [data-slot="dialog-overlay"] {
+    right: var(--assistant-dock-width);
+  }
+
+  [data-slot="sheet-content"].right-0:not(.chat-artifacts-drawer) {
+    right: var(--assistant-dock-width);
+  }
+
+  [data-slot="dialog-content"] {
+    left: calc((100% - var(--assistant-dock-width)) / 2);
+  }
 }
 </style>

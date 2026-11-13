@@ -1,5 +1,5 @@
 <template>
-  <div class="parser-engine-settings">
+  <div class="gs-ui parser-engine-settings">
     <div class="section-header">
       <h2>{{ $t('settings.parser.title') }}</h2>
       <p class="section-description">
@@ -8,16 +8,17 @@
     </div>
 
     <div v-if="loading" class="loading-state">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('settings.parser.loading') }}</span>
     </div>
 
     <div v-else-if="error" class="error-inline">
-      <t-alert theme="error" :message="error">
-        <template #operation>
-          <t-button size="small" @click="loadAll">{{ $t('settings.parser.retry') }}</t-button>
-        </template>
-      </t-alert>
+      <Alert variant="destructive">
+        <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+          <span>{{ error }}</span>
+          <Button size="sm" @click="loadAll">{{ $t('settings.parser.retry') }}</Button>
+        </AlertDescription>
+      </Alert>
     </div>
 
     <template v-else>
@@ -71,16 +72,12 @@
                 <span class="engine-card__status-dot" />
                 {{ $t('settings.parser.available') }}
               </span>
-              <t-tooltip
-                v-else-if="engine.UnavailableReason"
-                :content="engine.UnavailableReason"
-                placement="top"
-              >
+              <GsTooltip v-else-if="engine.UnavailableReason" :content="engine.UnavailableReason" side="top">
                 <span class="engine-card__status engine-card__status--err engine-card__status--help">
                   <span class="engine-card__status-dot" />
                   {{ $t('settings.parser.unavailable') }}
                 </span>
-              </t-tooltip>
+              </GsTooltip>
               <span v-else class="engine-card__status engine-card__status--err">
                 <span class="engine-card__status-dot" />
                 {{ $t('settings.parser.unavailable') }}
@@ -126,7 +123,7 @@
           class="doc-link doc-link--inline"
         >
           {{ engineDocLabel(currentEngine.Name) }}
-          <t-icon name="link" class="link-icon" />
+          <AppIcon name="link" class="link-icon" />
         </a>
       </template>
       <!--
@@ -135,15 +132,13 @@
         配置/状态时才挂载。
       -->
       <template v-if="needsTestButton" #footer-left>
-        <t-button variant="outline" :loading="checking" @click="onCheck">
-          <template #icon>
-            <t-icon v-if="!checking && saveSuccess && checkMessage" name="check-circle-filled"
+        <Button variant="outline" :disabled="checking" @click="onCheck"><Spinner v-if="checking" /><AppIcon v-else-if="saveSuccess && checkMessage" name="check-circle-filled"
               class="status-icon available" />
-            <t-icon v-else-if="!checking && checkMessage && !saveSuccess" name="close-circle-filled"
+            <AppIcon v-else-if="!checking && checkMessage && !saveSuccess" name="close-circle-filled"
               class="status-icon unavailable" />
-          </template>
+          
           {{ checking ? $t('settings.parser.checking', $t('settings.parser.testConnection')) : $t('settings.parser.testConnection') }}
-        </t-button>
+        </Button>
         <span v-if="checkMessage" :class="['footer-test-message', saveSuccess ? 'success' : 'error']" :title="checkMessage">
           {{ checkMessage }}
         </span>
@@ -179,15 +174,15 @@
           <!-- builtin: DocReader 连接信息 -->
           <div v-if="currentEngine.Name === 'builtin'" class="docreader-block">
             <div class="status-line">
-              <t-tag v-if="connected" theme="success" variant="light" size="small">
+              <Badge variant="success" v-if="connected">
                 {{ $t('settings.parser.connected') }}
-              </t-tag>
-              <t-tag v-else theme="danger" variant="light" size="small">
+              </Badge>
+              <Badge variant="destructive" v-else>
                 {{ $t('settings.parser.disconnected') }}
-              </t-tag>
-              <t-tag theme="default" variant="light" size="small">
+              </Badge>
+              <Badge variant="secondary">
                 {{ docreaderTransport === 'http' ? 'HTTP' : 'gRPC' }}
-              </t-tag>
+              </Badge>
               <span v-if="docreaderAddrEnv" class="env-hint">
                 {{ $t('settings.parser.currentAddr') }}: {{ docreaderAddrEnv }}
               </span>
@@ -202,22 +197,22 @@
           -->
           <template v-if="currentEngine.Name === 'weknoracloud'">
             <div v-if="wkcState === 'configured'" class="inline-alert inline-alert--ok">
-              <t-icon name="check-circle-filled" class="inline-alert__icon" />
+              <AppIcon name="check-circle-filled" class="inline-alert__icon" />
               <span>{{ $t('settings.weknoraCloud.credentialConfigured') }}</span>
             </div>
             <div v-else-if="wkcState === 'loading'" class="inline-alert">
-              <t-icon name="loading" class="inline-alert__icon spinning" />
+              <AppIcon name="loading" class="inline-alert__icon spinning" />
               <span>{{ $t('settings.weknoraCloud.checkingStatus') }}</span>
             </div>
             <div v-else class="inline-alert inline-alert--warn">
-              <t-icon name="error-circle-filled" class="inline-alert__icon" />
+              <AppIcon name="error-circle-filled" class="inline-alert__icon" />
               <span class="inline-alert__text">
                 <span v-if="wkcState === 'expired'">{{ $t('settings.weknoraCloud.credentialExpired') }}</span>
                 <span v-else>{{ $t('settings.weknoraCloud.unconfigured') }}</span>
               </span>
               <a class="inline-alert__action" @click="goToWkcSettings">
                 {{ $t('settings.weknoraCloud.goToSettings') }}
-                <t-icon name="chevron-right" />
+                <AppIcon name="chevron-right" />
               </a>
             </div>
           </template>
@@ -229,42 +224,31 @@
 
           <div class="form-item">
             <label class="form-label">{{ t('settings.parser.selfHostedEndpoint') }}</label>
-            <t-input
-              v-model="config.mineru_endpoint"
-              :placeholder="$t('settings.parser.mineruEndpointPlaceholder')"
-              clearable
-            />
+            <Input v-model="config.mineru_endpoint" :placeholder="$t('settings.parser.mineruEndpointPlaceholder')" />
             <p class="form-desc">{{ $t('settings.parser.mineruEndpointHint') }}</p>
           </div>
           <div class="form-item">
             <label class="form-label">API Key</label>
-            <t-input
-              v-model="config.mineru_server_api_key"
-              type="password"
-              :placeholder="$t('settings.parser.mineruServerApiKeyPlaceholder')"
-              clearable
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="config.mineru_server_api_key" :type="revealed.mineru_server_api_key ? 'text' : 'password'" :placeholder="$t('settings.parser.mineruServerApiKeyPlaceholder')" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton v-if="config.mineru_server_api_key" size="icon-xs" :aria-label="$t('common.clear')" @click="config.mineru_server_api_key = ''"><XIcon /></InputGroupButton>
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.mineru_server_api_key" @click="revealed.mineru_server_api_key = !revealed.mineru_server_api_key">
+                  <EyeOffIcon v-if="revealed.mineru_server_api_key" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
             <p class="form-desc">{{ $t('settings.parser.mineruServerApiKeyHint') }}</p>
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('settings.parser.mineruTierLabel') }}</label>
-            <t-select v-model="config.mineru_tier" :placeholder="$t('settings.parser.mineruTierDefault')" clearable>
-              <t-option value="flash" :label="$t('settings.parser.mineruTierFlash')" />
-              <t-option value="basic" :label="$t('settings.parser.mineruTierBasic')" />
-              <t-option value="standard" :label="$t('settings.parser.mineruTierStandard')" />
-              <t-option value="advanced" :label="$t('settings.parser.mineruTierAdvanced')" />
-            </t-select>
+            <GsSelect v-model="config.mineru_tier" :placeholder="$t('settings.parser.mineruTierDefault')" clearable :options="[{ label: $t('settings.parser.mineruTierFlash'), value: 'flash' }, { label: $t('settings.parser.mineruTierBasic'), value: 'basic' }, { label: $t('settings.parser.mineruTierStandard'), value: 'standard' }, { label: $t('settings.parser.mineruTierAdvanced'), value: 'advanced' }]" />
             <p class="form-desc">{{ $t('settings.parser.mineruTierHint') }}</p>
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('settings.parser.parseMethodLabel') }}</label>
-            <t-select v-model="config.mineru_parse_method">
-              <t-option value="auto" :label="$t('settings.parser.parseMethodAuto')" />
-              <t-option value="ocr" :label="$t('settings.parser.parseMethodOCR')" />
-              <t-option value="txt" :label="$t('settings.parser.parseMethodText')" />
-            </t-select>
+            <GsSelect v-model="config.mineru_parse_method" :options="[{ label: $t('settings.parser.parseMethodAuto'), value: 'auto' }, { label: $t('settings.parser.parseMethodOCR'), value: 'ocr' }, { label: $t('settings.parser.parseMethodText'), value: 'txt' }]" />
             <p class="form-desc">{{ $t('settings.parser.parseMethodHint') }}</p>
           </div>
         </section>
@@ -275,37 +259,23 @@
 
           <div class="form-item">
             <label class="form-label">Backend</label>
-            <t-select v-model="config.mineru_model" :placeholder="$t('settings.parser.defaultPipeline')" clearable>
-              <t-option value="pipeline" label="pipeline" />
-              <t-option value="vlm-auto-engine" label="vlm-auto-engine" />
-              <t-option value="vlm-http-client" label="vlm-http-client" />
-              <t-option value="hybrid-auto-engine" label="hybrid-auto-engine" />
-              <t-option value="hybrid-http-client" label="hybrid-http-client" />
-            </t-select>
+            <GsSelect v-model="config.mineru_model" :placeholder="$t('settings.parser.defaultPipeline')" clearable :options="[{ label: 'pipeline', value: 'pipeline' }, { label: 'vlm-auto-engine', value: 'vlm-auto-engine' }, { label: 'vlm-http-client', value: 'vlm-http-client' }, { label: 'hybrid-auto-engine', value: 'hybrid-auto-engine' }, { label: 'hybrid-http-client', value: 'hybrid-http-client' }]" />
           </div>
           <div class="form-item">
             <label class="form-label">vLLM {{ $t('settings.parser.serverUrl') }}</label>
-            <t-input
-              v-model="config.mineru_vlm_server_url"
-              :placeholder="$t('settings.parser.vlmServerUrlPlaceholder')"
-              clearable
-            />
+            <Input v-model="config.mineru_vlm_server_url" :placeholder="$t('settings.parser.vlmServerUrlPlaceholder')" />
             <p class="form-desc">{{ $t('settings.parser.vlmServerUrlHint') }}</p>
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('settings.parser.featuresLabel', '识别选项') }}</label>
             <div class="form-toggles">
-              <t-checkbox v-model="config.mineru_enable_formula">{{ $t('settings.parser.formulaRecognition') }}</t-checkbox>
-              <t-checkbox v-model="config.mineru_enable_table">{{ $t('settings.parser.tableRecognition') }}</t-checkbox>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_enable_formula" />{{ $t('settings.parser.formulaRecognition') }}</Label>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_enable_table" />{{ $t('settings.parser.tableRecognition') }}</Label>
             </div>
           </div>
           <div class="form-item">
             <label class="form-label">{{ t('settings.parser.language') }}</label>
-            <t-input
-              v-model="config.mineru_language"
-              :placeholder="$t('settings.parser.languagePlaceholder')"
-              clearable
-            />
+            <Input v-model="config.mineru_language" :placeholder="$t('settings.parser.languagePlaceholder')" />
           </div>
         </section>
 
@@ -315,38 +285,32 @@
 
           <div class="form-item">
             <label class="form-label required">API Key</label>
-            <t-input
-              v-model="config.mineru_api_key"
-              type="password"
-              :placeholder="$t('settings.parser.mineruCloudApiKeyPlaceholder')"
-              clearable
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="config.mineru_api_key" :type="revealed.mineru_api_key ? 'text' : 'password'" :placeholder="$t('settings.parser.mineruCloudApiKeyPlaceholder')" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton v-if="config.mineru_api_key" size="icon-xs" :aria-label="$t('common.clear')" @click="config.mineru_api_key = ''"><XIcon /></InputGroupButton>
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.mineru_api_key" @click="revealed.mineru_api_key = !revealed.mineru_api_key">
+                  <EyeOffIcon v-if="revealed.mineru_api_key" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
           <div class="form-item">
             <label class="form-label">Model Version</label>
-            <t-select v-model="config.mineru_cloud_model" :placeholder="$t('settings.parser.defaultPipeline')" clearable>
-              <t-option value="pipeline" label="pipeline" />
-              <t-option value="vlm" :label="$t('settings.parser.vlmLabel')" />
-              <t-option value="MinerU-HTML" :label="$t('settings.parser.mineruHtmlLabel')" />
-            </t-select>
+            <GsSelect v-model="config.mineru_cloud_model" :placeholder="$t('settings.parser.defaultPipeline')" clearable :options="[{ label: 'pipeline', value: 'pipeline' }, { label: $t('settings.parser.vlmLabel'), value: 'vlm' }, { label: $t('settings.parser.mineruHtmlLabel'), value: 'MinerU-HTML' }]" />
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('settings.parser.featuresLabel', '识别选项') }}</label>
             <div class="form-toggles">
-              <t-checkbox v-model="config.mineru_cloud_enable_formula">{{ $t('settings.parser.formulaRecognition') }}</t-checkbox>
-              <t-checkbox v-model="config.mineru_cloud_enable_table">{{ $t('settings.parser.tableRecognition') }}</t-checkbox>
-              <t-checkbox v-model="config.mineru_cloud_enable_ocr">OCR</t-checkbox>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_cloud_enable_formula" />{{ $t('settings.parser.formulaRecognition') }}</Label>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_cloud_enable_table" />{{ $t('settings.parser.tableRecognition') }}</Label>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_cloud_enable_ocr" />OCR</Label>
             </div>
           </div>
           <div class="form-item">
             <label class="form-label">{{ t('settings.parser.language') }}</label>
-            <t-input
-              v-model="config.mineru_cloud_language"
-              :placeholder="$t('settings.parser.languagePlaceholder')"
-              clearable
-            />
+            <Input v-model="config.mineru_cloud_language" :placeholder="$t('settings.parser.languagePlaceholder')" />
           </div>
         </section>
 
@@ -356,18 +320,14 @@
 
           <div class="form-item">
             <label class="form-label required">{{ t('settings.parser.selfHostedEndpoint') }}</label>
-            <t-input
-              v-model="config.paddleocr_vl_endpoint"
-              :placeholder="$t('settings.parser.paddleocrVlEndpointPlaceholder')"
-              clearable
-            />
+            <Input v-model="config.paddleocr_vl_endpoint" :placeholder="$t('settings.parser.paddleocrVlEndpointPlaceholder')" />
             <p class="form-desc">{{ $t('settings.parser.paddleocrVlEndpointHint') }}</p>
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('settings.parser.featuresLabel', '识别选项') }}</label>
             <div class="form-toggles">
-              <t-checkbox v-model="config.paddleocr_vl_use_seal_recognition">{{ $t('settings.parser.sealRecognition') }}</t-checkbox>
-              <t-checkbox v-model="config.paddleocr_vl_use_chart_recognition">{{ $t('settings.parser.chartRecognition') }}</t-checkbox>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_use_seal_recognition" />{{ $t('settings.parser.sealRecognition') }}</Label>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_use_chart_recognition" />{{ $t('settings.parser.chartRecognition') }}</Label>
             </div>
           </div>
         </section>
@@ -378,28 +338,26 @@
 
           <div class="form-item">
             <label class="form-label required">Token</label>
-            <t-input
-              v-model="config.paddleocr_vl_cloud_token"
-              type="password"
-              :placeholder="$t('settings.parser.paddleocrVlCloudTokenPlaceholder')"
-              clearable
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="config.paddleocr_vl_cloud_token" :type="revealed.paddleocr_vl_cloud_token ? 'text' : 'password'" :placeholder="$t('settings.parser.paddleocrVlCloudTokenPlaceholder')" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton v-if="config.paddleocr_vl_cloud_token" size="icon-xs" :aria-label="$t('common.clear')" @click="config.paddleocr_vl_cloud_token = ''"><XIcon /></InputGroupButton>
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.paddleocr_vl_cloud_token" @click="revealed.paddleocr_vl_cloud_token = !revealed.paddleocr_vl_cloud_token">
+                  <EyeOffIcon v-if="revealed.paddleocr_vl_cloud_token" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
           <div class="form-item">
             <label class="form-label">Model</label>
-            <t-input
-              v-model="config.paddleocr_vl_cloud_model"
-              placeholder="PaddleOCR-VL-1.6"
-              clearable
-            />
+            <Input v-model="config.paddleocr_vl_cloud_model" placeholder="PaddleOCR-VL-1.6" />
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('settings.parser.featuresLabel', '识别选项') }}</label>
             <div class="form-toggles">
-              <t-checkbox v-model="config.paddleocr_vl_cloud_use_seal_recognition">{{ $t('settings.parser.sealRecognition') }}</t-checkbox>
-              <t-checkbox v-model="config.paddleocr_vl_cloud_use_chart_recognition">{{ $t('settings.parser.chartRecognition') }}</t-checkbox>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_cloud_use_seal_recognition" />{{ $t('settings.parser.sealRecognition') }}</Label>
+              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_cloud_use_chart_recognition" />{{ $t('settings.parser.chartRecognition') }}</Label>
             </div>
           </div>
         </section>
@@ -409,25 +367,24 @@
           <h4 class="setting-drawer__section-title">{{ $t('settings.parser.configSection') }}</h4>
           <div class="form-item">
             <label class="form-label required">Endpoint</label>
-            <t-input v-model="config.docling_endpoint" placeholder="http://docling:5001" clearable />
+            <Input v-model="config.docling_endpoint" placeholder="http://docling:5001" />
           </div>
           <div class="form-item">
             <label class="form-label">API Key</label>
-            <t-input
-              v-model="config.docling_api_key"
-              type="password"
-              :placeholder="$t('settings.parser.doclingApiKeyPlaceholder')"
-              clearable
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="config.docling_api_key" :type="revealed.docling_api_key ? 'text' : 'password'" :placeholder="$t('settings.parser.doclingApiKeyPlaceholder')" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton v-if="config.docling_api_key" size="icon-xs" :aria-label="$t('common.clear')" @click="config.docling_api_key = ''"><XIcon /></InputGroupButton>
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.docling_api_key" @click="revealed.docling_api_key = !revealed.docling_api_key">
+                  <EyeOffIcon v-if="revealed.docling_api_key" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('settings.parser.doclingOcrMode') }}</label>
-            <t-select v-model="config.docling_ocr_mode">
-              <t-option value="french" :label="$t('settings.parser.doclingOcrModeFrench')" />
-              <t-option value="fast" :label="$t('settings.parser.doclingOcrModeFast')" />
-            </t-select>
+            <GsSelect v-model="config.docling_ocr_mode" :options="[{ label: $t('settings.parser.doclingOcrModeFrench'), value: 'french' }, { label: $t('settings.parser.doclingOcrModeFast'), value: 'fast' }]" />
             <p class="form-desc">{{ $t('settings.parser.doclingOcrModeHint') }}</p>
           </div>
         </section>
@@ -437,18 +394,20 @@
           <h4 class="setting-drawer__section-title">{{ $t('settings.parser.configSection') }}</h4>
           <div class="form-item">
             <label class="form-label required">API Key</label>
-            <t-input
-              v-model="config.mistral_ocr_api_key"
-              type="password"
-              :placeholder="$t('settings.parser.mistralOcrApiKeyPlaceholder')"
-              clearable
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="config.mistral_ocr_api_key" :type="revealed.mistral_ocr_api_key ? 'text' : 'password'" :placeholder="$t('settings.parser.mistralOcrApiKeyPlaceholder')" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton v-if="config.mistral_ocr_api_key" size="icon-xs" :aria-label="$t('common.clear')" @click="config.mistral_ocr_api_key = ''"><XIcon /></InputGroupButton>
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.mistral_ocr_api_key" @click="revealed.mistral_ocr_api_key = !revealed.mistral_ocr_api_key">
+                  <EyeOffIcon v-if="revealed.mistral_ocr_api_key" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
           <div class="form-item">
             <label class="form-label">Model</label>
-            <t-input v-model="config.mistral_ocr_model" placeholder="mistral-ocr-latest" clearable />
+            <Input v-model="config.mistral_ocr_model" placeholder="mistral-ocr-latest" />
           </div>
         </section>
       </div>
@@ -457,12 +416,24 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from 'vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { EyeIcon, EyeOffIcon, LockIcon, XIcon } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUIStore } from '@/stores/ui'
 import { selectableParserEngines } from '@/config/hiddenFeatures'
 import { useAuthStore } from '@/stores/auth'
-import { MessagePlugin } from 'tdesign-vue-next'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import {
   getParserEngines,
@@ -533,6 +504,8 @@ const DEFAULT_PARSER_CONFIG: ParserEngineConfig = {
   paddleocr_vl_cloud_use_chart_recognition: false,
 }
 
+// Champs secrets affichés en clair (bouton œil).
+const revealed = reactive<Record<string, boolean>>({})
 const engines = ref<ParserEngineInfo[]>([])
 const docreaderAddrEnv = ref('')
 const docreaderTransport = ref<'grpc' | 'http'>('grpc')
@@ -1004,24 +977,6 @@ onMounted(loadAll)
   color: var(--td-text-color-placeholder);
 }
 
-// 输入框统一字号
-:deep(.t-input),
-:deep(.t-select),
-:deep(.t-textarea),
-:deep(.t-input-number) {
-  width: 100%;
-  font-size: var(--app-text-md);
-}
-
-:deep(.t-checkbox) {
-  font-size: var(--app-text-md);
-
-  .t-checkbox__label {
-    font-size: var(--app-text-md);
-    color: var(--td-text-color-primary);
-  }
-}
-
 // ---- DocReader 连接信息（builtin 引擎） ----
 .docreader-block {
   display: flex;
@@ -1123,7 +1078,7 @@ onMounted(loadAll)
     color: var(--td-brand-color-active);
   }
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-base);
   }
 }

@@ -1,5 +1,5 @@
 <template>
-  <div class="system-info">
+  <div class="gs-ui system-info">
     <div class="section-header">
       <h2>{{ $t('system.title') }}</h2>
       <p class="section-description">{{ $t('system.sectionDescription') }}</p>
@@ -7,17 +7,13 @@
 
     <!-- Loading state -->
     <div v-if="loading" class="loading-inline">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('system.loadingInfo') }}</span>
     </div>
 
     <!-- Error state -->
     <div v-else-if="error" class="error-inline">
-      <t-alert theme="error" :message="error">
-        <template #operation>
-          <t-button size="small" @click="loadInfo">{{ $t('system.retry') }}</t-button>
-        </template>
-      </t-alert>
+      <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ error }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="loadInfo">{{ $t('system.retry') }}</Button></div></AlertDescription></Alert>
     </div>
 
     <!-- Content -->
@@ -31,13 +27,7 @@
         <div class="setting-control">
           <span class="info-value">
               {{ systemInfo?.version || $t('system.unknown') }}
-              <t-tag
-                v-if="systemInfo?.edition"
-                :theme="systemInfo.edition === 'lite' ? 'primary' : 'default'"
-                variant="light"
-                size="small"
-                style="margin-left: 8px;"
-              >{{ systemInfo.edition === 'lite' ? 'Lite' : 'Standard' }}</t-tag>
+              <Badge :variant="tagVariant(systemInfo.edition === 'lite' ? 'primary' : 'default')" v-if="systemInfo?.edition" style="margin-left: 8px;">{{ systemInfo.edition === 'lite' ? 'Lite' : 'Standard' }}</Badge>
               <span v-if="systemInfo?.commit_id" class="commit-info">
                 ({{ systemInfo.commit_id }})
               </span>
@@ -54,13 +44,7 @@
         <div class="setting-control">
           <span class="info-value">
             {{ frontendVersion }}
-            <t-tag
-              v-if="systemInfo?.version && systemInfo.version !== 'unknown' && frontendVersion !== 'unknown' && systemInfo.version !== frontendVersion"
-              theme="warning"
-              variant="light"
-              size="small"
-              style="margin-left: 8px;"
-            >{{ $t('system.versionMismatch') }}</t-tag>
+            <Badge variant="warning" v-if="systemInfo?.version && systemInfo.version !== 'unknown' && frontendVersion !== 'unknown' && systemInfo.version !== frontendVersion" style="margin-left: 8px;">{{ $t('system.versionMismatch') }}</Badge>
             <span v-if="frontendCommit && frontendCommit !== 'unknown'" class="commit-info">
               ({{ frontendCommit }})
             </span>
@@ -121,40 +105,20 @@
         <div class="setting-control">
           <span class="info-value">
             {{ systemInfo?.db_version || $t('system.unknown') }}
-            <t-tag
-              v-if="systemInfo?.db_migration_error"
-              theme="danger"
-              variant="light"
-              size="small"
-              style="margin-left: 8px;"
-            >{{ $t('system.dbMigrationFailedTag') }}</t-tag>
+            <Badge variant="destructive" v-if="systemInfo?.db_migration_error" style="margin-left: 8px;">{{ $t('system.dbMigrationFailedTag') }}</Badge>
           </span>
         </div>
       </div>
 
       <!-- DB migration error: full-width banner under the row -->
       <div v-if="systemInfo?.db_migration_error" class="setting-row migration-error-row">
-        <t-alert theme="error" :title="$t('system.dbMigrationFailedTitle')" style="width: 100%;">
-          <template #default>
-            <p class="migration-error-desc">{{ $t('system.dbMigrationFailedDesc') }}</p>
+        <Alert variant="destructive" style="width: 100%;"><CircleAlertIcon /><AlertTitle>{{ $t('system.dbMigrationFailedTitle') }}</AlertTitle><AlertDescription><p class="migration-error-desc">{{ $t('system.dbMigrationFailedDesc') }}</p>
             <pre class="migration-error-detail">{{ systemInfo.db_migration_error }}</pre>
             <div class="migration-error-actions">
-              <t-link
-                theme="primary"
-                :href="troubleshootingDocsURL"
-                target="_blank"
-                rel="noopener noreferrer"
-              >{{ $t('system.dbMigrationViewDocs') }}</t-link>
+              <a class="text-primary underline-offset-4 hover:underline" :href="troubleshootingDocsURL" target="_blank" rel="noopener noreferrer">{{ $t('system.dbMigrationViewDocs') }}</a>
               <span class="migration-error-actions-sep">·</span>
-              <t-link
-                theme="primary"
-                :href="reportIssueURL"
-                target="_blank"
-                rel="noopener noreferrer"
-              >{{ $t('system.dbMigrationReportIssue') }}</t-link>
-            </div>
-          </template>
-        </t-alert>
+              <a class="text-primary underline-offset-4 hover:underline" :href="reportIssueURL" target="_blank" rel="noopener noreferrer">{{ $t('system.dbMigrationReportIssue') }}</a>
+            </div></AlertDescription></Alert>
       </div>
 
       <!-- Keyword Index Engine -->
@@ -195,6 +159,12 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { CircleAlertIcon } from '@lucide/vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import type { SystemInfo } from '@/api/system'
 import { useEditorResourcesStore } from '@/stores/editorResources'

@@ -3,20 +3,12 @@
     <div class="section-title-block">
       <div class="metadata-heading">
         <h4 class="setting-drawer__section-title">{{ t('mcpMetadata.tools') }}</h4>
-        <t-tooltip v-if="!busy || snapshot" :content="t('mcpMetadata.cacheHint')" placement="top-right"
-          :overlay-inner-style="{ maxWidth: '300px', whiteSpace: 'normal' }">
-          <t-button
-            variant="text"
-            size="small"
-            theme="primary"
-            :loading="refreshing"
-            :disabled="loading || disabled || policyBusy"
-            @click="refresh"
-          >
-            <template #icon><t-icon name="refresh" /></template>
+        <GsTooltip v-if="!busy || snapshot" :content="t('mcpMetadata.cacheHint')" side="top">
+          <Button variant="ghost" size="sm" :disabled="(loading || disabled || policyBusy) || (refreshing)" @click="refresh" class="text-primary hover:text-primary"><Spinner v-if="refreshing" /><AppIcon v-else name="refresh" />
+            
             {{ t(snapshot ? 'mcpMetadata.refresh' : 'mcpMetadata.fetch') }}
-          </t-button>
-        </t-tooltip>
+          </Button>
+        </GsTooltip>
       </div>
       <p v-if="snapshot" class="snapshot-meta">
         <AssistantActionButton v-if="snapshot.tools.length" :label="t('assistant.actions.toolExamples')"
@@ -24,47 +16,35 @@
         <span class="snapshot-meta__item">{{ t('mcpMetadata.toolCount', { count: snapshot.tools.length }) }}</span>
         <span v-if="snapshot.server_name" class="snapshot-meta__item">{{ snapshot.server_name }} {{ snapshot.server_version }}</span>
         <span class="snapshot-meta__item">{{ t('mcpMetadata.syncedAt') }}{{ formatTime(snapshot.synced_at) }}</span>
-        <t-tooltip
-          v-if="!hasServerDocumentation"
-          :content="t('mcpMetadata.noServerDocumentation')"
-          placement="top"
-          show-arrow
-          :overlay-inner-style="{ maxWidth: '360px', whiteSpace: 'normal' }"
-        >
+        <GsTooltip v-if="!hasServerDocumentation" :content="t('mcpMetadata.noServerDocumentation')" side="top">
           <button type="button" class="snapshot-meta__help" :aria-label="t('mcpMetadata.noServerDocumentation')">
-            <t-icon name="help-circle" size="16px" />
+            <AppIcon name="help-circle" :size="16" />
           </button>
-        </t-tooltip>
-        <t-popup
-          v-else
-          v-model:visible="docsOpen"
-          trigger="click"
-          placement="bottom-left"
-          attach="body"
-          destroy-on-close
-          overlay-class-name="mcp-server-docs-popup-overlay"
-          :overlay-inner-style="{ padding: 0 }"
-        >
-          <button
+        </GsTooltip>
+        <Popover v-else v-model:open="docsOpen">
+<PopoverTrigger as-child><button
             type="button"
             class="snapshot-meta__docs"
             :aria-expanded="docsOpen"
             :aria-label="t('mcpMetadata.serverDocumentation')"
           >
             <span>{{ t('mcpMetadata.serverDocumentation') }}</span>
-            <t-icon name="chevron-down" size="14px" />
-          </button>
-          <template #content>
+            <AppIcon name="chevron-down" :size="14" />
+          </button></PopoverTrigger>
+<PopoverContent align="start" class="gs-ui w-[400px] max-w-[calc(100vw-24px)] overflow-hidden p-0 mcp-server-docs-popup-overlay">
             <div class="server-docs-popup" @click.stop>
               <div class="server-docs-popup__title">{{ t('mcpMetadata.serverDocumentation') }}</div>
               <p v-if="snapshot.server_description">{{ snapshot.server_description }}</p>
               <pre v-if="snapshot.instructions">{{ snapshot.instructions }}</pre>
             </div>
-          </template>
-        </t-popup>
+          </PopoverContent>
+</Popover>
       </p>
     </div>
-    <t-loading :loading="busy" size="small" :text="busy ? t('mcpMetadata.fetching') : ''">
+    <div class="relative">
+      <div v-if="busy" class="absolute inset-0 z-[1] flex items-center justify-center gap-2 bg-background/60 text-sm text-muted-foreground">
+        <Spinner />{{ t('mcpMetadata.fetching') }}
+      </div>
       <div class="metadata-body">
         <div v-if="error" class="metadata-error">
           <p class="form-desc form-desc--error">{{ error }}</p>
@@ -79,11 +59,16 @@
           <McpToolsList :tools="snapshot.tools" :service-id="snapshot.stale ? undefined : serviceId" @busy="onPolicyBusy" />
         </template>
       </div>
-    </t-loading>
+    </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getMCPMetadata, refreshMCPMetadata, type MCPMetadata } from '@/api/mcp-service'
@@ -287,23 +272,11 @@ onBeforeUnmount(() => { generation++; emit('busy', false); emit('synced', false)
 }
 </style>
 
-<!-- t-popup attaches to body; z-index must sit above SettingDrawer (2500). -->
+<!-- The popover attaches to body; z-index must sit above SettingDrawer (2500). -->
 <style lang="less">
 .mcp-server-docs-popup-overlay {
   z-index: 3100 !important;
 
-  .t-popup__content {
-    padding: 0 !important;
-    width: 400px;
-    max-width: calc(100vw - 24px);
-    border-radius: var(--app-radius-xl) !important;
-    background: var(--td-bg-color-container) !important;
-    border: 0.5px solid var(--td-component-stroke) !important;
-    box-shadow:
-      0 0 0 0.5px rgba(0, 0, 0, 0.03),
-      0 2px 4px rgba(0, 0, 0, 0.04),
-      0 8px 24px rgba(0, 0, 0, 0.1) !important;
-  }
 
   .server-docs-popup {
     padding: 14px 16px 12px;
@@ -329,8 +302,4 @@ onBeforeUnmount(() => { generation++; emit('busy', false); emit('synced', false)
   }
 }
 
-:root[theme-mode='dark'] .mcp-server-docs-popup-overlay .t-popup__content {
-  background: rgba(36, 36, 36, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
 </style>

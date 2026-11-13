@@ -7,9 +7,9 @@
       <div class="setting-drawer-resize-line" />
     </div>
   </teleport>
-  <t-drawer v-model:visible="drawerVisible" v-bind="drawerPassthroughAttrs" :size="effectiveWidth" :z-index="zIndex" placement="right"
-    attach="body" destroy-on-close :footer="!hideFooter"
-    :class="drawerClass" @before-close="blurActiveElementBeforeClose">
+  <Sheet :open="drawerVisible" @update:open="onOpenChange">
+    <SheetContent side="right" :class="drawerClass" :style="{ width: effectiveWidth }"
+      @interact-outside="onInteractOutside" @escape-key-down="onEscapeKeyDown">
     <!--
       Custom header. We replace TDesign's default header so we can put a leading
       icon badge and an optional subtitle (description) right next to the title,
@@ -17,12 +17,14 @@
       itself + the underlying overlay click — TDesign already wires those up,
       so we don't need a redundant X button.
     -->
-    <template #header>
+    <SheetHeader class="setting-drawer__chrome-header">
+      <SheetTitle class="sr-only">{{ title }}</SheetTitle>
+      <SheetDescription class="sr-only">{{ description || title }}</SheetDescription>
       <div class="setting-drawer__header-block">
         <div class="setting-drawer__header">
           <div v-if="$slots.headerIcon || icon" class="setting-drawer__header-icon">
             <slot name="headerIcon">
-              <t-icon v-if="icon" :name="icon" />
+              <AppIcon v-if="icon" :name="icon" />
             </slot>
           </div>
           <div class="setting-drawer__header-text">
@@ -33,7 +35,7 @@
           </div>
           <div class="setting-drawer__header-tools">
             <div :id="headerActionsId" class="setting-drawer__header-actions"><slot name="header-actions" /></div>
-            <t-tooltip v-if="maximizable" :content="maximized ? t('common.exitFullscreen') : t('common.fullscreen')" placement="bottom">
+            <GsTooltip v-if="maximizable" :content="maximized ? t('common.exitFullscreen') : t('common.fullscreen')" side="bottom">
               <button
                 type="button"
                 class="setting-drawer__maximize"
@@ -41,21 +43,23 @@
                 :aria-pressed="maximized"
                 @click="maximized = !maximized"
               >
-                <t-icon :name="maximized ? 'fullscreen-exit' : 'fullscreen'" />
+                <AppIcon :name="maximized ? 'fullscreen-exit' : 'fullscreen'" />
               </button>
-            </t-tooltip>
+            </GsTooltip>
           </div>
         </div>
         <div v-if="$slots['header-extra']" class="setting-drawer__header-extra">
           <slot name="header-extra" />
         </div>
       </div>
-    </template>
+    </SheetHeader>
 
+    <div class="setting-drawer__chrome-body min-h-0 flex-1 overflow-y-auto">
     <div class="setting-drawer__body">
       <slot />
     </div>
-    <template v-if="!hideFooter" #footer>
+    </div>
+    <SheetFooter v-if="!hideFooter" class="setting-drawer__chrome-footer">
       <div v-if="$slots['footer-extra']" class="setting-drawer__footer-extra">
         <slot name="footer-extra" />
       </div>
@@ -65,17 +69,18 @@
         </div>
         <div class="setting-drawer__footer-right">
           <slot name="footer-right">
-            <t-button theme="default" variant="outline" :disabled="cancelDisabled" @click="handleCancel">
+            <Button variant="outline" :disabled="cancelDisabled" @click="handleCancel">
               {{ cancelText || t('common.cancel') }}
-            </t-button>
-            <t-button theme="primary" :loading="confirmLoading" :disabled="confirmDisabled" @click="handleConfirm">
+            </Button>
+            <Button :disabled="(confirmDisabled) || (confirmLoading)" @click="handleConfirm"><Spinner v-if="confirmLoading" />
               {{ confirmText || t('common.save') }}
-            </t-button>
+            </Button>
           </slot>
         </div>
       </div>
-    </template>
-  </t-drawer>
+    </SheetFooter>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <script lang="ts">
@@ -87,6 +92,11 @@ export const SETTING_DRAWER_HEADER_ACTIONS_ID: InjectionKey<string> = Symbol('se
 </script>
 
 <script setup lang="ts">
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, provide, useAttrs, useId, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -161,10 +171,6 @@ const attrs = useAttrs()
 const headerActionsId = `sdha${useId().replace(/\W/g, '')}`
 provide(SETTING_DRAWER_HEADER_ACTIONS_ID, `#${headerActionsId}`)
 
-const drawerPassthroughAttrs = computed(() => {
-  const { class: _class, ...rest } = attrs
-  return rest
-})
 
 // ---------- visibility ----------
 const drawerVisible = computed({
@@ -243,10 +249,27 @@ const persistWidth = (width: number) => {
 const drawerResizing = ref(false)
 
 const drawerClass = computed(() => [
-  'setting-drawer',
+  'setting-drawer gs-ui max-w-[100vw] gap-0 p-0 sm:max-w-[100vw] [&>button:last-child]:hidden',
   attrs.class,
-  { 'setting-drawer--resizing': drawerResizing.value },
+  attrs['drawer-class-name'] ?? attrs.drawerClassName,
+  { 'setting-drawer--resizing transition-none': drawerResizing.value },
 ])
+
+// Réglages TDesign que certains écrans passent encore au tiroir : fermeture au clic dehors et par Échap.
+const attrFalse = (kebab: string, camel: string) => attrs[kebab] === false || attrs[camel] === false
+const onOpenChange = (open: boolean) => {
+  if (!open) blurActiveElementBeforeClose()
+  drawerVisible.value = open
+}
+const onInteractOutside = (e: Event) => {
+  const target = ((e as CustomEvent).detail?.originalEvent?.target ?? e.target) as HTMLElement | null
+  // La poignée de largeur est hors du tiroir : la saisir ne doit pas le fermer.
+  if (target?.closest?.('.setting-drawer-resize-handle')) return e.preventDefault()
+  if (attrFalse('close-on-overlay-click', 'closeOnOverlayClick')) e.preventDefault()
+}
+const onEscapeKeyDown = (e: KeyboardEvent) => {
+  if (attrFalse('close-on-esc-keydown', 'closeOnEscKeydown')) e.preventDefault()
+}
 
 let resizeStartX = 0
 let resizeStartWidth = 0
@@ -398,7 +421,7 @@ const handleCancel = () => {
     display: none;
   }
 
-  :deep(.t-button) {
+  :deep(button) {
     white-space: nowrap;
   }
 }
@@ -540,22 +563,17 @@ const handleCancel = () => {
 </style>
 
 <!--
-  Non-scoped block: t-drawer renders header/footer wrappers outside the
-  scoped style boundary in some TDesign builds, so we tweak chrome (border,
-  padding) at the global level — namespaced under `.setting-drawer` to avoid
-  bleeding into other drawers in the app.
+  Bloc non scopé : le tiroir (Sheet) est téléporté sous <body>. Les réglages d'en-tête, de corps et de pied sont
+  rangés sous `.setting-drawer` pour ne pas toucher aux autres tiroirs.
 -->
 <style lang="less">
 .setting-drawer {
   max-width: 100vw;
 
-  .t-drawer__content {
-    min-width: 0;
-    max-width: 100vw;
-    overflow-x: hidden;
-  }
+  min-width: 0;
+  overflow-x: hidden;
 
-  .t-drawer__header {
+  .setting-drawer__chrome-header {
     // 72px 的抽屉头在一屏设置里太重：图标 32px、上下各 14px，再加标题与副标题
     // 两行。收到 60px（图标 28px、内边距 10px）够了，标题字号刻意不动——再小
     // 就和正文里的字段标签一样大，层级会塌。
@@ -563,11 +581,11 @@ const handleCancel = () => {
     border-bottom: 1px solid var(--td-component-stroke);
   }
 
-  .t-drawer__body {
+  .setting-drawer__chrome-body {
     padding: 16px 18px;
   }
 
-  .t-drawer__footer {
+  .setting-drawer__chrome-footer {
     padding: 10px 18px;
     border-top: 1px solid var(--td-component-stroke);
     box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.04);
@@ -584,7 +602,7 @@ const handleCancel = () => {
   // Its inline right is the drawer width; a docked assistant panel adds to it.
   margin-right: var(--assistant-dock-width, 0px);
   cursor: col-resize;
-  z-index: 2501;
+  z-index: 3001;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -619,7 +637,7 @@ const handleCancel = () => {
   background: var(--td-brand-color);
 }
 
-.t-drawer.setting-drawer--resizing .t-drawer__content {
+.setting-drawer--resizing {
   transition: none !important;
 }
 </style>

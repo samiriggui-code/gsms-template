@@ -3,6 +3,7 @@ import test, { type TestContext } from 'node:test'
 import { reactive, ref } from 'vue'
 import type { ListMembersParams, ListMembersResponse, TenantMember } from '../../api/tenant/members'
 import { fixture, flush } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 const SEARCH_DEBOUNCE_MS = 320
 const GENERIC_ERROR = 'tenantMember.errors.generic'
@@ -27,7 +28,10 @@ async function membersFixture(t: TestContext, tenantId = 7, initialRole = 'owner
   })
   const { vm, close } = f.component(new URL('./TenantMembers.vue', import.meta.url), {
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key, tm: () => ({}), locale: ref('zh-CN') }) },
-    'tdesign-vue-next': { MessagePlugin: { success() {}, error: assert.fail } },
+    ...shadcnStubs,
+    // Aucun message d'erreur ne doit s'afficher dans ces scénarios (comme avant avec MessagePlugin.error).
+    'vue-sonner': { toast: { success() {}, warning() {}, info() {}, error: assert.fail } },
+    '@/lib/formRules': { validateForm: async () => ({}) },
     '@/stores/auth': { useAuthStore: () => auth },
     '@/utils/clipboard': { copyWithToast: async () => {} },
     '@/utils/docsUrl': { docsUrl: () => '' },

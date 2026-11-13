@@ -1,5 +1,5 @@
 <template>
-  <div class="ollama-settings">
+  <div class="gs-ui ollama-settings">
     <div class="section-header">
       <h2>{{ $t('ollamaSettings.title') }}</h2>
       <p class="section-description">{{ $t('ollamaSettings.description') }}</p>
@@ -14,49 +14,26 @@
         </div>
         <div class="setting-control">
           <div class="status-display">
-            <t-tag 
-              v-if="testing"
-              theme="default"
-              variant="light"
-            >
-              <t-icon name="loading" class="status-icon spinning" />
+            <Badge variant="secondary" v-if="testing">
+              <AppIcon name="loading" class="status-icon spinning" />
               {{ $t('ollamaSettings.status.testing') }}
-            </t-tag>
-            <t-tag 
-              v-else-if="connectionStatus === true"
-              theme="success"
-              variant="light"
-            >
-              <t-icon name="check-circle-filled" />
+            </Badge>
+            <Badge variant="success" v-else-if="connectionStatus === true">
+              <AppIcon name="check-circle-filled" />
               {{ $t('ollamaSettings.status.available') }}
-            </t-tag>
-            <t-tag 
-              v-else-if="connectionStatus === false"
-              theme="danger"
-              variant="light"
-            >
-              <t-icon name="close-circle-filled" />
+            </Badge>
+            <Badge variant="destructive" v-else-if="connectionStatus === false">
+              <AppIcon name="close-circle-filled" />
               {{ $t('ollamaSettings.status.unavailable') }}
-            </t-tag>
-            <t-tag 
-              v-else
-              theme="default"
-              variant="light"
-            >
-              <t-icon name="help-circle" />
+            </Badge>
+            <Badge variant="secondary" v-else>
+              <AppIcon name="help-circle" />
               {{ $t('ollamaSettings.status.untested') }}
-            </t-tag>
-            <t-button 
-              size="small" 
-              variant="text"
-              :loading="testing"
-              @click="testConnection"
-            >
-              <template #icon>
-                <t-icon name="refresh" />
-              </template>
+            </Badge>
+            <Button variant="ghost" size="sm" :disabled="testing" @click="testConnection"><Spinner v-if="testing" /><AppIcon v-else name="refresh" />
+              
               {{ $t('ollamaSettings.status.retest') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </div>
@@ -69,19 +46,11 @@
         </div>
         <div class="setting-control">
           <div class="url-control-group">
-            <t-input 
-              v-model="localBaseUrl" 
-              :placeholder="$t('ollamaSettings.address.placeholder')"
-              disabled
-              style="flex: 1;"
-            />
+            <Input v-model="localBaseUrl" :placeholder="$t('ollamaSettings.address.placeholder')" disabled style="flex: 1;" />
           </div>
-          <t-alert 
-            v-if="connectionStatus === false"
-            theme="warning"
-            :message="$t('ollamaSettings.address.failed')"
-            style="margin-top: 8px;"
-          />
+          <Alert v-if="connectionStatus === false" class="mt-2 border-warning/40">
+            <AlertDescription>{{ $t('ollamaSettings.address.failed') }}</AlertDescription>
+          </Alert>
         </div>
       </div>
 
@@ -96,7 +65,7 @@
             {{ $t('ollamaSettings.download.descPrefix') }}
             <a href="https://ollama.com/search" target="_blank" rel="noopener noreferrer" class="doc-link">
               {{ $t('ollamaSettings.download.browse') }}
-              <t-icon name="link" class="link-icon" />
+              <AppIcon name="link" class="link-icon" />
             </a>
           </p>
         </div>
@@ -104,23 +73,11 @@
       
       <div class="download-content">
         <div class="input-group">
-          <t-input 
-            v-model="downloadModelName" 
-            :placeholder="$t('ollamaSettings.download.placeholder')"
-            style="flex: 1;"
-          />
-          <t-button
-            variant="base"
-            theme="default"
-            size="small"
-            class="download-btn"
-            :loading="downloading"
-            :disabled="!downloadModelName.trim()"
-            @click="downloadModel"
-          >
-            <template #icon><t-icon name="download" /></template>
+          <Input v-model="downloadModelName" :placeholder="$t('ollamaSettings.download.placeholder')" style="flex: 1;" />
+          <Button variant="secondary" size="sm" :disabled="(!downloadModelName.trim()) || (downloading)" @click="downloadModel" class="download-btn"><Spinner v-if="downloading" /><AppIcon v-else name="download" />
+            
             {{ $t('ollamaSettings.download.download') }}
-          </t-button>
+          </Button>
         </div>
         
         <div v-if="downloadProgress > 0" class="download-progress">
@@ -128,7 +85,7 @@
             <span>{{ $t('ollamaSettings.download.downloading', { name: downloadModelName }) }}</span>
             <span>{{ downloadProgress.toFixed(2) }}%</span>
           </div>
-          <t-progress :percentage="downloadProgress" size="small" />
+          <Progress :model-value="Math.min(100, Math.max(0, downloadProgress))" class="h-1.5" />
         </div>
       </div>
     </div>
@@ -140,21 +97,14 @@
           <h3>{{ $t('ollamaSettings.installed.title') }}</h3>
           <p>{{ $t('ollamaSettings.installed.desc') }}</p>
         </div>
-        <t-button 
-          size="small" 
-          variant="text"
-          :loading="loadingModels"
-          @click="refreshModels"
-        >
-          <template #icon>
-            <t-icon name="refresh" />
-          </template>
+        <Button variant="ghost" size="sm" :disabled="loadingModels" @click="refreshModels"><Spinner v-if="loadingModels" /><AppIcon v-else name="refresh" />
+          
           {{ $t('common.refresh') }}
-        </t-button>
+        </Button>
       </div>
       
       <div v-if="loadingModels" class="loading-state">
-        <t-loading size="small" />
+        <Spinner />
         <span>{{ $t('common.loading') }}</span>
       </div>
       <div v-else-if="downloadedModels.length > 0" class="model-list-container">
@@ -176,9 +126,16 @@
 </template>
 
 <script setup lang="ts">
+import { Progress } from '@/components/ui/progress'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, onMounted } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { checkOllamaStatus, listOllamaModels, downloadOllamaModel, getDownloadProgress, type OllamaModelInfo } from '@/api/initialization'
 
@@ -216,14 +173,14 @@ const testConnection = async () => {
     connectionStatus.value = result.available
     
     if (connectionStatus.value) {
-      MessagePlugin.success(t('ollamaSettings.toasts.connected'))
+      toast.success(t('ollamaSettings.toasts.connected'))
       refreshModels()
     } else {
-      MessagePlugin.error(result.error || t('ollamaSettings.toasts.connectFailed'))
+      toast.error(result.error || t('ollamaSettings.toasts.connectFailed'))
     }
   } catch (error: any) {
     connectionStatus.value = false
-    MessagePlugin.error(error.message || t('ollamaSettings.toasts.connectFailed'))
+    toast.error(error.message || t('ollamaSettings.toasts.connectFailed'))
   } finally {
     testing.value = false
   }
@@ -239,7 +196,7 @@ const refreshModels = async () => {
     downloadedModels.value = models
   } catch (error: any) {
     console.error('获取模型列表失败:', error)
-    MessagePlugin.error(error.message || t('ollamaSettings.toasts.listFailed'))
+    toast.error(error.message || t('ollamaSettings.toasts.listFailed'))
   } finally {
     loadingModels.value = false
   }
@@ -283,13 +240,13 @@ const downloadModel = async () => {
     const result = await downloadOllamaModel(downloadModelName.value)
     
     if (result.status === 'failed') {
-      MessagePlugin.error(t('ollamaSettings.toasts.downloadFailed'))
+      toast.error(t('ollamaSettings.toasts.downloadFailed'))
       downloading.value = false
       downloadProgress.value = 0
       return
     }
     
-    MessagePlugin.success(t('ollamaSettings.toasts.downloadStarted', { name: downloadModelName.value }))
+    toast.success(t('ollamaSettings.toasts.downloadStarted', { name: downloadModelName.value }))
     
     // 查询下载进度
     const taskId = result.taskId
@@ -300,27 +257,27 @@ const downloadModel = async () => {
         
         if (task.status === 'completed') {
           clearInterval(progressInterval)
-          MessagePlugin.success(t('ollamaSettings.toasts.downloadCompleted', { name: downloadModelName.value }))
+          toast.success(t('ollamaSettings.toasts.downloadCompleted', { name: downloadModelName.value }))
           downloadModelName.value = ''
           downloadProgress.value = 0
           downloading.value = false
           refreshModels()
         } else if (task.status === 'failed') {
           clearInterval(progressInterval)
-          MessagePlugin.error(task.message || t('ollamaSettings.toasts.downloadFailed'))
+          toast.error(task.message || t('ollamaSettings.toasts.downloadFailed'))
           downloading.value = false
           downloadProgress.value = 0
         }
       } catch (error) {
         clearInterval(progressInterval)
-        MessagePlugin.error(t('ollamaSettings.toasts.progressFailed'))
+        toast.error(t('ollamaSettings.toasts.progressFailed'))
         downloading.value = false
         downloadProgress.value = 0
       }
     }, 1000)
   } catch (error: any) {
     console.error('下载失败:', error)
-    MessagePlugin.error(error.message || t('ollamaSettings.toasts.downloadFailed'))
+    toast.error(error.message || t('ollamaSettings.toasts.downloadFailed'))
     downloading.value = false
     downloadProgress.value = 0
   }

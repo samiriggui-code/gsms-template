@@ -610,6 +610,7 @@ export default {
     }
   },
   tenantMember: {
+    pageSize: 'Строк на странице',
     title: 'Участники',
     sectionDescription: 'Приглашайте коллег в пространство и управляйте их ролями. Добавлять и удалять участников может только Владелец.',
     learnRbacGuide: 'Подробнее о RBAC',
@@ -4046,6 +4047,7 @@ export default {
       custom: 'Своё'
     },
     actions: {
+      more: 'Другие действия',
       addModel: 'Добавить модель',
       debugModel: 'Тест модели'
     },

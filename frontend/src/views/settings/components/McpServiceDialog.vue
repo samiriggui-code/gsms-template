@@ -36,19 +36,19 @@
           :key="index" type="button" :class="['mcp-step', { 'is-active': step === index, 'is-done': step > index, 'is-clickable': true }]"
           :aria-current="step === index ? 'step' : undefined" :disabled="submitting || metadataBusy || generatingUsage"
           @click="index === 0 ? step = 0 : (step === 0 && handleNext())">
-          <span class="mcp-step__marker"><t-icon v-if="step > index" name="check" /><template v-else>{{ index + 1 }}</template></span>
+          <span class="mcp-step__marker"><CheckIcon v-if="step > index" class="size-3.5" /><template v-else>{{ index + 1 }}</template></span>
           <span class="mcp-step__title">{{ label }}</span>
           <span v-if="index === 0" class="mcp-step__line" aria-hidden="true" />
         </button>
       </nav>
     </template>
     <template #footer-left>
-      <t-button v-if="step === 1" variant="outline" :disabled="submitting || metadataBusy || generatingUsage" @click="step = 0">
+      <Button variant="outline" :disabled="submitting || metadataBusy || generatingUsage" v-if="step === 1" @click="step = 0">
         {{ t('mcpMetadata.previous') }}
-      </t-button>
+      </Button>
     </template>
 
-    <t-form ref="formRef" :data="formData" :rules="rules" label-align="top" class="mcp-editor-form">
+    <div class="gs-ui mcp-editor-form">
       <div v-show="step === 0" class="connection-step">
       <!--
         从代码导入：粘贴标准 mcpServers JSON，纯前端解析后填回表单。
@@ -56,7 +56,7 @@
       -->
       <section class="setting-drawer__section code-import">
         <button type="button" class="code-import__toggle" @click="codeImportOpen = !codeImportOpen">
-          <t-icon :name="codeImportOpen ? 'chevron-down' : 'chevron-right'" />
+          <AppIcon :name="codeImportOpen ? 'chevron-down' : 'chevron-right'" />
           <span>{{ t('mcpServiceDialog.codeImport.toggle') }}</span>
         </button>
         <div v-if="codeImportOpen" class="code-import__body">
@@ -64,17 +64,12 @@
           <p v-if="mode === 'edit'" class="form-desc code-import__warn">
             {{ t('mcpServiceDialog.codeImport.editOverwriteHint') }}
           </p>
-          <t-textarea
-            v-model="codeImportText"
-            :autosize="{ minRows: 5, maxRows: 14 }"
-            :placeholder="codeImportPlaceholder"
-            class="code-import__textarea"
-          />
+          <Textarea v-model="codeImportText" rows="5" :placeholder="codeImportPlaceholder" class="code-import__textarea max-h-[324px]" />
           <p v-if="codeImportError" class="code-import__error">{{ codeImportError }}</p>
           <div class="code-import__actions">
-            <t-button theme="primary" variant="outline" @click="handleCodeImport">
+            <Button variant="outline" @click="handleCodeImport" class="border-primary text-primary hover:text-primary">
               {{ t('mcpServiceDialog.codeImport.parse') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </section>
@@ -85,13 +80,13 @@
 
         <div class="form-item">
           <label class="form-label required">{{ t('mcpServiceDialog.name') }}</label>
-          <t-input v-model="formData.name" :placeholder="t('mcpServiceDialog.namePlaceholder')" />
+          <Input v-model="formData.name" :placeholder="t('mcpServiceDialog.namePlaceholder')" />
         </div>
 
         <div class="form-item">
           <label class="form-label">{{ t('mcpServiceDialog.enableService') }}</label>
           <div class="vision-toggle">
-            <t-switch v-model="formData.enabled" />
+            <Switch v-model="formData.enabled" />
             <span class="form-desc form-desc--inline">
               {{ t('mcpServiceDialog.enableServiceDesc', '关闭后该服务不会被调用') }}
             </span>
@@ -113,7 +108,7 @@
               :class="{ 'is-active': formData.transport_type === 'sse' }"
               @click="formData.transport_type = 'sse'"
             >
-              <t-icon name="cast" class="source-option__icon" />
+              <AppIcon name="cast" class="source-option__icon" />
               <span class="source-option__label">SSE</span>
             </button>
             <button
@@ -122,7 +117,7 @@
               :class="{ 'is-active': formData.transport_type === 'http-streamable' }"
               @click="formData.transport_type = 'http-streamable'"
             >
-              <t-icon name="link" class="source-option__icon" />
+              <AppIcon name="link" class="source-option__icon" />
               <span class="source-option__label">HTTP Streamable</span>
             </button>
           </div>
@@ -130,7 +125,7 @@
 
         <div class="form-item">
           <label class="form-label required">{{ t('mcpServiceDialog.serviceUrl') }}</label>
-          <t-input v-model="formData.url" :placeholder="t('mcpServiceDialog.serviceUrlPlaceholder')" />
+          <Input v-model="formData.url" :placeholder="t('mcpServiceDialog.serviceUrlPlaceholder')" />
         </div>
 
         <!-- 自定义请求头：附加到每次 MCP 请求的 HTTP header（与模型管理同款交互） -->
@@ -139,34 +134,19 @@
             <label class="form-label" style="margin-bottom: 0">
               {{ t('mcpServiceDialog.customHeaders.label') }}
             </label>
-            <t-button variant="text" size="small" theme="primary" @click="addCustomHeader">
-              <template #icon><t-icon name="add" /></template>
+            <Button variant="ghost" size="sm" @click="addCustomHeader" class="text-primary hover:text-primary"><AppIcon name="add" />
+              
               {{ t('mcpServiceDialog.customHeaders.add') }}
-            </t-button>
+            </Button>
           </div>
           <p class="form-desc custom-headers-desc">{{ t('mcpServiceDialog.customHeaders.desc') }}</p>
           <div v-if="formData.headers.length > 0" class="custom-headers-list">
             <div v-for="(item, idx) in formData.headers" :key="idx" class="custom-header-row">
-              <t-input
-                v-model="item.key"
-                :placeholder="t('mcpServiceDialog.customHeaders.keyPlaceholder')"
-                class="custom-header-key"
-              />
-              <t-input
-                v-model="item.value"
-                :placeholder="t('mcpServiceDialog.customHeaders.valuePlaceholder')"
-                class="custom-header-value"
-              />
-              <t-button
-                variant="text"
-                shape="square"
-                size="small"
-                class="custom-header-remove"
-                :aria-label="t('common.delete')"
-                @click="removeCustomHeader(idx)"
-              >
-                <t-icon name="close" />
-              </t-button>
+              <Input v-model="item.key" :placeholder="t('mcpServiceDialog.customHeaders.keyPlaceholder')" class="custom-header-key" />
+              <Input v-model="item.value" :placeholder="t('mcpServiceDialog.customHeaders.valuePlaceholder')" class="custom-header-value" />
+              <Button variant="ghost" size="icon-sm" :aria-label="t('common.delete')" @click="removeCustomHeader(idx)" class="custom-header-remove">
+                <AppIcon name="close" />
+              </Button>
             </div>
           </div>
         </div>
@@ -197,11 +177,11 @@
         <template v-if="isOAuth">
           <div class="form-item">
             <label class="form-label">{{ t('mcpServiceDialog.oauthScopes', 'Scopes（可选，空格分隔）') }}</label>
-            <t-input v-model="oauthScopesText" :placeholder="t('mcpServiceDialog.optional')" />
+            <Input v-model="oauthScopesText" :placeholder="t('mcpServiceDialog.optional')" />
           </div>
           <div class="form-item">
             <label class="form-label">{{ t('mcpServiceDialog.oauthClientId', 'Client ID（可选）') }}</label>
-            <t-input v-model="formData.auth_config.client_id" :placeholder="t('mcpServiceDialog.optional')" />
+            <Input v-model="formData.auth_config.client_id" :placeholder="t('mcpServiceDialog.optional')" />
             <p class="form-desc">{{ t('mcpServiceDialog.oauthClientIdDesc', '填写在授权服务器预先注册的客户端；留空则自动进行动态客户端注册。更换 Client ID 时请同时更新 Client Secret。') }}</p>
           </div>
           <div class="form-item">
@@ -212,44 +192,34 @@
               :fields="credentialFields"
               :meta="credentialMeta"
             />
-            <t-input
-              v-else
-              v-model="formData.auth_config.client_secret"
-              type="password"
-              :placeholder="t('mcpServiceDialog.optional')"
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup v-else>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="formData.auth_config.client_secret" :type="revealed.client_secret ? 'text' : 'password'" :placeholder="t('mcpServiceDialog.optional')" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.client_secret" @click="revealed.client_secret = !revealed.client_secret">
+                  <EyeOffIcon v-if="revealed.client_secret" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
           <div class="form-item">
             <label class="form-label">{{ t('mcpServiceDialog.oauthAuthorization', '授权状态') }}</label>
             <div class="oauth-status">
-              <t-tag v-if="oauthTokenState === 'authorized'" theme="success" variant="light">
+              <Badge variant="success" v-if="oauthTokenState === 'authorized'">
                 {{ t('mcpServiceDialog.oauthAuthorized', '已授权') }}
-              </t-tag>
-              <t-tag v-else-if="oauthTokenState === 'refreshable'" theme="primary" variant="light">
+              </Badge>
+              <Badge variant="info" v-else-if="oauthTokenState === 'refreshable'">
                 {{ t('mcpServiceDialog.oauthRefreshable', 'Token 已过期，将自动刷新') }}
-              </t-tag>
-              <t-tag v-else theme="warning" variant="light">
+              </Badge>
+              <Badge variant="warning" v-else>
                 {{ t('mcpServiceDialog.oauthUnauthorized', '未授权') }}
-              </t-tag>
-              <t-button
-                size="small"
-                theme="primary"
-                :loading="oauthAuthorizing || oauthChecking || submitting"
-                @click="handleAuthorize"
-              >
+              </Badge>
+              <Button size="sm" :disabled="oauthAuthorizing || oauthChecking || submitting" @click="handleAuthorize"><Spinner v-if="oauthAuthorizing || oauthChecking || submitting" />
                 {{ oauthTokenState === 'reauth_required' ? t('mcpServiceDialog.oauthAuthorize', '去授权') : t('mcpServiceDialog.oauthReauthorize', '重新授权') }}
-              </t-button>
-              <t-button
-                v-if="oauthTokenState !== 'reauth_required' && currentService?.id"
-                size="small"
-                theme="danger"
-                variant="outline"
-                @click="handleRevokeOAuth"
-              >
+              </Button>
+              <Button variant="outline" size="sm" v-if="oauthTokenState !== 'reauth_required' && currentService?.id" @click="handleRevokeOAuth" class="text-destructive hover:text-destructive">
                 {{ t('mcpServiceDialog.oauthRevoke', '撤销授权') }}
-              </t-button>
+              </Button>
             </div>
             <p class="form-desc">
               {{ t('mcpServiceDialog.oauthAuthorizeHint', '点击「去授权」会先自动保存当前配置，再发起授权（每个用户独立授权）。') }}
@@ -267,10 +237,7 @@
           <!-- 请求头名称（非密钥）：默认 X-API-Key，Bearer/裸 token 场景填 Authorization。 -->
           <div class="form-item">
             <label class="form-label">{{ t('mcpServiceDialog.apiKeyHeader', '请求头名称') }}</label>
-            <t-input
-              v-model="formData.auth_config.api_key_header"
-              placeholder="X-API-Key"
-            />
+            <Input v-model="formData.auth_config.api_key_header" placeholder="X-API-Key" />
             <p class="form-desc">{{ t('mcpServiceDialog.apiKeyHeaderDesc', '留空默认 X-API-Key。Bearer 方式请填 Authorization，并在下方密钥值中写 “Bearer <token>”；需要裸 token 时填 Authorization 并直接填入 token。') }}</p>
           </div>
 
@@ -282,13 +249,15 @@
           />
           <div v-else class="form-item">
             <label class="form-label">{{ t('mcpServiceDialog.credentialValue', '密钥值 / Token') }}</label>
-            <t-input
-              v-model="formData.auth_config.api_key"
-              type="password"
-              :placeholder="t('mcpServiceDialog.optional')"
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="formData.auth_config.api_key" :type="revealed.api_key ? 'text' : 'password'" :placeholder="t('mcpServiceDialog.optional')" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.api_key" @click="revealed.api_key = !revealed.api_key">
+                  <EyeOffIcon v-if="revealed.api_key" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
         </template>
       </section>
@@ -300,51 +269,33 @@
 
         <div class="form-item">
           <label class="form-label">{{ t('mcpServiceDialog.timeoutSec') }}</label>
-          <t-input
-            v-model="advancedTimeoutText"
-            type="number"
-            :min="1"
-            :max="300"
-            placeholder="30"
-            class="number-input"
-            @blur="onAdvancedNumberBlur('timeout', 30, 1, 300)"
-          >
-            <template #suffix>
+          <InputGroup class="number-input">
+            <InputGroupInput v-model="advancedTimeoutText" type="number" :min="1" :max="300" placeholder="30"
+              @blur="onAdvancedNumberBlur('timeout', 30, 1, 300)" />
+            <InputGroupAddon align="inline-end">
               <span class="number-input__unit">{{ t('mcpServiceDialog.unitSecond', '秒') }}</span>
-            </template>
-          </t-input>
+            </InputGroupAddon>
+          </InputGroup>
         </div>
         <div class="form-item">
           <label class="form-label">{{ t('mcpServiceDialog.retryCount') }}</label>
-          <t-input
-            v-model="advancedRetryCountText"
-            type="number"
-            :min="0"
-            :max="10"
-            placeholder="3"
-            class="number-input"
-            @blur="onAdvancedNumberBlur('retry_count', 3, 0, 10)"
-          >
-            <template #suffix>
+          <InputGroup class="number-input">
+            <InputGroupInput v-model="advancedRetryCountText" type="number" :min="0" :max="10" placeholder="3"
+              @blur="onAdvancedNumberBlur('retry_count', 3, 0, 10)" />
+            <InputGroupAddon align="inline-end">
               <span class="number-input__unit">{{ t('mcpServiceDialog.unitTimes', '次') }}</span>
-            </template>
-          </t-input>
+            </InputGroupAddon>
+          </InputGroup>
         </div>
         <div class="form-item">
           <label class="form-label">{{ t('mcpServiceDialog.retryDelaySec') }}</label>
-          <t-input
-            v-model="advancedRetryDelayText"
-            type="number"
-            :min="0"
-            :max="60"
-            placeholder="1"
-            class="number-input"
-            @blur="onAdvancedNumberBlur('retry_delay', 1, 0, 60)"
-          >
-            <template #suffix>
+          <InputGroup class="number-input">
+            <InputGroupInput v-model="advancedRetryDelayText" type="number" :min="0" :max="60" placeholder="1"
+              @blur="onAdvancedNumberBlur('retry_delay', 1, 0, 60)" />
+            <InputGroupAddon align="inline-end">
               <span class="number-input__unit">{{ t('mcpServiceDialog.unitSecond', '秒') }}</span>
-            </template>
-          </t-input>
+            </InputGroupAddon>
+          </InputGroup>
         </div>
       </section>
 
@@ -358,31 +309,36 @@
           <div class="form-item">
             <div class="usage-heading">
               <label class="form-label required">{{ t('mcpMetadata.usageInstructions') }}</label>
-              <t-tooltip :content="t('mcpMetadata.generateHint')" placement="top-right"
-                :overlay-inner-style="{ maxWidth: '300px', whiteSpace: 'normal' }">
-                <t-button variant="text" theme="primary" size="small" :loading="generatingUsage"
-                  :disabled="!toolsSynced || metadataBusy || submitting" @click="handleGenerateUsage">
-                  <template #icon><t-icon name="lightbulb" /></template>
+              <GsTooltip :content="t('mcpMetadata.generateHint')" side="top">
+                <Button variant="ghost" size="sm" :disabled="(!toolsSynced || metadataBusy || submitting) || (generatingUsage)" @click="handleGenerateUsage" class="text-primary hover:text-primary"><Spinner v-if="generatingUsage" /><AppIcon v-else name="lightbulb" />
+                  
                   {{ t('mcpMetadata.generateUsage') }}
-                </t-button>
-              </t-tooltip>
+                </Button>
+              </GsTooltip>
             </div>
-            <t-textarea v-model="formData.usage_instructions" class="usage-textarea" :maxlength="16000" :autosize="{ minRows: 3, maxRows: 8 }"
-              :disabled="generatingUsage || submitting"
-              :placeholder="t('mcpMetadata.instructionsPlaceholder')" />
+            <Textarea v-model="formData.usage_instructions" :maxlength="16000" rows="3" :disabled="generatingUsage || submitting" :placeholder="t('mcpMetadata.instructionsPlaceholder')" class="usage-textarea max-h-[192px]" />
           </div>
         </section>
         <McpMetadataPanel v-if="currentService?.id" :key="currentService.id" :service-id="currentService.id"
           :disabled="submitting || generatingUsage" @busy="metadataBusy = $event" @synced="toolsSynced = $event" />
       </template>
-    </t-form>
+    </div>
   </SettingDrawer>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, computed, onBeforeUnmount } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
-import type { FormInstanceFunctions, FormRule } from 'tdesign-vue-next'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { ref, reactive, watch, computed, onBeforeUnmount } from 'vue'
+import { CheckIcon, EyeIcon, EyeOffIcon, LockIcon } from '@lucide/vue'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { useI18n } from 'vue-i18n'
 import {
   createMCPService,
@@ -431,7 +387,8 @@ const metadataBusy = ref(false)
 const toolsSynced = ref(false)
 const generatingUsage = ref(false)
 let usageGeneration = 0
-const formRef = ref<FormInstanceFunctions>()
+// Champs secrets affichés en clair (bouton œil).
+const revealed = reactive<Record<string, boolean>>({})
 const submitting = ref(false)
 const { t, locale } = useI18n()
 const codeImportPlaceholder = `{
@@ -605,13 +562,12 @@ const handleCodeImport = () => {
 
   if (!applyServerConfig(name, cfg)) return
 
-  formRef.value?.clearValidate()
   if (multiple) {
-    MessagePlugin.info(
+    toast.info(
       t('mcpServiceDialog.codeImport.toasts.multipleServers', { name }) as string,
     )
   } else {
-    MessagePlugin.success(t('mcpServiceDialog.codeImport.toasts.filled') as string)
+    toast.success(t('mcpServiceDialog.codeImport.toasts.filled') as string)
   }
 }
 
@@ -698,7 +654,7 @@ async function startAuthorize(serviceId: string) {
     })
     if (!isCurrentOAuthRequest(generation, serviceId)) return
     if (!authorization.authorizationUrl || !authorization.authorizationAttempt) {
-      MessagePlugin.error(t('mcpServiceDialog.toasts.authorizeFailed', '发起授权失败') as string)
+      toast.error(t('mcpServiceDialog.toasts.authorizeFailed', '发起授权失败') as string)
       oauthAuthorizing.value = false
       return
     }
@@ -720,14 +676,14 @@ async function startAuthorize(serviceId: string) {
         cancelOAuthRequests()
         if (authorized) {
           try { popup?.close() } catch { /* cross-origin close may throw */ }
-          MessagePlugin.success(t('mcpServiceDialog.toasts.authorized', '授权成功') as string)
+          toast.success(t('mcpServiceDialog.toasts.authorized', '授权成功') as string)
         }
       }
     }, 1500)
   } catch (e) {
     if (!isCurrentOAuthRequest(generation, serviceId)) return
     console.error('Failed to start MCP OAuth authorization:', e)
-    MessagePlugin.error(t('mcpServiceDialog.toasts.authorizeFailed', '发起授权失败') as string)
+    toast.error(t('mcpServiceDialog.toasts.authorizeFailed', '发起授权失败') as string)
     oauthAuthorizing.value = false
   }
 }
@@ -753,11 +709,11 @@ async function handleRevokeOAuth() {
     if (!isCurrentOAuthRequest(generation, serviceId)) return
     oauthAuthorized.value = false
     oauthTokenState.value = 'reauth_required'
-    MessagePlugin.success(t('mcpServiceDialog.toasts.revoked', '已撤销授权') as string)
+    toast.success(t('mcpServiceDialog.toasts.revoked', '已撤销授权') as string)
   } catch (e) {
     if (!isCurrentOAuthRequest(generation, serviceId)) return
     console.error('Failed to revoke MCP OAuth token:', e)
-    MessagePlugin.error(t('mcpServiceDialog.toasts.revokeFailed', '撤销失败') as string)
+    toast.error(t('mcpServiceDialog.toasts.revokeFailed', '撤销失败') as string)
   }
 }
 
@@ -807,26 +763,6 @@ const credentialMeta = computed(() => currentService.value?.credentials ?? {
   token: { configured: false },
   client_secret: { configured: false },
 })
-
-const rules: Record<string, FormRule[]> = {
-  name: [{ required: true, message: t('mcpServiceDialog.rules.nameRequired') as string, type: 'error' }],
-  transport_type: [{ required: true, message: t('mcpServiceDialog.rules.transportRequired') as string, type: 'error' }],
-  url: [
-    {
-      validator: (val: string) => {
-        if (!val || val.trim() === '') {
-          return { result: false, message: t('mcpServiceDialog.rules.urlRequired') as string, type: 'error' }
-        }
-        try {
-          new URL(val)
-          return { result: true, message: '', type: 'success' }
-        } catch {
-          return { result: false, message: t('mcpServiceDialog.rules.urlInvalid') as string, type: 'error' }
-        }
-      },
-    },
-  ],
-}
 
 const dialogVisible = computed({
   get: () => props.visible,
@@ -893,7 +829,6 @@ const resetForm = () => {
     },
     advanced_config: { timeout: 30, retry_count: 3, retry_delay: 1 },
   }
-  formRef.value?.clearValidate()
 }
 
 watch(
@@ -1009,11 +944,9 @@ function buildPayload(asCreate: boolean): Partial<MCPService> {
 
 async function saveConnection(): Promise<MCPService | null> {
   if (submitting.value) return null
-  const valid = await formRef.value?.validate()
-  if (valid !== true) return null
-  if (!formData.value.name.trim()) { MessagePlugin.warning(t('mcpServiceDialog.rules.nameRequired')); return null }
+  if (!formData.value.name.trim()) { toast.warning(t('mcpServiceDialog.rules.nameRequired')); return null }
   try { const url = new URL(formData.value.url); if (!['https:', 'http:'].includes(url.protocol)) throw new Error('url') }
-  catch { MessagePlugin.warning(t('mcpServiceDialog.rules.urlInvalid')); return null }
+  catch { toast.warning(t('mcpServiceDialog.rules.urlInvalid')); return null }
   submitting.value = true
   try {
     const id = currentService.value?.id
@@ -1022,7 +955,7 @@ async function saveConnection(): Promise<MCPService | null> {
     emit('created', saved)
     return saved
   } catch (error) {
-    MessagePlugin.error(t('mcpServiceDialog.toasts.updateFailed'))
+    toast.error(t('mcpServiceDialog.toasts.updateFailed'))
     return null
   } finally { submitting.value = false }
 }
@@ -1041,9 +974,9 @@ async function handleGenerateUsage() {
     const instructions = await generateMCPUsageInstructions(id, locale.value)
     if (current !== usageGeneration) return
     formData.value.usage_instructions = instructions
-    MessagePlugin.success(t('mcpMetadata.generated'))
+    toast.success(t('mcpMetadata.generated'))
   } catch {
-    if (current === usageGeneration) MessagePlugin.error(t('mcpMetadata.generateFailed'))
+    if (current === usageGeneration) toast.error(t('mcpMetadata.generateFailed'))
   } finally {
     if (current === usageGeneration) generatingUsage.value = false
   }
@@ -1058,19 +991,19 @@ const handleSubmit = async () => {
   if (!id || submitting.value || metadataBusy.value || generatingUsage.value) return
   const instructions = formData.value.usage_instructions.trim()
   if (!instructions) {
-    MessagePlugin.warning(t('mcpMetadata.instructionsRequired'))
+    toast.warning(t('mcpMetadata.instructionsRequired'))
     return
   }
   if (!toolsSynced.value) {
-    MessagePlugin.warning(t('mcpMetadata.syncRequired'))
+    toast.warning(t('mcpMetadata.syncRequired'))
     return
   }
   submitting.value = true
   try {
     await updateMCPService(id, { usage_instructions: instructions })
-    MessagePlugin.success(t('mcpServiceDialog.toasts.updated'))
+    toast.success(t('mcpServiceDialog.toasts.updated'))
     emit('success')
-  } catch (error) { MessagePlugin.error(t('mcpServiceDialog.toasts.updateFailed')) }
+  } catch (error) { toast.error(t('mcpServiceDialog.toasts.updateFailed')) }
   finally { submitting.value = false }
 }
 
@@ -1090,17 +1023,8 @@ const handleClose = () => {
 }
 
 .usage-textarea {
-  :deep(.t-textarea__inner) {
-    font-size: var(--app-text-md);
-    line-height: 1.65;
-    padding: 8px 10px;
-  }
-
-  :deep(.t-textarea__info_wrapper),
-  :deep(.t-textarea__limit) {
-    font-size: var(--app-text-xs);
-    color: var(--td-text-color-placeholder);
-  }
+  font-size: var(--app-text-md);
+  line-height: 1.65;
 }
 
 .mcp-steps {
@@ -1355,19 +1279,6 @@ const handleClose = () => {
   &--inline {
     margin: 0;
   }
-}
-
-:deep(.t-input),
-:deep(.t-select),
-:deep(.t-textarea),
-:deep(.t-input-number) {
-  width: 100%;
-  font-size: var(--app-text-md);
-}
-
-// 隐藏 t-form 默认 form-item 容器 — 走自定义 .form-item / .form-label
-:deep(.t-form) .t-form-item {
-  display: none;
 }
 
 // ---- 紧凑 pill segmented（transport 切换） ----

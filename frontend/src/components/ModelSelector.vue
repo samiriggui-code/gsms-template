@@ -1,68 +1,77 @@
 <template>
-  <div class="model-selector">
-    <t-select
-      :value="selectedModelId"
-      @change="handleModelChange"
-      :placeholder="placeholderText"
-      :disabled="disabled"
-      :loading="loading"
-      :status="status"
-      :clearable="clearable"
-      filterable
-      style="width: 100%;"
-    >
-      <template v-if="selectedModel && showContextWindow" #valueDisplay>
-        <span class="selected-model">
-          <span class="selected-model__name">{{ modelDisplayName(selectedModel) }}</span>
-          <span
-            class="model-ctx"
-            :class="{ 'model-ctx--default': isDefaultContextWindow(selectedModel.parameters?.context_window) }"
-            :title="contextWindowTitle(selectedModel.parameters?.context_window)"
-          >{{ formatContextWindow(selectedModel.parameters?.context_window) }}</span>
-        </span>
-      </template>
-      <!-- 已有的模型选项 -->
-      <t-option
-        v-for="model in models"
-        :key="model.id"
-        :value="model.id"
-        :label="modelDisplayName(model)"
-      >
-        <div class="model-option">
-          <t-icon name="check-circle-filled" class="model-icon" />
-          <span class="model-name">{{ modelDisplayName(model) }}</span>
-          <span v-if="model.display_name" class="model-raw-name">{{ model.name }}</span>
-          <t-tag v-if="model.is_builtin" size="small" theme="primary">{{ $t('model.builtinTag') }}</t-tag>
-          <t-tag v-if="isDefaultModelForType(model, modelType)" size="small" theme="success">{{ $t('model.defaultTag') }}</t-tag>
-          <span
-            v-if="showContextWindow"
-            class="model-ctx"
-            :class="{ 'model-ctx--default': isDefaultContextWindow(model.parameters?.context_window) }"
-            :title="contextWindowTitle(model.parameters?.context_window)"
-          >{{ formatContextWindow(model.parameters?.context_window) }}</span>
-        </div>
-      </t-option>
-      
-      <!-- 添加模型选项（在底部） -->
-      <t-option
-        v-if="!disabled"
-        value="__add_model__"
-        class="add-model-option"
-      >
-        <div class="model-option add">
-          <t-icon name="add" class="add-icon" />
-          <span class="model-name">{{ $t('model.addModelInSettings') }}</span>
-        </div>
-      </t-option>
-    </t-select>
+  <div class="gs-ui model-selector flex w-full min-w-0 items-center gap-1">
+    <Combobox :model-value="selectedModelId || ''" :disabled="disabled" :ignore-filter="true"
+      @update:model-value="(v) => handleModelChange(v ? String(v) : '')"
+      @update:open="(open) => { if (!open) query = '' }">
+      <ComboboxAnchor as-child>
+        <ComboboxTrigger as-child>
+          <Button variant="outline" role="combobox" :disabled="disabled" :aria-label="placeholderText"
+            :aria-invalid="status === 'error' || undefined"
+            class="min-w-0 flex-1 justify-between font-normal">
+            <span v-if="selectedModel && showContextWindow" class="selected-model">
+              <span class="selected-model__name">{{ modelDisplayName(selectedModel) }}</span>
+              <span
+                class="model-ctx"
+                :class="{ 'model-ctx--default': isDefaultContextWindow(selectedModel.parameters?.context_window) }"
+                :title="contextWindowTitle(selectedModel.parameters?.context_window)"
+              >{{ formatContextWindow(selectedModel.parameters?.context_window) }}</span>
+            </span>
+            <span v-else class="truncate" :class="{ 'text-muted-foreground': !selectedModel }">
+              {{ selectedModel ? modelDisplayName(selectedModel) : (selectedModelId || placeholderText) }}
+            </span>
+            <Spinner v-if="loading" class="ml-2" />
+            <ChevronsUpDownIcon v-else class="ml-2 size-4 shrink-0 opacity-50" />
+          </Button>
+        </ComboboxTrigger>
+      </ComboboxAnchor>
+      <ComboboxList class="w-(--reka-combobox-trigger-width) min-w-[260px]">
+        <ComboboxInput v-model="query" :placeholder="t('pilotage.search')" />
+        <ComboboxEmpty v-if="!filteredModels.length" class="py-4 text-center text-sm text-muted-foreground">
+          {{ t('pilotage.noMatch') }}
+        </ComboboxEmpty>
+        <ComboboxGroup class="max-h-64 overflow-y-auto p-1">
+          <!-- 已有的模型选项 -->
+          <ComboboxItem v-for="model in filteredModels" :key="model.id" :value="model.id">
+            <div class="model-option">
+              <AppIcon name="check-circle-filled" class="model-icon" />
+              <span class="model-name">{{ modelDisplayName(model) }}</span>
+              <span v-if="model.display_name" class="model-raw-name">{{ model.name }}</span>
+              <Badge variant="info" v-if="model.is_builtin">{{ $t('model.builtinTag') }}</Badge>
+              <Badge variant="success" v-if="isDefaultModelForType(model, modelType)">{{ $t('model.defaultTag') }}</Badge>
+              <span
+                v-if="showContextWindow"
+                class="model-ctx"
+                :class="{ 'model-ctx--default': isDefaultContextWindow(model.parameters?.context_window) }"
+                :title="contextWindowTitle(model.parameters?.context_window)"
+              >{{ formatContextWindow(model.parameters?.context_window) }}</span>
+            </div>
+          </ComboboxItem>
+          <!-- 添加模型选项（在底部） -->
+          <ComboboxItem v-if="!disabled" value="__add_model__" class="add-model-option">
+            <div class="model-option add">
+              <AppIcon name="add" class="add-icon" />
+              <span class="model-name">{{ $t('model.addModelInSettings') }}</span>
+            </div>
+          </ComboboxItem>
+        </ComboboxGroup>
+      </ComboboxList>
+    </Combobox>
+    <Button v-if="clearable && selectedModelId && !disabled" type="button" variant="ghost" size="icon" class="shrink-0"
+      :aria-label="t('common.clear')" @click="handleModelChange('')"><XIcon /></Button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox'
+import { Spinner } from '@/components/ui/spinner'
+import { ChevronsUpDownIcon, XIcon } from '@lucide/vue'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { type ModelConfig } from '@/api/model'
 import { useChatResourcesStore } from '@/stores/chatResources'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { filterModelsByType } from './modelSelectorFilter'
 import { isDefaultModelForType } from '@/utils/modelDefaults'
@@ -129,6 +138,14 @@ watch(
   { immediate: true },
 )
 
+// Recherche dans la liste (nom affiché ou nom technique).
+const query = ref('')
+const filteredModels = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  if (!q) return models.value
+  return models.value.filter(m => modelDisplayName(m).toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
+})
+
 const selectedModel = computed(() => {
   if (!props.selectedModelId) return null
   return models.value.find(m => m.id === props.selectedModelId)
@@ -146,7 +163,7 @@ const loadModels = async () => {
     models.value = filterModelsByType(chatResources.allModels, props.modelType)
   } catch (error) {
     console.error(t('model.loadFailed'), error)
-    MessagePlugin.error(t('model.loadFailed'))
+    toast.error(t('model.loadFailed'))
     models.value = []
   } finally {
     loading.value = false

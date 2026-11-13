@@ -5,6 +5,8 @@ import { runInNewContext } from 'node:vm'
 import * as vue from 'vue'
 import { compileScript, compileTemplate, parse } from 'vue/compiler-sfc'
 import ts from 'typescript'
+import { shadcnRenderStubs } from '../../test-utils/shadcnRenderStubs.ts'
+import * as formRules from '../../lib/formRules.ts'
 
 const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8')
 const flush = () => new Promise(setImmediate)
@@ -40,8 +42,13 @@ function compileComponent(source, imports) {
 function mountResetRow(email = 'user@example.com') {
   const requests = []
   const notices = []
+  const stubs = shadcnRenderStubs(vue)
+  const pass = (type) => vue.defineComponent({ setup: (_, { slots }) => () => vue.h(type, slots.default?.()) })
   const Dialog = compileComponent(read('./ResetPasswordDialog.vue'), {
-    'tdesign-vue-next': { MessagePlugin: { success: (msg) => notices.push(msg), error: (msg) => notices.push(msg) } },
+    ...stubs.modules,
+    '@/components/ui/field': { Field: pass('field'), FieldLabel: pass('label'), FieldError: pass('field-error') },
+    '@/lib/formRules': formRules,
+    'vue-sonner': { toast: { success: (msg) => notices.push(msg), error: (msg) => notices.push(msg) } },
     'vue-i18n': { useI18n: () => ({ t: (key) => key }) },
     '@/api/auth': { getAuthConfig: async () => ({ complex_password_enabled: true }) },
     '@/utils/passwordPolicy': { newPasswordRules: () => [] },
@@ -100,17 +107,7 @@ function mountResetRow(email = 'user@example.com') {
   })
   const passthrough = { setup: (_, { slots }) => () => vue.h('div', slots.default?.()) }
   const app = renderer.createApp(Parent)
-  for (const name of ['t-button', 't-tag', 't-icon', 't-input', 't-form-item']) app.component(name, passthrough)
-  app.component('t-form', {
-    setup(_, { slots, expose }) {
-      expose({ validate: async () => true, clearValidate() {} })
-      return () => vue.h('form', slots.default?.())
-    },
-  })
-  app.component('t-popup', {
-    props: ['visible'],
-    setup: (props, { slots }) => () => vue.h('div', [slots.default?.(), props.visible ? slots.content?.() : null]),
-  })
+  app.component('Button', passthrough)
   app.mount({ children: [] })
   const parent = app._instance.setupState
   return { app, parent, requests, notices, dialog: () => parent.dialogRef.$.setupState }
@@ -134,11 +131,11 @@ for (const outcome of ['success', 'failure']) {
     parent.active = false
     await flush()
     assert.equal(dialog(), initial, 'tab changes must preserve the pending request owner')
-    assert.equal(parent.dialogRef.$.subTree.component.props.visible, false, 'teleported popup must be hidden')
+    assert.equal(parent.dialogRef.$.subTree.component.props.open, false, 'teleported popup must be hidden')
     parent.active = true
     await flush()
     assert.equal(dialog(), initial)
-    assert.equal(parent.dialogRef.$.subTree.component.props.visible, true)
+    assert.equal(parent.dialogRef.$.subTree.component.props.open, true)
     assert.equal(initial.complexPasswordEnabled, true)
     assert.equal(initial.submitting, true)
     assert.equal(initial.form.newPassword, 'FirstSecret1!')
@@ -156,7 +153,7 @@ for (const outcome of ['success', 'failure']) {
     assert.equal(parent.resetVisibleId, outcome === 'success' ? null : 'target')
     parent.active = true
     await flush()
-    assert.equal(parent.dialogRef.$.subTree.component.props.visible, outcome !== 'success')
+    assert.equal(parent.dialogRef.$.subTree.component.props.open, outcome !== 'success')
     assert.equal(initial.form.newPassword, outcome === 'success' ? '' : 'FirstSecret1!')
   })
 }
