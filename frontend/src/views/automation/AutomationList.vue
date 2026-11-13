@@ -1,5 +1,5 @@
 <template>
-  <main class="automation-page">
+  <main class="automation-page gs-ui">
     <header class="automation-page__header" style="--wails-draggable: drag">
       <div class="automation-page__title-row" style="--wails-draggable: drag">
         <h2 style="--wails-draggable: drag">
@@ -7,59 +7,51 @@
           {{ t('automation.title') }}
         </h2>
         <div class="automation-page__tools" style="--wails-draggable: no-drag">
-          <t-input v-if="automations.length > 0" v-model="query" class="automation-page__search"
-            :placeholder="t('menu.search')" :aria-label="t('menu.search')" clearable>
-            <template #prefix-icon><t-icon name="search" size="16px" /></template>
-          </t-input>
-          <t-button variant="text" theme="default" size="small" class="automation-page__add" @click="startCreate">
-            <template #icon><t-icon name="add" size="16px" /></template>
+          <GsSearchInput v-if="automations.length > 0" v-model="query" class="automation-page__search"
+            :placeholder="t('menu.search')" />
+          <Button variant="ghost" size="sm" @click="startCreate" class="automation-page__add"><AppIcon name="add" :size="16" />
+            
             {{ t('automation.add') }}
-          </t-button>
+          </Button>
         </div>
       </div>
       <p class="automation-page__subtitle" style="--wails-draggable: drag">{{ t('automation.description') }}</p>
     </header>
 
     <div v-if="loading" class="loading-container">
-      <t-loading :text="t('common.loading')" />
+      <Spinner />
     </div>
 
     <section v-else class="automation-page__main">
       <!-- Modèles prêts à l'emploi (views/espace-ia) -->
       <AutomationTemplates @use="openTemplate" />
       <div v-if="automations.length > 0 && filtered.length === 0" class="empty-state">
-        <t-empty :description="t('common.noResult')" />
-        <t-button variant="outline" @click="query = ''">{{ t('common.clear') }}</t-button>
+        <Empty><EmptyDescription>{{ t('common.noResult') }}</EmptyDescription></Empty>
+        <Button variant="outline" @click="query = ''">{{ t('common.clear') }}</Button>
       </div>
       <div v-else class="automation-grid">
         <article v-for="item in filtered" :key="item.id" class="automation-card" :class="{ 'is-paused': !item.enabled }">
           <button type="button" class="automation-card__open" :aria-label="item.name" @click="openDetail(item)" />
           <div class="automation-card__header">
-            <div class="automation-card__badge" aria-hidden="true"><t-icon name="time" size="14px" /></div>
+            <div class="automation-card__badge" aria-hidden="true"><AppIcon name="time" :size="14" /></div>
             <h3 class="automation-card__title" :title="item.name">{{ item.name }}</h3>
             <div class="automation-card__actions">
-              <t-popconfirm :content="t('automation.runConfirm', { name: item.name })"
-                :confirm-btn="{ content: t('automation.actions.runNow'), theme: 'primary' }"
-                :cancel-btn="t('common.cancel')" theme="default" placement="bottom"
-                :popup-props="{ disabled: busy.has(item.id) }" @confirm="runNow(item)">
+              <GsConfirm :content="t('automation.runConfirm', { name: item.name })" :confirm-text="t('automation.actions.runNow')" :cancel-text="t('common.cancel')" @confirm="runNow(item)">
                 <button type="button" class="automation-card__icon-btn" :title="t('automation.actions.runNow')"
                   :aria-label="`${item.name} · ${t('automation.actions.runNow')}`" :disabled="busy.has(item.id)">
                   <ChatActionIcon name="play" />
                 </button>
-              </t-popconfirm>
+              </GsConfirm>
               <button type="button" class="automation-card__icon-btn" :title="t('common.edit')"
                 :aria-label="`${item.name} · ${t('common.edit')}`" @click="openEditor(item)">
                 <ChatActionIcon name="edit" />
               </button>
-              <t-popconfirm :content="t('automation.deleteBody', { name: item.name })"
-                :confirm-btn="{ content: t('common.delete'), theme: 'danger' }"
-                :cancel-btn="t('common.cancel')" theme="danger" placement="bottom"
-                :popup-props="{ disabled: busy.has(item.id) }" @confirm="remove(item)">
+              <GsConfirm :content="t('automation.deleteBody', { name: item.name })" :confirm-text="t('common.delete')" :cancel-text="t('common.cancel')" destructive @confirm="remove(item)">
                 <button type="button" class="automation-card__icon-btn" :title="t('common.delete')"
                   :aria-label="`${item.name} · ${t('common.delete')}`" :disabled="busy.has(item.id)">
                   <ChatActionIcon name="delete" />
                 </button>
-              </t-popconfirm>
+              </GsConfirm>
             </div>
           </div>
           <p class="automation-card__schedule">{{ describeTrigger(item.trigger, t, locale) }}</p>
@@ -79,14 +71,14 @@
             <button v-else type="button" role="switch" class="automation-card__status" :class="{ 'is-enabled': item.enabled }"
               :aria-checked="item.enabled" :aria-label="`${item.name} · ${t('automation.fields.enabled')}`"
               :disabled="busy.has(item.id)" @click="toggle(item)">
-              <t-loading v-if="busy.has(item.id)" size="12px" />
+              <Spinner v-if="busy.has(item.id)" />
               <span v-else class="automation-card__dot" aria-hidden="true" />
               {{ item.enabled ? t('common.on') : t('automation.paused') }}
             </button>
           </div>
         </article>
         <button type="button" class="automation-card automation-card--add" @click="startCreate">
-          <span class="automation-card--add__icon" aria-hidden="true"><t-icon name="add" /></span>
+          <span class="automation-card--add__icon" aria-hidden="true"><AppIcon name="add" /></span>
           <span class="automation-card--add__label">{{ t('automation.add') }}</span>
           <span class="automation-card--add__hint">{{ t('automation.addHint') }}</span>
         </button>
@@ -101,10 +93,16 @@
 </template>
 
 <script setup lang="ts">
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import {
   deleteAutomation,
   getAutomation,
@@ -175,7 +173,7 @@ async function load(silent = false) {
       }
     }
   } catch (e: any) {
-    if (version === loadVersion && !silent) MessagePlugin.error(e?.message || t('common.operationFailed'))
+    if (version === loadVersion && !silent) toast.error(e?.message || t('common.operationFailed'))
   } finally {
     if (version === loadVersion) {
       loading.value = false
@@ -237,7 +235,7 @@ async function openFromRoute() {
     try {
       item = (await getAutomation(id)).data
     } catch {
-      MessagePlugin.warning(t('automation.messages.notFound'))
+      toast.warning(t('automation.messages.notFound'))
     }
   }
   if (item) openDetail(item, runId)
@@ -257,7 +255,7 @@ watch(detailVisible, (open) => {
 async function toggle(item: Automation) {
   if (busy.value.has(item.id)) return
   if (hasEndedOnceSchedule(item)) {
-    MessagePlugin.warning(t('automation.scheduleEndedHint'))
+    toast.warning(t('automation.scheduleEndedHint'))
     return
   }
   busy.value.add(item.id)
@@ -265,7 +263,7 @@ async function toggle(item: Automation) {
     const res = item.enabled ? await pauseAutomation(item.id) : await resumeAutomation(item.id)
     onSaved(res.data)
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.operationFailed'))
+    toast.error(e?.message || t('common.operationFailed'))
   } finally {
     busy.value.delete(item.id)
   }
@@ -276,11 +274,11 @@ async function runNow(item: Automation) {
   busy.value.add(item.id)
   try {
     const res = await runAutomationNow(item.id)
-    MessagePlugin.success(t('automation.messages.queued'))
+    toast.success(t('automation.messages.queued'))
     openDetail(item, res.data?.id ?? '')
     void load(true)
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.operationFailed'))
+    toast.error(e?.message || t('common.operationFailed'))
   } finally {
     busy.value.delete(item.id)
   }
@@ -295,9 +293,9 @@ async function remove(item: Automation) {
     schedulePoll()
     automations.value = automations.value.filter((a) => a.id !== item.id)
     if (detail.value?.id === item.id) detailVisible.value = false
-    MessagePlugin.success(t('common.deleteSuccess'))
+    toast.success(t('common.deleteSuccess'))
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.deleteFailed'))
+    toast.error(e?.message || t('common.deleteFailed'))
   } finally {
     busy.value.delete(item.id)
   }
@@ -361,12 +359,12 @@ onMounted(async () => {
   width: 260px;
   max-width: 100%;
 
-  :deep(.t-input) {
+  :deep([data-slot=input]) {
     border-radius: var(--app-radius-sm);
   }
 }
 
-.automation-page__add.t-button {
+.automation-page__add[data-slot=button] {
   flex-shrink: 0;
   min-height: 32px;
   padding: 0 12px;
@@ -375,7 +373,7 @@ onMounted(async () => {
   background: var(--td-bg-color-container);
   color: var(--td-text-color-primary);
 
-  :deep(.t-icon) {
+  :deep(svg) {
     color: var(--td-text-color-secondary);
   }
 

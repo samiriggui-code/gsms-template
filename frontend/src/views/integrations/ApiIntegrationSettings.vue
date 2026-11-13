@@ -1,15 +1,17 @@
 <template>
-  <div class="api-integration">
+  <div class="api-integration gs-ui">
     <div v-if="loading" class="state-row">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('integrations.api.loading') }}</span>
     </div>
 
-    <t-alert v-else-if="error" theme="error" :message="error">
-      <template #operation>
-        <t-button size="small" @click="load">{{ $t('integrations.api.retry') }}</t-button>
-      </template>
-    </t-alert>
+    <Alert v-else-if="error" variant="destructive">
+      <AppIcon name="error-circle" />
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ error }}</span>
+        <Button size="sm" @click="load">{{ $t('integrations.api.retry') }}</Button>
+      </AlertDescription>
+    </Alert>
 
     <div v-else class="api-settings">
       <section class="settings-band">
@@ -19,10 +21,10 @@
             <p>{{ $t('integrations.api.baseUrlDesc') }}</p>
           </div>
           <div class="row-control copy-field">
-            <t-input :model-value="apiBaseUrl" readonly class="mono-input" />
-            <t-button variant="text" :title="$t('integrations.api.copy')" @click="copy(apiBaseUrl)">
-              <t-icon name="file-copy" />
-            </t-button>
+            <Input :model-value="apiBaseUrl" readonly class="mono-input" />
+            <Button variant="ghost" :title="$t('integrations.api.copy')" @click="copy(apiBaseUrl)">
+              <AppIcon name="file-copy" />
+            </Button>
           </div>
         </div>
 
@@ -34,16 +36,13 @@
             </div>
             <div class="row-control desktop-api-control">
               <div class="desktop-port-input-wrap">
-                <t-input-number
-                  v-model="desktopPortInput"
-                  :min="0"
-                  :max="65535"
-                  theme="normal"
-                />
+                <NumberField v-model="desktopPortInput" :min="0" :max="65535" :step="1" :format-options="{ useGrouping: false }">
+                  <NumberFieldContent><NumberFieldInput /></NumberFieldContent>
+                </NumberField>
               </div>
-              <t-button size="small" variant="text" @click="saveDesktopPort">
+              <Button variant="ghost" size="sm" @click="saveDesktopPort">
                 {{ $t('tenant.api.desktopPortSave') }}
-              </t-button>
+              </Button>
             </div>
           </div>
 
@@ -53,7 +52,7 @@
               <p>{{ $t('tenant.api.desktopBindPublicDescription') }}</p>
             </div>
             <div class="row-control desktop-bind-public-control">
-              <t-switch v-model="desktopBindPublicInput" @change="onDesktopBindPublicChange" />
+              <Switch v-model="desktopBindPublicInput" @update:model-value="onDesktopBindPublicChange" />
             </div>
           </div>
 
@@ -63,15 +62,18 @@
               <p>{{ $t('tenant.api.lanUrlDescription') }}</p>
             </div>
             <div class="row-control copy-field">
-              <t-input :model-value="wailsApiLanBaseURL" readonly class="mono-input" />
-              <t-button variant="text" :title="$t('tenant.api.lanUrlCopyTitle')" @click="copy(wailsApiLanBaseURL)">
-                <t-icon name="file-copy" />
-              </t-button>
+              <Input :model-value="wailsApiLanBaseURL" readonly class="mono-input" />
+              <Button variant="ghost" :title="$t('tenant.api.lanUrlCopyTitle')" @click="copy(wailsApiLanBaseURL)">
+                <AppIcon name="file-copy" />
+              </Button>
             </div>
           </div>
 
           <div v-if="showLanUrlUnavailableHint" class="row row--single">
-            <t-alert theme="warning" :message="$t('tenant.api.lanUrlUnavailable')" />
+            <Alert>
+              <AppIcon name="error-circle" />
+              <AlertDescription>{{ $t('tenant.api.lanUrlUnavailable') }}</AlertDescription>
+            </Alert>
           </div>
         </template>
 
@@ -82,7 +84,7 @@
               {{ $t('tenant.api.docDescription') }}
               <a class="doc-link" @click="openApiDoc">
                 {{ $t('tenant.api.openDoc') }}
-                <t-icon name="link" class="link-icon" />
+                <AppIcon name="link" class="link-icon" />
               </a>
             </p>
           </div>
@@ -94,15 +96,15 @@
               <label>{{ $t('integrations.api.apiKeys') }}</label>
               <p>{{ $t('integrations.api.apiKeysDesc') }}</p>
             </div>
-            <t-button size="small" variant="outline" @click="openCreateAPIKeyDialog">
-              <template #icon><t-icon name="add" /></template>
+            <Button variant="outline" size="sm" @click="openCreateAPIKeyDialog"><AppIcon name="add" />
+              
               {{ $t('integrations.api.createApiKey') }}
-            </t-button>
+            </Button>
           </div>
           <div class="api-key-section__body">
             <div class="api-key-list" :class="{ 'api-key-list--loading': apiKeysLoading }">
               <div v-if="apiKeysLoading" class="api-key-list__empty">
-                <t-loading size="small" />
+                <Spinner />
                 <span>{{ $t('integrations.api.loading') }}</span>
               </div>
               <div v-else-if="apiKeys.length === 0" class="api-key-list__empty">
@@ -157,31 +159,15 @@
                       </td>
                       <td>
                         <div class="api-key-table__actions">
-                          <t-button
-                            shape="square"
-                            variant="text"
-                            :title="$t('integrations.api.editApiKeyScope')"
-                            @click="openEditAPIKeyScope(key)"
-                          >
-                            <t-icon name="edit-1" />
-                          </t-button>
-                          <t-button
-                            shape="square"
-                            variant="text"
-                            :title="$t('integrations.api.copy')"
-                            @click="copy(key.api_key)"
-                          >
-                            <t-icon name="file-copy" />
-                          </t-button>
-                          <t-button
-                            shape="square"
-                            variant="text"
-                            theme="danger"
-                            :title="$t('integrations.api.deleteApiKey')"
-                            @click="confirmDeleteAPIKey(key.id)"
-                          >
-                            <t-icon name="delete" />
-                          </t-button>
+                          <Button variant="ghost" size="icon" :title="$t('integrations.api.editApiKeyScope')" @click="openEditAPIKeyScope(key)">
+                            <AppIcon name="edit-1" />
+                          </Button>
+                          <Button variant="ghost" size="icon" :title="$t('integrations.api.copy')" @click="copy(key.api_key)">
+                            <AppIcon name="file-copy" />
+                          </Button>
+                          <Button variant="ghost" size="icon" :title="$t('integrations.api.deleteApiKey')" @click="confirmDeleteAPIKey(key.id)" class="text-destructive hover:text-destructive">
+                            <AppIcon name="delete" />
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -200,11 +186,12 @@
           <p class="principal-section__scope">{{ $t('integrations.api.principalScope') }}</p>
         </div>
 
-        <t-radio-group v-model="form.mode" class="mode-radio" @change="handlePrincipalModeChange">
-          <t-radio-button value="tenant">{{ $t('integrations.api.modeTenant') }}</t-radio-button>
-          <t-radio-button value="direct_header">{{ $t('integrations.api.modeDirect') }}</t-radio-button>
-          <t-radio-button value="signed_token">{{ $t('integrations.api.modeSigned') }}</t-radio-button>
-        </t-radio-group>
+        <ToggleGroup type="single" variant="outline" :model-value="form.mode" class="mode-radio flex-wrap justify-start"
+          @update:model-value="(v) => { if (v) handlePrincipalModeChange(v as APIPrincipalMode) }">
+          <ToggleGroupItem value="tenant" class="px-3">{{ $t('integrations.api.modeTenant') }}</ToggleGroupItem>
+          <ToggleGroupItem value="direct_header" class="px-3">{{ $t('integrations.api.modeDirect') }}</ToggleGroupItem>
+          <ToggleGroupItem value="signed_token" class="px-3">{{ $t('integrations.api.modeSigned') }}</ToggleGroupItem>
+        </ToggleGroup>
 
         <div v-if="form.mode !== 'tenant'" class="mode-detail">
           <div
@@ -239,7 +226,7 @@
                 <p>{{ $t('integrations.api.requireDirectHeaderDesc') }}</p>
               </div>
               <div class="config-row__action">
-                <t-switch v-model="form.require_direct_header" size="small" @change="handleRequireDirectHeaderChange" />
+                <Switch v-model="form.require_direct_header" @update:model-value="handleRequireDirectHeaderChange" />
               </div>
             </div>
           </div>
@@ -259,40 +246,16 @@
               </div>
               <div class="secret-field">
                 <div class="secret-control">
-                  <t-input
-                    v-model="secretInput"
-                    :type="secretInputType"
-                    class="mono-input secret-mono-input"
-                    :placeholder="config?.has_hmac_secret && !secretInput.trim() ? $t('integrations.api.secretConfigured') : ''"
-                    @blur="triggerAutoSave"
-                  />
-                  <t-button
-                    v-if="secretInput.trim()"
-                    size="small"
-                    variant="text"
-                    @click="showHMACSecret = !showHMACSecret"
-                  >
-                    <t-icon :name="showHMACSecret ? 'browse-off' : 'browse'" />
-                  </t-button>
-                  <t-button
-                    v-if="secretInput.trim()"
-                    size="small"
-                    variant="text"
-                    :title="$t('integrations.api.copy')"
-                    @click="copy(secretInput)"
-                  >
-                    <t-icon name="file-copy" />
-                  </t-button>
-                  <t-button
-                    size="small"
-                    variant="text"
-                    theme="danger"
-                    :title="$t('integrations.api.generateSecret')"
-                    :loading="saving"
-                    @click="confirmGenerateSecret"
-                  >
-                    <t-icon name="refresh" />
-                  </t-button>
+                  <Input v-model="secretInput" :type="secretInputType" class="mono-input secret-mono-input" :placeholder="config?.has_hmac_secret && !secretInput.trim() ? $t('integrations.api.secretConfigured') : ''" @blur="triggerAutoSave" />
+                  <Button variant="ghost" size="sm" v-if="secretInput.trim()" @click="showHMACSecret = !showHMACSecret">
+                    <AppIcon :name="showHMACSecret ? 'browse-off' : 'browse'" />
+                  </Button>
+                  <Button variant="ghost" size="sm" v-if="secretInput.trim()" :title="$t('integrations.api.copy')" @click="copy(secretInput)">
+                    <AppIcon name="file-copy" />
+                  </Button>
+                  <Button variant="ghost" size="sm" :disabled="saving" :title="$t('integrations.api.generateSecret')" @click="confirmGenerateSecret" class="text-destructive hover:text-destructive"><Spinner v-if="saving" />
+                    <AppIcon name="refresh" />
+                  </Button>
                 </div>
                 <p v-if="showSecretSavedHint" class="secret-saved-hint">
                   {{ $t('integrations.api.secretSavedCopyHint') }}
@@ -303,21 +266,19 @@
         </div>
 
         <div class="examples">
-          <t-tabs
-            v-if="form.mode === 'signed_token'"
-            v-model="exampleTab"
-            class="snippet-tabs"
-          >
-            <t-tab-panel value="jwt" :label="$t('integrations.api.tokenSignExample')" />
-            <t-tab-panel value="curl" :label="$t('integrations.api.requestExample')" />
-          </t-tabs>
+          <Tabs v-if="form.mode === 'signed_token'" v-model="exampleTab" class="snippet-tabs">
+            <TabsList>
+              <TabsTrigger value="jwt">{{ $t('integrations.api.tokenSignExample') }}</TabsTrigger>
+              <TabsTrigger value="curl">{{ $t('integrations.api.requestExample') }}</TabsTrigger>
+            </TabsList>
+          </Tabs>
           <div class="code-panel">
             <div class="code-panel__toolbar">
               <span class="code-panel__label">{{ activeExampleLabel }}</span>
-              <t-button size="small" variant="text" class="code-panel__copy" @click="copy(activeExampleText)">
-                <template #icon><t-icon name="file-copy" /></template>
+              <Button variant="ghost" size="sm" @click="copy(activeExampleText)" class="code-panel__copy"><AppIcon name="file-copy" />
+                
                 {{ $t('integrations.api.copy') }}
-              </t-button>
+              </Button>
             </div>
             <pre class="code-panel__pre">{{ activeExampleText }}</pre>
           </div>
@@ -328,10 +289,10 @@
             <label>{{ $t('integrations.api.playgroundTitle') }}</label>
             <p>{{ $t('integrations.api.playgroundDesc') }}</p>
           </div>
-          <t-button variant="outline" @click="openPlaygroundDrawer">
-            <template #icon><t-icon name="code" /></template>
+          <Button variant="outline" @click="openPlaygroundDrawer"><AppIcon name="code" />
+            
             {{ $t('integrations.api.playgroundOpen') }}
-          </t-button>
+          </Button>
         </div>
       </section>
     </div>
@@ -353,10 +314,10 @@
       @cancel="handlePlaygroundDrawerCancel"
     >
       <template #footer-left>
-        <t-button v-if="playground.running" variant="outline" @click="stopPlayground">
-          <template #icon><t-icon name="close-circle" /></template>
+        <Button variant="outline" v-if="playground.running" @click="stopPlayground"><AppIcon name="close-circle" />
+          
           {{ $t('integrations.api.playgroundStop') }}
-        </t-button>
+        </Button>
         <span v-if="playgroundDisabledReason" class="footer-test-message">
           {{ playgroundDisabledReason }}
         </span>
@@ -367,34 +328,19 @@
 
         <div class="drawer-form-item">
           <label class="drawer-form-label">{{ $t('integrations.api.playgroundAgent') }}</label>
-          <t-select
-            v-model="playground.agent_id"
-            :options="agentOptions"
-            :loading="agentsLoading"
-            filterable
-            :placeholder="$t('integrations.api.playgroundAgentPlaceholder')"
-          />
+          <GsSearchSelect v-model="playground.agent_id" :options="agentOptions" :placeholder="$t('integrations.api.playgroundAgentPlaceholder')" />
           <p v-if="agentsError" class="drawer-form-desc drawer-form-desc--error">{{ agentsError }}</p>
         </div>
 
         <div class="drawer-form-item">
           <label class="drawer-form-label">{{ $t('integrations.api.playgroundExternalUser') }}</label>
-          <t-input
-            v-model="playground.external_user_id"
-            :disabled="form.mode === 'tenant'"
-            class="mono-input"
-            :placeholder="$t('integrations.api.playgroundExternalUserPlaceholder')"
-          />
+          <Input v-model="playground.external_user_id" :disabled="form.mode === 'tenant'" class="mono-input" :placeholder="$t('integrations.api.playgroundExternalUserPlaceholder')" />
           <p class="drawer-form-desc">{{ externalUserHint }}</p>
         </div>
 
         <div class="drawer-form-item">
           <label class="drawer-form-label">{{ $t('integrations.api.playgroundQuestion') }}</label>
-          <t-textarea
-            v-model="playground.query"
-            :autosize="{ minRows: 2, maxRows: 4 }"
-            :placeholder="$t('integrations.api.playgroundQuestionPlaceholder')"
-          />
+          <Textarea v-model="playground.query" rows="2" :placeholder="$t('integrations.api.playgroundQuestionPlaceholder')" class="max-h-[104px]" />
         </div>
       </section>
 
@@ -403,10 +349,10 @@
         <div class="code-panel playground-preview">
           <div class="code-panel__toolbar">
             <span class="code-panel__label">{{ $t('integrations.api.playgroundRequestPreview') }}</span>
-            <t-button size="small" variant="text" class="code-panel__copy" @click="copy(playgroundRequestPreview)">
-              <template #icon><t-icon name="file-copy" /></template>
+            <Button variant="ghost" size="sm" @click="copy(playgroundRequestPreview)" class="code-panel__copy"><AppIcon name="file-copy" />
+              
               {{ $t('integrations.api.copy') }}
-            </t-button>
+            </Button>
           </div>
           <pre class="code-panel__pre">{{ playgroundRequestPreview }}</pre>
         </div>
@@ -414,16 +360,19 @@
 
       <section class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('integrations.api.playgroundSectionResult') }}</h4>
-        <t-alert v-if="playground.error" theme="error" :message="playground.error" />
+        <Alert v-if="playground.error" variant="destructive">
+          <AppIcon name="error-circle" />
+          <AlertDescription>{{ playground.error }}</AlertDescription>
+        </Alert>
 
         <div v-if="hasPlaygroundResult" class="playground-results">
           <div v-if="form.mode === 'signed_token' && playground.signed_token" class="playground-step">
             <div class="playground-step__header">
               <span>{{ $t('integrations.api.playgroundGeneratedToken') }}</span>
-              <t-button size="small" variant="text" @click="copy(playground.signed_token)">
-                <template #icon><t-icon name="file-copy" /></template>
+              <Button variant="ghost" size="sm" @click="copy(playground.signed_token)"><AppIcon name="file-copy" />
+                
                 {{ $t('integrations.api.copy') }}
-              </t-button>
+              </Button>
             </div>
             <pre>{{ playground.signed_token }}</pre>
           </div>
@@ -431,9 +380,9 @@
           <div class="playground-step">
             <div class="playground-step__header">
               <span>{{ $t('integrations.api.playgroundStepSession') }}</span>
-              <t-tag size="small" :theme="playground.session_status === 'success' ? 'success' : 'default'" variant="light">
+              <Badge :variant="tagVariant(playground.session_status === 'success' ? 'success' : 'default')">
                 {{ playground.session_status || '-' }}
-              </t-tag>
+              </Badge>
             </div>
             <pre>{{ playground.session_response || '-' }}</pre>
           </div>
@@ -441,9 +390,9 @@
           <div class="playground-step">
             <div class="playground-step__header">
               <span>{{ $t('integrations.api.playgroundStepChat') }}</span>
-              <t-tag size="small" :theme="playground.chat_status === 'success' ? 'success' : 'default'" variant="light">
+              <Badge :variant="tagVariant(playground.chat_status === 'success' ? 'success' : 'default')">
                 {{ playground.chat_status || '-' }}
-              </t-tag>
+              </Badge>
             </div>
             <pre>{{ playground.stream_output || '-' }}</pre>
           </div>
@@ -480,20 +429,19 @@
           <div class="api-key-dialog-row__label">
             <label>{{ $t('integrations.api.apiKeyName') }}</label>
           </div>
-          <t-input
-            v-model="apiKeyForm.name"
-            :placeholder="$t('integrations.api.apiKeyNamePlaceholder')"
-          />
+          <Input v-model="apiKeyForm.name" :placeholder="$t('integrations.api.apiKeyNamePlaceholder')" />
         </div>
 
         <div class="api-key-dialog-row">
           <div class="api-key-dialog-row__label">
             <label>{{ $t('integrations.api.apiKeyAccessType') }}</label>
           </div>
-          <t-radio-group v-model="apiKeyAccessMode" class="mode-radio api-key-access-type-radio">
-            <t-radio-button value="scoped">{{ $t('integrations.api.apiKeyScopedAccess') }}</t-radio-button>
-            <t-radio-button value="full">{{ $t('integrations.api.capabilityTenantFull') }}</t-radio-button>
-          </t-radio-group>
+          <ToggleGroup type="single" variant="outline" :model-value="apiKeyAccessMode"
+            class="mode-radio api-key-access-type-radio flex-wrap justify-start"
+            @update:model-value="(v) => { if (v) apiKeyAccessMode = v as 'scoped' | 'full' }">
+            <ToggleGroupItem value="scoped" class="px-3">{{ $t('integrations.api.apiKeyScopedAccess') }}</ToggleGroupItem>
+            <ToggleGroupItem value="full" class="px-3">{{ $t('integrations.api.capabilityTenantFull') }}</ToggleGroupItem>
+          </ToggleGroup>
           <p class="scope-hint">
             {{
               apiKeyFullAccessEnabled
@@ -515,17 +463,13 @@
             >
               <div class="api-key-capability-group__header">
                 <span>{{ $t(group.labelKey) }}</span>
-                <t-button
-                  size="small"
-                  variant="text"
-                  @click="toggleCapabilityGroup(group, !capabilityGroupAllSelected(group))"
-                >
+                <Button variant="ghost" size="sm" @click="toggleCapabilityGroup(group, !capabilityGroupAllSelected(group))">
                   {{
                     capabilityGroupAllSelected(group)
                       ? $t('integrations.api.apiKeyCapabilityClearGroup')
                       : $t('integrations.api.apiKeyCapabilitySelectGroup')
                   }}
-                </t-button>
+                </Button>
               </div>
               <div class="api-key-capability-group__items">
                 <div
@@ -533,12 +477,13 @@
                   :key="capability.value"
                   class="api-key-capability-item"
                 >
-                  <t-checkbox
-                    :model-value="capabilitySelections[capability.value]"
-                    @change="handleCapabilityChange(capability.value, $event)"
-                  >
+                  <Label class="flex items-center gap-2 font-normal">
+                    <Checkbox
+                      :model-value="capabilitySelections[capability.value]"
+                      @update:model-value="(v) => handleCapabilityChange(capability.value, v === true)"
+                    />
                     {{ $t(capability.labelKey) }}
-                  </t-checkbox>
+                  </Label>
                   <p class="scope-hint">{{ $t(capability.hintKey) }}</p>
                 </div>
               </div>
@@ -550,13 +495,10 @@
           <div class="api-key-dialog-row__label">
             <label>{{ $t('integrations.api.apiKeyKnowledgeScope') }}</label>
           </div>
-          <t-select
+          <GsMultiSelect
             v-model="apiKeyForm.knowledge_base_ids"
-            multiple
-            filterable
-            clearable
-            :loading="knowledgeBasesLoading"
             :options="knowledgeBaseOptions"
+            :disabled="knowledgeBasesLoading"
             :placeholder="$t('integrations.api.apiKeyKnowledgeScopePlaceholder')"
           />
         </div>
@@ -583,20 +525,19 @@
           <div class="api-key-dialog-row__label">
             <label>{{ $t('integrations.api.apiKeyName') }}</label>
           </div>
-          <t-input
-            v-model="editingAPIKeyForm.name"
-            :placeholder="$t('integrations.api.apiKeyNamePlaceholder')"
-          />
+          <Input v-model="editingAPIKeyForm.name" :placeholder="$t('integrations.api.apiKeyNamePlaceholder')" />
         </div>
 
         <div class="api-key-dialog-row">
           <div class="api-key-dialog-row__label">
             <label>{{ $t('integrations.api.apiKeyAccessType') }}</label>
           </div>
-          <t-radio-group v-model="editingAPIKeyAccessMode" class="mode-radio api-key-access-type-radio">
-            <t-radio-button value="scoped">{{ $t('integrations.api.apiKeyScopedAccess') }}</t-radio-button>
-            <t-radio-button value="full">{{ $t('integrations.api.capabilityTenantFull') }}</t-radio-button>
-          </t-radio-group>
+          <ToggleGroup type="single" variant="outline" :model-value="editingAPIKeyAccessMode"
+            class="mode-radio api-key-access-type-radio flex-wrap justify-start"
+            @update:model-value="(v) => { if (v) editingAPIKeyAccessMode = v as 'scoped' | 'full' }">
+            <ToggleGroupItem value="scoped" class="px-3">{{ $t('integrations.api.apiKeyScopedAccess') }}</ToggleGroupItem>
+            <ToggleGroupItem value="full" class="px-3">{{ $t('integrations.api.capabilityTenantFull') }}</ToggleGroupItem>
+          </ToggleGroup>
           <p class="scope-hint">
             {{
               editingAPIKeyFullAccessEnabled
@@ -618,17 +559,13 @@
             >
               <div class="api-key-capability-group__header">
                 <span>{{ $t(group.labelKey) }}</span>
-                <t-button
-                  size="small"
-                  variant="text"
-                  @click="toggleEditingCapabilityGroup(group, !editingCapabilityGroupAllSelected(group))"
-                >
+                <Button variant="ghost" size="sm" @click="toggleEditingCapabilityGroup(group, !editingCapabilityGroupAllSelected(group))">
                   {{
                     editingCapabilityGroupAllSelected(group)
                       ? $t('integrations.api.apiKeyCapabilityClearGroup')
                       : $t('integrations.api.apiKeyCapabilitySelectGroup')
                   }}
-                </t-button>
+                </Button>
               </div>
               <div class="api-key-capability-group__items">
                 <div
@@ -636,12 +573,13 @@
                   :key="capability.value"
                   class="api-key-capability-item"
                 >
-                  <t-checkbox
-                    :model-value="editingCapabilitySelections[capability.value]"
-                    @change="editingCapabilitySelections[capability.value] = Boolean($event)"
-                  >
+                  <Label class="flex items-center gap-2 font-normal">
+                    <Checkbox
+                      :model-value="editingCapabilitySelections[capability.value]"
+                      @update:model-value="(v) => (editingCapabilitySelections[capability.value] = v === true)"
+                    />
                     {{ $t(capability.labelKey) }}
-                  </t-checkbox>
+                  </Label>
                   <p class="scope-hint">{{ $t(capability.hintKey) }}</p>
                 </div>
               </div>
@@ -653,13 +591,10 @@
           <div class="api-key-dialog-row__label">
             <label>{{ $t('integrations.api.apiKeyKnowledgeScope') }}</label>
           </div>
-          <t-select
+          <GsMultiSelect
             v-model="editingAPIKeyForm.knowledge_base_ids"
-            multiple
-            filterable
-            clearable
-            :loading="knowledgeBasesLoading"
             :options="knowledgeBaseOptions"
+            :disabled="knowledgeBasesLoading"
             :placeholder="$t('integrations.api.apiKeyKnowledgeScopePlaceholder')"
           />
           <p class="scope-hint">{{ $t('integrations.api.editApiKeyScopeHint') }}</p>
@@ -671,8 +606,25 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import GsMultiSelect from '@/components/gs/GsMultiSelect.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { NumberField, NumberFieldContent, NumberFieldInput } from '@/components/ui/number-field'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
+import { confirmDialog } from '@/lib/confirm'
 import { useI18n } from 'vue-i18n'
 import { copyWithToast } from '@/utils/clipboard'
 import { BUILTIN_SMART_REASONING_ID, type CustomAgent } from '@/api/agent'
@@ -1180,7 +1132,7 @@ async function loadAPIKeys() {
       apiKey.value = apiKeys.value[0].api_key || ''
     }
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.api.loadApiKeysFailed'))
+    toast.error(err?.message || t('integrations.api.loadApiKeysFailed'))
   } finally {
     apiKeysLoading.value = false
   }
@@ -1246,16 +1198,13 @@ function triggerAutoSave() {
 }
 
 function confirmGenerateSecret() {
-  const dialog = DialogPlugin.confirm({
-    header: t('integrations.api.hmacSecretResetConfirmTitle'),
+  void confirmDialog({
+    title: t('integrations.api.hmacSecretResetConfirmTitle'),
     body: t('integrations.api.hmacSecretResetConfirmBody'),
-    confirmBtn: { content: t('integrations.api.hmacSecretResetConfirmOk'), theme: 'danger' },
-    cancelBtn: t('integrations.api.hmacSecretResetConfirmCancel'),
-    onConfirm: async () => {
-      await generateSecret()
-      dialog.destroy()
-    },
-    onClose: () => dialog.destroy(),
+    confirmText: t('integrations.api.hmacSecretResetConfirmOk'),
+    cancelText: t('integrations.api.hmacSecretResetConfirmCancel'),
+    destructive: true,
+    onConfirm: () => generateSecret(),
   })
 }
 
@@ -1270,7 +1219,7 @@ async function generateSecret() {
 async function saveIfNeeded(options: { showSuccess?: boolean } = {}) {
   if (!hasUnsavedPrincipalChanges.value) return true
   if (!canAutoSave.value) {
-    MessagePlugin.error(t('integrations.api.autoSaveNeedSecret'))
+    toast.error(t('integrations.api.autoSaveNeedSecret'))
     return false
   }
   saving.value = true
@@ -1297,13 +1246,13 @@ async function saveIfNeeded(options: { showSuccess?: boolean } = {}) {
       showHMACSecret.value = true
     }
     if (options.showSuccess) {
-      MessagePlugin.success(
+      toast.success(
         secretBeingSaved ? t('integrations.api.secretSavedCopyHint') : t('integrations.api.saveSuccess'),
       )
     }
     return true
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.api.saveFailed'))
+    toast.error(err?.message || t('integrations.api.saveFailed'))
     return false
   } finally {
     saving.value = false
@@ -1408,9 +1357,9 @@ const onDesktopBindPublicChange = async (value: boolean) => {
   if (typeof fn !== 'function') return
   try {
     await Promise.resolve(fn(next))
-    MessagePlugin.success(t('tenant.api.desktopBindPublicSaved'))
+    toast.success(t('tenant.api.desktopBindPublicSaved'))
   } catch (err: unknown) {
-    MessagePlugin.error(err instanceof Error ? err.message : t('tenant.api.desktopBindPublicSaveFailed'))
+    toast.error(err instanceof Error ? err.message : t('tenant.api.desktopBindPublicSaveFailed'))
     desktopBindPublicInput.value = !next
   }
 }
@@ -1419,16 +1368,16 @@ const saveDesktopPort = async () => {
   const value = desktopPortInput.value
   const port = typeof value === 'number' && !Number.isNaN(value) ? Math.floor(value) : 0
   if (port < 0 || port > 65535) {
-    MessagePlugin.warning(t('tenant.api.desktopPortInvalid'))
+    toast.warning(t('tenant.api.desktopPortInvalid'))
     return
   }
   const fn = (window as WeKnoraDesktopWindow).go?.main?.App?.SetDesktopHTTPPortSetting
   if (typeof fn !== 'function') return
   try {
     await Promise.resolve(fn(port))
-    MessagePlugin.success(t('tenant.api.desktopPortSaved'))
+    toast.success(t('tenant.api.desktopPortSaved'))
   } catch (err: unknown) {
-    MessagePlugin.error(err instanceof Error ? err.message : t('tenant.api.desktopPortSaveFailed'))
+    toast.error(err instanceof Error ? err.message : t('tenant.api.desktopPortSaveFailed'))
   }
 }
 
@@ -1449,11 +1398,11 @@ function openCreateAPIKeyDialog() {
 
 async function createScopedAPIKey() {
   if (!apiKeyForm.name.trim()) {
-    MessagePlugin.error(t('integrations.api.apiKeyNameRequired'))
+    toast.error(t('integrations.api.apiKeyNameRequired'))
     return
   }
   if (!apiKeyFullAccessEnabled.value && selectedCapabilities().length === 0) {
-    MessagePlugin.error(t('integrations.api.apiKeyCapabilitiesRequired'))
+    toast.error(t('integrations.api.apiKeyCapabilitiesRequired'))
     return
   }
   apiKeyCreating.value = true
@@ -1471,10 +1420,10 @@ async function createScopedAPIKey() {
     }
     apiKeyDialogVisible.value = false
     apiKey.value = resp.data.api_key
-    MessagePlugin.success(t('integrations.api.apiKeyCreated'))
+    toast.success(t('integrations.api.apiKeyCreated'))
     await loadAPIKeys()
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.api.createApiKeyFailed'))
+    toast.error(err?.message || t('integrations.api.createApiKeyFailed'))
   } finally {
     apiKeyCreating.value = false
   }
@@ -1503,11 +1452,11 @@ async function saveAPIKeyConfiguration() {
   const key = editingAPIKey.value
   if (!key) return
   if (!editingAPIKeyForm.name.trim()) {
-    MessagePlugin.error(t('integrations.api.apiKeyNameRequired'))
+    toast.error(t('integrations.api.apiKeyNameRequired'))
     return
   }
   if (!editingAPIKeyFullAccessEnabled.value && editingSelectedCapabilities.value.length === 0) {
-    MessagePlugin.error(t('integrations.api.apiKeyCapabilitiesRequired'))
+    toast.error(t('integrations.api.apiKeyCapabilitiesRequired'))
     return
   }
   apiKeyScopeSaving.value = true
@@ -1524,36 +1473,33 @@ async function saveAPIKeyConfiguration() {
     }
     apiKeyScopeDialogVisible.value = false
     editingAPIKey.value = null
-    MessagePlugin.success(t('integrations.api.updateApiKeyScopeSuccess'))
+    toast.success(t('integrations.api.updateApiKeyScopeSuccess'))
     await loadAPIKeys()
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.api.updateApiKeyScopeFailed'))
+    toast.error(err?.message || t('integrations.api.updateApiKeyScopeFailed'))
   } finally {
     apiKeyScopeSaving.value = false
   }
 }
 
 function confirmDeleteAPIKey(id: number) {
-  const dialog = DialogPlugin.confirm({
-    header: t('integrations.api.deleteApiKey'),
+  void confirmDialog({
+    title: t('integrations.api.deleteApiKey'),
     body: t('integrations.api.deleteApiKeyConfirm'),
-    confirmBtn: { content: t('integrations.api.deleteApiKey'), theme: 'danger' },
-    cancelBtn: t('common.cancel'),
-    onConfirm: async () => {
-      await deleteScopedAPIKey(id)
-      dialog.destroy()
-    },
-    onClose: () => dialog.destroy(),
+    confirmText: t('integrations.api.deleteApiKey'),
+    cancelText: t('common.cancel'),
+    destructive: true,
+    onConfirm: () => deleteScopedAPIKey(id),
   })
 }
 
 async function deleteScopedAPIKey(id: number) {
   const resp = await deleteTenantAPIKey(tenantId.value, id)
   if (!resp.success) {
-    MessagePlugin.error(resp.message || t('integrations.api.deleteApiKeyFailed'))
+    toast.error(resp.message || t('integrations.api.deleteApiKeyFailed'))
     return
   }
-  MessagePlugin.success(t('integrations.api.deleteApiKeySuccess'))
+  toast.success(t('integrations.api.deleteApiKeySuccess'))
   await loadAPIKeys()
 }
 
@@ -1712,7 +1658,7 @@ async function runPlayground() {
       throw new Error(result.error || t('integrations.api.playgroundFailed'))
     }
     playground.chat_status = 'success'
-    MessagePlugin.success(t('integrations.api.playgroundSuccess', {
+    toast.success(t('integrations.api.playgroundSuccess', {
       ms: Math.round(performance.now() - startedAt),
     }))
   } catch (err: any) {
@@ -1811,8 +1757,8 @@ onBeforeUnmount(stopPlayground)
   flex: 1;
   min-width: 0;
 
-  :deep(.t-input-number),
-  :deep(.t-input__wrap) {
+  :deep([data-slot=number-field]),
+  :deep([data-slot=input-group]) {
     width: 100%;
   }
 
@@ -2145,19 +2091,19 @@ onBeforeUnmount(stopPlayground)
     }
   }
 
-  :deep(.t-input),
-  :deep(.t-select__wrap) {
+  :deep([data-slot=input]),
+  :deep([data-slot=select-trigger]) {
     border-radius: var(--app-radius-xs);
   }
 
-  :deep(.t-input) {
+  :deep([data-slot=input]) {
     background-color: var(--td-bg-color-secondarycontainer);
     border-color: transparent;
     box-shadow: none !important;
   }
 
-  :deep(.t-input:hover),
-  :deep(.t-input.t-is-focused) {
+  :deep([data-slot=input]:hover),
+  :deep([data-slot=input]:focus) {
     border-color: var(--td-component-border);
     background-color: var(--td-bg-color-container);
   }
@@ -2322,12 +2268,12 @@ onBeforeUnmount(stopPlayground)
   }
 
   .secret-mono-input {
-    :deep(.t-input__suffix) {
+    :deep([data-slot=input-group-addon]) {
       display: none;
     }
   }
 
-  :deep(.t-button) {
+  :deep([data-slot=button]) {
     flex: 0 0 auto;
   }
 }
@@ -2362,25 +2308,22 @@ onBeforeUnmount(stopPlayground)
 .snippet-tabs {
   margin-bottom: 8px;
 
-  :deep(.t-tabs__nav) {
+  :deep([data-slot=tabs-list]) {
     min-height: 36px;
   }
 
-  :deep(.t-tabs__nav-item) {
+  :deep([data-slot=tabs-trigger]) {
     font-size: var(--app-text-md);
     height: 36px;
     line-height: 36px;
     color: var(--td-text-color-secondary);
   }
 
-  :deep(.t-tabs__nav-item.t-is-active) {
+  :deep([data-slot=tabs-trigger][data-state=active]) {
     color: var(--td-text-color-primary);
     font-weight: 500;
   }
 
-  :deep(.t-tabs__bar) {
-    background: var(--td-brand-color);
-  }
 }
 
 .code-panel {
@@ -2408,12 +2351,12 @@ onBeforeUnmount(stopPlayground)
   &__copy {
     flex-shrink: 0;
 
-    :deep(.t-button__text) {
+    :deep(span) {
       display: inline-flex;
       align-items: center;
     }
 
-    :deep(.t-icon) {
+    :deep(svg) {
       display: inline-flex;
       align-items: center;
     }
@@ -2450,7 +2393,7 @@ onBeforeUnmount(stopPlayground)
   overflow-wrap: anywhere;
 }
 
-.mono-textarea :deep(.t-textarea__inner) {
+.mono-textarea :deep(textarea) {
   font-family: var(--app-font-family-mono);
   font-size: var(--app-text-sm);
 }
@@ -2576,12 +2519,12 @@ onBeforeUnmount(stopPlayground)
   .mode-radio {
     width: 100%;
 
-    :deep(.t-radio-group) {
+    :deep([data-slot=toggle-group]) {
       display: flex;
       width: 100%;
     }
 
-    :deep(.t-radio-button) {
+    :deep([data-slot=toggle-group-item]) {
       flex: 1 1 0;
       min-width: 0;
     }

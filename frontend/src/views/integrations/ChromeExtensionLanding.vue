@@ -18,7 +18,7 @@
         @click="openChromeStore"
       >
         <template #icon>
-          <t-icon name="extension" size="18px" />
+          <AppIcon name="extension" :size="18" />
         </template>
       </IntegrationExternalCta>
     </template>
@@ -33,7 +33,7 @@
           <div class="capability-grid">
             <div v-for="key in capabilityKeys" :key="key" class="capability-card">
               <div class="capability-card__icon">
-                <t-icon :name="capabilityIcons[key]" />
+                <AppIcon :name="capabilityIcons[key]" />
               </div>
               <h5 class="capability-card__title">{{ $t(`integrations.chrome.capabilities.${key}.title`) }}</h5>
               <p class="capability-card__desc">{{ $t(`integrations.chrome.capabilities.${key}.desc`) }}</p>
@@ -53,26 +53,15 @@
               <div class="landing-step-body">
                 <div class="landing-step-title">{{ $t(`integrations.chrome.steps.${step}.title`) }}</div>
                 <p class="landing-step-desc">{{ $t(`integrations.chrome.steps.${step}.desc`) }}</p>
-                <t-button
-                  v-if="step === 'api'"
-                  size="small"
-                  variant="outline"
-                  class="landing-step-action"
-                  @click="openApiSettings"
-                >
+                <Button variant="outline" size="sm" v-if="step === 'api'" @click="openApiSettings" class="landing-step-action">
                   {{ $t('integrations.chrome.openApiSettings') }}
-                </t-button>
+                </Button>
                 <div v-if="step === 'connect'" class="landing-step-embed credential-row">
                   <div class="api-key-control landing-api-control">
-                    <t-input :model-value="apiBaseUrlDisplay" readonly class="mono-text-input" />
-                    <t-button
-                      size="small"
-                      variant="text"
-                      :title="$t('integrations.chrome.copy')"
-                      @click="copyApiUrl"
-                    >
-                      <t-icon name="file-copy" size="16px" />
-                    </t-button>
+                    <Input :model-value="apiBaseUrlDisplay" readonly class="mono-text-input" />
+                    <Button variant="ghost" size="sm" :title="$t('integrations.chrome.copy')" @click="copyApiUrl">
+                      <AppIcon name="file-copy" :size="16" />
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -89,6 +78,9 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { copyWithToast } from '@/utils/clipboard'
 import { useRouter } from 'vue-router'
 import { CHROME_EXTENSION_URL } from '@/config/integrations'

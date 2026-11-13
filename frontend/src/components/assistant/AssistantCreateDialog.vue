@@ -1,8 +1,9 @@
 <template>
-  <t-dialog v-model:visible="visible" width="520px" placement="center"
-    dialog-class-name="assistant-create-dialog" :z-index="2300" :close-on-overlay-click="false" :close-btn="false">
-    <template #header>
-      <div class="assistant-create__heading">
+  <Dialog v-model:open="visible">
+    <DialogContent :show-close-button="false" class="assistant-create-dialog gs-ui gap-0 p-0 sm:max-w-[520px]"
+      @interact-outside.prevent>
+    <DialogHeader class="assistant-create-dialog__header">
+      <DialogTitle class="assistant-create__heading">
         <ResourceIcon type="assistant" :size="18" class="assistant-create__icon" aria-hidden="true" />
         <span>{{ t(`assistant.create.${kind}Title`) }}</span>
         <button type="button" class="assistant-create__close" :aria-label="t('common.close')" @click="visible = false">
@@ -10,30 +11,34 @@
             <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           </svg>
         </button>
-      </div>
-    </template>
-    <div class="assistant-create">
+      </DialogTitle>
+      <DialogDescription class="sr-only">{{ t(`assistant.create.${kind}Hint`) }}</DialogDescription>
+    </DialogHeader>
+    <div class="assistant-create assistant-create-dialog__body">
       <p class="assistant-create__hint">{{ t(`assistant.create.${kind}Hint`) }}</p>
       <label class="assistant-create__field">
         <span class="assistant-create__label">{{ t('assistant.create.requestLabel') }}</span>
-        <t-textarea v-model="description"
-          :placeholder="t(`assistant.create.${kind}Placeholder`)" :autosize="{ minRows: 4, maxRows: 8 }"
-          :maxlength="2000" autofocus />
+        <Textarea v-model="description" :placeholder="t(`assistant.create.${kind}Placeholder`)" rows="4" :maxlength="2000" autofocus class="max-h-[192px]" />
       </label>
     </div>
-    <template #footer>
+    <DialogFooter class="assistant-create-dialog__footer">
       <div class="assistant-create__actions">
-        <t-button variant="outline" theme="default" @click="manual">{{ t('assistant.create.manual') }}</t-button>
-        <t-button theme="primary" :disabled="!description.trim()" :loading="submitting" @click="create">
-          <template #icon><ResourceIcon type="assistant" :size="16" /></template>
+        <Button variant="outline" @click="manual">{{ t('assistant.create.manual') }}</Button>
+        <Button :disabled="(!description.trim()) || (submitting)" @click="create"><Spinner v-if="submitting" /><ResourceIcon v-else type="assistant" :size="16" />
+          
           {{ t('assistant.create.start') }}
-        </t-button>
+        </Button>
       </div>
-    </template>
-  </t-dialog>
+    </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'
@@ -69,7 +74,7 @@ async function create() {
 </script>
 
 <style lang="less">
-.t-dialog.assistant-create-dialog {
+.assistant-create-dialog {
   display: flex;
   flex-direction: column;
   max-width: calc(100vw - var(--assistant-dock-width, 0px) - 32px);
@@ -80,26 +85,23 @@ async function create() {
   border: 1px solid var(--td-component-stroke);
   border-radius: var(--app-radius-xl);
 
-  .t-dialog__header {
+  .assistant-create-dialog__header {
     flex-shrink: 0;
     padding: 20px 52px 0 24px;
   }
 
-  .t-dialog__body {
+  .assistant-create-dialog__body {
     min-height: 0;
     padding: 12px 24px 24px;
   }
 
-  .t-dialog__footer {
+  .assistant-create-dialog__footer {
     box-sizing: border-box;
     flex-shrink: 0;
     padding: 16px 24px;
     border-top: 1px solid var(--td-component-stroke);
   }
 
-  .assistant-create__actions .t-button + .t-button {
-    margin-left: 0;
-  }
 
 }
 </style>

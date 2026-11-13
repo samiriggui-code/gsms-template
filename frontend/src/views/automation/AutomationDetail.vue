@@ -2,10 +2,10 @@
   <SettingDrawer :visible="visible" :title="automation?.name || ''" icon="time" width="720px" :min-width="480"
     :max-width="960" storage-key="setting-drawer:width:automation-detail" class="automation-detail-drawer" hide-footer
     :z-index="2300" @update:visible="(v: boolean) => !v && close()">
-    <template #headerIcon><t-icon name="time" class="automation-detail__header-icon" /></template>
+    <template #headerIcon><AppIcon name="time" class="automation-detail__header-icon" /></template>
     <template v-if="automation" #subtitle>
       <span class="automation-detail__subtitle">
-        <t-tag v-if="hasEndedOnceSchedule(automation)" size="small" variant="light" :title="t('automation.scheduleEndedHint')">{{ t('automation.scheduleEnded') }}</t-tag>
+        <Badge variant="secondary" v-if="hasEndedOnceSchedule(automation)" :title="t('automation.scheduleEndedHint')">{{ t('automation.scheduleEnded') }}</Badge>
         <AutomationStatusTag v-else-if="!automation.enabled" status="paused" />
         <span>{{ describeTrigger(automation.trigger, t, locale) }} · {{ automation.trigger.timezone || 'UTC' }}</span>
       </span>
@@ -13,19 +13,17 @@
 
     <template v-if="automation" #header-actions>
       <div class="automation-detail__actions">
-        <t-popconfirm :content="t('automation.runConfirm', { name: automation.name })" theme="default" placement="bottom-right"
-          :confirm-btn="{ content: t('automation.actions.runNow'), theme: 'primary' }" :cancel-btn="t('common.cancel')"
-          :popup-props="{ zIndex: 2600, disabled: !!busy }" @confirm="runNow">
+        <GsConfirm :content="t('automation.runConfirm', { name: automation.name })" :confirm-text="t('automation.actions.runNow')" :cancel-text="t('common.cancel')" @confirm="runNow">
           <button type="button" class="automation-detail__icon-btn" :disabled="!!busy" :aria-busy="busy === 'run'"
             :title="t('automation.actions.runNow')" :aria-label="t('automation.actions.runNow')">
-            <t-loading v-if="busy === 'run'" size="14px" />
+            <Spinner v-if="busy === 'run'" />
             <ChatActionIcon v-else name="play" />
           </button>
-        </t-popconfirm>
+        </GsConfirm>
         <button v-if="!hasEndedOnceSchedule(automation)" type="button" class="automation-detail__icon-btn" :disabled="!!busy" :aria-busy="busy === 'toggle'"
           :title="automation.enabled ? t('automation.actions.pause') : t('automation.actions.resume')"
           :aria-label="automation.enabled ? t('automation.actions.pause') : t('automation.actions.resume')" @click="toggle">
-          <t-loading v-if="busy === 'toggle'" size="14px" />
+          <Spinner v-if="busy === 'toggle'" />
           <ChatActionIcon v-else :name="automation.enabled ? 'pause' : 'resume'" />
         </button>
         <button type="button" class="automation-detail__icon-btn" :title="t('common.edit')"
@@ -35,9 +33,11 @@
       </div>
     </template>
 
-    <template v-if="automation">
-      <t-alert v-if="!automation.enabled && automation.paused_reason" theme="warning" class="automation-detail__alert"
-        :message="t('automation.detail.pausedBecause', { reason: automation.paused_reason })" />
+    <div v-if="automation" class="gs-ui contents">
+      <Alert v-if="!automation.enabled && automation.paused_reason" class="automation-detail__alert">
+        <AppIcon name="error-circle" />
+        <AlertDescription>{{ t('automation.detail.pausedBecause', { reason: automation.paused_reason }) }}</AlertDescription>
+      </Alert>
       <section class="automation-detail__brief" :aria-label="t('automation.detail.task')">
         <div class="automation-detail__brief-heading">
           <div class="automation-detail__brief-context">
@@ -47,33 +47,33 @@
               <span :title="t('automation.fields.sessionMode')">{{ t(`automation.sessionMode.${automation.session_mode}`) }}</span>
             </div>
           </div>
-          <t-popup v-model:visible="grantsVisible" trigger="click" placement="bottom-right" :z-index="2600">
-            <button type="button" class="automation-detail__grants-trigger" :class="{ 'is-attention': candidates.length }"
+          <Popover v-model:open="grantsVisible">
+<PopoverTrigger as-child><button type="button" class="automation-detail__grants-trigger" :class="{ 'is-attention': candidates.length }"
               :aria-expanded="grantsVisible">
-              <t-icon name="secured" size="14px" />
+              <AppIcon name="secured" :size="14" />
               {{ t('automation.detail.grants') }}
               <span v-if="candidates.length || grants.length" class="automation-detail__count"
                 :title="candidates.length ? t('automation.grants.candidates') : t('automation.grants.active')">
                 {{ candidates.length || grants.length }}
               </span>
-              <t-icon name="chevron-down" size="12px" />
-            </button>
-            <template #content>
+              <AppIcon name="chevron-down" :size="12" />
+            </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1">
               <div class="automation-detail__grants-panel" role="region" :aria-label="t('automation.detail.grants')">
                 <h3>{{ t('automation.detail.grants') }}</h3>
                 <p class="automation-detail__muted">{{ t('automation.grants.intro') }}</p>
-                <div v-if="grantsLoading" class="automation-detail__loading"><t-loading size="small" /></div>
+                <div v-if="grantsLoading" class="automation-detail__loading"><Spinner /></div>
                 <template v-else>
                   <ul v-if="grants.length" class="automation-detail__list">
                     <li v-for="grant in grants" :key="grant.id" class="automation-grant">
                       <span class="automation-grant__label">{{ grant.label || grant.grant_key }}</span>
-                      <t-tag size="small" variant="light" :theme="grant.risk === 'destructive' ? 'danger' : 'warning'">
+                      <Badge :variant="tagVariant(grant.risk === 'destructive' ? 'danger' : 'warning')">
                         {{ t(`automation.risk.${grant.risk}`, grant.risk) }}
-                      </t-tag>
+                      </Badge>
                       <span v-if="grant.lapse" class="automation-grant__lapse">{{ t('automation.grants.lapsed') }}</span>
-                      <t-link theme="danger" hover="color" class="automation-grant__action" @click="revoke(grant)">
+                      <Button variant="link" size="sm" class="automation-grant__action h-auto p-0 text-destructive" @click="revoke(grant)">
                         {{ t('automation.grants.revoke') }}
-                      </t-link>
+                      </Button>
                     </li>
                   </ul>
                   <template v-if="candidates.length">
@@ -81,21 +81,21 @@
                     <ul class="automation-detail__list">
                       <li v-for="candidate in candidates" :key="candidate.prompt_id" class="automation-grant">
                         <span class="automation-grant__label">{{ candidate.label || candidate.tool }}</span>
-                        <t-tag size="small" variant="light" :theme="candidate.risk === 'destructive' ? 'danger' : 'warning'">
+                        <Badge :variant="tagVariant(candidate.risk === 'destructive' ? 'danger' : 'warning')">
                           {{ t(`automation.risk.${candidate.risk}`, candidate.risk) }}
-                        </t-tag>
+                        </Badge>
                         <span v-if="candidate.service_name" class="automation-grant__meta">{{ candidate.service_name }}</span>
-                        <t-link theme="primary" hover="color" class="automation-grant__action" @click="allow(candidate)">
+                        <Button variant="link" size="sm" class="automation-grant__action h-auto p-0" @click="allow(candidate)">
                           {{ t('automation.grants.allow') }}
-                        </t-link>
+                        </Button>
                       </li>
                     </ul>
                   </template>
                   <p v-if="!grants.length && !candidates.length" class="automation-detail__muted">{{ t('automation.grants.none') }}</p>
                 </template>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+</Popover>
         </div>
         <div
           ref="instructionScroller"
@@ -118,7 +118,7 @@
           :aria-expanded="instructionExpanded"
           @click="toggleInstruction"
         >
-          <t-icon :name="instructionExpanded ? 'chevron-up' : 'chevron-down'" size="16px" />
+          <AppIcon :name="instructionExpanded ? 'chevron-up' : 'chevron-down'" :size="16" />
         </button>
       </section>
 
@@ -132,7 +132,7 @@
             <time :datetime="automation.next_run_at">{{ when(automation.next_run_at) }}</time>
           </span>
         </div>
-        <div v-if="runsLoading && !runs.length" class="automation-detail__loading"><t-loading size="small" /></div>
+        <div v-if="runsLoading && !runs.length" class="automation-detail__loading"><Spinner /></div>
         <p v-else-if="!runs.length" class="automation-detail__muted">{{ t('automation.detail.noRuns') }}</p>
         <div v-else class="automation-detail__timeline">
           <section v-for="group in runGroups" :key="group.date" class="automation-detail__day">
@@ -146,10 +146,10 @@
                     <span class="automation-run__meta">
                       {{ t(`automation.runTrigger.${run.trigger_kind}`) }}<template v-if="duration(run)"> · {{ duration(run) }}</template>
                     </span>
-                    <t-link v-if="cancellable(run)" theme="danger" hover="color" class="automation-run__stop"
+                    <Button v-if="cancellable(run)" variant="link" size="sm" class="automation-run__stop h-auto p-0 text-destructive"
                       :disabled="run.cancel_requested" @click="cancel(run)">
                       {{ run.cancel_requested ? t('automation.detail.stopping') : t('automation.actions.stop') }}
-                    </t-link>
+                    </Button>
                   </div>
                   <component :is="run.session_id ? 'button' : 'div'" class="automation-run__result"
                     :type="run.session_id ? 'button' : undefined"
@@ -158,7 +158,7 @@
                     <p v-if="run.error" class="automation-run__text is-error">{{ run.error }}</p>
                     <p v-else-if="run.answer" class="automation-run__text">{{ run.answer }}</p>
                     <span v-else class="automation-detail__muted">{{ t(`automation.status.${run.status}`) }}</span>
-                    <t-icon v-if="run.session_id" name="arrow-right-up" size="16px" class="automation-run__chevron" />
+                    <AppIcon v-if="run.session_id" name="arrow-right-up" :size="16" class="automation-run__chevron" />
                   </component>
                   <AssistantActionsButton v-if="run.status === 'succeeded' && run.answer" :label="t('assistant.actions.analyzeRun')"
                     :actions="runAssistantActions(run)"
@@ -169,21 +169,30 @@
           </section>
         </div>
         <div v-if="runs.length < runsTotal" class="automation-detail__more">
-          <t-button size="small" variant="text" :loading="runsLoading" @click="loadRuns(false)">
+          <Button variant="ghost" size="sm" :disabled="runsLoading" @click="loadRuns(false)"><Spinner v-if="runsLoading" />
             {{ t('common.loadMore') }}
-          </t-button>
+          </Button>
         </div>
       </section>
-    </template>
+    </div>
 
   </SettingDrawer>
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
+import { confirmDialog } from '@/lib/confirm'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   addAutomationGrant,
   cancelAutomationRun,
@@ -328,7 +337,7 @@ async function loadRuns(reset: boolean) {
     runsTotal.value = res.total ?? runs.value.length
     runsPage.value = page
   } catch (e: any) {
-    if (version === detailVersion) MessagePlugin.error(e?.message || t('common.operationFailed'))
+    if (version === detailVersion) toast.error(e?.message || t('common.operationFailed'))
   } finally {
     if (version === detailVersion) {
       runsLoading.value = false
@@ -379,7 +388,7 @@ async function loadGrants() {
     grants.value = g.data ?? []
     candidates.value = c.data ?? []
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.operationFailed'))
+    toast.error(e?.message || t('common.operationFailed'))
   } finally {
     grantsLoading.value = false
   }
@@ -413,14 +422,14 @@ async function runNow() {
   busy.value = 'run'
   try {
     const res = await runAutomationNow(a.id)
-    MessagePlugin.success(t('automation.messages.queued'))
+    toast.success(t('automation.messages.queued'))
     if (res.data) {
       grantsVisible.value = false
       runs.value = [res.data, ...runs.value]
       runsTotal.value += 1
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.operationFailed'))
+    toast.error(e?.message || t('common.operationFailed'))
   } finally {
     busy.value = ''
   }
@@ -430,7 +439,7 @@ async function toggle() {
   const a = props.automation
   if (!a || busy.value) return
   if (hasEndedOnceSchedule(a)) {
-    MessagePlugin.warning(t('automation.scheduleEndedHint'))
+    toast.warning(t('automation.scheduleEndedHint'))
     return
   }
   busy.value = 'toggle'
@@ -438,7 +447,7 @@ async function toggle() {
     const res = a.enabled ? await pauseAutomation(a.id) : await resumeAutomation(a.id)
     emit('changed', res.data)
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.operationFailed'))
+    toast.error(e?.message || t('common.operationFailed'))
   } finally {
     busy.value = ''
   }
@@ -454,7 +463,7 @@ async function cancel(run: AutomationRun) {
     const res = await cancelAutomationRun(run.id)
     runs.value = runs.value.map((r) => (r.id === run.id ? res.data : r))
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.operationFailed'))
+    toast.error(e?.message || t('common.operationFailed'))
   }
 }
 
@@ -463,20 +472,19 @@ function allow(candidate: AutomationGrantCandidate) {
   if (!a) return
   grantsVisible.value = false
   const destructive = candidate.risk === 'destructive'
-  const dialog = DialogPlugin.confirm({
-    header: t('automation.grants.allowTitle'),
+  void confirmDialog({
+    title: t('automation.grants.allowTitle'),
     body: t(destructive ? 'automation.grants.allowDestructiveBody' : 'automation.grants.allowBody', {
       label: candidate.label || candidate.tool,
     }),
-    theme: destructive ? 'danger' : 'warning',
-    confirmBtn: { content: t('automation.grants.allow'), theme: destructive ? 'danger' : 'primary' },
+    confirmText: t('automation.grants.allow'),
+    destructive,
     onConfirm: async () => {
-      dialog.hide()
       try {
         await addAutomationGrant(a.id, candidate.prompt_id)
         await loadGrants()
       } catch (e: any) {
-        MessagePlugin.error(e?.message || t('common.operationFailed'))
+        toast.error(e?.message || t('common.operationFailed'))
       }
     },
   })
@@ -487,7 +495,7 @@ async function revoke(grant: AutomationGrant) {
     await revokeAutomationGrant(grant.id)
     await loadGrants()
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.operationFailed'))
+    toast.error(e?.message || t('common.operationFailed'))
   }
 }
 </script>

@@ -25,7 +25,7 @@
     else that depends on credential state.
 -->
 <template>
-  <div class="credential-resource">
+  <div class="credential-resource gs-ui">
     <div v-for="field in fields" :key="field.key" class="credential-row">
       <!--
         Per-field label, rendered only when there is more than one credential
@@ -54,30 +54,29 @@
           :title="pendingRemove[field.key] ? '' : t('credential.configured')"
         >
           <template v-if="pendingRemove[field.key]">
-            <t-icon name="error-circle-filled" class="status-icon warn" />
+            <AppIcon name="error-circle-filled" class="status-icon warn" />
             <span class="credential-faux-text danger">{{ t('credential.confirmRemovePrompt') }}</span>
             <div class="credential-actions">
-              <t-button size="small" variant="text" @click="cancelPendingRemove(field.key)">
+              <Button variant="ghost" size="sm" @click="cancelPendingRemove(field.key)">
                 {{ t('common.cancel') }}
-              </t-button>
+              </Button>
               <span class="action-divider"></span>
-              <t-button size="small" variant="text" theme="danger" :loading="busy[field.key] === 'remove'"
-                @click="confirmRemove(field)">
+              <Button variant="ghost" size="sm" :disabled="busy[field.key] === 'remove'" @click="confirmRemove(field)" class="text-destructive hover:text-destructive"><Spinner v-if="busy[field.key] === 'remove'" />
                 {{ t('credential.confirmRemove') }}
-              </t-button>
+              </Button>
             </div>
           </template>
           <template v-else>
-            <t-icon name="check-circle-filled" class="status-icon success" />
+            <AppIcon name="check-circle-filled" class="status-icon success" />
             <span class="credential-faux-text">{{ t('credential.configured') }}</span>
             <div class="credential-actions">
-              <t-button size="small" variant="text" @click="enterEdit(field.key)">
+              <Button variant="ghost" size="sm" @click="enterEdit(field.key)">
                 {{ t('credential.update') }}
-              </t-button>
+              </Button>
               <span class="action-divider"></span>
-              <t-button size="small" variant="text" theme="danger" @click="requestRemove(field.key)">
+              <Button variant="ghost" size="sm" @click="requestRemove(field.key)" class="text-destructive hover:text-destructive">
                 {{ t('credential.remove') }}
-              </t-button>
+              </Button>
             </div>
           </template>
         </div>
@@ -98,16 +97,16 @@
             of asking them to glance at a global toast somewhere else.
           -->
           <template v-if="inlineToast[field.key]?.kind === 'removed'">
-            <t-icon name="check-circle-filled" class="status-icon success" />
+            <AppIcon name="check-circle-filled" class="status-icon success" />
             <span class="credential-faux-text">{{ t('credential.removedToast') }}</span>
           </template>
           <template v-else>
-            <t-icon name="lock-on" class="status-icon muted" />
+            <AppIcon name="lock-on" class="status-icon muted" />
             <span class="credential-faux-text muted">{{ t('credential.unconfigured') }}</span>
             <div class="credential-actions">
-              <t-button size="small" variant="text" theme="primary" @click.stop="enterEdit(field.key)">
+              <Button variant="ghost" size="sm" @click.stop="enterEdit(field.key)" class="text-primary hover:text-primary">
                 {{ t('credential.configure') }}
-              </t-button>
+              </Button>
             </div>
           </template>
         </div>
@@ -116,19 +115,19 @@
       <!-- Editing: real input + tiny action row beneath -->
       <template v-else>
         <div class="credential-edit">
-          <t-input v-model="drafts[field.key]" type="password"
-            :placeholder="field.placeholder ?? t('credential.inputPlaceholder')" :autocomplete="'new-password'"
-            class="credential-edit-input" @enter="onSave(field)">
-            <template #prefix-icon><t-icon name="lock-on" /></template>
-          </t-input>
+          <InputGroup class="credential-edit-input">
+            <InputGroupAddon><AppIcon name="lock-on" /></InputGroupAddon>
+            <InputGroupInput v-model="drafts[field.key]" type="password"
+              :placeholder="field.placeholder ?? t('credential.inputPlaceholder')" autocomplete="new-password"
+              @keydown.enter="onSave(field)" />
+          </InputGroup>
           <div class="credential-edit-actions">
-            <t-button size="small" variant="text" @click="cancelEdit(field.key)">
+            <Button variant="ghost" size="sm" @click="cancelEdit(field.key)">
               {{ t('common.cancel') }}
-            </t-button>
-            <t-button size="small" theme="primary" :loading="busy[field.key] === 'save'" :disabled="!drafts[field.key]"
-              @click="onSave(field)">
+            </Button>
+            <Button size="sm" :disabled="(!drafts[field.key]) || (busy[field.key] === 'save')" @click="onSave(field)"><Spinner v-if="busy[field.key] === 'save'" />
               {{ t('common.save') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </template>
@@ -137,9 +136,13 @@
 </template>
 
 <script setup lang="ts" generic="K extends string">
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 
 export interface CredentialFieldDef<K extends string = string> {
   key: K
@@ -274,10 +277,10 @@ async function onSave(field: CredentialFieldDef) {
     }
     states[field.key] = updated[field.key as K]?.configured ? 'configured' : 'unconfigured'
     drafts[field.key] = ''
-    MessagePlugin.success(t('credential.savedToast'))
+    toast.success(t('credential.savedToast'))
     emit('changed')
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('credential.saveFailed'))
+    toast.error(err?.message || t('credential.saveFailed'))
   } finally {
     busy[field.key] = null
   }
@@ -308,7 +311,7 @@ async function confirmRemove(field: CredentialFieldDef) {
     flashInlineToast(field.key, 'removed')
     emit('changed')
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('credential.removeFailed'))
+    toast.error(err?.message || t('credential.removeFailed'))
   } finally {
     busy[field.key] = null
   }
@@ -485,7 +488,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   flex-shrink: 0;
 
-  :deep(.t-button--variant-text) {
+  :deep([data-slot=button]) {
     height: 24px;
     padding: 0 8px;
     font-size: var(--app-text-sm);
@@ -516,7 +519,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
 
-  :deep(.t-button) {
+  :deep([data-slot=button]) {
     height: 28px;
     padding: 0 12px;
     font-size: var(--app-text-sm);

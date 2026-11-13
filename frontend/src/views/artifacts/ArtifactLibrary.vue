@@ -23,15 +23,7 @@
           {{ $t(`artifactLibrary.categories.${c}`) }}
         </button>
       </div>
-      <t-input
-        v-model="keyword"
-        class="search-input"
-        :placeholder="$t('artifactLibrary.searchPlaceholder')"
-        :aria-label="$t('artifactLibrary.searchPlaceholder')"
-        clearable
-      >
-        <template #prefix-icon><t-icon name="search" size="16px" /></template>
-      </t-input>
+      <GsSearchInput v-model="keyword" class="search-input" :placeholder="$t('artifactLibrary.searchPlaceholder')" />
     </div>
 
     <div ref="scrollRoot" class="library-main">
@@ -39,8 +31,7 @@
       <ProductionsGuide />
       <div v-if="loading && !items.length" class="artifact-rows">
         <div v-for="n in 6" :key="'skel-' + n" class="artifact-row is-skeleton">
-          <t-skeleton animation="gradient" :row-col="[[{ width: '32px', height: '38px', type: 'rect' },
-            { width: '40%', height: '14px' }]]" />
+          <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
         </div>
       </div>
 
@@ -49,7 +40,7 @@
         icon="error-circle"
         :title="$t('artifactLibrary.loadFailed')"
       >
-        <t-button variant="outline" @click="reload">{{ $t('artifactLibrary.retry') }}</t-button>
+        <Button variant="outline" @click="reload">{{ $t('artifactLibrary.retry') }}</Button>
       </EmptyState>
 
       <EmptyState illustration="3"
@@ -58,7 +49,7 @@
         :title="$t('artifactLibrary.noMatches.title')"
         :description="$t('artifactLibrary.noMatches.description')"
       >
-        <t-button variant="outline" @click="clearFilters">{{ $t('artifactLibrary.clearFilters') }}</t-button>
+        <Button variant="outline" @click="clearFilters">{{ $t('artifactLibrary.clearFilters') }}</Button>
       </EmptyState>
 
       <EmptyState illustration="3"
@@ -106,107 +97,57 @@
                 :title="$t('artifactLibrary.openSession')"
                 @click.stop="openSession(item)"
               >
-                <t-icon name="chat" size="14px" />
+                <AppIcon name="chat" :size="14" />
                 <span>{{ item.session_title || $t('artifactLibrary.untitledSession') }}</span>
               </button>
-              <t-button
-                class="row-action"
-                variant="text"
-                shape="square"
-                size="small"
-                :title="$t('artifactLibrary.download')"
-                :aria-label="$t('artifactLibrary.download')"
-                :loading="isDownloading(item)"
-                @click.stop="handleDownload(item)"
-              >
-                <template #icon><t-icon name="download" size="16px" /></template>
-              </t-button>
-              <t-button
-                class="row-action row-action--danger"
-                variant="text"
-                shape="square"
-                size="small"
-                :title="$t('artifactLibrary.delete')"
-                :aria-label="$t('artifactLibrary.delete')"
-                :loading="isDeleting(item)"
-                @click.stop="handleDelete(item)"
-              >
-                <template #icon><t-icon name="delete" size="16px" /></template>
-              </t-button>
+              <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click.stop="handleDownload(item)" class="row-action"><Spinner v-if="isDownloading(item)" /><AppIcon v-else name="download" :size="16" />
+                
+              </Button>
+              <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click.stop="handleDelete(item)" class="row-action row-action--danger"><Spinner v-if="isDeleting(item)" /><AppIcon v-else name="delete" :size="16" />
+                
+              </Button>
             </li>
           </ul>
         </section>
 
         <div ref="sentinel" class="list-footer">
-          <t-loading v-if="loading" size="small" />
-          <t-button v-else-if="hasMore" variant="text" @click="loadMore">
+          <Spinner v-if="loading" />
+          <Button variant="ghost" v-else-if="hasMore" @click="loadMore">
             {{ $t('artifactLibrary.loadMore') }}
-          </t-button>
+          </Button>
         </div>
       </template>
     </div>
 
-    <t-drawer
-      v-model:visible="previewVisible"
-      class="artifact-library-preview"
-      placement="right"
-      size="min(880px, 92vw)"
-      attach="body"
-      :footer="false"
-      :close-on-overlay-click="true"
-      :close-on-esc-keydown="true"
-      @closed="previewItem = null"
-    >
-      <template #header>
+    <Sheet v-model:open="previewVisible">
+      <SheetContent side="right"
+        class="artifact-library-preview gs-ui w-[min(880px,92vw)] max-w-none gap-0 p-0 sm:max-w-none [&>button:last-child]:hidden">
+      <SheetHeader class="artifact-library-preview__header border-b">
+        <SheetTitle class="sr-only">{{ previewItem?.file_name }}</SheetTitle>
+        <SheetDescription class="sr-only">{{ $t('espaceIa.productions.reviewTagTitle') }}</SheetDescription>
         <div v-if="previewItem" class="preview-header">
           <ArtifactFileIcon class="preview-header-icon" :file-name="previewItem.file_name" />
           <div class="preview-header-text">
             <div class="preview-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
             <span class="review-tag review-tag--inline">{{ $t('espaceIa.productions.reviewTagTitle') }}</span>
             <button type="button" class="session-link session-link--inline" @click="openSession(previewItem)">
-              <t-icon name="chat" size="12px" />
+              <AppIcon name="chat" :size="12" />
               <span>{{ previewItem.session_title || $t('artifactLibrary.untitledSession') }}</span>
             </button>
           </div>
           <div ref="previewActions" class="preview-actions" />
-          <t-button
-            class="row-action"
-            variant="text"
-            shape="square"
-            size="small"
-            :title="$t('artifactLibrary.download')"
-            :aria-label="$t('artifactLibrary.download')"
-            :loading="isDownloading(previewItem)"
-            @click="handleDownload(previewItem)"
-          >
-            <template #icon><t-icon name="download" size="16px" /></template>
-          </t-button>
-          <t-button
-            class="row-action row-action--danger"
-            variant="text"
-            shape="square"
-            size="small"
-            :title="$t('artifactLibrary.delete')"
-            :aria-label="$t('artifactLibrary.delete')"
-            :loading="isDeleting(previewItem)"
-            @click="handleDelete(previewItem)"
-          >
-            <template #icon><t-icon name="delete" size="16px" /></template>
-          </t-button>
-          <t-button
-            class="row-action"
-            variant="text"
-            shape="square"
-            size="small"
-            :title="$t('common.close')"
-            :aria-label="$t('common.close')"
-            @click="previewVisible = false"
-          >
-            <template #icon><t-icon name="close" size="16px" /></template>
-          </t-button>
+          <Button variant="ghost" size="icon-sm" :disabled="isDownloading(previewItem)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click="handleDownload(previewItem)" class="row-action"><Spinner v-if="isDownloading(previewItem)" /><AppIcon v-else name="download" :size="16" />
+            
+          </Button>
+          <Button variant="ghost" size="icon-sm" :disabled="isDeleting(previewItem)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click="handleDelete(previewItem)" class="row-action row-action--danger"><Spinner v-if="isDeleting(previewItem)" /><AppIcon v-else name="delete" :size="16" />
+            
+          </Button>
+          <Button variant="ghost" size="icon-sm" :title="$t('common.close')" :aria-label="$t('common.close')" @click="previewVisible = false" class="row-action"><AppIcon name="close" :size="16" />
+            
+          </Button>
         </div>
-      </template>
-      <div v-if="previewItem" class="preview-body">
+      </SheetHeader>
+      <div v-if="previewItem" class="preview-body artifact-library-preview__body min-h-0 flex-1">
         <DocumentPreview
           :key="`${previewItem.message_id}:${previewItem.index}`"
           :toolbar-target="previewActions"
@@ -219,15 +160,22 @@
           fill-height
         />
       </div>
-    </t-drawer>
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { downloadArtifact } from '@/api/chat'
 import { deleteArtifactLibraryItem, listArtifactLibrary, type ArtifactLibraryItem } from '@/api/artifacts'
 import {
@@ -265,6 +213,10 @@ const downloading = reactive<Record<string, boolean>>({})
 const deleting = reactive<Record<string, boolean>>({})
 const previewItem = ref<ArtifactLibraryItem | null>(null)
 const previewVisible = ref(false)
+// Comme l'ancien @closed : on vide l'aperçu une fois l'animation de fermeture terminée.
+watch(previewVisible, (open) => {
+  if (!open) setTimeout(() => { if (!previewVisible.value) previewItem.value = null }, 300)
+})
 const previewActions = ref<HTMLElement | null>(null)
 const scrollRoot = ref<HTMLElement | null>(null)
 const sentinel = ref<HTMLElement | null>(null)
@@ -309,7 +261,7 @@ async function fetchPage(nextPage: number) {
     if (mine !== ticket) return
     console.error('[ArtifactLibrary] load failed:', err)
     loadError.value = true
-    if (nextPage > 1) MessagePlugin.error(t('artifactLibrary.loadFailed'))
+    if (nextPage > 1) toast.error(t('artifactLibrary.loadFailed'))
   } finally {
     if (mine === ticket) loading.value = false
   }
@@ -397,7 +349,7 @@ async function handleDownload(item: ArtifactLibraryItem) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch (err) {
     console.error('[ArtifactLibrary] download failed:', err)
-    MessagePlugin.error(t('artifactLibrary.downloadFailed'))
+    toast.error(t('artifactLibrary.downloadFailed'))
   } finally {
     downloading[key] = false
   }
@@ -436,10 +388,10 @@ async function performDelete(item: ArtifactLibraryItem) {
       total.value = Math.max(0, total.value - 1)
     }
     if (previewItem.value && itemKey(previewItem.value) === key) previewVisible.value = false
-    MessagePlugin.success(t('artifactLibrary.deleted'))
+    toast.success(t('artifactLibrary.deleted'))
   } catch (err) {
     console.error('[ArtifactLibrary] delete failed:', err)
-    MessagePlugin.error(t('artifactLibrary.deleteFailed'))
+    toast.error(t('artifactLibrary.deleteFailed'))
   } finally {
     deleting[key] = false
   }
@@ -759,11 +711,11 @@ onBeforeUnmount(() => {
 
 <style lang="less">
 .artifact-library-preview {
-  .t-drawer__header {
+  .artifact-library-preview__header {
     padding: 10px 16px;
   }
 
-  .t-drawer__body {
+  .artifact-library-preview__body {
     padding: 8px;
     display: flex;
     flex-direction: column;

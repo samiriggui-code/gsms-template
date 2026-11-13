@@ -1,14 +1,15 @@
 <template>
-  <div class="mcp-server-panel">
+  <div class="mcp-server-panel gs-ui">
     <div class="channels-section">
       <div class="channels-header">
         <span class="channels-title">{{ $t('integrations.mcpserver.listTitle') }}</span>
         <span class="channels-count">{{ endpoints.length }}</span>
       </div>
 
-      <t-loading :loading="loading" size="small" class="channels-loading-wrap">
+      <div class="channels-loading-wrap relative">
+        <div v-if="loading" class="grid min-h-16 place-items-center"><Spinner /></div>
         <div v-if="!loading && endpoints.length === 0 && !isAdmin" class="channels-empty">
-          <t-empty :description="$t('integrations.mcpserver.empty')" />
+          <Empty><EmptyDescription>{{ $t('integrations.mcpserver.empty') }}</EmptyDescription></Empty>
         </div>
 
         <div v-else-if="!loading" class="channel-grid">
@@ -20,50 +21,43 @@
             @click="openEdit(ep)"
           >
             <div class="channel-card__badge">
-              <t-icon name="tools" size="22px" />
+              <AppIcon name="tools" :size="22" />
             </div>
             <div class="channel-card__body">
               <div class="channel-card__header">
                 <h3 class="channel-card__title">{{ ep.name }}</h3>
-                <t-tag v-if="!ep.enabled" size="small" variant="light" theme="warning">
+                <Badge variant="warning" v-if="!ep.enabled">
                   {{ $t('integrations.mcpserver.disabled') }}
-                </t-tag>
+                </Badge>
               </div>
               <span class="channel-card__agent-name">
                 {{ $t('integrations.mcpserver.cardSummary', { tools: ep.tools.length, scope: scopeLabel(ep) }) }}
               </span>
             </div>
             <div v-if="isAdmin" class="channel-card__actions" @click.stop>
-              <t-dropdown
-                trigger="click"
-                placement="bottom-right"
-                attach="body"
-                :options="menuOptions(ep)"
-                @click="handleMenuClick($event, ep)"
-              >
-                <t-button variant="text" shape="square" size="small" class="channel-card__action-btn" @click.stop>
-                  <template #icon><t-icon name="ellipsis" /></template>
-                </t-button>
-              </t-dropdown>
-              <t-popconfirm
-                :content="$t('integrations.mcpserver.deleteConfirm')"
-                :confirm-btn="{ content: $t('common.delete'), theme: 'danger' }"
-                :cancel-btn="{ content: $t('common.cancel') }"
-                placement="bottom-right"
-                @confirm="() => removeEndpoint(ep)"
-              >
-                <t-tooltip :content="$t('common.delete')" placement="top">
-                  <t-button theme="danger" shape="square" variant="text" size="small" class="channel-card__action-btn" @click.stop>
-                    <template #icon><t-icon name="delete" /></template>
-                  </t-button>
-                </t-tooltip>
-              </t-popconfirm>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="ghost" size="icon-sm" @click.stop class="channel-card__action-btn"
+                    :aria-label="$t('knowledgeBase.columnActions')"><AppIcon name="ellipsis" /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="gs-ui">
+                  <DropdownMenuItem v-for="opt in menuOptions(ep)" :key="opt.value"
+                    @select="handleMenuClick({ value: opt.value }, ep)">{{ opt.content }}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <GsConfirm :content="$t('integrations.mcpserver.deleteConfirm')" :confirm-text="$t('common.delete')" destructive @confirm="() => removeEndpoint(ep)">
+                <GsTooltip :content="$t('common.delete')" side="top">
+                  <Button variant="ghost" size="icon-sm" @click.stop class="channel-card__action-btn text-destructive hover:text-destructive"><AppIcon name="delete" />
+                    
+                  </Button>
+                </GsTooltip>
+              </GsConfirm>
             </div>
           </button>
 
           <button v-if="isAdmin" type="button" class="channel-card channel-card--add" @click="openCreate">
             <span class="channel-card__badge" aria-hidden="true">
-              <t-icon name="add" />
+              <AppIcon name="add" />
             </span>
             <div class="channel-card__body">
               <div class="channel-card__header">
@@ -73,7 +67,7 @@
             <span class="channel-card__actions channel-card__actions--spacer" aria-hidden="true" />
           </button>
         </div>
-      </t-loading>
+      </div>
     </div>
 
     <SettingDrawer
@@ -92,9 +86,9 @@
       @cancel="closeDrawer"
     >
       <template v-if="wizardStep > 0 && editing" #footer-left>
-        <t-button variant="outline" @click="goToWizardStep(0)">
+        <Button variant="outline" @click="goToWizardStep(0)">
           {{ $t('common.back') }}
-        </t-button>
+        </Button>
       </template>
 
       <div class="im-steps">
@@ -107,7 +101,7 @@
           @click="goToWizardStep(i)"
         >
           <span class="im-step-num">
-            <t-icon v-if="wizardStep > i" name="check" class="im-step-check" />
+            <AppIcon v-if="wizardStep > i" name="check" class="im-step-check" />
             <template v-else>{{ i + 1 }}</template>
           </span>
           <span class="im-step-title">{{ title }}</span>
@@ -120,15 +114,15 @@
           <h4 class="setting-drawer__section-title">{{ $t('integrations.mcpserver.sectionBasic') }}</h4>
           <div class="form-item">
             <label class="form-label required">{{ $t('integrations.mcpserver.nameLabel') }}</label>
-            <t-input v-model="form.name" :placeholder="$t('integrations.mcpserver.namePlaceholder')" :maxlength="255" />
+            <Input v-model="form.name" :placeholder="$t('integrations.mcpserver.namePlaceholder')" :maxlength="255" />
           </div>
           <div class="form-item">
             <label class="form-label">{{ $t('integrations.mcpserver.descriptionLabel') }}</label>
-            <t-textarea v-model="form.description" :autosize="{ minRows: 2, maxRows: 4 }" :placeholder="$t('integrations.mcpserver.descriptionPlaceholder')" />
+            <Textarea v-model="form.description" rows="2" :placeholder="$t('integrations.mcpserver.descriptionPlaceholder')" class="max-h-[104px]" />
           </div>
           <div class="form-item enable-row">
             <label class="form-label form-label--inline">{{ $t('integrations.mcpserver.enabledLabel') }}</label>
-            <t-switch v-model="form.enabled" size="small" />
+            <Switch v-model="form.enabled" />
           </div>
         </section>
 
@@ -136,13 +130,10 @@
           <h4 class="setting-drawer__section-title">{{ $t('integrations.mcpserver.sectionScope') }}</h4>
           <div class="form-item">
             <label class="form-label">{{ $t('integrations.mcpserver.kbScopeLabel') }}</label>
-            <t-select
+            <GsMultiSelect
               v-model="form.knowledge_base_ids"
-              multiple
-              filterable
-              clearable
-              :loading="kbLoading"
               :options="kbOptions"
+              :disabled="kbLoading"
               :placeholder="$t('integrations.mcpserver.kbScopePlaceholder')"
             />
             <p class="form-desc">{{ $t('integrations.mcpserver.kbScopeHint') }}</p>
@@ -156,18 +147,19 @@
             <div v-for="group in groupedTools" :key="group.group" class="tool-group">
               <div class="tool-group__header">
                 <span class="tool-group__name">{{ $t(`integrations.mcpserver.groups.${group.group}`) }}</span>
-                <t-button size="small" variant="text" @click="toggleGroup(group, !groupAllSelected(group))">
+                <Button variant="ghost" size="sm" @click="toggleGroup(group, !groupAllSelected(group))">
                   {{ groupAllSelected(group) ? $t('integrations.mcpserver.clearGroup') : $t('integrations.mcpserver.selectGroup') }}
-                </t-button>
+                </Button>
               </div>
               <div class="tool-group__items">
                 <div v-for="tool in group.tools" :key="tool.name" class="tool-item" :class="{ 'tool-item--danger': tool.destructive }">
-                  <t-checkbox :model-value="toolSelections[tool.name] === true" @change="(v: boolean) => setToolSelected(tool.name, v)">
+                  <Label class="flex items-center gap-2 font-normal">
+                    <Checkbox :model-value="toolSelections[tool.name] === true" @update:model-value="(v) => setToolSelected(tool.name, v === true)" />
                     <span class="tool-item__label">
                       {{ $t(`integrations.mcpserver.tools.${tool.name}`) }}
                       <code class="tool-item__code">{{ tool.name }}</code>
                     </span>
-                  </t-checkbox>
+                  </Label>
                   <p class="form-desc">{{ $t(`integrations.mcpserver.tools.${tool.name}Desc`) }}</p>
                 </div>
               </div>
@@ -180,14 +172,14 @@
           <h4 class="setting-drawer__section-title">{{ $t('integrations.mcpserver.sectionAsk') }}</h4>
           <div class="form-item">
             <label class="form-label">{{ $t('integrations.mcpserver.defaultAgentLabel') }}</label>
-            <t-select
-              v-model="form.default_agent_id"
-              filterable
-              clearable
-              :loading="agentsLoading"
-              :options="agentOptions"
-              :placeholder="$t('integrations.mcpserver.defaultAgentPlaceholder')"
-            />
+            <div class="flex min-w-0 items-center gap-1">
+              <GsSearchSelect v-model="form.default_agent_id" :options="agentOptions" class="min-w-0 flex-1"
+                :placeholder="$t('integrations.mcpserver.defaultAgentPlaceholder')" />
+              <Button v-if="form.default_agent_id" type="button" variant="ghost" size="icon" :aria-label="$t('common.clear')"
+                @click="form.default_agent_id = ''">
+                <AppIcon name="close" />
+              </Button>
+            </div>
             <p class="form-desc">{{ $t('integrations.mcpserver.defaultAgentHint') }}</p>
           </div>
         </section>
@@ -196,7 +188,9 @@
           <h4 class="setting-drawer__section-title">{{ $t('integrations.mcpserver.sectionLimits') }}</h4>
           <div class="form-item">
             <label class="form-label">{{ $t('integrations.mcpserver.rateLimitLabel') }}</label>
-            <t-input-number v-model="form.rate_limit_per_minute" class="form-number" :min="1" :max="6000" theme="column" />
+            <NumberField v-model="form.rate_limit_per_minute" class="form-number" :min="1" :max="6000" :step="1">
+              <NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent>
+            </NumberField>
             <p class="form-desc">{{ $t('integrations.mcpserver.rateLimitHint') }}</p>
           </div>
         </section>
@@ -206,7 +200,10 @@
       <div v-else-if="editing" class="im-step-body">
         <section class="setting-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('integrations.mcpserver.sectionConnect') }}</h4>
-          <t-alert v-if="freshToken" theme="warning" :message="$t('integrations.mcpserver.tokenOnce')" class="connect-alert" />
+          <Alert v-if="freshToken" class="connect-alert">
+            <AppIcon name="error-circle" />
+            <AlertDescription>{{ $t('integrations.mcpserver.tokenOnce') }}</AlertDescription>
+          </Alert>
           <p v-else class="form-desc form-desc--block">
             {{ $t('integrations.mcpserver.connectHintExisting', { hint: editing.token_hint }) }}
           </p>
@@ -215,9 +212,9 @@
             <label class="form-label">{{ $t('integrations.mcpserver.tokenLabel') }}</label>
             <div class="code-toolbar">
               <pre class="code-toolbar__code">{{ freshToken }}</pre>
-              <t-button class="code-toolbar__copy" size="small" variant="text" shape="square" :title="$t('common.copy')" @click="copyText(freshToken)">
-                <t-icon name="file-copy" size="16px" />
-              </t-button>
+              <Button variant="ghost" size="icon-sm" :title="$t('common.copy')" @click="copyText(freshToken)" class="code-toolbar__copy">
+                <AppIcon name="file-copy" :size="16" />
+              </Button>
             </div>
           </div>
 
@@ -225,26 +222,31 @@
             <label class="form-label">{{ $t('integrations.mcpserver.urlLabel') }}</label>
             <div class="code-toolbar">
               <pre class="code-toolbar__code">{{ endpointUrl(editing) }}</pre>
-              <t-button class="code-toolbar__copy" size="small" variant="text" shape="square" :title="$t('common.copy')" @click="copyText(endpointUrl(editing))">
-                <t-icon name="file-copy" size="16px" />
-              </t-button>
+              <Button variant="ghost" size="icon-sm" :title="$t('common.copy')" @click="copyText(endpointUrl(editing))" class="code-toolbar__copy">
+                <AppIcon name="file-copy" :size="16" />
+              </Button>
             </div>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('integrations.mcpserver.snippetsLabel') }}</label>
             <p v-if="!freshToken" class="form-desc form-desc--block">{{ $t('integrations.mcpserver.connectPlaceholderHint') }}</p>
-            <t-tabs v-model="snippetTab" size="medium" class="snippet-tabs">
-              <t-tab-panel v-for="snippet in connectSnippets" :key="snippet.key" :value="snippet.key" :label="$t(`integrations.mcpserver.snippet.${snippet.key}Title`)">
+            <Tabs v-model="snippetTab" class="snippet-tabs">
+              <TabsList class="h-auto flex-wrap">
+                <TabsTrigger v-for="snippet in connectSnippets" :key="snippet.key" :value="snippet.key">
+                  {{ $t(`integrations.mcpserver.snippet.${snippet.key}Title`) }}
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent v-for="snippet in connectSnippets" :key="snippet.key" :value="snippet.key">
                 <p class="form-desc form-desc--block">{{ $t(`integrations.mcpserver.snippet.${snippet.key}Desc`) }}</p>
                 <div class="code-toolbar">
                   <pre class="code-toolbar__code">{{ snippet.text }}</pre>
-                  <t-button class="code-toolbar__copy" size="small" variant="text" shape="square" :title="$t('common.copy')" @click="copyText(snippet.text)">
-                    <t-icon name="file-copy" size="16px" />
-                  </t-button>
+                  <Button variant="ghost" size="icon-sm" :title="$t('common.copy')" @click="copyText(snippet.text)" class="code-toolbar__copy">
+                    <AppIcon name="file-copy" :size="16" />
+                  </Button>
                 </div>
-              </t-tab-panel>
-            </t-tabs>
+              </TabsContent>
+            </Tabs>
           </div>
         </section>
       </div>
@@ -253,9 +255,27 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Spinner } from '@/components/ui/spinner'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import GsMultiSelect from '@/components/gs/GsMultiSelect.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useAuthStore } from '@/stores/auth'
 import { copyWithToast } from '@/utils/clipboard'
 import { useApiBaseUrlDisplay } from '@/composables/useApiBaseUrlDisplay'
@@ -393,7 +413,7 @@ async function load() {
     endpoints.value = epRes?.data ?? []
     catalog.value = catRes?.data ?? { groups: [], tools: [], default_tools: [] }
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.mcpserver.loadFailed'))
+    toast.error(err?.message || t('integrations.mcpserver.loadFailed'))
   } finally {
     loading.value = false
   }
@@ -480,11 +500,11 @@ function buildPayload(): McpEndpointPayload {
 
 async function saveForm() {
   if (!form.name.trim()) {
-    MessagePlugin.warning(t('integrations.mcpserver.nameRequired'))
+    toast.warning(t('integrations.mcpserver.nameRequired'))
     return
   }
   if (selectedToolCount.value === 0) {
-    MessagePlugin.warning(t('integrations.mcpserver.toolsRequired'))
+    toast.warning(t('integrations.mcpserver.toolsRequired'))
     return
   }
   saving.value = true
@@ -492,19 +512,19 @@ async function saveForm() {
     const payload = buildPayload()
     if (editing.value) {
       await updateMcpEndpoint(editing.value.id, payload)
-      MessagePlugin.success(t('integrations.mcpserver.updated'))
+      toast.success(t('integrations.mcpserver.updated'))
       showDrawer.value = false
       await load()
     } else {
       const res = await createMcpEndpoint(payload)
-      MessagePlugin.success(t('integrations.mcpserver.created'))
+      toast.success(t('integrations.mcpserver.created'))
       await load()
       // Stay in the drawer and move to the connection step so the one-time
       // token is read in place instead of in a second, taller dialog.
       if (res?.data) openEdit(res.data, 1, res.data.token || '')
     }
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.mcpserver.saveFailed'))
+    toast.error(err?.message || t('integrations.mcpserver.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -513,31 +533,31 @@ async function saveForm() {
 async function removeEndpoint(ep: McpEndpoint) {
   try {
     await deleteMcpEndpoint(ep.id)
-    MessagePlugin.success(t('integrations.mcpserver.deleted'))
+    toast.success(t('integrations.mcpserver.deleted'))
     await load()
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.mcpserver.deleteFailed'))
+    toast.error(err?.message || t('integrations.mcpserver.deleteFailed'))
   }
 }
 
 async function rotateToken(ep: McpEndpoint) {
   try {
     const res = await rotateMcpEndpointToken(ep.id)
-    MessagePlugin.success(t('integrations.mcpserver.rotated'))
+    toast.success(t('integrations.mcpserver.rotated'))
     await load()
     if (res?.data) openEdit(res.data, 1, res.data.token || '')
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.mcpserver.rotateFailed'))
+    toast.error(err?.message || t('integrations.mcpserver.rotateFailed'))
   }
 }
 
 async function toggleEnabled(ep: McpEndpoint) {
   try {
     await updateMcpEndpoint(ep.id, { enabled: !ep.enabled })
-    MessagePlugin.success(ep.enabled ? t('integrations.mcpserver.disabledToast') : t('integrations.mcpserver.enabledToast'))
+    toast.success(ep.enabled ? t('integrations.mcpserver.disabledToast') : t('integrations.mcpserver.enabledToast'))
     await load()
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('integrations.mcpserver.saveFailed'))
+    toast.error(err?.message || t('integrations.mcpserver.saveFailed'))
   }
 }
 
@@ -711,7 +731,7 @@ onMounted(() => {
 .snippet-tabs {
   margin-top: 4px;
 
-  :deep(.t-tabs__content) {
+  :deep([data-slot=tabs-content]) {
     padding-top: 8px;
   }
 }

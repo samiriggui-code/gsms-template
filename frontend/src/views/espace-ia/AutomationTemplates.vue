@@ -4,13 +4,13 @@
     <ul class="eia-templates">
       <li v-for="item in cards" :key="item.template.id" class="eia-template">
         <div class="eia-template__head">
-          <span class="eia-template__badge" aria-hidden="true"><t-icon :name="item.template.icon" size="16px" /></span>
+          <span class="eia-template__badge" aria-hidden="true"><AppIcon :name="item.template.icon" :size="16" /></span>
           <div class="eia-template__titles">
             <h4 class="eia-template__name">{{ item.draft.name }}</h4>
             <span class="eia-template__tags">
               <span class="eia-tag">{{ t(`espaceIa.automations.templates.${item.template.id}.tag`) }}</span>
               <span class="eia-tag eia-tag--ro">
-                <t-icon name="lock-on" size="12px" aria-hidden="true" />{{ t('espaceIa.automations.readOnly') }}
+                <AppIcon name="lock-on" :size="12" aria-hidden="true" />{{ t('espaceIa.automations.readOnly') }}
               </span>
             </span>
           </div>
@@ -18,7 +18,7 @@
         <p class="eia-template__desc">{{ item.draft.description }}</p>
         <p v-if="item.needs" class="eia-template__meta">{{ t('espaceIa.automations.uses', { needs: item.needs }) }}</p>
         <div v-if="!item.availability.usable" class="eia-template__warn" role="note">
-          <t-icon name="error-circle" size="14px" aria-hidden="true" />
+          <AppIcon name="error-circle" :size="14" aria-hidden="true" />
           <span>
             {{ t('espaceIa.automations.missingNeeds', { needs: item.missing }) }}
             <button v-for="need in item.availability.missing.filter(canSetup)" :key="need" type="button" class="eia-template__setup"
@@ -28,13 +28,12 @@
           </span>
         </div>
         <p v-else-if="item.limited" class="eia-template__hint" role="note">
-          <t-icon name="info-circle" size="14px" aria-hidden="true" />
+          <AppIcon name="info-circle" :size="14" aria-hidden="true" />
           {{ t('espaceIa.automations.limited', { needs: item.limited }) }}
         </p>
-        <t-button class="eia-template__use" variant="outline" size="small" :disabled="!item.availability.usable"
-          @click="emit('use', item.draft)">
+        <Button variant="outline" size="sm" :disabled="!item.availability.usable" @click="emit('use', item.draft)" class="eia-template__use">
           {{ t('espaceIa.automations.use') }}
-        </t-button>
+        </Button>
       </li>
     </ul>
     <p class="eia-templates__result">{{ t('espaceIa.automations.result') }}</p>
@@ -42,6 +41,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import AppIcon from '@/components/gs/AppIcon.vue'
 /** Modèles d'automatisations (automationTemplates.ts) : préremplissent l'éditeur. */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -166,7 +167,7 @@ const cards = computed(() => AUTOMATION_TEMPLATES.map((template) => {
   align-items: flex-start;
   gap: 6px;
 
-  .t-icon { flex-shrink: 0; margin-top: 2px; }
+  svg { flex-shrink: 0; margin-top: 2px; }
 }
 
 .eia-template__warn { color: var(--td-warning-color); }

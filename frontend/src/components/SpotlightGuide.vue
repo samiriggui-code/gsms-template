@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="guide-fade">
-      <div v-if="active" class="guide" role="dialog" aria-modal="true" :aria-label="stepTitle"
+      <div v-if="active" class="guide gs-ui" role="dialog" aria-modal="true" :aria-label="stepTitle"
         @keydown.esc.prevent="dismiss" @keydown.left.prevent="prev" @keydown.right.prevent="next" tabindex="-1"
         ref="rootRef">
         <template v-if="hole">
@@ -15,7 +15,7 @@
 
         <div ref="cardRef" class="guide__card" :class="{ 'guide__card--center': !hole }" :style="cardStyle">
           <button type="button" class="guide__close" :aria-label="t(`${labelsPrefix}.skip`)" @click="dismiss">
-            <t-icon name="close" size="18px" />
+            <AppIcon name="close" :size="18" />
           </button>
 
           <div class="guide__progress">
@@ -32,15 +32,15 @@
           <div class="guide__actions">
             <button type="button" class="guide__skip" @click="dismiss">{{ t(`${labelsPrefix}.skip`) }}</button>
             <div v-if="!step.interact" class="guide__actions-main">
-              <t-button v-if="index > 0" size="small" variant="outline" @click="prev">
+              <Button variant="outline" size="sm" v-if="index > 0" @click="prev">
                 {{ t(`${labelsPrefix}.prev`) }}
-              </t-button>
-              <t-button v-if="!isLast" size="small" theme="primary" @click="next">
+              </Button>
+              <Button size="sm" v-if="!isLast" @click="next">
                 {{ t(`${labelsPrefix}.next`) }}
-              </t-button>
-              <t-button v-else size="small" theme="primary" @click="finish">
+              </Button>
+              <Button size="sm" v-else @click="finish">
                 {{ t(`${labelsPrefix}.done`) }}
-              </t-button>
+              </Button>
             </div>
           </div>
         </div>
@@ -50,6 +50,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SpotlightGuideStep } from '@/types/spotlightGuide'

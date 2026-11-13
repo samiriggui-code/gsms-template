@@ -5,11 +5,20 @@ import test, { type TestContext } from 'node:test'
 import { compileScript, compileTemplate, parse } from '@vue/compiler-sfc'
 import * as vue from 'vue'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 import * as schedule from '../../utils/automationSchedule.ts'
 
-const require = createRequire(import.meta.url)
-const useInputNumber = require('tdesign-vue-next/cjs/input-number/hooks/useInputNumber.js').default
-const numberProps = require('tdesign-vue-next/cjs/input-number/props.js').default
+// Composants shadcn-vue nommés, pour retrouver dans le rendu les éléments que vérifient les tests.
+const named = (name: string) => vue.defineComponent({ name, setup: (_p, { slots }) => () => slots.default?.() })
+const uiNamed = {
+  '@/components/gs/GsConfirm.vue': { default: named('GsConfirm') },
+  '@/components/ui/popover': { Popover: named('Popover'), PopoverTrigger: named('PopoverTrigger'), PopoverContent: named('PopoverContent') },
+  '@/components/ui/number-field': {
+    NumberField: named('NumberField'), NumberFieldContent: named('NumberFieldContent'),
+    NumberFieldDecrement: named('NumberFieldDecrement'), NumberFieldInput: named('NumberFieldInput'),
+    NumberFieldIncrement: named('NumberFieldIncrement'),
+  },
+}
 
 const automation = {
   id: 'automation-1', name: 'Reminder', instruction: 'Take a break',
@@ -25,7 +34,8 @@ function setup(t: TestContext, file: string, api: Record<string, unknown>, props
   const page = f.component(url, {
     'vue-i18n': { useI18n: () => ({ t: translate, locale: vue.ref('en-US') }) },
     'vue-router': { useRoute: () => ({ params: {}, query: {} }), useRouter: () => ({ replace() {}, push() {} }) },
-    'tdesign-vue-next': { MessagePlugin: { success() {}, error() {}, warning() {} } },
+    ...shadcnStubs,
+    ...uiNamed,
     '@/api/automation': api,
     '@/api/assistant': { ASSISTANT_ACCESS_LEVELS: ['read_only', 'confirm', 'auto_write'] },
     '@/stores/ui': { useUIStore: () => ({ openSettings() {} }) },
@@ -45,6 +55,9 @@ function setup(t: TestContext, file: string, api: Record<string, unknown>, props
   })
   return { ...page, mount: f.mount, emit: f.emit, render: () => render(page.vm, [], props, page.vm, {}, {}) }
 }
+
+// Nom d'un composant rendu ; un import par défaut de .vue arrive ici sous la forme du module ({ default }).
+const typeName = (node: any) => node?.type?.name ?? node?.type?.default?.name
 
 function nodes(node: any): any[] {
   if (!node || typeof node !== 'object') return []
@@ -289,27 +302,24 @@ test('approval hours update in both directions and save as minutes, without rese
   vm.$.props.visible = true
   await vue.nextTick()
   assert.equal(vm.approvalHours, 24)
-  const input = nodes(render()).find(node => node.type === 't-input-number' && node.props.max === 168)
+  const input = nodes(render()).find(node => node.type?.name === 'NumberField' && node.props.max === 168)
   assert.ok(input)
-  assert.equal(input.props.theme, 'row', 'both controls stay visible with full-sized click targets')
+  assert.equal(input.props.min, 1)
+  assert.equal(input.props.step, 1)
+  // Both controls stay visible next to the input, and the unit sits outside the field.
+  const parts = nodes(input).map(node => node.type?.name)
+  assert.ok(parts.includes('NumberFieldDecrement') && parts.includes('NumberFieldIncrement'))
   assert.equal(input.props.suffix, undefined, 'the unit cannot crowd the numeric input or controls')
-  // Use TDesign's real step handlers against the editor's compiled v-model binding.
-  let control: any
-  const NumberControl = vue.defineComponent({
-    props: numberProps,
-    setup(props) { control = useInputNumber(props); return () => null },
-  })
-  mount({ setup: () => () => vue.h(NumberControl,
-    nodes(render()).find(node => node.type === 't-input-number' && node.props.max === 168).props) })
-  control.handleAdd({})
+  // One step up and one step down through the editor's compiled v-model binding (NumberField emits the new value).
+  const update = input.props['onUpdate:modelValue']
+  update(vm.approvalHours + 1)
   await vue.nextTick()
   assert.equal(vm.form.approval_timeout_minutes, 1500)
-  assert.equal(control.userInput.value, '25')
-  control.handleReduce({})
+  assert.equal(vm.approvalHours, 25)
+  update(vm.approvalHours - 1)
   await vue.nextTick()
   assert.equal(vm.form.approval_timeout_minutes, 1440)
-  assert.equal(control.userInput.value, '24')
-  const update = input.props['onUpdate:modelValue']
+  assert.equal(vm.approvalHours, 24)
   update(undefined)
   assert.equal(vm.approvalHours, 24)
   update(0)
@@ -347,7 +357,7 @@ test('list run and delete actions call APIs only after their inline confirmation
     deleteAutomation: async () => { deleteCalls++ },
   }, {})
   await flush()
-  const popups = nodes(render()).filter(node => node.type === 't-popconfirm')
+  const popups = nodes(render()).filter(node => typeName(node) === 'GsConfirm')
   assert.equal(popups.length, 2)
   for (const popup of popups) {
     const trigger = nodes(popup).find(node => node.type === 'button')
@@ -382,7 +392,7 @@ test('run history groups by the automation timezone and drawer run requires conf
   assert.equal(vm.runGroups[0].date, 'October 21, 2026')
   assert.equal(vm.runGroups[0].runs.length, 2)
   assert.equal(vm.runTime(vm.runs[0].scheduled_at), '00:30')
-  const popup = nodes(render()).find(node => node.type === 't-popconfirm')
+  const popup = nodes(render()).find(node => typeName(node) === 'GsConfirm')
   assert.ok(popup)
   const trigger = nodes(popup).find(node => node.type === 'button')
   assert.equal(trigger.props['aria-label'], 'automation.actions.runNow')
@@ -400,8 +410,8 @@ test('grant popup preserves history and dismisses when starting a run or reopeni
     runAutomationNow: async () => ({ data: { id: 'new-run' } }),
   }, { visible: false, automation })
   assert.equal(vm.grantsVisible, false)
-  const popup = nodes(render()).find(node => node.type?.name === 't-popup')
-  popup.props['onUpdate:visible'](true)
+  const popup = nodes(render()).find(node => node.type?.name === 'Popover')
+  popup.props['onUpdate:open'](true)
   assert.equal(vm.grantsVisible, true)
   await vm.loadGrants()
   assert.equal(vm.grantsVisible, true, 'loading grants must not dismiss their popup')
@@ -412,7 +422,7 @@ test('grant popup preserves history and dismisses when starting a run or reopeni
   await vm.runNow()
   assert.equal(vm.grantsVisible, false, 'a manual run dismisses the popup to reveal progress')
   assert.equal(vm.runs[0].id, 'new-run')
-  popup.props['onUpdate:visible'](true)
+  popup.props['onUpdate:open'](true)
   vm.$.props.visible = true
   await flush()
   assert.equal(vm.grantsVisible, false, 'reopening the drawer does not restore a stale popup')
@@ -430,8 +440,8 @@ for (const file of ['./AutomationList.vue', './AutomationDetail.vue']) {
     const resumeButton = () => nodes(render()).find(node => node.type === 'button'
       && (node.props?.role === 'switch' || node.props?.['aria-label'] === 'automation.actions.resume'))
     assert.equal(resumeButton(), undefined)
-    assert.ok(nodes(render()).some(node => node.type === 't-popconfirm'
-      && node.props?.['confirm-btn']?.content === 'automation.actions.runNow'))
+    assert.ok(nodes(render()).some(node => typeName(node) === 'GsConfirm'
+      && node.props?.['confirm-text'] === 'automation.actions.runNow'))
     await vm.toggle(item)
     assert.equal(resumeCalls, 0, 'stale handlers cannot resume an elapsed schedule')
 

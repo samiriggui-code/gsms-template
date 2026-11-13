@@ -1,18 +1,17 @@
 <template>
-  <div class="meetings-panel">
-    <t-alert
-      v-if="status && !status.encryption_active"
-      theme="warning"
-      :message="$t('integrations.meetings.encryptionWarning')"
-      class="mt-alert"
-    />
+  <div class="meetings-panel gs-ui">
+    <Alert v-if="status && !status.encryption_active" class="mt-alert">
+      <AppIcon name="error-circle" />
+      <AlertDescription>{{ $t('integrations.meetings.encryptionWarning') }}</AlertDescription>
+    </Alert>
 
     <div class="channels-header">
       <span class="channels-title">{{ $t('integrations.meetings.connectionsTitle') }}</span>
       <span class="channels-count">{{ addedProviders.length }}</span>
     </div>
 
-    <t-loading :loading="loading" size="small" class="channels-loading-wrap">
+    <div class="channels-loading-wrap relative">
+      <div v-if="loading" class="grid min-h-16 place-items-center"><Spinner /></div>
       <div v-if="!loading" class="channel-grid">
         <button
           v-for="p in addedProviders"
@@ -27,39 +26,26 @@
           <div class="channel-card__body">
             <div class="channel-card__header">
               <h3 class="channel-card__title">{{ providerName(p.provider) }}</h3>
-              <t-tag v-if="p.last_sync_error" size="small" variant="light" theme="danger">
+              <Badge variant="destructive" v-if="p.last_sync_error">
                 {{ $t('integrations.meetings.tagError') }}
-              </t-tag>
-              <t-tag v-else-if="!p.connected" size="small" variant="light" theme="warning">
+              </Badge>
+              <Badge variant="warning" v-else-if="!p.connected">
                 {{ $t('integrations.meetings.tagNotConnected') }}
-              </t-tag>
-              <t-tag v-else-if="p.auto_sync" size="small" variant="light" theme="success">
+              </Badge>
+              <Badge variant="success" v-else-if="p.auto_sync">
                 {{ $t('integrations.meetings.tagAuto') }}
-              </t-tag>
+              </Badge>
             </div>
             <span class="channel-card__agent-name">
               {{ p.connected ? p.account_label : $t('integrations.meetings.notConnected') }}
             </span>
           </div>
           <div v-if="isAdmin" class="channel-card__actions" @click.stop>
-            <t-popconfirm
-              :content="$t('integrations.meetings.deleteConfirm')"
-              :confirm-btn="{ content: $t('common.delete'), theme: 'danger' }"
-              :cancel-btn="{ content: $t('common.cancel') }"
-              placement="bottom-right"
-              @confirm="() => remove(p.provider)"
-            >
-              <t-button
-                theme="danger"
-                shape="square"
-                variant="text"
-                size="small"
-                class="channel-card__action-btn channel-card__delete"
-                @click.stop
-              >
-                <template #icon><t-icon name="delete" /></template>
-              </t-button>
-            </t-popconfirm>
+            <GsConfirm :content="$t('integrations.meetings.deleteConfirm')" :confirm-text="$t('common.delete')" destructive @confirm="() => remove(p.provider)">
+              <Button variant="ghost" size="icon-sm" @click.stop class="channel-card__action-btn channel-card__delete text-destructive hover:text-destructive"><AppIcon name="delete" />
+                
+              </Button>
+            </GsConfirm>
           </div>
         </button>
 
@@ -69,7 +55,7 @@
           class="channel-card channel-card--add"
           @click="openCreate"
         >
-          <span class="channel-card__badge" aria-hidden="true"><t-icon name="add" /></span>
+          <span class="channel-card__badge" aria-hidden="true"><AppIcon name="add" /></span>
           <div class="channel-card__body">
             <div class="channel-card__header">
               <span class="channel-card__title">{{ $t('integrations.meetings.addConnection') }}</span>
@@ -78,11 +64,8 @@
           <span class="channel-card__actions channel-card__actions--spacer" aria-hidden="true" />
         </button>
       </div>
-      <t-empty
-        v-if="!loading && addedProviders.length === 0 && !isAdmin"
-        :description="$t('integrations.meetings.empty')"
-      />
-    </t-loading>
+      <Empty v-if="!loading && addedProviders.length === 0 && !isAdmin"><EmptyDescription>{{ $t('integrations.meetings.empty') }}</EmptyDescription></Empty>
+    </div>
 
     <SettingDrawer
       v-model:visible="drawerVisible"
@@ -97,15 +80,15 @@
       @confirm="next"
       @cancel="closeDrawer"
     >
-      <template #headerIcon><t-icon name="video" /></template>
+      <template #headerIcon><AppIcon name="video" /></template>
       <template v-if="step > 0" #footer-left>
-        <t-button variant="outline" @click="step--">{{ $t('integrations.meetings.back') }}</t-button>
+        <Button variant="outline" @click="step--">{{ $t('integrations.meetings.back') }}</Button>
       </template>
 
       <div class="meeting-steps">
         <div v-for="(title, i) in stepTitles" :key="i" :class="['meeting-step', { active: step === i, done: step > i }]">
           <span class="meeting-step-num">
-            <t-icon v-if="step > i" name="check" />
+            <AppIcon v-if="step > i" name="check" />
             <template v-else>{{ i + 1 }}</template>
           </span>
           <span class="meeting-step-title">{{ title }}</span>
@@ -138,45 +121,41 @@
       <!-- Step 2: application -->
       <section v-else-if="step === 1" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('integrations.meetings.appTitle') }}</h4>
-        <t-alert theme="info" class="mt-alert">
-          <template #message>
+        <Alert class="mt-alert">
+          <AppIcon name="info-circle" />
+          <AlertDescription>
             <ol class="guide-steps">
               <li v-for="(line, i) in guideLines(form.provider)" :key="i">{{ line }}</li>
             </ol>
-          </template>
-        </t-alert>
+          </AlertDescription>
+        </Alert>
 
         <div class="form-item">
           <label class="form-label">{{ $t('integrations.meetings.redirectUrl') }}</label>
           <div class="copy-control">
-            <t-input :model-value="status?.redirect_url" readonly class="mono-input" />
-            <t-button size="small" variant="text" :title="$t('common.copy')" @click="copyRedirect">
-              <t-icon name="file-copy" />
-            </t-button>
+            <Input :model-value="status?.redirect_url" readonly class="mono-input" />
+            <Button variant="ghost" size="sm" :title="$t('common.copy')" @click="copyRedirect">
+              <AppIcon name="file-copy" />
+            </Button>
           </div>
           <p class="form-desc">{{ $t('integrations.meetings.redirectUrlDesc') }}</p>
         </div>
 
         <div class="form-item">
           <label class="form-label required">{{ $t('integrations.meetings.clientId') }}</label>
-          <t-input v-model="form.client_id" :placeholder="$t('integrations.meetings.clientIdPlaceholder')" />
+          <Input v-model="form.client_id" :placeholder="$t('integrations.meetings.clientIdPlaceholder')" />
         </div>
 
         <div class="form-item">
           <label class="form-label required">{{ $t('integrations.meetings.clientSecret') }}</label>
-          <t-input
-            v-model="form.client_secret"
-            type="password"
-            autocomplete="new-password"
-            :placeholder="current?.secret_configured
+          <Input v-model="form.client_secret" type="password" autocomplete="new-password" :placeholder="current?.secret_configured
               ? $t('integrations.meetings.secretKept')
-              : $t('integrations.meetings.clientSecretPlaceholder')"
-          />
+              : $t('integrations.meetings.clientSecretPlaceholder')" />
         </div>
 
         <div v-if="form.provider === 'teams'" class="form-item">
           <label class="form-label">{{ $t('integrations.meetings.teamsTenant') }}</label>
-          <t-input v-model="form.app_tenant" placeholder="organizations" />
+          <Input v-model="form.app_tenant" placeholder="organizations" />
           <p class="form-desc">{{ $t('integrations.meetings.teamsTenantDesc') }}</p>
         </div>
       </section>
@@ -185,7 +164,7 @@
       <section v-else-if="step === 2" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('integrations.meetings.accountTitle') }}</h4>
         <div v-if="current?.connected" class="account-ok">
-          <t-icon name="check-circle-filled" class="account-ok__icon" />
+          <AppIcon name="check-circle-filled" class="account-ok__icon" />
           <div>
             <strong>{{ $t('integrations.meetings.connectedAs', { account: current.account_label || '—' }) }}</strong>
             <p class="form-desc">{{ $t('integrations.meetings.reconnectHint') }}</p>
@@ -195,16 +174,16 @@
           {{ $t('integrations.meetings.signInHint', { provider: providerName(form.provider) }) }}
         </p>
         <div>
-          <t-button
-            :theme="current?.connected ? 'default' : 'primary'"
-            :variant="current?.connected ? 'outline' : 'base'"
-            :loading="waitingSignIn"
+          <Button
+            :variant="current?.connected ? 'outline' : 'default'"
+            :disabled="waitingSignIn"
             @click="signIn"
           >
+            <Spinner v-if="waitingSignIn" />
             {{ current?.connected
               ? $t('integrations.meetings.reconnect')
               : $t('integrations.meetings.signInWith', { provider: providerName(form.provider) }) }}
-          </t-button>
+          </Button>
         </div>
         <p v-if="waitingSignIn" class="form-desc">{{ $t('integrations.meetings.waitingSignIn') }}</p>
       </section>
@@ -212,15 +191,13 @@
       <!-- Step 4: import -->
       <section v-else class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('integrations.meetings.importTitle') }}</h4>
-        <t-alert v-if="current?.last_sync_error" theme="error" :message="current.last_sync_error" class="mt-alert" />
+        <Alert v-if="current?.last_sync_error" variant="destructive" class="mt-alert">
+          <AppIcon name="error-circle" />
+          <AlertDescription>{{ current.last_sync_error }}</AlertDescription>
+        </Alert>
         <div class="form-item">
           <label class="form-label required">{{ $t('integrations.meetings.knowledgeBase') }}</label>
-          <t-select
-            v-model="form.knowledge_base_id"
-            :options="kbOptions"
-            :placeholder="$t('integrations.meetings.chooseKnowledgeBase')"
-            filterable
-          />
+          <GsSearchSelect v-model="form.knowledge_base_id" :options="kbOptions" :placeholder="$t('integrations.meetings.chooseKnowledgeBase')" />
           <p class="form-desc">{{ $t('integrations.meetings.knowledgeBaseDesc') }}</p>
         </div>
         <div class="form-item form-item--switch">
@@ -228,14 +205,14 @@
             <label class="form-label">{{ $t('integrations.meetings.autoSync') }}</label>
             <p class="form-desc">{{ $t('integrations.meetings.autoSyncDesc') }}</p>
           </div>
-          <t-switch v-model="form.auto_sync" :disabled="!form.knowledge_base_id" />
+          <Switch v-model="form.auto_sync" :disabled="!form.knowledge_base_id" />
         </div>
         <div class="form-item form-item--switch">
           <div>
             <label class="form-label">{{ $t('integrations.meetings.publish') }}</label>
             <p class="form-desc">{{ $t('integrations.meetings.publishDesc') }}</p>
           </div>
-          <t-switch v-model="form.publish" />
+          <Switch v-model="form.publish" />
         </div>
         <div class="form-item form-item--switch">
           <div>
@@ -247,9 +224,9 @@
               </template>
             </p>
           </div>
-          <t-button variant="outline" :loading="pulling" :disabled="!form.knowledge_base_id" @click="pullNow">
+          <Button variant="outline" :disabled="(!form.knowledge_base_id) || (pulling)" @click="pullNow"><Spinner v-if="pulling" />
             {{ $t('integrations.meetings.importNowButton') }}
-          </t-button>
+          </Button>
         </div>
       </section>
     </SettingDrawer>
@@ -257,9 +234,19 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import {
   disconnectMeetingProvider,
@@ -351,7 +338,7 @@ async function loadStatus() {
     const res = await getMeetingsStatus()
     status.value = res.data
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     loading.value = false
   }
@@ -417,14 +404,14 @@ async function next() {
         auto_sync: form.auto_sync && !!form.knowledge_base_id,
         publish: form.publish,
       })
-      MessagePlugin.success(t('integrations.meetings.saved'))
+      toast.success(t('integrations.meetings.saved'))
       await loadStatus()
       closeDrawer()
       return
     }
     step.value++
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     saving.value = false
   }
@@ -446,7 +433,7 @@ async function checkSignIn() {
     stopSignInWait()
   } else if (Date.now() > pollDeadline) {
     stopSignInWait()
-    MessagePlugin.warning(t('integrations.meetings.signInTimeout'))
+    toast.warning(t('integrations.meetings.signInTimeout'))
   }
 }
 
@@ -454,9 +441,9 @@ function finishSignIn(ok: boolean) {
   if (!waitingSignIn.value) return
   stopSignInWait()
   if (ok) {
-    MessagePlugin.success(t('integrations.meetings.connectedToast', { provider: providerName(form.provider) }))
+    toast.success(t('integrations.meetings.connectedToast', { provider: providerName(form.provider) }))
   } else {
-    MessagePlugin.error(t('integrations.meetings.connectFailed', { provider: providerName(form.provider) }))
+    toast.error(t('integrations.meetings.connectFailed', { provider: providerName(form.provider) }))
   }
 }
 
@@ -479,7 +466,7 @@ async function signIn() {
   } catch (err) {
     popup?.close()
     stopSignInWait()
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 
@@ -496,9 +483,9 @@ function handleOAuthReturn() {
   const params = new URLSearchParams(hash)
   const name = providerName(params.get('provider') || '')
   if (params.get('meetings_oauth') === 'success') {
-    MessagePlugin.success(t('integrations.meetings.connectedToast', { provider: name }))
+    toast.success(t('integrations.meetings.connectedToast', { provider: name }))
   } else {
-    MessagePlugin.error(t('integrations.meetings.connectFailed', { provider: name }))
+    toast.error(t('integrations.meetings.connectFailed', { provider: name }))
   }
   history.replaceState(null, '', window.location.pathname + window.location.search)
 }
@@ -508,7 +495,7 @@ async function remove(provider: MeetingProvider) {
     await disconnectMeetingProvider(provider)
     await loadStatus()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 
@@ -521,9 +508,9 @@ async function pullNow() {
       publish: form.publish,
     })
     await pullMeetingsNow(form.provider)
-    MessagePlugin.success(t('integrations.meetings.importQueued'))
+    toast.success(t('integrations.meetings.importQueued'))
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     pulling.value = false
   }

@@ -1,5 +1,5 @@
 <template>
-  <div class="embed-panel">
+  <div class="embed-panel gs-ui">
     <div class="channels-section">
       <div class="channels-header">
         <span class="channels-title">{{ $t('embedPublish.channelsTitle') }}</span>
@@ -7,54 +7,54 @@
         <span class="channels-count">{{ channels.length }}</span>
       </div>
 
-      <t-loading :loading="loading" size="small" class="channels-loading-wrap">
+      <div class="channels-loading-wrap relative min-h-16">
+        <div v-if="loading" class="absolute inset-0 z-[1] grid place-items-center"><Spinner /></div>
         <div v-if="!loading && channels.length === 0 && !authStore.hasRole('admin')" class="channels-empty">
-          <t-empty :description="$t('embedPublish.empty')" />
+          <Empty><EmptyDescription>{{ $t('embedPublish.empty') }}</EmptyDescription></Empty>
         </div>
 
         <div v-else-if="!loading" class="channel-grid">
           <button v-for="ch in channels" :key="ch.id" type="button" class="channel-card channel-card--clickable"
             @click="openDrawer(ch)">
             <div class="channel-card__badge">
-              <t-icon name="code" size="22px" />
+              <AppIcon name="code" :size="22" />
             </div>
             <div class="channel-card__body">
               <div class="channel-card__header">
                 <h3 class="channel-card__title">{{ channelDisplayName(ch) }}</h3>
-                <t-tag v-if="!ch.enabled" size="small" variant="light" theme="warning">
+                <Badge variant="warning" v-if="!ch.enabled">
                   {{ $t('embedPublish.disabled') }}
-                </t-tag>
+                </Badge>
               </div>
               <span v-if="agentDisplayName(ch)" class="channel-card__agent-name">
                 {{ agentDisplayName(ch) }}
               </span>
             </div>
             <div v-if="authStore.hasRole('admin')" class="channel-card__actions" @click.stop>
-              <t-dropdown trigger="click" placement="bottom-right" attach="body" :options="channelMenuOptions(ch)"
-                @click="handleChannelMenuClick($event, ch)">
-                <t-button variant="text" shape="square" size="small" class="channel-card__action-btn channel-card__more"
-                  @click.stop>
-                  <template #icon><t-icon name="ellipsis" /></template>
-                </t-button>
-              </t-dropdown>
-              <t-popconfirm :content="$t('embedPublish.deleteConfirm')"
-                :confirm-btn="{ content: $t('common.delete'), theme: 'danger' }"
-                :cancel-btn="{ content: $t('common.cancel') }" placement="bottom-right"
-                @confirm="() => removeChannel(ch.id)">
-                <t-tooltip :content="$t('common.delete')" placement="top">
-                  <t-button theme="danger" shape="square" variant="text" size="small"
-                    class="channel-card__action-btn channel-card__delete" @click.stop>
-                    <template #icon><t-icon name="delete" /></template>
-                  </t-button>
-                </t-tooltip>
-              </t-popconfirm>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                  <Button variant="ghost" size="icon-sm" @click.stop class="channel-card__action-btn channel-card__more"
+                    :aria-label="$t('knowledgeBase.columnActions')"><AppIcon name="ellipsis" /></Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="gs-ui">
+                  <DropdownMenuItem v-for="opt in channelMenuOptions(ch)" :key="opt.value"
+                    @select="handleChannelMenuClick({ value: opt.value }, ch)">{{ opt.content }}</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <GsConfirm :content="$t('embedPublish.deleteConfirm')" :confirm-text="$t('common.delete')" destructive @confirm="() => removeChannel(ch.id)">
+                <GsTooltip :content="$t('common.delete')" side="top">
+                  <Button variant="ghost" size="icon-sm" @click.stop class="channel-card__action-btn channel-card__delete text-destructive hover:text-destructive"><AppIcon name="delete" />
+                    
+                  </Button>
+                </GsTooltip>
+              </GsConfirm>
             </div>
           </button>
 
           <button v-if="authStore.hasRole('admin')" type="button" class="channel-card channel-card--add"
             @click="openCreate">
             <span class="channel-card__badge" aria-hidden="true">
-              <t-icon name="add" />
+              <AppIcon name="add" />
             </span>
             <div class="channel-card__body">
               <div class="channel-card__header">
@@ -64,7 +64,7 @@
             <span class="channel-card__actions channel-card__actions--spacer" aria-hidden="true" />
           </button>
         </div>
-      </t-loading>
+      </div>
     </div>
 
     <SettingDrawer v-model:visible="showDrawer" class="embed-channel-drawer" :title="drawerTitle"
@@ -72,16 +72,16 @@
       :confirm-loading="saving" :confirm-text="drawerConfirmText" :hide-footer="!isAdmin" @confirm="handleDrawerConfirm"
       @cancel="closeDrawer">
       <template v-if="wizardStep > 0" #footer-left>
-        <t-button variant="outline" @click="prevWizardStep">
+        <Button variant="outline" @click="prevWizardStep">
           {{ $t('datasource.back') }}
-        </t-button>
+        </Button>
       </template>
 
       <div class="im-steps">
         <button v-for="(title, i) in stepTitles" :key="i" type="button"
           :class="['im-step', { active: wizardStep === i, done: wizardStep > i }]" @click="goToWizardStep(i)">
           <span class="im-step-num">
-            <t-icon v-if="wizardStep > i" name="check" class="im-step-check" />
+            <AppIcon v-if="wizardStep > i" name="check" class="im-step-check" />
             <template v-else>{{ i + 1 }}</template>
           </span>
           <span class="im-step-title">{{ title }}</span>
@@ -96,8 +96,7 @@
           <div class="form-item">
             <label class="form-label required">{{ $t('integrations.boundAgent') }}</label>
             <div class="agent-field-row">
-              <t-select v-model="createAgentId" :options="agentOptions" filterable
-                :placeholder="$t('integrations.selectAgentPlaceholder')" />
+              <GsSearchSelect v-model="createAgentId" :options="agentOptions" :placeholder="$t('integrations.selectAgentPlaceholder')" />
             </div>
           </div>
 
@@ -106,14 +105,13 @@
               <label>{{ $t('embedPublish.enabled') }}</label>
             </div>
             <div class="setting-control">
-              <t-switch v-model="editingEnabled" size="small" />
+              <Switch v-model="editingEnabled" />
             </div>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.name') }}</label>
-            <t-input v-model="form.name" :disabled="!isAdmin" :placeholder="$t('embedPublish.namePlaceholder')"
-              @focus="channelNameTouched = true" />
+            <Input v-model="form.name" :disabled="!isAdmin" :placeholder="$t('embedPublish.namePlaceholder')" @focus="channelNameTouched = true" />
             <p v-if="!editingId" class="form-desc">{{ $t('embedPublish.nameDefaultHint') }}</p>
             <p v-else class="form-desc">{{ $t('embedPublish.nameDesc') }}</p>
           </div>
@@ -128,44 +126,41 @@
 
           <div v-if="canUseSitePlacements" class="form-item">
             <label class="form-label">{{ $t('embedPublish.originType') }}</label>
-            <t-select v-model="originType" :disabled="!isAdmin">
-              <t-option value="external" :label="$t('embedPublish.originTypeExternal')" />
-              <t-option value="internal" :label="$t('embedPublish.originTypeInternal')" />
-            </t-select>
+            <GsSelect v-model="originType" :disabled="!isAdmin"
+              :options="[{ value: 'external', label: $t('embedPublish.originTypeExternal') },
+                { value: 'internal', label: $t('embedPublish.originTypeInternal') }]" />
             <p class="form-desc">{{ $t('embedPublish.originTypeHint') }}</p>
           </div>
 
           <div v-if="isInternalOrigin" class="form-item">
             <label class="form-label">{{ $t('embedPublish.sitePlacements') }}</label>
-            <t-select v-model="sitePlacements" multiple :disabled="!isAdmin"
-              :status="sitePlacementsError ? 'error' : 'default'" @change="sitePlacementsError = ''">
-              <t-option value="homepage" :label="$t('embedPublish.sitePlacementHomepage')" />
-              <t-option value="docs" :label="$t('embedPublish.sitePlacementDocs')" />
-            </t-select>
+            <GsMultiSelect v-model="sitePlacements" :disabled="!isAdmin"
+              :class="{ 'ring-1 ring-destructive rounded-md': !!sitePlacementsError }"
+              :options="[{ value: 'homepage', label: $t('embedPublish.sitePlacementHomepage') },
+                { value: 'docs', label: $t('embedPublish.sitePlacementDocs') }]"
+              @update:model-value="sitePlacementsError = ''" />
             <p v-if="sitePlacementsError" class="form-desc form-desc--error">{{ sitePlacementsError }}</p>
             <p v-else class="form-desc">{{ $t('embedPublish.sitePlacementsHint', { origin: siteOrigin }) }}</p>
           </div>
 
           <div v-else class="form-item">
             <label class="form-label">{{ $t('embedPublish.allowedOrigins') }}</label>
-            <t-textarea v-model="originsText" :disabled="!isAdmin" :placeholder="$t('embedPublish.originsPlaceholder')"
-              :status="originsError ? 'error' : 'default'" :autosize="{ minRows: 2, maxRows: 4 }"
-              @change="originsError = ''" />
+            <Textarea v-model="originsText" :disabled="!isAdmin" :placeholder="$t('embedPublish.originsPlaceholder')"
+              :aria-invalid="originsError ? true : undefined" rows="2" class="max-h-[104px]"
+              @update:model-value="originsError = ''" />
             <p v-if="originsError" class="form-desc form-desc--error">{{ originsError }}</p>
             <p v-else class="form-desc">{{ $t('embedPublish.originsHint') }}</p>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.rateLimitLabel') }}</label>
-            <t-input-number v-model="form.rate_limit_per_minute" :disabled="!isAdmin" :min="1" :max="600" theme="column"
-              class="form-number" />
+            <NumberField v-model="form.rate_limit_per_minute" :disabled="!isAdmin" :min="1" :max="600" class="form-number w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             <p class="form-desc">{{ $t('embedPublish.rateLimitDesc') }}</p>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.rateLimitDayLabel') }}</label>
-            <t-input-number v-model="form.rate_limit_per_day" :disabled="!isAdmin" :min="1" :max="1000000"
-              theme="column" class="form-number" />
+            <NumberField v-model="form.rate_limit_per_day" :disabled="!isAdmin" :min="1" :max="1000000" class="form-number w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             <p class="form-desc">{{ $t('embedPublish.rateLimitDayDesc') }}</p>
           </div>
         </section>
@@ -178,8 +173,7 @@
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.welcomeMessage') }}</label>
-            <t-textarea v-model="form.welcome_message" :disabled="!isAdmin"
-              :placeholder="$t('embedPublish.welcomePlaceholder')" :autosize="{ minRows: 2, maxRows: 4 }" />
+            <Textarea v-model="form.welcome_message" :disabled="!isAdmin" :placeholder="$t('embedPublish.welcomePlaceholder')" rows="2" class="max-h-[104px]" />
             <p class="form-desc">{{ $t('embedPublish.welcomeMessageDesc') }}</p>
           </div>
 
@@ -190,7 +184,7 @@
                 <p class="desc">{{ $t('embedPublish.showSuggestedQuestionsDesc') }}</p>
               </div>
               <div class="setting-control">
-                <t-switch v-model="form.show_suggested_questions" :disabled="!isAdmin" size="small" />
+                <Switch v-model="form.show_suggested_questions" :disabled="!isAdmin" />
               </div>
             </div>
 
@@ -203,7 +197,7 @@
                 </p>
               </div>
               <div class="setting-control">
-                <t-switch v-model="form.allow_web_search" :disabled="!isAdmin" size="small" />
+                <Switch v-model="form.allow_web_search" :disabled="!isAdmin" />
               </div>
             </div>
 
@@ -216,7 +210,7 @@
                 </p>
               </div>
               <div class="setting-control">
-                <t-switch v-model="form.allow_file_upload" :disabled="!isAdmin" size="small" />
+                <Switch v-model="form.allow_file_upload" :disabled="!isAdmin" />
               </div>
             </div>
           </div>
@@ -230,32 +224,36 @@
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.pageTitle') }}</label>
-            <t-input v-model="form.page_title" :disabled="!isAdmin"
-              :placeholder="$t('embedPublish.pageTitlePlaceholder')" />
+            <Input v-model="form.page_title" :disabled="!isAdmin" :placeholder="$t('embedPublish.pageTitlePlaceholder')" />
             <p class="form-desc">{{ $t('embedPublish.pageTitleDesc') }}</p>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.headerTitleMode') }}</label>
-            <t-select v-model="form.header_title_mode" :disabled="!isAdmin" :options="headerTitleModeOptions" />
+            <GsSelect v-model="form.header_title_mode" :disabled="!isAdmin" :options="headerTitleModeOptions" />
             <p class="form-desc">{{ $t('embedPublish.headerTitleModeDesc') }}</p>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.widgetPosition') }}</label>
-            <t-select v-model="form.widget_position" :disabled="!isAdmin" :options="positionOptions" />
+            <GsSelect v-model="form.widget_position" :disabled="!isAdmin" :options="positionOptions" />
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.defaultLocale') }}</label>
-            <t-select v-model="form.default_locale" :disabled="!isAdmin" :options="defaultLocaleOptions" />
+            <GsSelect v-model="form.default_locale" :disabled="!isAdmin" :options="defaultLocaleOptions" />
             <p class="form-desc">{{ $t('embedPublish.defaultLocaleDesc') }}</p>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.primaryColor') }}</label>
-            <t-color-picker v-model="form.primary_color" :disabled="!isAdmin" format="HEX"
-              :color-modes="['monochrome']" />
+            <div class="flex items-center gap-2">
+              <input v-model="form.primary_color" type="color" :disabled="!isAdmin"
+                class="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-1 disabled:cursor-not-allowed"
+                :aria-label="$t('embedPublish.primaryColor')" />
+              <Input v-model="form.primary_color" :disabled="!isAdmin" class="w-[120px] font-mono" maxlength="7"
+                :aria-label="$t('embedPublish.primaryColor')" />
+            </div>
           </div>
 
           <div class="form-item">
@@ -264,7 +262,7 @@
               <div class="preview-surface">
                 <button type="button" class="preview-launcher"
                   :style="{ background: form.primary_color || defaultPrimaryColor }" aria-hidden="true">
-                  <t-icon name="chat" />
+                  <AppIcon name="chat" />
                 </button>
               </div>
             </div>
@@ -280,22 +278,20 @@
           <div class="settings-group">
             <div class="settings-group__field">
               <label class="form-label">{{ $t('embedPublish.webhookUrl') }}</label>
-              <t-input v-model="form.webhook_url" :disabled="!isAdmin" autocomplete="off"
-                :placeholder="$t('embedPublish.webhookUrlPlaceholder')" />
+              <Input v-model="form.webhook_url" :disabled="!isAdmin" autocomplete="off" :placeholder="$t('embedPublish.webhookUrlPlaceholder')" />
               <p class="form-desc">{{ $t('embedPublish.webhookUrlDesc') }}</p>
             </div>
 
             <div class="settings-group__field">
               <label class="form-label">{{ $t('embedPublish.webhookSecret') }}</label>
-              <t-input v-model="form.webhook_secret" :disabled="!isAdmin" type="password" autocomplete="new-password"
-                :placeholder="webhookSecretPlaceholder" />
+              <Input v-model="form.webhook_secret" :disabled="!isAdmin" type="password" autocomplete="new-password" :placeholder="webhookSecretPlaceholder" />
               <p class="form-desc">{{ $t('embedPublish.webhookSecretDesc') }}</p>
             </div>
           </div>
         </section>
 
         <div v-if="!editingId" class="deploy-hint" role="note">
-          <t-icon name="info-circle" class="deploy-hint__icon" />
+          <AppIcon name="info-circle" class="deploy-hint__icon" />
           <p>{{ $t('embedPublish.deployAfterSaveHint') }}</p>
         </div>
       </div>
@@ -311,11 +307,13 @@
             <h5 class="deploy-block__title">{{ $t('embedPublish.deployStepEmbed') }}</h5>
             <p class="deploy-block__desc">{{ $t('embedPublish.deployStepEmbedDesc') }}</p>
 
-            <t-tabs v-model="drawerSnippetTab" class="snippet-tabs">
-              <t-tab-panel value="iframe" :label="$t('embedPublish.tabIframe')" />
-              <t-tab-panel value="widget" :label="$t('embedPublish.tabWidget')" />
-              <t-tab-panel value="secure" :label="$t('embedPublish.tabSecure')" />
-            </t-tabs>
+            <Tabs v-model="drawerSnippetTab" class="snippet-tabs">
+              <TabsList class="h-auto flex-wrap">
+                <TabsTrigger value="iframe">{{ $t('embedPublish.tabIframe') }}</TabsTrigger>
+                <TabsTrigger value="widget">{{ $t('embedPublish.tabWidget') }}</TabsTrigger>
+                <TabsTrigger value="secure">{{ $t('embedPublish.tabSecure') }}</TabsTrigger>
+              </TabsList>
+            </Tabs>
             <p class="snippet-scenario">{{ snippetScenarioHint }}</p>
             <p v-if="drawerSnippetTab === 'widget'" class="snippet-note">
               {{ $t('embedPublish.widgetTokenNote') }}
@@ -325,7 +323,7 @@
             </p>
 
             <div v-if="drawerSnippetTab !== 'secure'" class="embed-token-warning" role="note">
-              <t-icon name="error-circle" class="embed-token-warning__icon" />
+              <AppIcon name="error-circle" class="embed-token-warning__icon" />
               <p>{{ $t('embedPublish.publishTokenWarning') }}</p>
             </div>
 
@@ -335,15 +333,14 @@
                   {{ drawerSnippetTab === 'iframe' ? $t('embedPublish.embedCode') : $t('embedPublish.widgetCode') }}
                 </span>
                 <div class="code-panel__actions">
-                  <t-button v-if="drawerSnippetTab !== 'secure'" size="small" variant="text" :loading="previewLoading"
-                    @click="openPreviewFromDrawer">
-                    <template #icon><t-icon name="browse" /></template>
+                  <Button variant="ghost" size="sm" :disabled="previewLoading" v-if="drawerSnippetTab !== 'secure'" @click="openPreviewFromDrawer"><Spinner v-if="previewLoading" /><AppIcon v-else name="browse" />
+                    
                     {{ $t('embedPublish.preview') }}
-                  </t-button>
-                  <t-button size="small" variant="outline" @click="copyDrawerSnippet">
-                    <template #icon><t-icon name="file-copy" /></template>
+                  </Button>
+                  <Button variant="outline" size="sm" @click="copyDrawerSnippet"><AppIcon name="file-copy" />
+                    
                     {{ $t('embedPublish.copyCode') }}
-                  </t-button>
+                  </Button>
                 </div>
               </div>
               <pre class="code-panel__pre">{{ drawerSnippet }}</pre>
@@ -351,18 +348,20 @@
 
             <template v-if="drawerSnippetTab === 'secure'">
               <p class="snippet-scenario">{{ $t('embedPublish.secureServerLabel') }}</p>
-              <t-tabs v-model="secureServerLangTab" class="snippet-tabs server-lang-tabs">
-                <t-tab-panel value="node" :label="$t('embedPublish.tabServerNode')" />
-                <t-tab-panel value="go" :label="$t('embedPublish.tabServerGo')" />
-              </t-tabs>
+              <Tabs v-model="secureServerLangTab" class="snippet-tabs server-lang-tabs">
+                <TabsList>
+                  <TabsTrigger value="node">{{ $t('embedPublish.tabServerNode') }}</TabsTrigger>
+                  <TabsTrigger value="go">{{ $t('embedPublish.tabServerGo') }}</TabsTrigger>
+                </TabsList>
+              </Tabs>
               <div class="code-panel">
                 <div class="code-panel__toolbar">
                   <span class="code-panel__label">{{ secureServerCodeLabel }}</span>
                   <div class="code-panel__actions">
-                    <t-button size="small" variant="outline" @click="copySecureServerExample">
-                      <template #icon><t-icon name="file-copy" /></template>
+                    <Button variant="outline" size="sm" @click="copySecureServerExample"><AppIcon name="file-copy" />
+                      
                       {{ $t('embedPublish.copyCode') }}
-                    </t-button>
+                    </Button>
                   </div>
                 </div>
                 <pre class="code-panel__pre">{{ secureServerExample }}</pre>
@@ -375,28 +374,20 @@
             <p class="deploy-block__desc">{{ $t('embedPublish.channelKeyDesc') }}</p>
 
             <div v-if="drawerChannel" class="channel-key-control">
-              <t-input :model-value="displayChannelKey(editingId)" readonly type="text"
-                class="mono-text-input channel-key-input"
-                :placeholder="tokenFor(drawerChannel) ? '' : $t('embedPublish.channelKeyUnavailable')" />
+              <Input :model-value="displayChannelKey(editingId)" readonly type="text" class="mono-text-input channel-key-input" :placeholder="tokenFor(drawerChannel) ? '' : $t('embedPublish.channelKeyUnavailable')" />
               <template v-if="tokenFor(drawerChannel)">
-                <t-button size="small" variant="text"
-                  :title="revealedTokens[editingId] ? $t('embedPublish.hideKey') : $t('embedPublish.revealKey')"
-                  @click="toggleReveal(editingId)">
-                  <t-icon :name="revealedTokens[editingId] ? 'browse-off' : 'browse'" />
-                </t-button>
-                <t-button size="small" variant="text" :title="$t('embedPublish.copyChannelKeyTitle')"
-                  @click="copyToken(drawerChannel)">
-                  <t-icon name="file-copy" />
-                </t-button>
+                <Button variant="ghost" size="sm" :title="revealedTokens[editingId] ? $t('embedPublish.hideKey') : $t('embedPublish.revealKey')" @click="toggleReveal(editingId)">
+                  <AppIcon :name="revealedTokens[editingId] ? 'browse-off' : 'browse'" />
+                </Button>
+                <Button variant="ghost" size="sm" :title="$t('embedPublish.copyChannelKeyTitle')" @click="copyToken(drawerChannel)">
+                  <AppIcon name="file-copy" />
+                </Button>
               </template>
-              <t-popconfirm v-if="isAdmin" theme="warning" :content="$t('embedPublish.resetKeyConfirmBody')"
-                :confirm-btn="{ content: $t('embedPublish.resetKeyConfirmOk'), theme: 'danger' }"
-                :cancel-btn="{ content: $t('common.cancel') }" @confirm="performRotate(editingId)">
-                <t-button size="small" variant="text" theme="danger" :loading="rotating"
-                  :title="$t('embedPublish.resetKeyTitle')">
-                  <t-icon name="refresh" />
-                </t-button>
-              </t-popconfirm>
+              <GsConfirm v-if="isAdmin" :content="$t('embedPublish.resetKeyConfirmBody')" :confirm-text="$t('embedPublish.resetKeyConfirmOk')" destructive @confirm="performRotate(editingId)">
+                <Button variant="ghost" size="sm" :disabled="rotating" :title="$t('embedPublish.resetKeyTitle')" class="text-destructive hover:text-destructive"><Spinner v-if="rotating" />
+                  <AppIcon name="refresh" />
+                </Button>
+              </GsConfirm>
             </div>
             <p v-if="drawerChannel && !tokenFor(drawerChannel)" class="form-desc">
               {{ $t('embedPublish.channelKeyHint') }}
@@ -415,9 +406,25 @@
 </template>
 
 <script setup lang="ts">
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import GsMultiSelect from '@/components/gs/GsMultiSelect.vue'
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { copyWithToast } from '@/utils/clipboard'
 import { useAuthStore } from '@/stores/auth'
 import { docsBaseUrl } from '@/utils/runtimeConfig'
@@ -646,7 +653,7 @@ const drawerConfirmText = computed(() =>
 
 function validateWizardStep(step: number): boolean {
   if (step === 0 && !createAgentId.value) {
-    MessagePlugin.warning(t('integrations.selectAgentHint'))
+    toast.warning(t('integrations.selectAgentHint'))
     return false
   }
   if (step === 1) {
@@ -654,7 +661,7 @@ function validateWizardStep(step: number): boolean {
     const originsValidation = validateAllowedOrigins(effectiveOrigins())
     if (!originsValidation.ok) {
       originsError.value = originsValidationMessage(originsValidation.error)
-      MessagePlugin.warning(originsError.value)
+      toast.warning(originsError.value)
       return false
     }
     originsError.value = ''
@@ -777,7 +784,7 @@ const toggleReveal = (channelId: string) => {
 const copyToken = async (ch: EmbedChannel) => {
   const token = tokenFor(ch)
   if (!token) {
-    MessagePlugin.warning(t('embedPublish.tokenHint'))
+    toast.warning(t('embedPublish.tokenHint'))
     return
   }
   await copyWithToast(token, 'embedPublish.tokenCopied')
@@ -898,7 +905,7 @@ const openDrawer = async (ch: EmbedChannel) => {
       mergeChannelDetail(res.data)
     }
   } catch {
-    MessagePlugin.warning(t('embedPublish.channelKeyLoadFailed'))
+    toast.warning(t('embedPublish.channelKeyLoadFailed'))
   }
 }
 
@@ -915,7 +922,7 @@ const effectiveOrigins = () => (isInternalOrigin.value ? [siteOrigin.value] : pa
 function validateSitePlacements(): boolean {
   if (!isInternalOrigin.value || sitePlacements.value.length > 0) return true
   sitePlacementsError.value = t('embedPublish.sitePlacementsRequired')
-  MessagePlugin.warning(sitePlacementsError.value)
+  toast.warning(sitePlacementsError.value)
   return false
 }
 
@@ -942,14 +949,14 @@ const mapOriginsApiError = (message: string): string | null => {
 const saveForm = async () => {
   if (!isAdmin.value) return
   if (!createAgentId.value) {
-    MessagePlugin.warning(t('integrations.selectAgentHint'))
+    toast.warning(t('integrations.selectAgentHint'))
     return
   }
   if (!validateSitePlacements()) return
   const originsValidation = validateAllowedOrigins(effectiveOrigins())
   if (!originsValidation.ok) {
     originsError.value = originsValidationMessage(originsValidation.error)
-    MessagePlugin.warning(originsError.value)
+    toast.warning(originsError.value)
     return
   }
   originsError.value = ''
@@ -978,7 +985,7 @@ const saveForm = async () => {
     if (editingId.value) {
       const previousAgentId = drawerChannel.value?.agent_id
       const res = await updateEmbedChannel(editingId.value, payload)
-      MessagePlugin.success(t('embedPublish.updated'))
+      toast.success(t('embedPublish.updated'))
       const saved = res?.data
       await load()
       const updated = saved ?? channels.value.find((ch) => ch.id === editingId.value)
@@ -995,15 +1002,15 @@ const saveForm = async () => {
     } else {
       const targetAgentId = createAgentId.value
       if (!targetAgentId) {
-        MessagePlugin.warning(t('integrations.selectAgentHint'))
+        toast.warning(t('integrations.selectAgentHint'))
         return
       }
       const res = await createEmbedChannel(targetAgentId, payload)
       if (res?.data?.publish_token) {
         revealedTokens[res.data.id] = true
-        MessagePlugin.success(t('embedPublish.createdWithToken'))
+        toast.success(t('embedPublish.createdWithToken'))
       } else {
-        MessagePlugin.success(t('embedPublish.created'))
+        toast.success(t('embedPublish.created'))
       }
       await load()
       if (res?.data?.id) {
@@ -1020,10 +1027,10 @@ const saveForm = async () => {
     const originsMsg = apiMsg ? mapOriginsApiError(apiMsg) : null
     if (originsMsg) {
       originsError.value = originsMsg
-      MessagePlugin.warning(originsMsg)
+      toast.warning(originsMsg)
       return
     }
-    MessagePlugin.error(apiMsg || t('embedPublish.saveFailed'))
+    toast.error(apiMsg || t('embedPublish.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -1053,7 +1060,7 @@ async function openPreviewForChannel(
       const res = await issueEmbedPreviewSession(ch.id)
       token = res?.data?.session_token || ''
       if (!token) {
-        MessagePlugin.warning(t('embedPublish.previewUnavailable'))
+        toast.warning(t('embedPublish.previewUnavailable'))
         return
       }
     }
@@ -1077,7 +1084,7 @@ async function openPreviewForChannel(
     }
     previewVisible.value = true
   } catch {
-    MessagePlugin.error(t('embedPublish.previewUnavailable'))
+    toast.error(t('embedPublish.previewUnavailable'))
   } finally {
     previewLoading.value = false
   }
@@ -1098,13 +1105,13 @@ const performRotate = async (id: string) => {
     if (res?.data?.publish_token) {
       mergeChannelDetail(res.data)
       revealedTokens[id] = true
-      MessagePlugin.success(t('embedPublish.resetKeySuccess'))
+      toast.success(t('embedPublish.resetKeySuccess'))
     } else {
-      MessagePlugin.error(t('embedPublish.resetKeyFailed'))
+      toast.error(t('embedPublish.resetKeyFailed'))
     }
     await load()
   } catch {
-    MessagePlugin.error(t('embedPublish.resetKeyFailed'))
+    toast.error(t('embedPublish.resetKeyFailed'))
   } finally {
     rotating.value = false
   }
@@ -1114,7 +1121,7 @@ const removeChannel = async (id: string) => {
   await deleteEmbedChannel(id)
   if (editingId.value === id) closeDrawer()
   await load()
-  MessagePlugin.success(t('embedPublish.deleted'))
+  toast.success(t('embedPublish.deleted'))
 }
 
 const toggleEnabled = async (ch: EmbedChannel, enabled: boolean) => {
@@ -1453,16 +1460,6 @@ const toggleEnabled = async (ch: EmbedChannel, enabled: boolean) => {
 
 .snippet-tabs {
   margin-bottom: 4px;
-
-  :deep(.t-tabs__nav) {
-    min-height: 36px;
-  }
-
-  :deep(.t-tabs__nav-item) {
-    font-size: var(--app-text-md);
-    height: 36px;
-    line-height: 36px;
-  }
 }
 
 .server-lang-tabs {
@@ -1566,12 +1563,6 @@ const toggleEnabled = async (ch: EmbedChannel, enabled: boolean) => {
   line-height: 1;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
   cursor: default;
-
-  :deep(.t-icon) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
 }
 
 .pos-bottom-right .preview-launcher {

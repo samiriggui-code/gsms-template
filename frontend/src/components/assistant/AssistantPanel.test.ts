@@ -1,3 +1,4 @@
+import { shadcnRenderStubs } from '../../test-utils/shadcnRenderStubs.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +18,8 @@ const groupingScript = readFileSync(new URL('../sessionGrouping.ts', import.meta
 const assistantApiScript = readFileSync(new URL('../../api/assistant.ts', import.meta.url), 'utf8')
 const dragScript = readFileSync(new URL('../../composables/useFloatingPreviewDrag.ts', import.meta.url), 'utf8')
 
+const renderStubs = shadcnRenderStubs(vue)
+
 function evaluate(source: string, dependencies: Record<string, unknown>, globals = {}) {
   const exports: any = {}
   runInNewContext(ts.transpileModule(source, {
@@ -25,6 +28,9 @@ function evaluate(source: string, dependencies: Record<string, unknown>, globals
     exports, console, ...globals,
     require(name: string) {
       if (name in dependencies) return dependencies[name]
+      // Composants shadcn-vue (lot 6) : faux composants de rendu partagés.
+      const stub = renderStubs.resolve(name)
+      if (stub) return stub
       throw new Error(`Unexpected component dependency: ${name}`)
     },
   })
@@ -98,10 +104,9 @@ async function fixture(
     vue,
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key, te: () => true }) },
     'vue-router': { useRoute: () => route },
-    'tdesign-vue-next': {
-      MessagePlugin: { error: (message: string) => errors.push(message) },
-      DialogPlugin: { confirm: (options: any) => { dialogs.push(options); return { destroy() {} } } },
-    },
+    // Mêmes espions qu'avant : les erreurs (toast) et les confirmations (confirmDialog).
+    'vue-sonner': { toast: { error: (message: string) => errors.push(message), success() {}, warning() {}, info() {} } },
+    '@/lib/confirm': { confirmDialog: (options: any) => { dialogs.push(options); return Promise.resolve(true) } },
     '@/views/chat/index.vue': ChatView,
     '@/views/chat/components/ChildAgentTabBar.vue': emptyComponent,
     '@/composables/useChildAgentTabs': childAgentTabs,
@@ -578,7 +583,8 @@ test('history loads, paginates, highlights and switches the current session', as
     assert.equal(f.mounted.length, 1, 'history keeps the current transcript mounted')
     assert.equal(f.findAll(n => n.props.class?.includes('is-current')).length, 1)
     assert.equal(f.findAll(n => n.text === 'assistant.untitledConversation').length, 20)
-    const loadMore = f.findAll(n => n.tag === 'button' && n.props.onClick && n.props.variant === 'text')[0]
+    // Lot 6 : le t-button variant="text" est devenu un Button variant="ghost".
+    const loadMore = f.findAll(n => n.tag === 'button' && n.props.onClick && n.props.variant === 'ghost')[0]
     loadMore.props.onClick()
     await flush()
     assert.deepEqual(f.listCalls[1], [2, 20, undefined, 'assistant'])
@@ -651,7 +657,7 @@ test('history distinguishes empty and failed loads and retries the same page', a
     await f.click('assistant.history')
     assert.equal(f.findAll(n => n.props.role === 'alert').length, 1)
     failed = false
-    f.findAll(n => n.tag === 'button' && n.props.variant === 'text')[0].props.onClick()
+    f.findAll(n => n.tag === 'button' && n.props.variant === 'ghost')[0].props.onClick()
     await flush()
     assert.equal(f.listCalls[1][0], 1)
     assert.equal(f.findAll(n => n.text === 'assistant.historyEmpty').length, 1)

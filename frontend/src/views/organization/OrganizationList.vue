@@ -10,21 +10,19 @@
             </h2>
             <div class="header-actions" style="--wails-draggable: no-drag">
               <ResourceSortControl v-model="selectedResourceSort" />
-              <t-tooltip :content="canManageOrg ? $t('organization.joinOrg') : noPermissionTip" placement="bottom">
-                <t-button variant="text" theme="default" size="small" class="header-action-btn"
-                  style="--wails-draggable: no-drag" :disabled="!canManageOrg" @click="handleJoinOrganization">
-                  <template #icon><t-icon name="enter" size="16px" /></template>
+              <GsTooltip :content="canManageOrg ? $t('organization.joinOrg') : noPermissionTip" side="bottom">
+                <Button variant="ghost" size="sm" :disabled="!canManageOrg" style="--wails-draggable: no-drag" @click="handleJoinOrganization" class="header-action-btn"><AppIcon name="enter" :size="16" />
+                  
                 {{ $t('organization.joinOrg') }}
-                </t-button>
-              </t-tooltip>
-              <t-tooltip :content="canManageOrg ? $t('organization.createOrg') : noPermissionTip" placement="bottom">
-                <t-button variant="text" theme="default" size="small" class="header-action-btn"
-                  style="--wails-draggable: no-drag" :disabled="!canManageOrg" @click="handleCreateOrganization">
-                  <template #icon><img src="@/assets/img/organization-green.svg" class="org-create-icon" alt=""
-                      aria-hidden="true" /></template>
+                </Button>
+              </GsTooltip>
+              <GsTooltip :content="canManageOrg ? $t('organization.createOrg') : noPermissionTip" side="bottom">
+                <Button variant="ghost" size="sm" :disabled="!canManageOrg" style="--wails-draggable: no-drag" @click="handleCreateOrganization" class="header-action-btn"><img src="@/assets/img/organization-green.svg" class="org-create-icon" alt=""
+                      aria-hidden="true" />
+                  
                 {{ $t('organization.createOrg') }}
-                </t-button>
-              </t-tooltip>
+                </Button>
+              </GsTooltip>
             </div>
           </div>
           <p class="header-subtitle" style="--wails-draggable: drag">{{ $t('organization.subtitle') }}</p>
@@ -37,22 +35,19 @@
         <OrganizationGuide />
         <EmptyState v-if="keyword.trim() && !loading && filteredOrganizations.length === 0" icon="search"
           :title="$t('common.noResult')">
-          <t-button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</t-button>
+          <Button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</Button>
         </EmptyState>
         <!-- 骨架屏占位 -->
         <div v-if="loading && filteredOrganizations.length === 0" class="org-card-wrap">
           <div v-for="n in 4" :key="'skel-' + n" class="org-card org-card-skeleton is-skeleton">
             <div class="card-header">
-              <t-skeleton animation="gradient"
-                :row-col="[[{ width: '36px', height: '36px', type: 'circle' }, { width: '50%', height: '20px' }]]" />
+              <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
             <div style="flex:1;margin-top:12px">
-              <t-skeleton animation="gradient"
-                :row-col="[{ width: '100%', height: '14px' }, { width: '70%', height: '14px' }]" />
+              <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
             <div style="margin-top:auto">
-              <t-skeleton animation="gradient"
-                :row-col="[[{ width: '60px', height: '22px', type: 'rect' }, { width: '60px', height: '22px', type: 'rect' }]]" />
+              <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
           </div>
         </div>
@@ -66,11 +61,11 @@
               role="button" tabindex="0" :aria-expanded="!isOrgSectionCollapsed('created')" @click="toggleOrgSection('created')"
               @keydown.enter.prevent="toggleOrgSection('created')"
               @keydown.space.prevent="toggleOrgSection('created')">
-              <t-icon name="user" size="14px" />
+              <AppIcon name="user" :size="14" />
               <span>{{ $t('organization.createdByMe') }}</span>
               <span class="org-section-count">{{ orgSectionCounts.created }}</span>
-              <t-icon class="org-section-toggle"
-                :name="isOrgSectionCollapsed('created') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="org-section-toggle"
+                :name="isOrgSectionCollapsed('created') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 我加入的：第一张非 owner 卡片前打标题（all 视图下） -->
             <div v-if="spaceSelection === 'all' && !org.is_owner
@@ -78,11 +73,11 @@
               tabindex="0" :aria-expanded="!isOrgSectionCollapsed('joined')" @click="toggleOrgSection('joined')"
               @keydown.enter.prevent="toggleOrgSection('joined')"
               @keydown.space.prevent="toggleOrgSection('joined')">
-              <t-icon name="usergroup" size="14px" />
+              <AppIcon name="usergroup" :size="14" />
               <span>{{ $t('organization.joinedByMe') }}</span>
               <span class="org-section-count">{{ orgSectionCounts.joined }}</span>
-              <t-icon class="org-section-toggle"
-                :name="isOrgSectionCollapsed('joined') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="org-section-toggle"
+                :name="isOrgSectionCollapsed('joined') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <div v-show="!isOrgRowHidden(org)" class="org-card"
             :class="{ 'joined-org': !org.is_owner }" role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(org)" @keydown.space.self.prevent="handleCardClick(org)" @click="handleCardClick(org)">
@@ -101,30 +96,28 @@
                   </span>
                 </div>
               </div>
-              <t-popup :visible="organizationMenuVisibility[org.id]" overlayClassName="card-more-popup"
-                :on-visible-change="(visible: boolean) => onVisibleChange(visible, org)" trigger="click"
-                destroy-on-close placement="bottom-right">
-                <button type="button" :aria-label="$t('common.expand')" class="more-wrap" @click.stop :class="{ 'active-more': organizationMenuVisibility[org.id] }" :aria-expanded="!!organizationMenuVisibility[org.id]" aria-haspopup="true">
-                  <t-icon name="ellipsis" size="16px" aria-hidden="true" />
-                </button>
-                <template #content>
+              <Popover :open="organizationMenuVisibility[org.id]" @update:open="(visible: boolean) => onVisibleChange(visible, org)">
+<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" @click.stop :class="{ 'active-more': organizationMenuVisibility[org.id] }" :aria-expanded="!!organizationMenuVisibility[org.id]" aria-haspopup="true">
+                  <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
+                </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
                   <div class="popup-menu" @click.stop>
                     <div class="popup-menu-item" @click.stop="handleSettings(org)">
-                      <t-icon class="menu-icon" name="setting" />
+                      <AppIcon class="menu-icon" name="setting" />
                       <span>{{ $t('organization.settings.editTitle') }}</span>
                     </div>
                     <div v-if="!org.is_owner" class="popup-menu-item delete" @click.stop="handleLeave(org)">
-                      <t-icon class="menu-icon" name="logout" />
+                      <AppIcon class="menu-icon" name="logout" />
                       <span>{{ $t('organization.leave') }}</span>
                     </div>
                     <div v-if="org.is_owner && canManageOrg" class="popup-menu-item delete"
                       @click.stop="handleDelete(org)">
-                      <t-icon class="menu-icon" name="delete" />
+                      <AppIcon class="menu-icon" name="delete" />
                       <span>{{ $t('common.delete') }}</span>
                     </div>
                   </div>
-                </template>
-              </t-popup>
+                </PopoverContent>
+</Popover>
             </div>
 
             <!-- 卡片内容 -->
@@ -138,30 +131,29 @@
             <div class="card-bottom">
               <div class="bottom-left">
                 <div class="feature-badges">
-                  <t-tooltip :content="$t('organization.memberCount')" placement="top">
+                  <GsTooltip :content="$t('organization.memberCount')" side="top">
                     <div class="feature-badge is-count stat-member">
-                      <t-icon name="user" size="14px" />
+                      <AppIcon name="user" :size="14" />
                       <span class="badge-count">{{ $t('organization.cardStats.members', { count: org.member_count ?? 0 }) }}</span>
                     </div>
-                  </t-tooltip>
-                  <t-tooltip :content="$t('organization.invite.knowledgeBases')" placement="top">
+                  </GsTooltip>
+                  <GsTooltip :content="$t('organization.invite.knowledgeBases')" side="top">
                     <div class="feature-badge is-count stat-kb">
-                      <t-icon name="folder" size="14px" />
+                      <AppIcon name="folder" :size="14" />
                       <span class="badge-count">{{ $t('organization.cardStats.knowledgeBases', { count: org.share_count ?? 0 }) }}</span>
                     </div>
-                  </t-tooltip>
-                  <t-tooltip :content="$t('organization.invite.agents')" placement="top">
+                  </GsTooltip>
+                  <GsTooltip :content="$t('organization.invite.agents')" side="top">
                     <div class="feature-badge is-count stat-agent">
-                      <t-icon name="control-platform" size="14px" />
+                      <AppIcon name="control-platform" :size="14" />
                       <span class="badge-count">{{ $t('organization.cardStats.agents', { count: org.agent_share_count ?? 0 }) }}</span>
                     </div>
-                  </t-tooltip>
+                  </GsTooltip>
                 </div>
-                <t-tooltip v-if="(org.pending_join_request_count ?? 0) > 0"
-                  :content="$t('organization.settings.pendingJoinRequestsBadge')" placement="top">
+                <GsTooltip v-if="(org.pending_join_request_count ?? 0) > 0" :content="$t('organization.settings.pendingJoinRequestsBadge')" side="top">
                   <span class="pending-requests-badge">{{ org.pending_join_request_count }} {{
                     $t('organization.settings.pendingReview') }}</span>
-                </t-tooltip>
+                </GsTooltip>
               </div>
 
             </div>
@@ -173,20 +165,19 @@
         <EmptyState illustration="32" v-if="!keyword.trim() && !loading && filteredOrganizations.length === 0" :title="emptyStateTitle"
           :description="emptyStateDesc">
           <template #icon><ResourceIcon type="organization" :size="32" /></template>
-          <t-tooltip :content="noPermissionTip" placement="top" :disabled="canManageOrg">
-            <t-button theme="default" variant="outline" class="org-join-btn" :disabled="!canManageOrg"
-              @click="handleJoinOrganization">
-              <template #icon><t-icon name="enter" /></template>
+          <GsTooltip :content="noPermissionTip" side="top" :disabled="canManageOrg">
+            <Button variant="outline" :disabled="!canManageOrg" @click="handleJoinOrganization" class="org-join-btn"><AppIcon name="enter" />
+              
               {{ $t('organization.joinOrg') }}
-            </t-button>
-          </t-tooltip>
-          <t-tooltip :content="noPermissionTip" placement="top" :disabled="canManageOrg">
-            <t-button theme="primary" class="org-create-btn" :disabled="!canManageOrg" @click="handleCreateOrganization">
-              <template #icon><img src="@/assets/img/organization-green.svg" class="org-create-icon" alt=""
-                  aria-hidden="true" /></template>
+            </Button>
+          </GsTooltip>
+          <GsTooltip :content="noPermissionTip" side="top" :disabled="canManageOrg">
+            <Button :disabled="!canManageOrg" @click="handleCreateOrganization" class="org-create-btn"><img src="@/assets/img/organization-green.svg" class="org-create-icon" alt=""
+                  aria-hidden="true" />
+              
               {{ $t('organization.createOrg') }}
-            </t-button>
-          </t-tooltip>
+            </Button>
+          </GsTooltip>
         </EmptyState>
       </div>
     </div>
@@ -206,7 +197,7 @@
               <!-- 预览详情且来自搜索时显示返回按钮 -->
               <button v-if="invitePreviewData && !inviteCode" class="invite-preview-back" @click="backFromPreview"
                 :aria-label="$t('organization.join.backToSearch')">
-                <t-icon name="chevron-left" />
+                <AppIcon name="chevron-left" />
               </button>
               <h2 class="invite-preview-title">{{ invitePreviewData ? $t('organization.invite.previewTitle') :
                 $t('organization.joinOrg') }}</h2>
@@ -242,30 +233,29 @@
                         <div class="join-form-item">
                           <label class="join-form-label">{{ $t('organization.inviteCode') }}</label>
                           <p class="join-form-desc">{{ $t('organization.invite.inputDesc') }}</p>
-                          <t-input v-model="joinInputCode" :placeholder="$t('organization.inviteCodePlaceholder')"
-                            size="medium" :maxlength="32" clearable @keyup.enter="doPreviewFromInput" />
+                          <Input v-model="joinInputCode" :placeholder="$t('organization.inviteCodePlaceholder')"
+                            :maxlength="32" @keyup.enter="doPreviewFromInput" />
                           <p class="join-form-tip">{{ $t('organization.editor.inviteCodeTip') }}</p>
                         </div>
                       </template>
                       <template v-else>
                         <div class="invite-preview-error-inline">
-                          <t-icon name="error-circle" size="20px" />
+                          <AppIcon name="error-circle" :size="20" />
                           <span>{{ invitePreviewError }}</span>
                         </div>
                         <div class="join-form-item">
                           <label class="join-form-label">{{ $t('organization.inviteCode') }}</label>
-                          <t-input v-model="joinInputCode" :placeholder="$t('organization.inviteCodePlaceholder')"
-                            size="medium" :maxlength="32" clearable @keyup.enter="doPreviewFromInput" />
+                          <Input v-model="joinInputCode" :placeholder="$t('organization.inviteCodePlaceholder')"
+                            :maxlength="32" @keyup.enter="doPreviewFromInput" />
                         </div>
                       </template>
                       <div class="invite-preview-footer invite-preview-footer-single">
-                        <t-button theme="default" variant="outline" size="medium" @click="closeInvitePreview">
+                        <Button variant="outline" @click="closeInvitePreview">
                           {{ $t('common.cancel') }}
-                        </t-button>
-                        <t-button theme="primary" size="medium" :loading="invitePreviewLoading"
-                          @click="doPreviewFromInput">
+                        </Button>
+                        <Button :disabled="invitePreviewLoading" @click="doPreviewFromInput"><Spinner v-if="invitePreviewLoading" />
                           {{ $t('organization.invite.previewAction') }}
-                        </t-button>
+                        </Button>
                       </div>
                     </div>
 
@@ -274,18 +264,15 @@
                       <div class="join-form-item join-form-item--compact">
                         <label class="join-form-label">{{ $t('organization.join.searchSpaces') }}</label>
                         <p class="join-form-desc">{{ $t('organization.join.searchSpacesDesc') }}</p>
-                        <t-input v-model="searchQuery" :placeholder="$t('organization.join.searchSpacesPlaceholder')"
-                          size="medium" clearable @input="doSearchSearchableDebounced" @keyup.enter="doSearchSearchable">
-                          <template #prefix-icon>
-                            <t-icon name="search" />
-                          </template>
-                        </t-input>
+                        <GsSearchInput v-model="searchQuery" :placeholder="$t('organization.join.searchSpacesPlaceholder')"
+                          @update:model-value="doSearchSearchableDebounced()" @enter="doSearchSearchable()" />
                       </div>
                       <div class="searchable-list-wrap">
-                        <t-loading :loading="searchLoading">
+                        <div class="relative">
+                        <div v-if="searchLoading" class="absolute inset-0 z-[1] grid place-items-center"><Spinner /></div>
                           <div v-if="searchableList.length === 0 && !searchLoading" class="searchable-empty">
-                            <t-empty :description="searchQuery ? $t('organization.join.noSearchResult') :
-                              $t('organization.join.noSearchableSpaces')" />
+                            <Empty><EmptyDescription>{{ searchQuery ? $t('organization.join.noSearchResult') :
+                              $t('organization.join.noSearchableSpaces') }}</EmptyDescription></Empty>
                           </div>
                           <div v-else class="searchable-list">
                             <div v-for="org in searchableList" :key="org.id" class="searchable-row"
@@ -300,29 +287,28 @@
                               </div>
                               <div class="searchable-row-meta">
                                 <span class="searchable-meta-item">
-                                  <t-icon name="user" size="12px" />
+                                  <AppIcon name="user" :size="12" />
                                   <template v-if="org.member_limit > 0">{{ org.member_count }}/{{ org.member_limit }}</template>
                                   <template v-else>{{ org.member_count }}</template>
                                 </span>
-                                <t-tag v-if="org.require_approval" size="small" variant="light" theme="warning">
+                                <Badge variant="warning" v-if="org.require_approval">
                                   {{ $t('organization.invite.needApproval') }}
-                                </t-tag>
-                                <t-tag v-if="isOrgFull(org)" size="small" variant="light">
+                                </Badge>
+                                <Badge variant="secondary" v-if="isOrgFull(org)">
                                   {{ $t('organization.join.memberLimitReached') }}
-                                </t-tag>
-                                <t-button v-if="!isOrgFull(org)" theme="primary" variant="outline" size="small"
-                                  @click.stop="previewSearchableOrg(org)">
+                                </Badge>
+                                <Button variant="outline" size="sm" v-if="!isOrgFull(org)" @click.stop="previewSearchableOrg(org)" class="border-primary text-primary hover:text-primary">
                                   {{ $t('organization.invite.previewAction') }}
-                                </t-button>
+                                </Button>
                               </div>
                             </div>
                           </div>
-                        </t-loading>
+                        </div>
                       </div>
                       <div class="invite-preview-footer invite-preview-footer-single">
-                        <t-button theme="default" variant="outline" size="medium" @click="closeInvitePreview">
+                        <Button variant="outline" @click="closeInvitePreview">
                           {{ $t('common.cancel') }}
-                        </t-button>
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -330,7 +316,7 @@
 
                 <!-- Loading -->
                 <div v-else-if="invitePreviewLoading" class="invite-preview-body invite-preview-loading">
-                  <t-loading size="medium" />
+                  <Spinner />
                   <span class="invite-preview-loading-text">{{ $t('organization.invite.loading') }}</span>
                 </div>
 
@@ -343,45 +329,44 @@
                     <h3 class="preview-space-name">{{ invitePreviewData.name }}</h3>
                     <p class="preview-space-desc">{{ invitePreviewData.description || $t('organization.noDescription') }}</p>
                     <div class="feature-badges preview-space-badges">
-                      <t-tooltip :content="$t('organization.memberCount')" placement="top">
+                      <GsTooltip :content="$t('organization.memberCount')" side="top">
                         <div class="feature-badge stat-member">
-                          <t-icon name="user" size="14px" />
+                          <AppIcon name="user" :size="14" />
                           <span class="badge-count">{{ invitePreviewData.member_count }}</span>
                         </div>
-                      </t-tooltip>
-                      <t-tooltip :content="$t('organization.invite.knowledgeBases')" placement="top">
+                      </GsTooltip>
+                      <GsTooltip :content="$t('organization.invite.knowledgeBases')" side="top">
                         <div class="feature-badge stat-kb">
-                          <t-icon name="folder" size="14px" />
+                          <AppIcon name="folder" :size="14" />
                           <span class="badge-count">{{ invitePreviewData.share_count }}</span>
                         </div>
-                      </t-tooltip>
-                      <t-tooltip :content="$t('organization.invite.agents')" placement="top">
+                      </GsTooltip>
+                      <GsTooltip :content="$t('organization.invite.agents')" side="top">
                         <div class="feature-badge stat-agent">
                           <img src="@/assets/img/agent-green.svg" class="stat-agent-icon" alt="" aria-hidden="true" />
                           <span class="badge-count">{{ invitePreviewData.agent_share_count ?? 0 }}</span>
                         </div>
-                      </t-tooltip>
+                      </GsTooltip>
                     </div>
                     <button type="button" class="preview-space-id-chip" @click="copyPreviewSpaceId">
                       <span class="preview-space-id-label">{{ $t('organization.join.spaceId') }}</span>
                       <code>{{ shortPreviewSpaceId }}</code>
-                      <t-icon name="file-copy" size="14px" />
+                      <AppIcon name="file-copy" :size="14" />
                     </button>
                   </div>
 
                   <div v-if="invitePreviewData.is_already_member" class="preview-member-status">
-                    <t-icon name="check-circle" size="18px" />
+                    <AppIcon name="check-circle" :size="18" />
                     <span>{{ $t('organization.invite.alreadyMember') }}</span>
                   </div>
 
                   <div v-else class="preview-join-summary">
                     <div class="preview-info-row">
                       <span class="preview-info-label">{{ $t('organization.invite.approvalLabel') }}</span>
-                      <t-tag size="small"
-                        :theme="invitePreviewData.require_approval ? 'warning' : 'success'" variant="light">
+                      <Badge :variant="tagVariant(invitePreviewData.require_approval ? 'warning' : 'success')">
                         {{ invitePreviewData.require_approval ? $t('organization.invite.needApproval') :
                           $t('organization.invite.noApproval') }}
-                      </t-tag>
+                      </Badge>
                     </div>
                     <p v-if="!invitePreviewData.require_approval" class="preview-info-desc">
                       {{ $t('organization.invite.defaultRoleAfterJoin', { role: $t('organization.role.viewer') }) }}
@@ -393,31 +378,27 @@
                       <div class="preview-join-fields">
                         <div class="join-form-item join-form-item--compact">
                           <label class="join-form-label">{{ $t('organization.invite.requestRole') }}</label>
-                          <t-select v-model="inviteRequestRole" size="medium"
-                            :placeholder="$t('organization.invite.selectRole')" :options="orgRoleOptions" />
+                          <GsSelect v-model="inviteRequestRole" :placeholder="$t('organization.invite.selectRole')" :options="orgRoleOptions" />
                         </div>
                         <div class="join-form-item join-form-item--compact">
                           <label class="join-form-label">{{ $t('organization.invite.applicationNote') }}</label>
-                          <t-textarea v-model="inviteRequestMessage" size="medium"
-                            :placeholder="$t('organization.invite.messagePlaceholder')" :maxlength="500"
-                            :autosize="{ minRows: 2, maxRows: 4 }" />
+                          <Textarea v-model="inviteRequestMessage" :placeholder="$t('organization.invite.messagePlaceholder')" :maxlength="500" rows="2" class="max-h-[104px]" />
                         </div>
                       </div>
                     </template>
                   </div>
 
                   <div class="invite-preview-footer">
-                    <t-button theme="default" variant="outline" size="medium" @click="backFromPreview">
+                    <Button variant="outline" @click="backFromPreview">
                       {{ !inviteCode ? $t('organization.join.backToSearch') : $t('common.cancel') }}
-                    </t-button>
-                    <t-button v-if="!invitePreviewData.is_already_member" theme="primary" size="medium"
-                      :loading="inviteJoining" @click="confirmJoinOrganization">
+                    </Button>
+                    <Button :disabled="inviteJoining" v-if="!invitePreviewData.is_already_member" @click="confirmJoinOrganization"><Spinner v-if="inviteJoining" />
                       {{ invitePreviewData.require_approval ? $t('organization.invite.submitRequest') :
                         $t('organization.invite.primaryJoin') }}
-                    </t-button>
-                    <t-button v-else theme="primary" size="medium" @click="viewOrganizationFromPreview">
+                    </Button>
+                    <Button v-else @click="viewOrganizationFromPreview">
                       {{ $t('organization.invite.viewOrganization') }}
-                    </t-button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -430,9 +411,22 @@
 </template>
 
 <script setup lang="ts">
+import { Input } from '@/components/ui/input'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { MessagePlugin } from 'tdesign-vue-next'
 import EmptyState from '@/components/EmptyState.vue'
 import OrganizationGuide from '@/views/espace-ia/OrganizationGuide.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
@@ -643,7 +637,7 @@ watch([searchableList, searchLoading], () => {
 // 监听菜单快捷操作事件
 const handleOrganizationDialogEvent = ((event: CustomEvent<{ type: 'create' | 'join' }>) => {
   if (!canManageOrg.value) {
-    MessagePlugin.warning(
+    toast.warning(
       event.detail?.type === 'create'
         ? t('organization.rbac.cannotCreate')
         : t('organization.rbac.cannotJoin')
@@ -745,7 +739,7 @@ const onVisibleChange = (visible: boolean, org: OrgWithUI) => {
 // 创建组织
 function handleCreateOrganization() {
   if (!canManageOrg.value) {
-    MessagePlugin.warning(t('organization.rbac.cannotCreate'))
+    toast.warning(t('organization.rbac.cannotCreate'))
     return
   }
   settingsOrgId.value = ''
@@ -756,7 +750,7 @@ function handleCreateOrganization() {
 // 加入组织
 function handleJoinOrganization() {
   if (!canManageOrg.value) {
-    MessagePlugin.warning(t('organization.rbac.cannotJoin'))
+    toast.warning(t('organization.rbac.cannotJoin'))
     return
   }
   joinInputCode.value = ''
@@ -796,9 +790,9 @@ function handleLeave(org: OrgWithUI) {
     onConfirm: async () => {
       const success = await orgStore.leave(org.id)
       if (success) {
-        MessagePlugin.success(t('organization.leaveSuccess'))
+        toast.success(t('organization.leaveSuccess'))
       } else {
-        MessagePlugin.error(orgStore.error || t('organization.leaveFailed'))
+        toast.error(orgStore.error || t('organization.leaveFailed'))
       }
     },
   })
@@ -807,7 +801,7 @@ function handleLeave(org: OrgWithUI) {
 function handleDelete(org: OrgWithUI) {
   organizationMenuVisibility[org.id] = false
   if (!canManageOrg.value) {
-    MessagePlugin.warning(t('organization.rbac.cannotManage'))
+    toast.warning(t('organization.rbac.cannotManage'))
     return
   }
   confirmDelete({
@@ -816,9 +810,9 @@ function handleDelete(org: OrgWithUI) {
     onConfirm: async () => {
       const success = await orgStore.remove(org.id)
       if (success) {
-        MessagePlugin.success(t('organization.deleteSuccess'))
+        toast.success(t('organization.deleteSuccess'))
       } else {
-        MessagePlugin.error(orgStore.error || t('organization.deleteFailed'))
+        toast.error(orgStore.error || t('organization.deleteFailed'))
       }
     },
   })
@@ -854,7 +848,7 @@ async function handleInvitePreview(code: string) {
 async function confirmJoinOrganization() {
   if (!invitePreviewData.value || invitePreviewData.value.is_already_member) return
   if (!canManageOrg.value) {
-    MessagePlugin.warning(t('organization.rbac.cannotJoin'))
+    toast.warning(t('organization.rbac.cannotJoin'))
     return
   }
 
@@ -877,31 +871,31 @@ async function confirmJoinOrganization() {
         role: inviteRequestRole.value,
       })
       if (result.success) {
-        MessagePlugin.success(t('organization.invite.requestSubmitted'))
+        toast.success(t('organization.invite.requestSubmitted'))
         showInvitePreview.value = false
         inviteCode.value = ''
         invitePreviewData.value = null
         // 清除 URL 中的 invite_code 参数
         router.replace({ path: route.path, query: {} })
       } else {
-        MessagePlugin.error(result.message || t('organization.invite.requestFailed'))
+        toast.error(result.message || t('organization.invite.requestFailed'))
       }
     } else {
       // 直接加入
       const result = await orgStore.join(inviteCode.value)
       if (result) {
-        MessagePlugin.success(t('organization.invite.joinSuccess'))
+        toast.success(t('organization.invite.joinSuccess'))
         showInvitePreview.value = false
         inviteCode.value = ''
         invitePreviewData.value = null
         // 清除 URL 中的 invite_code 参数
         router.replace({ path: route.path, query: {} })
       } else {
-        MessagePlugin.error(orgStore.error || t('organization.invite.joinFailed'))
+        toast.error(orgStore.error || t('organization.invite.joinFailed'))
       }
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('organization.invite.joinFailed'))
+    toast.error(e?.message || t('organization.invite.joinFailed'))
   } finally {
     inviteJoining.value = false
   }
@@ -911,7 +905,7 @@ async function confirmJoinOrganization() {
 async function doPreviewFromInput() {
   const code = joinInputCode.value?.trim()
   if (!code) {
-    MessagePlugin.warning(t('organization.inviteCodeRequired'))
+    toast.warning(t('organization.inviteCodeRequired'))
     return
   }
   invitePreviewError.value = ''
@@ -1010,7 +1004,7 @@ async function copyPreviewSpaceId() {
 async function joinBySearchOrg() {
   if (!invitePreviewData.value || invitePreviewData.value.is_already_member) return
   if (!canManageOrg.value) {
-    MessagePlugin.warning(t('organization.rbac.cannotJoin'))
+    toast.warning(t('organization.rbac.cannotJoin'))
     return
   }
 
@@ -1027,9 +1021,9 @@ async function joinBySearchOrg() {
     )
     if (result.success) {
       if (invitePreviewData.value.require_approval) {
-        MessagePlugin.success(t('organization.invite.requestSubmitted'))
+        toast.success(t('organization.invite.requestSubmitted'))
       } else {
-        MessagePlugin.success(t('organization.invite.joinSuccess'))
+        toast.success(t('organization.invite.joinSuccess'))
       }
       showInvitePreview.value = false
       invitePreviewData.value = null
@@ -1039,10 +1033,10 @@ async function joinBySearchOrg() {
       inviteRequestRole.value = 'viewer'
       inviteRequestMessage.value = ''
     } else {
-      MessagePlugin.error(result.message || t('organization.invite.joinFailed'))
+      toast.error(result.message || t('organization.invite.joinFailed'))
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('organization.invite.joinFailed'))
+    toast.error(e?.message || t('organization.invite.joinFailed'))
   } finally {
     inviteJoining.value = false
   }

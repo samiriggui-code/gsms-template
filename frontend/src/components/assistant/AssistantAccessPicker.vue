@@ -1,10 +1,9 @@
 <template>
-  <t-popup v-model:visible="open" trigger="click" placement="top-left"
-    :overlay-inner-style="{ padding: '4px', borderRadius: 'var(--app-radius-lg)' }">
-    <button type="button" class="assistant-access-trigger" :class="`is-${assistant.effectiveAccessLevel}`"
+  <Popover v-model:open="open">
+<PopoverTrigger as-child><button type="button" class="assistant-access-trigger" :class="`is-${assistant.effectiveAccessLevel}`"
       :aria-label="`${t('assistant.access.title')}: ${t(`assistant.access.levels.${assistant.effectiveAccessLevel}.label`)}`"
       aria-haspopup="menu" :aria-expanded="open" @keydown.esc="open = false">
-      <t-icon :name="LEVEL_ICONS[assistant.effectiveAccessLevel]" class="assistant-access-trigger__icon" />
+      <AppIcon :name="LEVEL_ICONS[assistant.effectiveAccessLevel]" class="assistant-access-trigger__icon" />
       <span class="assistant-access-trigger__label">
         {{ t(`assistant.access.levels.${assistant.effectiveAccessLevel}.label`) }}
       </span>
@@ -12,8 +11,8 @@
         :class="{ rotate: open }" aria-hidden="true">
         <path d="M2.5 4.5L6 8L9.5 4.5H2.5Z" />
       </svg>
-    </button>
-    <template #content>
+    </button></PopoverTrigger>
+<PopoverContent side="top" align="start" class="gs-ui w-auto p-2">
       <div class="assistant-access-menu" role="menu" :aria-label="t('assistant.access.title')"
         @keydown.esc="open = false">
         <div class="assistant-access-menu__title" role="presentation">{{ t('assistant.access.title') }}</div>
@@ -21,22 +20,24 @@
           class="assistant-access-option" :class="{ selected: level === assistant.effectiveAccessLevel }"
           :aria-checked="level === assistant.effectiveAccessLevel" :disabled="!allowed(level)"
           @click="pick(level)">
-          <t-icon :name="LEVEL_ICONS[level]" class="assistant-access-option__icon" />
+          <AppIcon :name="LEVEL_ICONS[level]" class="assistant-access-option__icon" />
           <span class="assistant-access-option__text">
             <span class="assistant-access-option__label">{{ t(`assistant.access.levels.${level}.label`) }}</span>
             <span class="assistant-access-option__desc">
               {{ allowed(level) ? t(`assistant.access.levels.${level}.desc`) : t('assistant.access.capped') }}
             </span>
           </span>
-          <t-icon v-if="level === assistant.effectiveAccessLevel" name="check" size="14px"
+          <AppIcon v-if="level === assistant.effectiveAccessLevel" name="check" :size="14"
             class="assistant-access-option__check" />
         </button>
       </div>
-    </template>
-  </t-popup>
+    </PopoverContent>
+</Popover>
 </template>
 
 <script setup lang="ts">
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'

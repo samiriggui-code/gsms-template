@@ -27,7 +27,7 @@
           <div class="capability-grid capability-grid--claw">
             <div v-for="key in capabilityKeys" :key="key" class="capability-card">
               <div class="capability-card__icon">
-                <t-icon :name="capabilityIcons[key]" />
+                <AppIcon :name="capabilityIcons[key]" />
               </div>
               <h5 class="capability-card__title">{{ $t(`integrations.claw.capabilities.${key}.title`) }}</h5>
               <p class="capability-card__desc">{{ $t(`integrations.claw.capabilities.${key}.desc`) }}</p>
@@ -47,43 +47,23 @@
               <div class="landing-step-body">
                 <div class="landing-step-title">{{ $t(`integrations.claw.steps.${step}.title`) }}</div>
                 <p class="landing-step-desc">{{ $t(`integrations.claw.steps.${step}.desc`) }}</p>
-                <t-button
-                  v-if="step === 'api'"
-                  size="small"
-                  variant="outline"
-                  class="landing-step-action"
-                  @click="openApiSettings"
-                >
+                <Button variant="outline" size="sm" v-if="step === 'api'" @click="openApiSettings" class="landing-step-action">
                   {{ $t('integrations.claw.openApiSettings') }}
-                </t-button>
+                </Button>
                 <div v-if="step === 'env'" class="landing-step-embed">
                   <div class="code-toolbar">
                     <pre class="code-toolbar__code">{{ envExample }}</pre>
-                    <t-button
-                      class="code-toolbar__copy"
-                      size="small"
-                      variant="text"
-                      shape="square"
-                      :title="$t('integrations.claw.copy')"
-                      @click="copyEnvExample"
-                    >
-                      <t-icon name="file-copy" size="16px" />
-                    </t-button>
+                    <Button variant="ghost" size="icon-sm" :title="$t('integrations.claw.copy')" @click="copyEnvExample" class="code-toolbar__copy">
+                      <AppIcon name="file-copy" :size="16" />
+                    </Button>
                   </div>
                 </div>
                 <div v-if="step === 'install'" class="landing-step-embed">
                   <div class="code-toolbar">
                     <pre class="code-toolbar__code">{{ installCommand }}</pre>
-                    <t-button
-                      class="code-toolbar__copy"
-                      size="small"
-                      variant="text"
-                      shape="square"
-                      :title="$t('integrations.claw.copy')"
-                      @click="copyInstallCommand"
-                    >
-                      <t-icon name="file-copy" size="16px" />
-                    </t-button>
+                    <Button variant="ghost" size="icon-sm" :title="$t('integrations.claw.copy')" @click="copyInstallCommand" class="code-toolbar__copy">
+                      <AppIcon name="file-copy" :size="16" />
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -103,6 +83,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue'
 import { copyWithToast } from '@/utils/clipboard'
 import { useRouter } from 'vue-router'
