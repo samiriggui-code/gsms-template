@@ -1,110 +1,123 @@
 <template>
-  <div class="cost-panel">
-    <div class="filters">
-      <t-radio-group v-model="days" variant="default-filled" size="small">
-        <t-radio-button v-for="p in COST_PERIODS" :key="p" :value="p">
+  <div class="gs-ui w-full">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <ToggleGroup :model-value="String(days)" type="single" variant="outline" size="sm"
+        :aria-label="t('costDashboard.title')" @update:model-value="onPeriod">
+        <ToggleGroupItem v-for="p in COST_PERIODS" :key="p" :value="String(p)" class="px-3">
           {{ t('costDashboard.lastDays', { count: p }) }}
-        </t-radio-button>
-      </t-radio-group>
-      <t-button variant="text" size="small" :loading="loading" @click="load">
-        <template #icon><t-icon name="refresh" /></template>
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <Button variant="ghost" size="sm" :disabled="loading" @click="load">
+        <Spinner v-if="loading" />
+        <RefreshCwIcon v-else />
         {{ t('costDashboard.refresh') }}
-      </t-button>
+      </Button>
     </div>
 
-    <t-alert v-if="error" theme="error" :message="error" class="cost-alert" />
+    <Alert v-if="error" variant="destructive" class="mb-3">
+      <CircleAlertIcon />
+      <AlertDescription>{{ error }}</AlertDescription>
+    </Alert>
 
-    <template v-if="dash">
-      <div class="tiles">
-        <div class="tile">
-          <span class="tile-label">{{ t('costDashboard.tiles.cost') }}</span>
-          <span class="tile-value">{{ hasPrices ? money(dash.totals.cost, dash.currency, locale) : '–' }}</span>
-          <span class="tile-sub">
-            {{ hasPrices ? (dash.totals.priced ? t('costDashboard.estimated') : t('costDashboard.partial'))
-              : t('costDashboard.noPrices') }}
-          </span>
-        </div>
-        <div class="tile">
-          <span class="tile-label">{{ t('costDashboard.tiles.tokens') }}</span>
-          <span class="tile-value">{{ compactNumber(dash.totals.total_tokens, locale) }}</span>
-          <span class="tile-sub">
-            {{ t('costDashboard.inOut', {
-              input: compactNumber(dash.totals.prompt_tokens, locale),
-              output: compactNumber(dash.totals.completion_tokens, locale),
-            }) }}
-          </span>
-        </div>
-        <div class="tile">
-          <span class="tile-label">{{ t('costDashboard.tiles.answers') }}</span>
-          <span class="tile-value">{{ dash.totals.answers.toLocaleString(locale) }}</span>
-          <span class="tile-sub">
-            {{ dash.totals.answers ? t('costDashboard.perAnswer', {
-              tokens: compactNumber(dash.totals.total_tokens / dash.totals.answers, locale) }) : '' }}
-          </span>
-        </div>
-        <div class="tile">
-          <span class="tile-label">{{ t('costDashboard.tiles.latency') }}</span>
-          <span class="tile-value">{{ seconds(dash.avg_latency_ms) }}</span>
-          <span class="tile-sub">{{ t('costDashboard.p95', { value: seconds(dash.p95_latency_ms) }) }}</span>
-        </div>
+    <div v-if="!dash && loading" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Skeleton v-for="n in 4" :key="n" class="h-[92px] rounded-lg" />
+    </div>
+
+    <!-- Espace neuf ou période sans activité -->
+    <Empty v-else-if="dash && !dash.totals.answers" class="border border-dashed">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><ChartColumnIcon /></EmptyMedia>
+        <EmptyTitle>{{ t('pilotage.empty.costsTitle') }}</EmptyTitle>
+        <EmptyDescription>{{ t('pilotage.empty.costsDescription') }}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+
+    <template v-else-if="dash">
+      <div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card v-for="tile in tiles" :key="tile.key" class="gap-1 px-4 py-3.5">
+          <span class="text-xs text-muted-foreground sm:text-sm">{{ tile.label }}</span>
+          <span class="text-2xl font-semibold tabular-nums text-foreground sm:text-3xl">{{ tile.value }}</span>
+          <span class="min-h-4 text-xs text-muted-foreground">{{ tile.sub }}</span>
+        </Card>
       </div>
 
-      <t-alert v-if="dash.unpriced_models?.length" theme="warning" class="cost-alert">
-        <template #message>
+      <Alert v-if="dash.unpriced_models?.length" class="mb-3">
+        <CircleAlertIcon />
+        <AlertDescription class="block">
           {{ t('costDashboard.unpriced', { models: dash.unpriced_models.map((m) => m.label).join(', ') }) }}
-          <t-link theme="primary" @click="openPrices">{{ t('costDashboard.setPrices') }}</t-link>
-        </template>
-      </t-alert>
-      <p v-if="dash.answers_without_usage" class="muted">
+          <Button variant="link" class="h-auto p-0" @click="openPrices">{{ t('costDashboard.setPrices') }}</Button>
+        </AlertDescription>
+      </Alert>
+      <p v-if="dash.answers_without_usage" class="text-sm text-muted-foreground">
         {{ t('costDashboard.withoutUsage', { count: dash.answers_without_usage }) }}
       </p>
 
-      <h3 class="group-title">{{ hasPrices ? t('costDashboard.dailyCost') : t('costDashboard.dailyTokens') }}</h3>
-      <div class="chart" role="img" :aria-label="t('costDashboard.chartLabel')">
-        <div class="bars" :class="{ dense: dash.by_day.length > 40 }">
-          <div v-for="(d, i) in dash.by_day" :key="d.key" class="bar-slot" @mouseenter="hover = i"
-            @mouseleave="hover = -1">
-            <div class="bar" :style="{ height: `${Math.max(ratios[i] * 100, d.answers ? 2 : 0)}%` }"
-              :class="{ active: hover === i }" />
-            <div v-if="hover === i" class="tooltip" :class="{ right: i > dash.by_day.length / 2 }">
-              <strong>{{ dayLabel(d.key, true) }}</strong>
-              <span>{{ t('costDashboard.tooltip.answers', { count: d.answers }) }}</span>
-              <span>{{ t('costDashboard.tooltip.tokens', { value: compactNumber(d.total_tokens, locale) }) }}</span>
-              <span v-if="hasPrices">{{ money(d.cost, dash.currency, locale) }}</span>
-            </div>
-          </div>
-        </div>
-        <div class="axis">
-          <span>{{ dayLabel(dash.by_day[0]?.key) }}</span>
-          <span>{{ dayLabel(dash.by_day[dash.by_day.length - 1]?.key) }}</span>
-        </div>
+      <h3 class="mt-6 mb-2 text-base font-semibold text-foreground">
+        {{ hasPrices ? t('costDashboard.dailyCost') : t('costDashboard.dailyTokens') }}
+      </h3>
+      <div role="img" :aria-label="t('costDashboard.chartLabel')">
+        <ChartContainer :config="chartConfig" class="aspect-auto h-[180px] w-full">
+          <VisXYContainer :data="chartData" :padding="{ top: 8 }" :y-domain="[0, 1]">
+            <VisStackedBar :x="(d: ChartDatum) => d.i" :y="(d: ChartDatum) => d.ratio"
+              color="var(--color-value)" :rounded-corners="3" :bar-padding="0.15" :bar-max-width="24" />
+            <VisAxis type="x" :x="(d: ChartDatum) => d.i" :tick-values="edgeTicks" :tick-format="tickLabel"
+              :tick-line="false" :domain-line="true" :grid-line="false" />
+            <ChartTooltip :triggers="tooltipTriggers" />
+          </VisXYContainer>
+        </ChartContainer>
       </div>
 
-      <div class="breakdowns">
-        <div v-for="b in breakdowns" :key="b.key" class="breakdown">
-          <h3 class="group-title">{{ b.title }}</h3>
-          <t-table row-key="key" :data="b.rows" :columns="columns" size="small" table-layout="auto"
-            :empty="t('costDashboard.empty')">
-            <template #label="{ row }">{{ b.label(row) }}</template>
-            <template #answers="{ row }">{{ row.answers.toLocaleString(locale) }}</template>
-            <template #tokens="{ row }">{{ compactNumber(row.total_tokens, locale) }}</template>
-            <template #cost="{ row }">
-              <span v-if="row.priced || row.cost">{{ money(row.cost, dash.currency, locale) }}</span>
-              <span v-else class="muted">–</span>
-            </template>
-          </t-table>
+      <div class="grid gap-x-6 lg:grid-cols-2 xl:grid-cols-3">
+        <div v-for="b in breakdowns" :key="b.key" class="min-w-0">
+          <h3 class="mt-6 mb-2 text-base font-semibold text-foreground">{{ b.title }}</h3>
+          <div class="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead />
+                  <TableHead class="text-right">{{ t('costDashboard.columns.answers') }}</TableHead>
+                  <TableHead class="text-right">{{ t('costDashboard.columns.tokens') }}</TableHead>
+                  <TableHead class="text-right">{{ t('costDashboard.columns.cost') }}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-for="row in b.rows" :key="row.key">
+                  <TableCell class="max-w-[220px] truncate">{{ b.label(row) }}</TableCell>
+                  <TableCell class="text-right tabular-nums">{{ row.answers.toLocaleString(locale) }}</TableCell>
+                  <TableCell class="text-right tabular-nums">{{ compactNumber(row.total_tokens, locale) }}</TableCell>
+                  <TableCell class="text-right tabular-nums">
+                    <span v-if="row.priced || row.cost">{{ money(row.cost, dash.currency, locale) }}</span>
+                    <span v-else class="text-muted-foreground">–</span>
+                  </TableCell>
+                </TableRow>
+                <TableEmpty v-if="!b.rows.length" :colspan="4">{{ t('costDashboard.empty') }}</TableEmpty>
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </div>
     </template>
-
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
+import { VisAxis, VisStackedBar, VisXYContainer } from '@unovis/vue'
+import { StackedBar } from '@unovis/ts'
+import { ChartColumnIcon, CircleAlertIcon, RefreshCwIcon } from '@lucide/vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import {
+  Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useAuthStore } from '@/stores/auth'
 import { useUIStore } from '@/stores/ui'
 import {
@@ -130,10 +143,14 @@ const days = ref<number>(30)
 const dash = ref<UsageDashboard | null>(null)
 const loading = ref(false)
 const error = ref('')
-const hover = ref(-1)
 
 const hasPrices = computed(() => Object.keys(savedConfig.value.prices).length > 0)
 const ratios = computed(() => (dash.value ? barRatios(dash.value.by_day, hasPrices.value) : []))
+
+const onPeriod = (value: unknown) => {
+  // A toggle group can be emptied by clicking the active item: keep the current period then.
+  if (value) days.value = Number(value)
+}
 
 const tz = () => {
   try {
@@ -166,18 +183,69 @@ const dayLabel = (key?: string, long = false) => {
     : { day: 'numeric', month: 'short' })
 }
 
+const tiles = computed(() => {
+  const d = dash.value
+  if (!d) return []
+  return [
+    {
+      key: 'cost', label: t('costDashboard.tiles.cost'),
+      value: hasPrices.value ? money(d.totals.cost, d.currency, locale.value) : '–',
+      sub: hasPrices.value
+        ? (d.totals.priced ? t('costDashboard.estimated') : t('costDashboard.partial'))
+        : t('costDashboard.noPrices'),
+    },
+    {
+      key: 'tokens', label: t('costDashboard.tiles.tokens'), value: compactNumber(d.totals.total_tokens, locale.value),
+      sub: t('costDashboard.inOut', {
+        input: compactNumber(d.totals.prompt_tokens, locale.value),
+        output: compactNumber(d.totals.completion_tokens, locale.value),
+      }),
+    },
+    {
+      key: 'answers', label: t('costDashboard.tiles.answers'), value: d.totals.answers.toLocaleString(locale.value),
+      sub: d.totals.answers
+        ? t('costDashboard.perAnswer', { tokens: compactNumber(d.totals.total_tokens / d.totals.answers, locale.value) })
+        : '',
+    },
+    {
+      key: 'latency', label: t('costDashboard.tiles.latency'), value: seconds(d.avg_latency_ms),
+      sub: t('costDashboard.p95', { value: seconds(d.p95_latency_ms) }),
+    },
+  ]
+})
+
+// Daily chart: same ratios as before (a day with answers keeps a visible bar).
+interface ChartDatum { i: number; ratio: number; day: UsageBucket }
+const chartConfig = { value: { label: '', color: 'var(--primary)' } } satisfies ChartConfig
+const chartData = computed<ChartDatum[]>(() => (dash.value?.by_day ?? []).map((day, i) => ({
+  i, day, ratio: Math.max(ratios.value[i] ?? 0, day.answers ? 0.02 : 0),
+})))
+const edgeTicks = computed(() => (chartData.value.length > 1 ? [0, chartData.value.length - 1] : [0]))
+const tickLabel = (i: number) => dayLabel(dash.value?.by_day[i]?.key)
+
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+const tooltipTriggers = computed(() => ({
+  // unovis passes either the row or its wrapper { datum, index } (bar records since 1.6).
+  [StackedBar.selectors.bar]: (raw: ChartDatum | { datum?: ChartDatum; index?: number }) => {
+    const d = ('day' in raw ? raw : raw.datum ?? chartData.value[raw.index ?? -1]) as ChartDatum | undefined
+    if (!d?.day) return ''
+    const lines = [
+      `<strong>${escapeHtml(dayLabel(d.day.key, true))}</strong>`,
+      escapeHtml(t('costDashboard.tooltip.answers', { count: d.day.answers })),
+      escapeHtml(t('costDashboard.tooltip.tokens', { value: compactNumber(d.day.total_tokens, locale.value) })),
+    ]
+    if (hasPrices.value && dash.value) lines.push(escapeHtml(money(d.day.cost, dash.value.currency, locale.value)))
+    return '<div class="grid min-w-[150px] gap-0.5 rounded-lg border border-border bg-background px-2.5 py-2 '
+      + `text-xs text-foreground shadow-xl">${lines.map((l) => `<span>${l}</span>`).join('')}</div>`
+  },
+}))
+
 const KNOWN_CHANNELS = ['web', 'api', 'im', 'embed', 'mcp', 'automation', 'evaluation']
 const channelLabel = (key: string) => {
   if (!key) return t('costDashboard.channels.other')
   return KNOWN_CHANNELS.includes(key) ? t(`costDashboard.channels.${key}`) : key
 }
-
-const columns = computed(() => [
-  { colKey: 'label', title: '' },
-  { colKey: 'answers', title: t('costDashboard.columns.answers'), align: 'right' as const },
-  { colKey: 'tokens', title: t('costDashboard.columns.tokens'), align: 'right' as const },
-  { colKey: 'cost', title: t('costDashboard.columns.cost'), align: 'right' as const },
-])
 
 const breakdowns = computed(() => {
   if (!dash.value) return []
@@ -214,171 +282,3 @@ watch(days, () => void load())
 watch(() => authStore.effectiveTenantId, reload)
 onMounted(reload)
 </script>
-
-<style lang="less" scoped>
-@import (reference) '@/components/css/settings-section.less';
-
-.cost-panel {
-  width: 100%;
-}
-
-.filters {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.cost-alert {
-  margin-bottom: 12px;
-}
-
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-}
-
-.tile-label {
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
-}
-
-.tile-value {
-  font-size: var(--app-text-4xl);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.tile-sub,
-.muted {
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-}
-
-.group-title {
-  margin: 24px 0 8px;
-  font-size: var(--app-text-base);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-}
-
-.chart {
-  padding: 12px 0 0;
-}
-
-.bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 160px;
-  border-bottom: 1px solid var(--td-component-stroke);
-}
-
-.bar-slot {
-  position: relative;
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  cursor: default;
-}
-
-.bar {
-  width: 100%;
-  max-width: 24px;
-  border-radius: var(--app-radius-xs) var(--app-radius-xs) 0 0;
-  background: var(--td-brand-color);
-  opacity: 0.85;
-  transition: opacity var(--app-motion-fast);
-
-  &.active {
-    opacity: 1;
-  }
-}
-
-.bars.dense .bar {
-  border-radius: var(--app-radius-xs) var(--app-radius-xs) 0 0;
-}
-
-.tooltip {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 0;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 150px;
-  padding: 8px 10px;
-  font-size: var(--app-text-sm);
-  white-space: nowrap;
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container);
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  box-shadow: var(--td-shadow-2);
-  pointer-events: none;
-
-  &.right {
-    left: auto;
-    right: 0;
-  }
-}
-
-.axis {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 4px;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-}
-
-.breakdowns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-  column-gap: 24px;
-}
-
-.prices-title {
-  margin-top: 32px;
-}
-
-.currency-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 12px;
-}
-
-.currency-select {
-  width: 100px;
-}
-
-.price-input {
-  width: 130px;
-}
-
-.used-tag {
-  margin-left: 6px;
-}
-
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-}
-</style>

@@ -22,7 +22,8 @@ test('list page header actions wrap on narrow screens instead of being clipped',
 })
 
 test('pilotage page tightens its padding on mobile and the cost panel tolerates null lists', () => {
-  assert.match(pilotage, /@media \(max-width: 720px\)[\s\S]*?padding: 16px 16px 24px;/)
+  // Lot 4 (shadcn-vue) : marges mobiles 16 px / 16 px / 24 px en classes Tailwind, plus larges à partir de md.
+  assert.match(pilotage, /class="gs-ui[^"]*\bpx-4 pt-4 pb-6 md:px-8\b/)
   assert.match(costPanel, /dash\.unpriced_models\?\.length/)
 })
 

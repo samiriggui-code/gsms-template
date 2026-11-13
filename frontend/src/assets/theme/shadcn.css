@@ -35,6 +35,8 @@
 @source "../../components/GlobalCommandPalette.vue";
 @source "../../components/upload-tasks";
 @source "../../views/espace-ia/BriefReaderBar.vue";
+@source "../../views/pilotage";
+@source "../../components/pilotage";
 
 @custom-variant dark (&:where([theme-mode="dark"], [theme-mode="dark"] *));
 
@@ -168,6 +170,12 @@
   :where(.gs-ui, [data-slot]) :where(img, svg, video, canvas) {
     display: block;
     vertical-align: middle;
+  }
+  /* Tableaux : cellules jointives, comme le preflight de Tailwind (sinon 2 px d'espace entre cellules). */
+  :where(.gs-ui, [data-slot]) :where(table) {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
   }
   :where(.gs-ui, [data-slot]) :where(img, video) {
     max-width: 100%;

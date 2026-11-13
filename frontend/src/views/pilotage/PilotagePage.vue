@@ -1,13 +1,18 @@
 <template>
-  <main class="pilotage-page">
-    <header class="pilotage-page__header" style="--wails-draggable: drag">
-      <h2>{{ t('pilotage.title') }}</h2>
-      <p class="pilotage-page__subtitle">{{ t('pilotage.description') }}</p>
-      <t-tabs :value="tab" class="pilotage-page__tabs" @change="onTab">
-        <t-tab-panel v-for="item in tabs" :key="item.key" :value="item.key" :label="item.label" />
-      </t-tabs>
+  <main class="gs-ui flex h-full min-w-0 flex-col overflow-auto bg-background px-4 pt-4 pb-6 md:px-8 md:pt-6 md:pb-8">
+    <header style="--wails-draggable: drag">
+      <h2 class="text-2xl font-semibold text-foreground md:text-3xl">{{ t('pilotage.title') }}</h2>
+      <p class="mt-1.5 max-w-3xl text-sm leading-relaxed text-muted-foreground">{{ t('pilotage.description') }}</p>
+      <Tabs :model-value="tab" class="mt-4" @update:model-value="onTab">
+        <TabsList class="h-auto w-full flex-wrap justify-start sm:w-auto">
+          <TabsTrigger v-for="item in tabs" :key="item.key" :value="item.key" class="flex-none">
+            <component :is="item.icon" class="size-4" />
+            {{ item.label }}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
     </header>
-    <section class="pilotage-page__main">
+    <section class="w-full max-w-[1200px] pt-4">
       <CostDashboardPanel v-if="tab === 'costs'" />
       <EvalSuitePanel v-if="tab === 'evaluations'" />
       <FeedbackReviewPanel v-if="tab === 'feedback'" />
@@ -19,6 +24,8 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { ChartColumnIcon, ClipboardCheckIcon, ThumbsUpIcon } from '@lucide/vue'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import CostDashboardPanel from '@/components/pilotage/CostDashboardPanel.vue'
 import EvalSuitePanel from '@/components/pilotage/EvalSuitePanel.vue'
 import FeedbackReviewPanel from '@/components/pilotage/FeedbackReviewPanel.vue'
@@ -29,9 +36,9 @@ const router = useRouter()
 
 // Workspace monitoring: what the agents answer, and what it costs.
 const tabs = computed(() => [
-  { key: 'costs', label: t('costDashboard.title') },
-  { key: 'evaluations', label: t('evalSuiteSettings.title') },
-  { key: 'feedback', label: t('answerFeedback.review.tab') },
+  { key: 'costs', label: t('costDashboard.title'), icon: ChartColumnIcon },
+  { key: 'evaluations', label: t('evalSuiteSettings.title'), icon: ClipboardCheckIcon },
+  { key: 'feedback', label: t('answerFeedback.review.tab'), icon: ThumbsUpIcon },
 ])
 
 const tab = computed(() => {
@@ -43,48 +50,3 @@ const onTab = (value: string | number) => {
   void router.replace({ name: 'pilotage', params: { tab: String(value) } })
 }
 </script>
-
-<style lang="less" scoped>
-.pilotage-page {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-width: 0;
-  overflow: auto;
-  padding: 24px 32px 32px;
-  background: var(--td-bg-color-container);
-}
-
-.pilotage-page__header h2 {
-  margin: 0;
-  font-size: var(--app-text-3xl);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-}
-
-.pilotage-page__subtitle {
-  margin: 6px 0 0;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-}
-
-.pilotage-page__tabs {
-  margin-top: 12px;
-}
-
-.pilotage-page__main {
-  max-width: 1200px;
-  padding-top: 16px;
-}
-
-// 390 px : marges réduites, comme les autres pages du back-office.
-@media (max-width: 720px) {
-  .pilotage-page {
-    padding: 16px 16px 24px;
-  }
-
-  .pilotage-page__header h2 {
-    font-size: var(--app-text-2xl);
-  }
-}
-</style>

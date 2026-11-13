@@ -1,219 +1,314 @@
 <template>
-  <div class="eval-settings">
+  <div class="gs-ui w-full">
     <!-- List of the workspace test sets -->
     <template v-if="!editing">
-      <div class="intro">
-        <t-icon name="chart-bar" class="intro-icon" />
+      <div class="mb-4 flex items-start gap-2.5 rounded-lg bg-muted px-4 py-3.5">
+        <ChartColumnIcon class="mt-0.5 size-4 shrink-0 text-primary" />
         <div>
-          <p class="intro-title">{{ t('evalSuiteSettings.introTitle') }}</p>
-          <p class="intro-desc">{{ t('evalSuiteSettings.introDescription') }}</p>
+          <p class="mb-1 text-base font-medium text-foreground">{{ t('evalSuiteSettings.introTitle') }}</p>
+          <p class="text-sm leading-relaxed text-muted-foreground">{{ t('evalSuiteSettings.introDescription') }}</p>
         </div>
       </div>
-      <div class="toolbar">
-        <t-button theme="primary" @click="openNew">
-          <template #icon><t-icon name="add" /></template>
-          {{ t('evalSuiteSettings.newSet') }}
-        </t-button>
+
+      <div v-if="loadingSets && !sets.length" class="grid gap-2">
+        <Skeleton v-for="n in 3" :key="n" class="h-10 rounded-md" />
       </div>
-      <t-table row-key="id" :data="sets" :columns="setColumns" :loading="loadingSets" size="small"
-        :empty="t('evalSuiteSettings.empty')" table-layout="auto" hover @row-click="(ctx: any) => openSet(ctx.row.id)">
-        <template #agent="{ row }">{{ agentName(row.agent_id) }}</template>
-        <template #last_run="{ row }">
-          <template v-if="row.last_run">
-            <t-tag :theme="statusTheme(row.last_run.status)" variant="light" size="small">
-              {{ t(`evalSuiteSettings.status.${row.last_run.status}`) }}
-            </t-tag>
-            <span class="muted"> {{ formatDate(row.last_run.created_at) }}</span>
-          </template>
-          <span v-else class="muted">{{ t('evalSuiteSettings.neverRun') }}</span>
-        </template>
-        <template #scores="{ row }">
-          <span v-if="row.last_run" class="scores">{{ scoreLine(row.last_run) }}</span>
-        </template>
-        <template #actions="{ row }">
-          <t-popconfirm :content="t('evalSuiteSettings.deleteConfirm')" @confirm="removeSet(row.id)">
-            <t-button variant="text" theme="danger" size="small" @click.stop>
-              {{ t('evalSuiteSettings.delete') }}
-            </t-button>
-          </t-popconfirm>
-        </template>
-      </t-table>
+
+      <!-- Espace neuf : aucun jeu de test -->
+      <Empty v-else-if="!sets.length" class="border border-dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><ClipboardCheckIcon /></EmptyMedia>
+          <EmptyTitle>{{ t('pilotage.empty.evalsTitle') }}</EmptyTitle>
+          <EmptyDescription>{{ t('pilotage.empty.evalsDescription') }}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button @click="openNew"><PlusIcon />{{ t('evalSuiteSettings.newSet') }}</Button>
+        </EmptyContent>
+      </Empty>
+
+      <template v-else>
+        <div class="my-3 flex justify-end">
+          <Button @click="openNew"><PlusIcon />{{ t('evalSuiteSettings.newSet') }}</Button>
+        </div>
+        <div class="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{{ t('evalSuiteSettings.columns.name') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.agent') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.questions') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.lastRun') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.scores') }}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="row in sets" :key="row.id" class="cursor-pointer" @click="openSet(row.id)">
+                <TableCell class="font-medium">{{ row.name }}</TableCell>
+                <TableCell>{{ agentName(row.agent_id) }}</TableCell>
+                <TableCell>{{ row.case_count }}</TableCell>
+                <TableCell>
+                  <template v-if="row.last_run">
+                    <Badge :variant="tagVariant(statusTheme(row.last_run.status))">
+                      {{ t(`evalSuiteSettings.status.${row.last_run.status}`) }}
+                    </Badge>
+                    <span class="text-muted-foreground"> {{ formatDate(row.last_run.created_at) }}</span>
+                  </template>
+                  <span v-else class="text-muted-foreground">{{ t('evalSuiteSettings.neverRun') }}</span>
+                </TableCell>
+                <TableCell class="text-muted-foreground">{{ row.last_run ? scoreLine(row.last_run) : '' }}</TableCell>
+                <TableCell class="text-right">
+                  <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive"
+                    @click.stop="askRemove(row)">
+                    {{ t('evalSuiteSettings.delete') }}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+      </template>
     </template>
 
     <!-- One test set: its questions, its runs -->
     <template v-else>
-      <t-button variant="text" class="back" @click="closeSet">
-        <template #icon><t-icon name="chevron-left" /></template>
-        {{ t('evalSuiteSettings.back') }}
-      </t-button>
+      <Button variant="ghost" class="mb-2 -ml-2" @click="closeSet">
+        <ChevronLeftIcon />{{ t('evalSuiteSettings.back') }}
+      </Button>
 
-      <div class="settings-group">
-        <div class="setting-row">
-          <div class="setting-info">
-            <label>{{ t('evalSuiteSettings.nameLabel') }}</label>
-          </div>
-          <div class="setting-control">
-            <t-input v-model="draft.name" :maxlength="120" :placeholder="t('evalSuiteSettings.namePlaceholder')" />
-          </div>
+      <div class="flex flex-col">
+        <div class="flex flex-col gap-3 border-b py-5 md:flex-row md:items-start md:justify-between md:gap-6">
+          <Label for="eval-set-name" class="text-base font-medium">{{ t('evalSuiteSettings.nameLabel') }}</Label>
+          <Input id="eval-set-name" v-model="draft.name" :maxlength="120" class="md:w-[320px]"
+            :placeholder="t('evalSuiteSettings.namePlaceholder')" />
         </div>
-        <div class="setting-row">
-          <div class="setting-info">
-            <label>{{ t('evalSuiteSettings.agentLabel') }}</label>
-            <p class="desc">{{ t('evalSuiteSettings.agentDescription') }}</p>
+        <div class="flex flex-col gap-3 py-5 md:flex-row md:items-start md:justify-between md:gap-6">
+          <div class="min-w-0 md:max-w-[65%]">
+            <Label class="mb-1 text-base font-medium">{{ t('evalSuiteSettings.agentLabel') }}</Label>
+            <p class="text-sm text-muted-foreground">{{ t('evalSuiteSettings.agentDescription') }}</p>
           </div>
-          <div class="setting-control">
-            <t-select v-model="draft.agent_id" :options="agentOptions" filterable
-              :placeholder="t('evalSuiteSettings.agentPlaceholder')" />
-          </div>
+          <GsSearchSelect v-model="draft.agent_id" :options="agentOptions" class="md:w-[320px]"
+            :placeholder="t('evalSuiteSettings.agentPlaceholder')" :aria-label="t('evalSuiteSettings.agentLabel')" />
         </div>
       </div>
 
-      <t-tabs v-model="tab" class="set-tabs">
-        <t-tab-panel v-if="draft.id" value="runs" :label="t('evalSuiteSettings.runsTitle')" />
-        <t-tab-panel value="questions"
-          :label="t('evalSuiteSettings.questionsTitle', { count: draft.cases.length, max: MAX_EVAL_CASES })" />
-      </t-tabs>
+      <Tabs v-model="tab" class="mt-5 mb-3">
+        <TabsList class="h-auto flex-wrap">
+          <TabsTrigger v-if="draft.id" value="runs">{{ t('evalSuiteSettings.runsTitle') }}</TabsTrigger>
+          <TabsTrigger value="questions">
+            {{ t('evalSuiteSettings.questionsTitle', { count: draft.cases.length, max: MAX_EVAL_CASES }) }}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <template v-if="tab === 'questions' || !draft.id">
-        <p class="desc block-desc">{{ t('evalSuiteSettings.questionsDescription') }}</p>
+        <p class="mb-3 text-sm text-muted-foreground">{{ t('evalSuiteSettings.questionsDescription') }}</p>
 
-        <div v-for="(item, index) in draft.cases" :key="index" class="case-card">
-          <div class="case-head">
-            <span class="case-number">{{ index + 1 }}</span>
-            <t-button variant="text" theme="danger" size="small" @click="draft.cases.splice(index, 1)">
-              <template #icon><t-icon name="delete" /></template>
-            </t-button>
+        <Card v-for="(item, index) in draft.cases" :key="index" class="mb-2.5 gap-2 p-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-muted-foreground">{{ index + 1 }}</span>
+            <Button variant="ghost" size="icon-sm" class="text-destructive hover:text-destructive"
+              :aria-label="t('evalSuiteSettings.delete')" @click="draft.cases.splice(index, 1)">
+              <Trash2Icon />
+            </Button>
           </div>
-          <t-textarea v-model="item.question" :autosize="{ minRows: 1, maxRows: 4 }" :maxlength="2000"
+          <Textarea v-model="item.question" :maxlength="2000" rows="1" class="min-h-9 max-h-28"
             :placeholder="t('evalSuiteSettings.questionPlaceholder')" />
-          <t-textarea v-model="item.expected_answer" :autosize="{ minRows: 1, maxRows: 6 }" :maxlength="4000"
+          <Textarea v-model="item.expected_answer" :maxlength="4000" rows="1" class="min-h-9 max-h-40"
             :placeholder="t('evalSuiteSettings.expectedAnswerPlaceholder')" />
-          <t-input v-model="item.sources_text" :placeholder="t('evalSuiteSettings.expectedSourcesPlaceholder')" />
-        </div>
+          <Input v-model="item.sources_text" :placeholder="t('evalSuiteSettings.expectedSourcesPlaceholder')" />
+        </Card>
 
-        <div class="case-actions">
-          <t-button variant="outline" :disabled="draft.cases.length >= MAX_EVAL_CASES" @click="addCase">
-            <template #icon><t-icon name="add" /></template>
-            {{ t('evalSuiteSettings.addQuestion') }}
-          </t-button>
-          <t-button variant="outline" @click="csvInput?.click()">
-            <template #icon><t-icon name="upload" /></template>
-            {{ t('evalSuiteSettings.importCsv') }}
-          </t-button>
-          <input ref="csvInput" type="file" accept=".csv,text/csv,text/plain" class="hidden-input" @change="importCsv" />
-          <span class="muted csv-hint">{{ t('evalSuiteSettings.csvHint') }}</span>
+        <div class="mt-2 mb-3 flex flex-wrap items-center gap-3">
+          <Button variant="outline" :disabled="draft.cases.length >= MAX_EVAL_CASES" @click="addCase">
+            <PlusIcon />{{ t('evalSuiteSettings.addQuestion') }}
+          </Button>
+          <Button variant="outline" @click="csvInput?.click()">
+            <UploadIcon />{{ t('evalSuiteSettings.importCsv') }}
+          </Button>
+          <input ref="csvInput" type="file" accept=".csv,text/csv,text/plain" class="hidden" @change="importCsv" />
+          <span class="text-sm text-muted-foreground">{{ t('evalSuiteSettings.csvHint') }}</span>
         </div>
-
       </template>
 
-      <div v-if="tab === 'questions' || !draft.id || dirty" class="actions">
-        <t-button theme="primary" :loading="saving" :disabled="!canSave" @click="saveSet">
+      <div v-if="tab === 'questions' || !draft.id || dirty" class="my-3 flex justify-end">
+        <Button :disabled="!canSave || saving" @click="saveSet">
+          <Spinner v-if="saving" />
           {{ t('evalSuiteSettings.save') }}
-        </t-button>
+        </Button>
       </div>
 
       <template v-if="draft.id && tab === 'runs'">
-        <p class="desc block-desc">{{ t('evalSuiteSettings.runsDescription') }}</p>
-        <div class="run-bar">
-          <div class="judge-switch">
-            <t-switch v-model="useJudge" />
-            <span>{{ t('evalSuiteSettings.useJudge') }}</span>
-            <t-tooltip :content="t('evalSuiteSettings.useJudgeHint')">
-              <t-icon name="help-circle" class="muted" />
-            </t-tooltip>
+        <p class="mb-3 text-sm text-muted-foreground">{{ t('evalSuiteSettings.runsDescription') }}</p>
+        <div class="mt-2 mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <Switch id="eval-judge" v-model="useJudge" />
+            <Label for="eval-judge" class="font-normal">{{ t('evalSuiteSettings.useJudge') }}</Label>
+            <GsTooltip :content="t('evalSuiteSettings.useJudgeHint')">
+              <CircleHelpIcon class="size-4 text-muted-foreground" />
+            </GsTooltip>
           </div>
-          <t-button theme="primary" :loading="starting" :disabled="dirty || running || !draft.cases.length"
-            @click="startRun">
-            <template #icon><t-icon name="play-circle" /></template>
+          <Button :disabled="starting || dirty || running || !draft.cases.length" @click="startRun">
+            <Spinner v-if="starting" />
+            <CirclePlayIcon v-else />
             {{ t('evalSuiteSettings.run') }}
-          </t-button>
+          </Button>
         </div>
-        <p v-if="dirty" class="muted">{{ t('evalSuiteSettings.saveBeforeRun') }}</p>
+        <p v-if="dirty" class="text-sm text-muted-foreground">{{ t('evalSuiteSettings.saveBeforeRun') }}</p>
 
-        <t-table row-key="id" :data="runs" :columns="runColumns" :loading="loadingRuns" size="small"
-          :empty="t('evalSuiteSettings.noRuns')" table-layout="auto" hover
-          @row-click="(ctx: any) => openRun(ctx.row.id)">
-          <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
-          <template #status="{ row }">
-            <t-tag :theme="statusTheme(row.status)" variant="light" size="small">
-              {{ t(`evalSuiteSettings.status.${row.status}`) }}
-            </t-tag>
-            <span v-if="row.status === 'running'" class="muted"> {{ row.finished }}/{{ row.total }}</span>
-          </template>
-          <template #answered="{ row }">{{ row.summary.answered }}/{{ row.total }}</template>
-          <template #sources="{ row }">{{ percent(row.summary.source_hits, row.summary.source_checked) }}</template>
-          <template #coverage="{ row }">
-            {{ row.summary.coverage_checked ? percent(row.summary.avg_coverage, 1) : '–' }}
-          </template>
-          <template #judge="{ row }">
-            {{ row.summary.judge_checked ? row.summary.avg_judge.toFixed(1) + ' / 5' : '–' }}
-          </template>
-          <template #duration="{ row }">{{ seconds(row.summary.avg_duration_ms) }}</template>
-          <template #tokens="{ row }">{{ row.summary.total_tokens.toLocaleString(locale) }}</template>
-        </t-table>
+        <div class="overflow-x-auto rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{{ t('evalSuiteSettings.columns.date') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.agent') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.status') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.answered') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.sources') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.coverage') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.judge') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.duration') }}</TableHead>
+                <TableHead>{{ t('evalSuiteSettings.columns.tokens') }}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-if="loadingRuns && !runs.length">
+                <TableCell :colspan="9"><Skeleton class="h-6" /></TableCell>
+              </TableRow>
+              <TableRow v-for="row in runs" :key="row.id" class="cursor-pointer"
+                :data-state="currentRun?.id === row.id ? 'selected' : undefined" @click="openRun(row.id)">
+                <TableCell>{{ formatDate(row.created_at) }}</TableCell>
+                <TableCell>{{ row.agent_name }}</TableCell>
+                <TableCell>
+                  <Badge :variant="tagVariant(statusTheme(row.status))">
+                    {{ t(`evalSuiteSettings.status.${row.status}`) }}
+                  </Badge>
+                  <span v-if="row.status === 'running'" class="text-muted-foreground"> {{ row.finished }}/{{ row.total }}</span>
+                </TableCell>
+                <TableCell>{{ row.summary.answered }}/{{ row.total }}</TableCell>
+                <TableCell>{{ percent(row.summary.source_hits, row.summary.source_checked) }}</TableCell>
+                <TableCell>{{ row.summary.coverage_checked ? percent(row.summary.avg_coverage, 1) : '–' }}</TableCell>
+                <TableCell>{{ row.summary.judge_checked ? row.summary.avg_judge.toFixed(1) + ' / 5' : '–' }}</TableCell>
+                <TableCell>{{ seconds(row.summary.avg_duration_ms) }}</TableCell>
+                <TableCell class="tabular-nums">{{ row.summary.total_tokens.toLocaleString(locale) }}</TableCell>
+              </TableRow>
+              <TableEmpty v-if="!loadingRuns && !runs.length" :colspan="9">{{ t('evalSuiteSettings.noRuns') }}</TableEmpty>
+            </TableBody>
+          </Table>
+        </div>
 
         <!-- Detail of a run, and its comparison with an earlier one -->
         <template v-if="currentRun">
-          <h3 class="group-title">
+          <h3 class="mt-7 mb-1 text-base font-semibold text-foreground">
             {{ t('evalSuiteSettings.runDetailTitle', { date: formatDate(currentRun.created_at) }) }}
           </h3>
-          <t-alert v-if="currentRun.error" theme="error" :message="currentRun.error" class="block-alert" />
-          <div class="compare-bar">
-            <span>{{ t('evalSuiteSettings.compareWith') }}</span>
-            <t-select v-model="compareId" :options="compareOptions" clearable class="compare-select"
-              :placeholder="t('evalSuiteSettings.comparePlaceholder')" />
+          <Alert v-if="currentRun.error" variant="destructive" class="mb-3">
+            <CircleAlertIcon />
+            <AlertDescription>{{ currentRun.error }}</AlertDescription>
+          </Alert>
+          <div class="mt-2 mb-3 flex flex-wrap items-center gap-3">
+            <span class="text-sm">{{ t('evalSuiteSettings.compareWith') }}</span>
+            <div class="flex w-full max-w-[320px] items-center gap-1">
+              <Select v-model="compareId">
+                <SelectTrigger class="w-full" :aria-label="t('evalSuiteSettings.compareWith')">
+                  <SelectValue :placeholder="t('evalSuiteSettings.comparePlaceholder')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="o in compareOptions" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button v-if="compareId" variant="ghost" size="icon-sm" :aria-label="t('pilotage.clear')"
+                @click="compareId = ''">
+                <XIcon />
+              </Button>
+            </div>
           </div>
 
-          <t-table v-if="comparison" row-key="key" :data="comparison" :columns="compareColumns" size="small"
-            table-layout="auto">
-            <template #before="{ row }">{{ gradeLabel(row.before) }}</template>
-            <template #after="{ row }">{{ gradeLabel(row.after) }}</template>
-            <template #change="{ row }">
-              <t-tag :theme="changeTheme(row.change)" variant="light" size="small">
-                {{ t(`evalSuiteSettings.change.${row.change}`) }}
-              </t-tag>
-            </template>
-          </t-table>
+          <div v-if="comparison" class="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{{ t('evalSuiteSettings.columns.question') }}</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.before') }}</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.after') }}</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.change') }}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-for="row in comparison" :key="row.key">
+                  <TableCell class="max-w-[420px] whitespace-normal">{{ row.question }}</TableCell>
+                  <TableCell>{{ gradeLabel(row.before) }}</TableCell>
+                  <TableCell>{{ gradeLabel(row.after) }}</TableCell>
+                  <TableCell>
+                    <Badge :variant="tagVariant(changeTheme(row.change))">
+                      {{ t(`evalSuiteSettings.change.${row.change}`) }}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </div>
 
-          <t-table v-else row-key="id" :data="currentRun.results || []" :columns="resultColumns" size="small"
-            table-layout="auto" :expanded-row-keys="expanded" expand-on-row-click
-            @expand-change="(keys: any) => (expanded = keys)">
-            <template #position="{ row }">{{ row.position + 1 }}</template>
-            <template #question="{ row }"><span class="clamp">{{ row.question }}</span></template>
-            <template #source_hit="{ row }">
-              <t-tag v-if="row.source_hit !== null" :theme="row.source_hit ? 'success' : 'danger'" variant="light"
-                size="small">
-                {{ row.source_hit ? t('evalSuiteSettings.found') : t('evalSuiteSettings.missing') }}
-              </t-tag>
-              <span v-else class="muted">–</span>
-            </template>
-            <template #coverage="{ row }">{{ row.coverage === null ? '–' : percent(row.coverage, 1) }}</template>
-            <template #judge="{ row }">
-              <t-tooltip v-if="row.judge_score !== null" :content="row.judge_reason || '–'">
-                <span>{{ row.judge_score }} / 5</span>
-              </t-tooltip>
-              <span v-else class="muted">–</span>
-            </template>
-            <template #duration="{ row }">{{ seconds(row.duration_ms) }}</template>
-            <template #error="{ row }">
-              <t-tag v-if="row.error" theme="danger" variant="light" size="small">
-                {{ t('evalSuiteSettings.failed') }}
-              </t-tag>
-            </template>
-            <template #expandedRow="{ row }">
-              <div class="expanded">
-                <p v-if="row.error" class="error-text">{{ row.error }}</p>
-                <p class="label">{{ t('evalSuiteSettings.answer') }}</p>
-                <p class="answer">{{ row.answer || '–' }}</p>
-                <p class="label">{{ t('evalSuiteSettings.sourcesFound') }}</p>
-                <p class="answer">{{ row.sources.length ? row.sources.join(' · ') : '–' }}</p>
-                <template v-if="row.judge_reason">
-                  <p class="label">{{ t('evalSuiteSettings.judgeReason') }}</p>
-                  <p class="answer">{{ row.judge_reason }}</p>
+          <div v-else class="overflow-x-auto rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead class="w-10">#</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.question') }}</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.sources') }}</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.coverage') }}</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.judge') }}</TableHead>
+                  <TableHead>{{ t('evalSuiteSettings.columns.time') }}</TableHead>
+                  <TableHead />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <template v-for="row in currentRun.results || []" :key="row.id">
+                  <TableRow class="cursor-pointer" :aria-expanded="expanded.includes(row.id)"
+                    :data-state="expanded.includes(row.id) ? 'selected' : undefined" @click="toggleRow(row.id)">
+                    <TableCell>
+                      <ChevronDownIcon class="inline size-3.5 text-muted-foreground transition-transform"
+                        :class="{ '-rotate-90': !expanded.includes(row.id) }" />
+                      {{ row.position + 1 }}
+                    </TableCell>
+                    <TableCell class="max-w-[420px] whitespace-normal">
+                      <span class="line-clamp-2">{{ row.question }}</span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge v-if="row.source_hit !== null" :variant="row.source_hit ? 'success' : 'destructive'">
+                        {{ row.source_hit ? t('evalSuiteSettings.found') : t('evalSuiteSettings.missing') }}
+                      </Badge>
+                      <span v-else class="text-muted-foreground">–</span>
+                    </TableCell>
+                    <TableCell>{{ row.coverage === null ? '–' : percent(row.coverage, 1) }}</TableCell>
+                    <TableCell>
+                      <GsTooltip v-if="row.judge_score !== null" :content="row.judge_reason || '–'">
+                        <span>{{ row.judge_score }} / 5</span>
+                      </GsTooltip>
+                      <span v-else class="text-muted-foreground">–</span>
+                    </TableCell>
+                    <TableCell>{{ seconds(row.duration_ms) }}</TableCell>
+                    <TableCell>
+                      <Badge v-if="row.error" variant="destructive">{{ t('evalSuiteSettings.failed') }}</Badge>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-if="expanded.includes(row.id)" class="hover:bg-transparent">
+                    <TableCell :colspan="7" class="whitespace-normal bg-muted/40 px-4 py-3">
+                      <p v-if="row.error" class="text-destructive">{{ row.error }}</p>
+                      <p class="mt-2 mb-0.5 text-sm font-semibold text-muted-foreground">{{ t('evalSuiteSettings.answer') }}</p>
+                      <p class="whitespace-pre-wrap break-words">{{ row.answer || '–' }}</p>
+                      <p class="mt-2 mb-0.5 text-sm font-semibold text-muted-foreground">{{ t('evalSuiteSettings.sourcesFound') }}</p>
+                      <p class="whitespace-pre-wrap break-words">{{ row.sources.length ? row.sources.join(' · ') : '–' }}</p>
+                      <template v-if="row.judge_reason">
+                        <p class="mt-2 mb-0.5 text-sm font-semibold text-muted-foreground">{{ t('evalSuiteSettings.judgeReason') }}</p>
+                        <p class="whitespace-pre-wrap break-words">{{ row.judge_reason }}</p>
+                      </template>
+                    </TableCell>
+                  </TableRow>
                 </template>
-              </div>
-            </template>
-          </t-table>
+              </TableBody>
+            </Table>
+          </div>
         </template>
       </template>
     </template>
@@ -222,8 +317,32 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
+import {
+  ChartColumnIcon, ChevronDownIcon, ChevronLeftIcon, CircleAlertIcon, CircleHelpIcon, CirclePlayIcon,
+  ClipboardCheckIcon, PlusIcon, Trash2Icon, UploadIcon, XIcon,
+} from '@lucide/vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import {
+  Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Textarea } from '@/components/ui/textarea'
+import { confirmDialog } from '@/lib/confirm'
+import { tagVariant } from '@/lib/tagVariant'
 import { useAuthStore } from '@/stores/auth'
 import { listAgents } from '@/api/agent'
 import {
@@ -278,29 +397,30 @@ const loadSets = async () => {
     const res = await listEvalSets()
     sets.value = res?.data || []
   } catch (error: any) {
-    MessagePlugin.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
+    toast.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
   } finally {
     loadingSets.value = false
   }
 }
 
-const setColumns = computed(() => [
-  { colKey: 'name', title: t('evalSuiteSettings.columns.name') },
-  { colKey: 'agent', title: t('evalSuiteSettings.columns.agent') },
-  { colKey: 'case_count', title: t('evalSuiteSettings.columns.questions') },
-  { colKey: 'last_run', title: t('evalSuiteSettings.columns.lastRun') },
-  { colKey: 'scores', title: t('evalSuiteSettings.columns.scores') },
-  { colKey: 'actions', title: '', align: 'right' as const },
-])
-
 const removeSet = async (id: string) => {
   try {
     await deleteEvalSet(id)
-    MessagePlugin.success(t('evalSuiteSettings.deleted'))
+    toast.success(t('evalSuiteSettings.deleted'))
     await loadSets()
   } catch (error: any) {
-    MessagePlugin.error(t('evalSuiteSettings.saveFailed', { message: error?.message || '' }))
+    toast.error(t('evalSuiteSettings.saveFailed', { message: error?.message || '' }))
   }
+}
+
+const askRemove = (set: EvalSet) => {
+  void confirmDialog({
+    title: t('evalSuiteSettings.deleteConfirm'),
+    body: set.name,
+    confirmText: t('evalSuiteSettings.delete'),
+    destructive: true,
+    onConfirm: () => removeSet(set.id),
+  })
 }
 
 // Editor of one set.
@@ -361,7 +481,7 @@ const openSet = async (id: string) => {
     currentRun.value = null
     await loadRuns()
   } catch (error: any) {
-    MessagePlugin.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
+    toast.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
   }
 }
 
@@ -382,13 +502,13 @@ const importCsv = async (event: Event) => {
   if (!file) return
   const rows = parseEvalCsv(await file.text())
   if (!rows.length) {
-    MessagePlugin.warning(t('evalSuiteSettings.csvEmpty'))
+    toast.warning(t('evalSuiteSettings.csvEmpty'))
     return
   }
   const kept = draft.cases.filter((c) => c.question.trim())
   const room = MAX_EVAL_CASES - kept.length
   draft.cases = [...kept, ...rows.slice(0, room).map(toDraftCase)]
-  MessagePlugin.success(t('evalSuiteSettings.csvImported', { count: Math.min(rows.length, room) }))
+  toast.success(t('evalSuiteSettings.csvImported', { count: Math.min(rows.length, room) }))
 }
 
 const saveSet = async () => {
@@ -397,10 +517,10 @@ const saveSet = async () => {
     const body = payload()
     const res = draft.id ? await updateEvalSet(draft.id, body) : await createEvalSet(body)
     fillDraft(res.data)
-    MessagePlugin.success(t('evalSuiteSettings.saved'))
+    toast.success(t('evalSuiteSettings.saved'))
     await loadRuns()
   } catch (error: any) {
-    MessagePlugin.error(t('evalSuiteSettings.saveFailed', { message: error?.message || '' }))
+    toast.error(t('evalSuiteSettings.saveFailed', { message: error?.message || '' }))
   } finally {
     saving.value = false
   }
@@ -416,34 +536,9 @@ const expanded = ref<string[]>([])
 const running = computed(() => runs.value.some((r) => r.status === 'running'))
 let pollTimer: ReturnType<typeof setTimeout> | null = null
 
-const runColumns = computed(() => [
-  { colKey: 'created_at', title: t('evalSuiteSettings.columns.date') },
-  { colKey: 'agent_name', title: t('evalSuiteSettings.columns.agent') },
-  { colKey: 'status', title: t('evalSuiteSettings.columns.status') },
-  { colKey: 'answered', title: t('evalSuiteSettings.columns.answered') },
-  { colKey: 'sources', title: t('evalSuiteSettings.columns.sources') },
-  { colKey: 'coverage', title: t('evalSuiteSettings.columns.coverage') },
-  { colKey: 'judge', title: t('evalSuiteSettings.columns.judge') },
-  { colKey: 'duration', title: t('evalSuiteSettings.columns.duration') },
-  { colKey: 'tokens', title: t('evalSuiteSettings.columns.tokens') },
-])
-
-const resultColumns = computed(() => [
-  { colKey: 'position', title: '#' },
-  { colKey: 'question', title: t('evalSuiteSettings.columns.question') },
-  { colKey: 'source_hit', title: t('evalSuiteSettings.columns.sources') },
-  { colKey: 'coverage', title: t('evalSuiteSettings.columns.coverage') },
-  { colKey: 'judge', title: t('evalSuiteSettings.columns.judge') },
-  { colKey: 'duration', title: t('evalSuiteSettings.columns.time') },
-  { colKey: 'error', title: '' },
-])
-
-const compareColumns = computed(() => [
-  { colKey: 'question', title: t('evalSuiteSettings.columns.question') },
-  { colKey: 'before', title: t('evalSuiteSettings.columns.before') },
-  { colKey: 'after', title: t('evalSuiteSettings.columns.after') },
-  { colKey: 'change', title: t('evalSuiteSettings.columns.change') },
-])
+const toggleRow = (id: string) => {
+  expanded.value = expanded.value.includes(id) ? expanded.value.filter((k) => k !== id) : [...expanded.value, id]
+}
 
 const stopPolling = () => {
   if (pollTimer) clearTimeout(pollTimer)
@@ -467,7 +562,7 @@ const loadRuns = async (quiet = false) => {
       if (fresh && fresh.status !== 'running') await openRun(open.id)
     }
   } catch (error: any) {
-    if (!quiet) MessagePlugin.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
+    if (!quiet) toast.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
   } finally {
     loadingRuns.value = false
     schedulePoll()
@@ -478,11 +573,11 @@ const startRun = async () => {
   starting.value = true
   try {
     const res = await startEvalRun(draft.id, useJudge.value)
-    MessagePlugin.success(t('evalSuiteSettings.runStarted'))
+    toast.success(t('evalSuiteSettings.runStarted'))
     currentRun.value = res.data
     await loadRuns(true)
   } catch (error: any) {
-    MessagePlugin.error(t('evalSuiteSettings.runFailed', { message: error?.message || '' }))
+    toast.error(t('evalSuiteSettings.runFailed', { message: error?.message || '' }))
   } finally {
     starting.value = false
   }
@@ -499,7 +594,7 @@ const openRun = async (id: string) => {
     expanded.value = []
     compareId.value = ''
   } catch (error: any) {
-    MessagePlugin.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
+    toast.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
   }
 }
 
@@ -516,7 +611,7 @@ watch(compareId, async (id) => {
     const res = await getEvalRun(id)
     compareRun.value = res.data
   } catch (error: any) {
-    MessagePlugin.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
+    toast.error(t('evalSuiteSettings.loadFailed', { message: error?.message || '' }))
   }
 })
 
@@ -562,181 +657,3 @@ watch(() => authStore.effectiveTenantId, reload)
 onMounted(reload)
 onBeforeUnmount(stopPolling)
 </script>
-
-<style lang="less" scoped>
-@import (reference) '@/components/css/settings-section.less';
-
-.eval-settings {
-  width: 100%;
-}
-
-.intro {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-}
-
-.intro-icon {
-  color: var(--td-brand-color);
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-
-.intro-title {
-  margin: 0 0 4px 0;
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  color: var(--td-text-color-primary);
-}
-
-.intro-desc {
-  margin: 0;
-  font-size: var(--app-text-md);
-  line-height: 1.6;
-  color: var(--td-text-color-secondary);
-}
-
-.toolbar,
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  margin: 12px 0;
-}
-
-.back {
-  margin-bottom: 8px;
-}
-
-.set-tabs {
-  margin: 20px 0 12px;
-}
-
-.settings-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.setting-row {
-  .setting-row();
-}
-
-.setting-info {
-  .setting-info();
-}
-
-.setting-control {
-  .setting-control();
-  min-width: 260px;
-}
-
-.group-title {
-  margin: 28px 0 4px;
-  font-size: var(--app-text-base);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-}
-
-.block-desc {
-  margin: 0 0 12px;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-}
-
-.case-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  margin-bottom: 10px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-}
-
-.case-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.case-number {
-  font-size: var(--app-text-sm);
-  font-weight: 600;
-  color: var(--td-text-color-secondary);
-}
-
-.case-actions,
-.run-bar,
-.compare-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin: 8px 0 12px;
-}
-
-.run-bar {
-  justify-content: space-between;
-}
-
-.judge-switch {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.compare-select {
-  width: 320px;
-  max-width: 100%;
-}
-
-.hidden-input {
-  display: none;
-}
-
-.muted,
-.csv-hint {
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-sm);
-}
-
-.scores {
-  color: var(--td-text-color-secondary);
-}
-
-.block-alert {
-  margin-bottom: 12px;
-}
-
-.clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.expanded {
-  padding: 4px 8px;
-
-  .label {
-    margin: 8px 0 2px;
-    font-size: var(--app-text-sm);
-    font-weight: 600;
-    color: var(--td-text-color-secondary);
-  }
-
-  .answer {
-    margin: 0;
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-
-  .error-text {
-    margin: 0;
-    color: var(--td-error-color);
-  }
-}
-</style>
