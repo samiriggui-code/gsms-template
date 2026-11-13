@@ -38,7 +38,7 @@ flowchart TB
 
 ## Exigences matérielles et dépendances
 
-- **Déploiement Docker standard** : Docker 20.10+ et Docker Compose v2 (v1 `docker-compose` également pris en charge ; `scripts/start_all.sh` détecte automatiquement) ; 4 cœurs CPU / 8 Go RAM recommandés au minimum (docreader inclut LibreOffice, Playwright, gourmand en mémoire), espace disque selon la taille de la base de connaissances (volume Postgres + volume fichiers `/data/files`). Activer Milvus / OpenSearch / Langfuse, etc. augmente les besoins en RAM.
+- **Déploiement Docker standard** : Docker 20.10+ et Docker Compose v2 (v1 `docker-compose` également pris en charge ; `scripts/start_all.sh` détecte automatiquement) ; 4 cœurs CPU / 8 Go RAM recommandés au minimum (docreader inclut Playwright et l'OCR, gourmands en mémoire), espace disque selon la taille de la base de connaissances (volume Postgres + volume fichiers `/data/files`). Activer Milvus / OpenSearch / Langfuse, etc. augmente les besoins en RAM.
 - **Service de modèles** : inférence locale via [Ollama](https://ollama.com) (adresse par défaut `http://host.docker.internal:11434` ; si indisponible avec `OLLAMA_OPTIONAL=true`, avertissement sans blocage) ; ou toute API compatible OpenAI (DeepSeek, Tongyi, Zhipu, SiliconFlow, etc.). Les 8 Go de départ n’incluent pas les poids des modèles Ollama ; Neo4j est désactivé par défaut (profile `neo4j` requis).
 - **Compilation depuis les sources** : Go 1.26 (voir `docker/Dockerfile.app`, étape builder `golang:1.26-bookworm`), CGO (`libsqlite3-dev`), Node.js + npm (frontend), Python 3.10 + uv (docreader).
 - **Kubernetes** : >= 1.25.0 (`helm/Chart.yaml`).
@@ -87,7 +87,7 @@ docker compose up -d
 | --- | --- | --- | --- | --- |
 | `frontend` | `wechatopenai/weknora-ui:${WEKNORA_VERSION:-latest}` | `${FRONTEND_PORT:-80}:80` | app (healthy) | Nginx sert la SPA et proxy vers app ; `APP_HOST`/`APP_BACKEND_PORT`/`APP_SCHEME` peuvent cibler un backend distant |
 | `app` | `wechatopenai/weknora-app` | `${APP_PORT:-8080}:8080` | postgres (healthy), redis, docreader (healthy) | Backend Go ; monte `./config/config.yaml`, volume `data-files` ; health check `GET /health` |
-| `docreader` | `wechatopenai/weknora-docreader` | `expose: 50051` uniquement (non publié sur l’hôte) | — | Parsing de documents gRPC ; health check `grpc_health_probe` ; volume `docreader-tmp` partagé avec app pour les images |
+| `docreader` | `wechatopenai/weknora-docreader` | `expose: 50051` uniquement (non publié sur l’hôte) | — | Parsing de documents gRPC ; health check `grpc_health_probe` ; images renvoyées dans la réponse gRPC, sans volume ; peut être partagé entre instances (voir `docs/deploy-vps.md`) |
 | `postgres` | `paradedb/paradedb:v0.25.11-pg17` | Port hôte non mappé | — | ParadeDB = PostgreSQL 17 + extensions BM25/vecteur, moteur de recherche par défaut |
 | `redis` | `redis:7.0-alpine` | Port hôte non mappé | — | `--appendonly yes --requirepass ${REDIS_PASSWORD}` |
 
@@ -133,7 +133,7 @@ Différences avec la prod :
 | Dockerfile | Image produite | Points clés |
 | --- | --- | --- |
 | `docker/Dockerfile.app` | `wechatopenai/weknora-app` | Trois étapes : build BrowserSkill `bsk` + extension Chrome (`/opt/weknora/browserskill/`, voir [Navigateur local](../05-clients/09-local-browser.md)) ; compile avec `golang:1.26-bookworm` (`make build-prod`, défaut `WITH_ANYDOC=1`, version injectée, extension DuckDB `cmd/download/duckdb`) → runtime `debian:12.12-slim` (`migrate`, python3/node/uvx pour MCP stdio, ffmpeg ASR, gosu, licences tierces). Entrée `scripts/docker-entrypoint.sh` : propriétaire des montages ; si docker.sock monté, ajoute appuser au GID du socket (compose `group_add` inefficace après gosu), puis `./WeKnora` en appuser. `EXPOSE 8080` |
-| `docker/Dockerfile.docreader` | `wechatopenai/weknora-docreader` | Python 3.10 + uv verrouillé ; protobuf ; runtime LibreOffice, OpenJDK 17, antiword, Playwright (webkit), `grpc_health_probe`. Version légère sans PaddleOCR. `EXPOSE 50051`. Args `APT_MIRROR`, `PLAYWRIGHT_DOWNLOAD_HOST`, `PLAYWRIGHT_WEBKIT_DOWNLOAD_HOST` |
+| `docker/Dockerfile.docreader` | `wechatopenai/weknora-docreader` | Python 3.10 + uv verrouillé ; protobuf ; base `python:3.10-slim` ; runtime antiword, Playwright (webkit), `grpc_health_probe` ; sans LibreOffice ni Java (Word, Excel et PowerPoint sont lus par le moteur Go avec `WITH_ANYDOC`). Version légère sans PaddleOCR. `EXPOSE 50051`. Args `APT_MIRROR`, `PLAYWRIGHT_DOWNLOAD_HOST`, `PLAYWRIGHT_WEBKIT_DOWNLOAD_HOST` |
 | `docker/Dockerfile.odl-hybrid` | `weknora-odl-hybrid:local` | `opendataloader-pdf[hybrid]` (Docling), port 5002, défaut `--no-ocr` ; build local non publié |
 | `frontend/Dockerfile` | `wechatopenai/weknora-ui` | Deux étapes : `node:24-bookworm-slim` digest verrouillé (`$BUILDPLATFORM`) `npm ci` + `npm run build` (`VITE_IS_DOCKER` / `VITE_FRONTEND_COMMIT`), `NPM_REGISTRY` / `NODE_MAX_OLD_SPACE_SIZE` optionnels ; runtime `nginx:1.30.3-alpine` digest fixe. Pas besoin de `dist/` pré-buildé sur l’hôte |
 

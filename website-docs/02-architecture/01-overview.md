@@ -24,7 +24,7 @@ GsKnora repose sur une architecture cœur à trois processus — service princip
 | `redis` | `redis:7.0-alpine` (`appendonly` + `requirepass`) | `6379` (réseau interne) | File Asynq, gestion des flux SSE (multi-instance), pub/sub `system_settings`, limitation de débit et barrières de concurrence distribuées par modèle |
 | `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Image d’exécution standard GsKnora ; utilisable directement pour le backend Docker d’espace, ou enregistrée via l’API de modèles lors de l’intégration CubeSandbox/E2B pour les Agent Skills |
 
-Entre `app` et `docreader`, le volume partagé `docreader-tmp` (monté sur `/tmp/docreader`) transporte les images issues du parsing ; le volume de stockage local de `app` est `data-files` (`/data/files`).
+Le `docreader` renvoie les images issues du parsing directement dans sa réponse gRPC, sans volume partagé ; il peut servir plusieurs instances d'une même machine (voir `docs/deploy-vps.md`). Le volume de stockage local de `app` est `data-files` (`/data/files`).
 
 ### Composants optionnels (profil Compose) {#_1-2-composants-optionnels-profil-compose}
 
@@ -143,7 +143,6 @@ graph LR
     APP -->|"S3 API"| MINIO
     APP -->|"HTTPS"| EXT
     APP -.->|"traces"| LF
-    DR -.->|"volume partagé docreader-tmp"| APP
 ```
 
 ## Chaîne de requête type : téléversement et indexation document {#_5-chaine-de-requete-type-televersement-et-indexation-document}

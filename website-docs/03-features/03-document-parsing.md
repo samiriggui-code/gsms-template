@@ -167,7 +167,7 @@ Trois passes (`_route_locked`) :
 
 #### `doc_parser.py` — DocParser (.doc) {#doc-parser-py-docparser-doc}
 
-Chaîne : LibreOffice → DOCX puis chaîne DOCX ; sinon `antiword` (proxy « trou noir ») ; `textract` **désactivé** (SSRF). Timeout 60 s, kill process group. Sans LibreOffice : texte seul.
+Chaîne : LibreOffice → DOCX puis chaîne DOCX quand LibreOffice est présent (il ne l'est plus dans l'image GsKnora) ; sinon `antiword` (proxy « trou noir ») ; `textract` **désactivé** (SSRF). Timeout 60 s, kill process group. Sans LibreOffice : texte seul.
 
 #### `docx2_parser.py` vs `docx_parser.py` {#docx2-parser-py-vs-docx-parser-py}
 
@@ -345,7 +345,7 @@ Marguer les délais du plus interne au plus externe pour les gros fichiers.
 
 #### Image (`docker/Dockerfile.docreader`) {#image-docker-dockerfile-docreader}
 
-Python 3.10 bookworm, build multi-stage `uv`, port 50051. Dépendances : LibreOffice, antiword, OpenJDK 17, Playwright WebKit (pas de modèles OCR dans l’image), `grpc_health_probe`, ImageMagick optionnel pour PPT. Scripts `generate_proto.sh`, `parse_local.py`.
+Python 3.10 slim-bookworm, build multi-stage `uv`, port 50051. Dépendances : antiword, Playwright WebKit ; ni LibreOffice ni Java (moteur OpenDataLoader indisponible, vieux .ppt/.xls non convertis) (pas de modèles OCR dans l’image), `grpc_health_probe`, ImageMagick optionnel pour PPT. Scripts `generate_proto.sh`, `parse_local.py`.
 
 #### Réglages {#reglages}
 
