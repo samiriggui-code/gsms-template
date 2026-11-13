@@ -60,21 +60,6 @@ func TestForkSessionReturnsNewSessionID(t *testing.T) {
 	require.Equal(t, false, data["degraded"])
 }
 
-func TestForkSessionSurfacesDegradeReason(t *testing.T) {
-	forker := &stubForker{result: &service.ForkResult{
-		SessionID: "new-1", Degraded: true, Reason: service.ForkDegradeSandboxGone,
-	}}
-
-	w := performFork(t, forker, `{"message_id":"u-2"}`)
-
-	require.Equal(t, http.StatusOK, w.Code)
-	var body map[string]any
-	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
-	data := body["data"].(map[string]any)
-	require.Equal(t, true, data["degraded"])
-	require.Equal(t, "SANDBOX_GONE", data["reason"])
-}
-
 func TestForkSessionMapsBusySourceTo409(t *testing.T) {
 	forker := &stubForker{err: service.ErrForkSourceBusy}
 

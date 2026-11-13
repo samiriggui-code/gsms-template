@@ -24,7 +24,7 @@ func TestCreateSessionKind(t *testing.T) {
 		{`{"kind":" assistant "}`, "", http.StatusBadRequest},
 	} {
 		t.Run(tc.body, func(t *testing.T) {
-			h := handlerWithApprovedDirs()
+			h := newCreateSessionHandler()
 			response := postSession(t, h, tc.body)
 			require.Equal(t, tc.status, response.Code)
 			if tc.status == http.StatusCreated {

@@ -41,12 +41,12 @@ func TestCleanDictation(t *testing.T) {
 	emptyVoiceDictionaries(t)
 	RegisterDictationFixes(DictationFix{Pattern: `(?i)\b(?:akme|acmee)\b`, Written: "ACME"})
 	cases := map[string]string{
-		"[bruit de fond]":                  "",
-		"[bruit de fermeture de sac]":      "",
-		"(musique) .":                      "",
-		"Parle-moi du dossier Akme.":       "Parle-moi du dossier ACME.",
+		"[bruit de fond]":                   "",
+		"[bruit de fermeture de sac]":       "",
+		"(musique) .":                       "",
+		"Parle-moi du dossier Akme.":        "Parle-moi du dossier ACME.",
 		"Le dossier acmee [toux] s'il vous": "Le dossier ACME   s'il vous",
-		"Une question normale.":            "Une question normale.",
+		"Une question normale.":             "Une question normale.",
 	}
 	for in, want := range cases {
 		assert.Equal(t, want, CleanDictation(in), in)

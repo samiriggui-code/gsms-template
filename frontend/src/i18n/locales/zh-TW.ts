@@ -9710,7 +9710,7 @@ export default {
     automationTask: '自動化',
     automationOpen: '開啟自動化「{name}」',
     moreActions: '更多對話操作',
-    toggleSandboxPanel: '沙箱終端',
+    toggleSandboxPanel: '產物檔案',
     copySessionId: '複製會話 ID',
     copyLink: '複製對話連結',
     copyMarkdown: '複製為 Markdown',

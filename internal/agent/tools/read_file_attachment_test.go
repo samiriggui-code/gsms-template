@@ -15,7 +15,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/Tencent/WeKnora/internal/application/attachment"
-	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -85,7 +84,7 @@ func TestReadFileAttachmentPagesThroughParsedText(t *testing.T) {
 		lines[i] = fmt.Sprintf("section %d text", i+1)
 	}
 	document := readyDocument("doc-1", strings.Join(lines, "\n"))
-	tool := NewReadFileTool(nil).WithAttachments(
+	tool := NewReadFileTool().WithAttachments(
 		attachment.NewReader(singleAttachmentStore(document), time.Second, nil))
 	path := types.AttachmentPath("doc-1")
 
@@ -109,7 +108,7 @@ func TestReadFileAttachmentPagesThroughParsedText(t *testing.T) {
 
 func TestReadFileAttachmentQueryReturnsNumberedMatchingLines(t *testing.T) {
 	document := readyDocument("doc-1", "revenue grew in Q1\nheadcount was flat\nRevenue fell in Q3 due to churn")
-	tool := NewReadFileTool(nil).WithAttachments(
+	tool := NewReadFileTool().WithAttachments(
 		attachment.NewReader(singleAttachmentStore(document), time.Second, nil))
 	path := types.AttachmentPath("doc-1")
 
@@ -136,7 +135,7 @@ func TestReadFileAttachmentWaitsForParsingDocument(t *testing.T) {
 	document.Status = types.TemporaryDocumentStatusProcessing
 	store := singleAttachmentStore(document)
 	store.readyAfter = map[string]int{"doc-1": 2}
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(store, 5*time.Second, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(store, 5*time.Second, nil))
 
 	result := runReadFile(t, tool, ReadFileInput{Path: types.AttachmentPath("doc-1")})
 
@@ -147,7 +146,7 @@ func TestReadFileAttachmentWaitsForParsingDocument(t *testing.T) {
 func TestReadFileAttachmentReportsStillParsingAfterWait(t *testing.T) {
 	document := readyDocument("doc-1", "parsed body")
 	document.Status = types.TemporaryDocumentStatusProcessing
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
 
 	result := runReadFile(t, tool, ReadFileInput{Path: types.AttachmentPath("doc-1")})
 
@@ -158,7 +157,7 @@ func TestReadFileAttachmentReportsStillParsingAfterWait(t *testing.T) {
 func TestReadFileAttachmentRejectsDocumentsOutsideSession(t *testing.T) {
 	store := singleAttachmentStore(readyDocument("doc-1", "mine"))
 	store.documents["other"] = readyDocument("other", "someone else's")
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(store, time.Second, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(store, time.Second, nil))
 
 	for _, path := range []string{
 		"attachment://other", types.AttachmentPath("other"), types.AttachmentPath("other") + "/images/1",
@@ -168,7 +167,7 @@ func TestReadFileAttachmentRejectsDocumentsOutsideSession(t *testing.T) {
 		assert.Contains(t, result.Error, "unknown attachment")
 		assert.NotContains(t, result.Output, "someone else's")
 	}
-	unavailable := runReadFile(t, NewReadFileTool(nil), ReadFileInput{Path: types.AttachmentPath("doc-1")})
+	unavailable := runReadFile(t, NewReadFileTool(), ReadFileInput{Path: types.AttachmentPath("doc-1")})
 	assert.False(t, unavailable.Success)
 }
 
@@ -180,7 +179,7 @@ func TestReadFileAttachmentFallsBackToStoredExcerptWhenExpired(t *testing.T) {
 		},
 		documents: map[string]*types.TemporaryDocument{},
 	}
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(store, time.Second, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(store, time.Second, nil))
 
 	result := runReadFile(t, tool, ReadFileInput{Path: "attachment://brief.pdf"})
 
@@ -201,7 +200,7 @@ func TestReadFileAttachmentListsInventory(t *testing.T) {
 		},
 		documents: map[string]*types.TemporaryDocument{"doc-1": readyDocument("doc-1", "x"), "doc-2": pending},
 	}
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(store, time.Second, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(store, time.Second, nil))
 
 	result := runReadFile(t, tool, ReadFileInput{Path: "attachment://"})
 
@@ -216,7 +215,7 @@ func TestReadFileAttachmentReportsParseFailure(t *testing.T) {
 	failed := readyDocument("doc-1", "")
 	failed.Status = types.TemporaryDocumentStatusFailed
 	failed.ErrorMessage = "encrypted PDF"
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(failed), time.Second, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(failed), time.Second, nil))
 
 	result := runReadFile(t, tool, ReadFileInput{Path: types.AttachmentPath("doc-1")})
 
@@ -241,7 +240,7 @@ func TestReadFileAttachmentNumbersImagesAndReadsThemOnDemand(t *testing.T) {
 		mu    sync.Mutex
 		reads []string
 	)
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
 		func(_ context.Context, ref string) ([]byte, error) {
 			mu.Lock()
 			defer mu.Unlock()
@@ -293,34 +292,6 @@ func TestReadFileAttachmentNumbersImagesAndReadsThemOnDemand(t *testing.T) {
 	assert.Empty(t, reads, "invalid positions cannot read storage")
 }
 
-func TestReadFileStagedCopyReadsAsTheAttachment(t *testing.T) {
-	document := readyDocument("brief", "# Marketing\nparsed docx body")
-	document.Status = types.TemporaryDocumentStatusProcessing
-	store := singleAttachmentStore(document)
-	store.readyAfter = map[string]int{"brief": 2}
-	source := &fakeSandboxFileSource{
-		stat: &sandbox.RemoteStatEntry{Path: "/workspace/input/ab/brief.docx", Type: sandbox.RemoteEntryFile, Size: 4},
-		data: []byte("PK\x03\x04"),
-	}
-	copyPath := "/workspace/input/ab/brief.docx"
-	tool := NewReadFileTool(source).WithAttachments(attachment.NewReader(store, 5*time.Second, nil)).
-		WithAttachmentCopies(map[string]string{copyPath: types.AttachmentPath("brief")})
-
-	result, err := tool.Execute(sandboxFileTestContext(),
-		json.RawMessage(`{"path":"/workspace/input/ab/./brief.docx"}`))
-
-	require.NoError(t, err)
-	require.True(t, result.Success, result.Error)
-	assert.Contains(t, result.Output, "parsed docx body")
-	assert.Contains(t, result.Output, "showing parsed content from "+types.AttachmentPath("brief"))
-	assert.Zero(t, source.readCalls, "the binary original is not downloaded")
-
-	other, err := tool.Execute(sandboxFileTestContext(), json.RawMessage(`{"path":"/workspace/input/ab/other.docx"}`))
-	require.NoError(t, err)
-	assert.Equal(t, 1, source.readCalls, "other sandbox files still read from the sandbox")
-	assert.NotContains(t, other.Output, "parsed docx body")
-}
-
 func TestReadFileAttachmentImageUploadShowsTheImage(t *testing.T) {
 	document := &types.TemporaryDocument{
 		ID: "shot", FileName: "shot.png", FileType: ".png", MimeType: "image/png",
@@ -329,7 +300,7 @@ func TestReadFileAttachmentImageUploadShowsTheImage(t *testing.T) {
 	}
 	data := pngBytes(t)
 	var reads []string
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
 		func(_ context.Context, ref string) ([]byte, error) {
 			reads = append(reads, ref)
 			return data, nil
@@ -345,7 +316,7 @@ func TestReadFileAttachmentImageUploadShowsTheImage(t *testing.T) {
 
 func TestReadFileAttachmentImageErrorsAreReported(t *testing.T) {
 	document := readyDocument("report", "text")
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
 	path := types.AttachmentPath("report") + "/images"
 	assert.Contains(t, runReadFile(t, tool, ReadFileInput{Path: path}).Error, "no stored images")
 	document.ImageRefs = types.JSON(`[{"url":"local://chart.png"}]`)
@@ -365,7 +336,7 @@ func TestReadFileAttachmentImagesKeepPartialSuccessAndAdvancePastFailures(t *tes
 		{"url":"missing-5"},{"url":"invalid-6"},{"url":"good-7"}
 	]`)
 	data := pngBytes(t)
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
 		func(_ context.Context, ref string) ([]byte, error) {
 			switch {
 			case strings.HasPrefix(ref, "missing"):
@@ -409,7 +380,7 @@ func TestAttachmentImageReadsDefaultToOneAndLimitFullReads(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var reads atomic.Int32
-			tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
+			tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0,
 				func(context.Context, string) ([]byte, error) {
 					reads.Add(1)
 					return data, nil
@@ -430,7 +401,7 @@ func TestAttachmentImageReadsDefaultToOneAndLimitFullReads(t *testing.T) {
 }
 
 func TestAttachmentRejectsInvalidLineCursors(t *testing.T) {
-	tool := NewReadFileTool(nil).WithAttachments(
+	tool := NewReadFileTool().WithAttachments(
 		attachment.NewReader(singleAttachmentStore(readyDocument("text", "abc")), 0, nil))
 	for _, input := range []ReadFileInput{
 		{LineOffset: -1}, {LineOffset: 3}, {LineOffset: 1, Offset: 2}, {LineOffset: 1, Query: "abc"},
@@ -446,7 +417,7 @@ func TestReadFileAttachmentCancellationIsNotReportedAsElapsedWait(t *testing.T) 
 	document.Status = types.TemporaryDocumentStatusProcessing
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	tool := NewReadFileTool(nil).WithAttachments(
+	tool := NewReadFileTool().WithAttachments(
 		attachment.NewReader(singleAttachmentStore(document), 120*time.Second, nil))
 
 	result, err := tool.Execute(ctx, json.RawMessage(`{"path":"`+types.AttachmentPath("report")+`"}`))
@@ -457,57 +428,16 @@ func TestReadFileAttachmentCancellationIsNotReportedAsElapsedWait(t *testing.T) 
 }
 
 func TestReadFileExecutionTimeoutFollowsAttachmentWait(t *testing.T) {
-	assert.Zero(t, NewReadFileTool(nil).ExecutionTimeout())
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(&fakeAttachmentStore{}, 90*time.Second, nil))
+	assert.Zero(t, NewReadFileTool().ExecutionTimeout())
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(&fakeAttachmentStore{}, 90*time.Second, nil))
 	assert.Equal(t, 95*time.Second, tool.ExecutionTimeout())
 	assert.Contains(t, tool.Description(), "/images/N")
 }
 
-func TestReadFileWorkspaceReturnsImageFilesAsImages(t *testing.T) {
-	data := pngBytes(t)
-	source := &fakeSandboxFileSource{
-		stat: &sandbox.RemoteStatEntry{
-			Path: "/workspace/input/shot.png", Type: sandbox.RemoteEntryFile, Size: int64(len(data)),
-		},
-		data: data,
-	}
-
-	result, err := NewReadFileTool(source).Execute(sandboxFileTestContext(),
-		json.RawMessage(`{"path":"/workspace/input/shot.png"}`))
-
-	require.NoError(t, err)
-	require.True(t, result.Success, result.Error)
-	require.Len(t, result.Images, 1)
-	assert.Contains(t, result.Images[0], "data:image/png;base64,")
-	assert.Equal(t, true, result.Data["image"])
-	assert.Equal(t, "image_view", result.Data["display_type"])
-	assert.Equal(t, "shot.png", result.Data["file_name"])
-	assert.NotContains(t, result.Output, "base64")
-}
-
-func TestReadFileWorkspaceQuerySearchesTextFiles(t *testing.T) {
-	data := []byte("alpha\nbeta gamma\nGamma delta\n")
-	source := &fakeSandboxFileSource{
-		stat: &sandbox.RemoteStatEntry{
-			Path: "/workspace/output/notes.txt", Type: sandbox.RemoteEntryFile, Size: int64(len(data)),
-		},
-		data: data,
-	}
-
-	result, err := NewReadFileTool(source).Execute(sandboxFileTestContext(),
-		json.RawMessage(`{"path":"/workspace/output/notes.txt","query":"gamma","offset":3}`))
-
-	require.NoError(t, err)
-	require.True(t, result.Success, result.Error)
-	assert.Contains(t, result.Output, "3: Gamma delta")
-	assert.NotContains(t, result.Output, "2: beta gamma")
-	assert.Equal(t, 1, result.Data["match_count"])
-}
-
-func TestAttachmentReadsBeyondSandboxDownloadLimit(t *testing.T) {
+func TestAttachmentReadsLargeDocuments(t *testing.T) {
 	body := strings.Repeat("row data\n", 1048577) + "last row needle\n"
 	document := readyDocument("large", body)
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
 	address := types.AttachmentPath(document.ID)
 	page := runReadFile(t, tool, ReadFileInput{Path: address, Limit: 2})
 	require.True(t, page.Success, page.Error)
@@ -532,7 +462,7 @@ func TestAttachmentLongLinesRoundTripThroughCursors(t *testing.T) {
 				delete(store.documents, document.ID)
 			}
 			registry := NewToolRegistry()
-			registry.RegisterTool(NewReadFileTool(nil).WithAttachments(attachment.NewReader(store, 0, nil)))
+			registry.RegisterTool(NewReadFileTool().WithAttachments(attachment.NewReader(store, 0, nil)))
 			input := ReadFileInput{Path: types.AttachmentPath(document.ID), Limit: 1, MaxBytes: 4096}
 			var recovered strings.Builder
 			for calls := 0; ; calls++ {
@@ -564,8 +494,8 @@ func TestAttachmentLongLinesRoundTripThroughCursors(t *testing.T) {
 }
 
 func TestAttachmentPagesReserveAllOutputMetadata(t *testing.T) {
-	for _, copyPath := range []string{"", "/workspace/input/abcdef/report.pdf"} {
-		t.Run(copyPath, func(t *testing.T) {
+	{
+		{
 			lines := make([]string, 1000)
 			for i := range lines {
 				lines[i] = fmt.Sprintf("%04d-%s", i, strings.Repeat("x", 95))
@@ -574,11 +504,7 @@ func TestAttachmentPagesReserveAllOutputMetadata(t *testing.T) {
 			document.FileName = strings.Repeat("f", 250) + ".pdf"
 			document.ImageRefs = types.JSON(`[{"url":"local://figure.png"}]`)
 			address := types.AttachmentPath(document.ID)
-			tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
-			if copyPath != "" {
-				tool.WithAttachmentCopies(map[string]string{copyPath: address})
-				address = copyPath
-			}
+			tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(document), 0, nil))
 			registry := NewToolRegistry()
 			registry.RegisterTool(tool)
 			var recovered strings.Builder
@@ -603,7 +529,7 @@ func TestAttachmentPagesReserveAllOutputMetadata(t *testing.T) {
 				offset = next
 			}
 			assert.Equal(t, document.Content, recovered.String())
-		})
+		}
 	}
 }
 
@@ -611,7 +537,7 @@ func TestAttachmentImageInstructionsUseCompleteAddresses(t *testing.T) {
 	doc := readyDocument("chart-report", "Report")
 	doc.ImageRefs = types.JSON(`[{"url":"local://chart.png"}]`)
 	data := pngBytes(t)
-	tool := NewReadFileTool(nil).WithAttachments(attachment.NewReader(singleAttachmentStore(doc), 0,
+	tool := NewReadFileTool().WithAttachments(attachment.NewReader(singleAttachmentStore(doc), 0,
 		func(context.Context, string) ([]byte, error) { return data, nil }))
 	require.Contains(t, tool.Description(), "attachment://<handle>/images/N")
 	require.NotContains(t, tool.Description(), ". /images/N reads")
@@ -627,28 +553,4 @@ func TestAttachmentImageInstructionsUseCompleteAddresses(t *testing.T) {
 	require.True(t, image.Success, image.Error)
 	require.Equal(t, types.AttachmentPath(doc.ID)+"/images/1", image.Data["path"])
 	require.Len(t, image.Images, 1)
-}
-
-func TestBareImageReadGuidanceDoesNotShadowSandboxFiles(t *testing.T) {
-	for _, exists := range []bool{false, true} {
-		t.Run(fmt.Sprint(exists), func(t *testing.T) {
-			source := &fakeSandboxFileSource{}
-			if exists {
-				source.data = []byte("real sandbox file")
-				source.stat = &sandbox.RemoteStatEntry{Type: sandbox.RemoteEntryFile, Size: int64(len(source.data))}
-			}
-			store := singleAttachmentStore(readyDocument("report", "not the sandbox file"))
-			tool := NewReadFileTool(source).WithAttachments(attachment.NewReader(store, 0, nil))
-			result, err := tool.Execute(sandboxFileTestContext(), json.RawMessage(`{"path":"/images/1"}`))
-			require.NoError(t, err)
-			require.Empty(t, store.loads, "a bare path must never guess an attachment")
-			if exists {
-				require.True(t, result.Success, result.Error)
-				require.Contains(t, result.Output, "real sandbox file")
-			} else {
-				require.False(t, result.Success)
-				require.Contains(t, result.Error, "attachment://<handle>/images/1")
-			}
-		})
-	}
 }

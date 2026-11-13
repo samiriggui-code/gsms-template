@@ -13,13 +13,11 @@ import (
 	"gorm.io/gorm/logger"
 
 	"github.com/Tencent/WeKnora/internal/types"
-	"github.com/Tencent/WeKnora/internal/types/interfaces"
 )
 
-// openRetireDB is the allocation SQLite pool plus a users table, so account
-// deletion can lock the owner row. Allocation tests that never delete a web
-// user keep using newAllocationRepo and do not create users.
-func openRetireDB(t *testing.T) (*gorm.DB, *sandboxAllocationRepository, *userRepository, *sessionRepository) {
+// openRetireDB is a single-connection SQLite pool with sessions, messages and
+// users, so account deletion can lock the owner row.
+func openRetireDB(t *testing.T) (*gorm.DB, *userRepository, *sessionRepository) {
 	t.Helper()
 	dsn := fmt.Sprintf("file:%s?mode=memory&cache=shared&_busy_timeout=5000", uuid.NewString())
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
@@ -30,11 +28,10 @@ func openRetireDB(t *testing.T) (*gorm.DB, *sandboxAllocationRepository, *userRe
 	require.NoError(t, err)
 	sqlDB.SetMaxOpenConns(1)
 	require.NoError(t, db.AutoMigrate(
-		&types.Session{}, &types.SessionSandboxAssignment{}, &types.SandboxUserMachine{}, &types.Message{},
+		&types.Session{}, &types.Message{},
 	))
 	migrateUsers(t, db)
 	return db,
-		NewSandboxAllocationRepository(db).(*sandboxAllocationRepository),
 		NewUserRepository(db).(*userRepository),
 		NewSessionRepository(db).(*sessionRepository)
 }
@@ -66,8 +63,8 @@ func migrateUsers(t *testing.T, db *gorm.DB) {
 	`).Error)
 }
 
-func TestDeleteUserRetiringSessionsRetiresASessionInsertedUnderTheLock(t *testing.T) {
-	db, alloc, users, sessions := openRetireDB(t)
+func TestDeleteUserRetiringSessionsBlocksLaterSessions(t *testing.T) {
+	db, users, sessions := openRetireDB(t)
 	ctx := context.Background()
 	owner := uuid.New().String()
 	require.NoError(t, db.Create(&types.User{
@@ -88,25 +85,10 @@ func TestDeleteUserRetiringSessionsRetiresASessionInsertedUnderTheLock(t *testin
 	afterWebUserLock = nil
 	require.NoError(t, err)
 
-	for _, id := range []string{"s-1", "s-2"} {
-		row, err := alloc.GetAssignment(ctx, id)
-		require.NoError(t, err)
-		require.NotNil(t, row, id)
-		require.NotNil(t, row.ReleasedAt, id)
-	}
 	var gone types.User
 	require.ErrorIs(t, db.Where("id = ?", owner).Take(&gone).Error, gorm.ErrRecordNotFound)
 	require.NoError(t, db.Unscoped().Where("id = ?", owner).Take(&gone).Error)
 	require.True(t, gone.DeletedAt.Valid)
-
-	require.NoError(t, db.Session(&gorm.Session{SkipHooks: true}).Create(&types.Session{
-		ID: "s-3", TenantID: 7, UserID: owner,
-	}).Error)
-	_, err = claim(ctx, alloc, userAssignment("s-3", "d-1"), interfaces.PlacementPin{})
-	require.ErrorIs(t, err, interfaces.ErrSessionRetired)
-	placed, err := alloc.GetAssignment(ctx, "s-3")
-	require.NoError(t, err)
-	require.Nil(t, placed, "a deleted owner never receives an assignment")
 
 	before := countSessions(t, db, owner)
 	_, err = sessions.Create(ctx, &types.Session{TenantID: 7, UserID: owner, Title: "late"})

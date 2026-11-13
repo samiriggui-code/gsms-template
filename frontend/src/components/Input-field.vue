@@ -31,7 +31,6 @@ import { type CustomAgent, BUILTIN_QUICK_ANSWER_ID, BUILTIN_SMART_REASONING_ID }
 import { useChatResourcesStore } from '@/stores/chatResources';
 import { useEditorResourcesStore } from '@/stores/editorResources';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
-import { hostSkillsOnly, mentionSkillTargetId } from '@/utils/skillTarget';
 import { useI18n } from 'vue-i18n';
 import AttachmentUpload, { type AttachmentFile } from './AttachmentUpload.vue';
 import DictationButton from './DictationButton.vue';
@@ -57,7 +56,7 @@ import {
   type AgentNotReadyReasonKey,
 } from '@/utils/agent-readiness';
 import { formatLocalizedList } from '@/utils/format-list';
-import { SKILL_ICON, type MentionItem, type MentionItemType, type MentionRequestItem } from '@/types/mention';
+import { type MentionItem, type MentionItemType, type MentionRequestItem } from '@/types/mention';
 import { toolboxLocation } from '@/config/toolbox';
 import { supportedLevels, levelLabelKey, levelFromLegacy, clampLevel, type ReasoningLevel } from '@/utils/reasoningEffort';
 
@@ -319,7 +318,7 @@ const isMentionDisabled = computed(() => {
   // The host pins the scope; @-mentions would edit the main chat's selection.
   if (props.embeddedMode) return true;
   if (settingsStore.isAgentStreamMode && isKnowledgeBaseDisabledByAgent.value) {
-    return agentMCPSelectionMode.value === 'none' && agentSkillsSelectionMode.value === 'none';
+    return agentMCPSelectionMode.value === 'none';
   }
   return isKnowledgeBaseLockedByAgent.value && !settingsStore.isAgentStreamMode;
 });
@@ -365,26 +364,8 @@ const isMCPAllowedByAgent = (service: MCPService) => {
   return true;
 };
 
-const agentSkillsSelectionMode = computed<SelectionMode>(() => {
-  if (!settingsStore.isAgentStreamMode || !hasAgentConfig.value) return 'none';
-  return normalizeSelectionMode(currentAgentConfig.value?.skills_selection_mode);
-});
-
-const agentSelectedSkills = computed<string[]>(() => {
-  if (agentSkillsSelectionMode.value !== 'selected') return [];
-  return currentAgentConfig.value?.selected_skills || [];
-});
-
-const isSkillAllowedByAgent = (skillName: string) => {
-  if (!settingsStore.isAgentStreamMode || !editorResources.skillsAvailable) return false;
-  const mode = agentSkillsSelectionMode.value;
-  if (mode === 'none') return false;
-  if (mode === 'selected') return agentSelectedSkills.value.includes(skillName);
-  return true;
-};
-
-// 切换智能体时清理不允许的 MCP / Skill @mention
-watch([selectedAgentId, agentMCPSelectionMode, agentSkillsSelectionMode], ([newAgentId], [oldAgentId]) => {
+// 切换智能体时清理不允许的 MCP @mention
+watch([selectedAgentId, agentMCPSelectionMode], ([newAgentId], [oldAgentId]) => {
   if (props.embeddedMode || settingsStore._isApplyingSessionState) return;
   if (newAgentId === oldAgentId || oldAgentId === undefined) return;
 
@@ -395,15 +376,6 @@ watch([selectedAgentId, agentMCPSelectionMode, agentSkillsSelectionMode], ([newA
     const allowed = new Set(agentMCPServiceIds.value);
     settingsStore.settings.selectedMCPServices = (settingsStore.settings.selectedMCPServices || [])
       .filter(id => allowed.has(id));
-  }
-
-  const skillsMode = agentSkillsSelectionMode.value;
-  if (skillsMode === 'none') {
-    settingsStore.settings.selectedSkills = [];
-  } else if (skillsMode === 'selected') {
-    const allowed = new Set(agentSelectedSkills.value);
-    settingsStore.settings.selectedSkills = (settingsStore.settings.selectedSkills || [])
-      .filter(name => allowed.has(name));
   }
 });
 
@@ -578,7 +550,6 @@ const selectedKbIds = computed(() => settingsStore.settings.selectedKnowledgeBas
 const selectedFileIds = computed(() => settingsStore.settings.selectedFiles || []);
 const selectedTags = computed(() => settingsStore.settings.selectedTags || []);
 const selectedMCPServiceIds = computed(() => settingsStore.settings.selectedMCPServices || []);
-const selectedSkillNames = computed(() => settingsStore.settings.selectedSkills || []);
 
 // 已就绪的知识库（来自空间级缓存）
 const knowledgeBases = computed(() => chatResources.validKnowledgeBases);
@@ -620,21 +591,6 @@ const selectedFiles = computed(() => {
   return selectedFileIds.value.map((id: string) => {
     const found = fileList.value.find(f => f.id === id);
     return found || { id, name: 'Loading...' };
-  });
-});
-
-const skillMentionItems = computed<MentionItem[]>(() => {
-  return selectedSkillNames.value
-    .filter((name: string) => isSkillAllowedByAgent(name))
-    .map((name: string) => {
-    const skill = editorResources.skills.find(s => s.name === name);
-    return {
-      id: name,
-      name: skill?.name || name,
-      type: 'skill' as const,
-      skillName: name,
-      description: skill?.description || '',
-    };
   });
 });
 
@@ -705,7 +661,7 @@ const allSelectedItems = computed(() => {
     isAgentConfigured: false,
   }));
 
-  return [...agentConfiguredKbs, ...userSelectedKbs, ...files, ...tags, ...selectedMCPItems.value, ...skillMentionItems.value];
+  return [...agentConfiguredKbs, ...userSelectedKbs, ...files, ...tags, ...selectedMCPItems.value];
 });
 
 // 移除选中项（智能体配置的项也可以移除）
@@ -718,8 +674,6 @@ const removeSelectedItem = (item: MentionItem) => {
     settingsStore.removeTag(item.id, item.kbId);
   } else if (item.type === 'mcp') {
     settingsStore.removeMCPService(item.id);
-  } else if (item.type === 'skill') {
-    settingsStore.removeSkill(item.skillName || item.id);
   }
 };
 
@@ -728,7 +682,6 @@ const getMentionIcon = (item: MentionItem) => {
     case 'file': return 'file';
     case 'tag': return 'tag';
     case 'mcp': return 'tools';
-    case 'skill': return SKILL_ICON;
     default: return 'folder';
   }
 };
@@ -1336,7 +1289,6 @@ const loadMentionItems = async (q: string, resetIndex = true, append = false) =>
   let kbItems: any[] = [];
   let tagItems: MentionItem[] = [];
   let mcpItems: MentionItem[] = [];
-  let skillItems: MentionItem[] = [];
   if (!append) {
     let availableKbs: any[];
     const sourceTenantId = settingsStore.selectedAgentSourceTenantId;
@@ -1476,39 +1428,6 @@ const loadMentionItems = async (q: string, resetIndex = true, append = false) =>
         .filter(service => !q || service.name?.toLowerCase().includes(q.toLowerCase()) || (service.usage_instructions || service.description || '').toLowerCase().includes(q.toLowerCase()))
         .map(toMCPMentionItem);
     }
-
-    const skillsMode = agentSkillsSelectionMode.value;
-    if (skillsMode !== 'none') {
-      // The scope makes a shared agent's skills resolve in its owner's
-      // workspace, where they are actually installed. Lite agents store no
-      // sandbox config id; their skills live on the host target.
-      await deploymentCapabilities.ensureLoaded();
-      await editorResources.ensureSkills(
-        mentionSkillTargetId(
-          hostSkillsOnly(
-            deploymentCapabilities.isSupported('settings.sandbox.remote'),
-            deploymentCapabilities.isSupported('settings.sandbox.host'),
-          ),
-          currentAgentConfig.value?.sandbox_config_id,
-        ),
-        currentAgentScope.value,
-      );
-      skillItems = editorResources.skills
-        .filter(skill => isSkillAllowedByAgent(skill.name))
-        .map(skill => ({
-          id: skill.name,
-          name: skill.name,
-          type: 'skill' as const,
-          skillName: skill.name,
-          description: skill.description || '',
-        }))
-        .filter(skill => {
-          if (!q) return true;
-          const keyword = q.toLowerCase();
-          return skill.name.toLowerCase().includes(keyword)
-            || (skill.description || '').toLowerCase().includes(keyword);
-        });
-    }
   }
 
   // Fetch Files from API
@@ -1608,9 +1527,9 @@ const loadMentionItems = async (q: string, resetIndex = true, append = false) =>
     // Append file items to existing list
     mentionItems.value = [...mentionItems.value, ...fileItems];
   } else {
-    mentionItems.value = [...kbItems, ...tagItems, ...mcpItems, ...skillItems, ...fileItems];
+    mentionItems.value = [...kbItems, ...tagItems, ...mcpItems, ...fileItems];
   }
-  console.log('[Mention] Total items:', mentionItems.value.length, { kbItems: kbItems.length, fileItems: fileItems.length, tagItems: tagItems.length, mcpItems: mcpItems.length, skillItems: skillItems.length });
+  console.log('[Mention] Total items:', mentionItems.value.length, { kbItems: kbItems.length, fileItems: fileItems.length, tagItems: tagItems.length, mcpItems: mcpItems.length });
 
   // Only reset index if query changed or explicitly requested
   if (resetIndex || q !== lastMentionQuery) {
@@ -1860,8 +1779,6 @@ const onMentionSelect = (item: any) => {
     }
   } else if (item.type === 'mcp') {
     settingsStore.addMCPService(item.id);
-  } else if (item.type === 'skill') {
-    settingsStore.addSkill(item.skillName || item.id);
   }
 
   const textarea = getTextareaEl();

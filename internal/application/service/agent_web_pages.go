@@ -123,7 +123,7 @@ func (s *agentService) registerWebPageFiles(
 	}
 	// The handler already pins session storage to its owner tenant, independently
 	// of a shared agent's provider/knowledge tenant.
-	tenantID, ok := types.SandboxTenantIDFromContext(ctx)
+	tenantID, ok := types.SessionOwnerTenantIDFromContext(ctx)
 	if !ok || tenantID == 0 || s.db == nil || sessionID == "" || messageID == "" {
 		return
 	}
@@ -154,6 +154,6 @@ func (s *agentService) registerWebPageFiles(
 			fetch.WithPageSource(nil)
 		}
 	} else {
-		registry.RegisterTool(tools.NewReadFileTool(nil).WithWebPages(pages))
+		registry.RegisterTool(tools.NewReadFileTool().WithWebPages(pages))
 	}
 }

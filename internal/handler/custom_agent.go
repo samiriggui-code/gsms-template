@@ -14,19 +14,11 @@ import (
 	"github.com/Tencent/WeKnora/internal/im"
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/models/api"
-	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	secutils "github.com/Tencent/WeKnora/internal/utils"
 	"github.com/gin-gonic/gin"
 )
-
-// sandboxConfigLookup is the existence check an agent's sandbox selection needs.
-// Narrower than the full config service so this handler cannot grow a dependency
-// on config mutation.
-type sandboxConfigLookup interface {
-	Get(ctx context.Context, tenantID uint64, id string) (*types.TenantSandboxConfigEntity, error)
-}
 
 // CustomAgentHandler defines the HTTP handler for custom agent operations
 type CustomAgentHandler struct {
@@ -35,13 +27,8 @@ type CustomAgentHandler struct {
 	disabledRepo interfaces.TenantDisabledSharedAgentRepository
 	// userService 仅用于 list 接口批量回填 creator_name，作用见
 	// KnowledgeBaseHandler.userService。
-	userService interfaces.UserService
-	// sandboxConfigs validates an agent's sandbox backend selection. Optional —
-	// nil in partially-wired unit tests, where the selection is left unchecked.
-	sandboxConfigs     sandboxConfigLookup
-	usableSkills       usableSkillLister
+	userService        interfaces.UserService
 	webSearchProviders interfaces.WebSearchProviderRepository
-	desktop            bool
 }
 
 // NewCustomAgentHandler creates a new custom agent handler instance
@@ -50,9 +37,6 @@ func NewCustomAgentHandler(
 	imService *im.Service,
 	disabledRepo interfaces.TenantDisabledSharedAgentRepository,
 	userService interfaces.UserService,
-	sandboxConfigs *service.TenantSandboxConfigService,
-	host service.HostSandboxManager,
-	usableSkills *service.TenantSkillService,
 	webSearchProviders interfaces.WebSearchProviderRepository,
 ) *CustomAgentHandler {
 	return &CustomAgentHandler{
@@ -60,10 +44,7 @@ func NewCustomAgentHandler(
 		imService:          imService,
 		disabledRepo:       disabledRepo,
 		userService:        userService,
-		sandboxConfigs:     sandboxConfigs,
-		usableSkills:       usableSkills,
 		webSearchProviders: webSearchProviders,
-		desktop:            host.Desktop,
 	}
 }
 
@@ -101,11 +82,6 @@ type PatchAgentRequest struct {
 	// Selected MCP services, replacing the current ones; without
 	// mcp_selection_mode it also switches the mode to selected
 	MCPServices *[]string `json:"mcp_services" extensions:"x-agent=mcp_service_ids,x-agent-maximum=50"`
-	// Skills used: all, selected (selected_skills) or none
-	SkillsSelectionMode *string `json:"skills_selection_mode" enums:"all,selected,none" extensions:"x-agent"`
-	// Selected skill names, replacing the current ones; without
-	// skills_selection_mode it also switches the mode to selected
-	SelectedSkills *[]string `json:"selected_skills" extensions:"x-agent,x-agent-maximum=50"`
 	// Whether the agent may search the web
 	WebSearchEnabled *bool `json:"web_search_enabled" extensions:"x-agent"`
 	// Empty follows the workspace default; changing the provider does not enable search.
@@ -147,18 +123,6 @@ func (p PatchAgentRequest) apply(agent *types.CustomAgent) UpdateAgentRequest {
 	}
 	if p.MCPSelectionMode != nil {
 		cfg.MCPSelectionMode = *p.MCPSelectionMode
-	}
-	if p.SelectedSkills != nil {
-		cfg.SelectedSkills = append([]string{}, *p.SelectedSkills...)
-		cfg.SkillsSelectionMode = "selected"
-	}
-	if p.SkillsSelectionMode != nil {
-		cfg.SkillsSelectionMode = *p.SkillsSelectionMode
-	}
-	if p.SelectedSkills != nil || p.SkillsSelectionMode != nil {
-		if cfg.SkillsSelectionMode == "all" || cfg.SkillsSelectionMode == "none" {
-			cfg.SelectedSkills = []string{}
-		}
 	}
 	if p.WebSearchEnabled != nil {
 		cfg.WebSearchEnabled = *p.WebSearchEnabled
@@ -218,7 +182,7 @@ type UpdateAgentRequest struct {
 // @Security     Bearer
 // @Security     ApiKeyAuth
 // @x-agent      {"id":"agent.create","risk":"write","label_param":"name"}
-// @x-agent-hint "Creates a smart-reasoning agent with default settings, owned by the user. It can call MCP services and skills. Configure it afterwards with agent.update."
+// @x-agent-hint "Creates a smart-reasoning agent with default settings, owned by the user. It can call MCP services. Configure it afterwards with agent.update."
 // @Router       /agents [post]
 func (h *CustomAgentHandler) CreateAgent(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -233,10 +197,6 @@ func (h *CustomAgentHandler) CreateAgent(c *gin.Context) {
 		return
 	}
 	if err := authorizeAgentKnowledgeScope(ctx, req.Config); err != nil {
-		c.Error(err)
-		return
-	}
-	if err := h.validateAgentSandboxConfig(ctx, req.Config); err != nil {
 		c.Error(err)
 		return
 	}
@@ -314,7 +274,7 @@ func (h *CustomAgentHandler) CreateAgent(c *gin.Context) {
 // @Security     Bearer
 // @Security     ApiKeyAuth
 // @x-agent      {"id":"agent.get","risk":"read"}
-// @x-agent-hint "Returns an agent's settings, including its full system prompt, tools and MCP and skill scope."
+// @x-agent-hint "Returns an agent's settings, including its full system prompt, tools and MCP scope."
 // @Router       /agents/{id} [get]
 func (h *CustomAgentHandler) GetAgent(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -522,10 +482,9 @@ func (h *CustomAgentHandler) UpdateAgent(c *gin.Context) {
 // PatchAgent godoc
 // @Summary      部分更新智能体
 // @Description  只修改请求中出现的字段，其余配置保持不变。
-// @Description  支持名称、描述、运行模式、系统提示词、对话模型、知识库、MCP、技能范围、联网搜索、多轮对话。
-// @Description  agent_mode 取 quick-answer 或 smart-reasoning。MCP 与技能只在 smart-reasoning 下运行，切到该模式会打开多轮对话。
-// @Description  传 knowledge_bases、mcp_services 或 selected_skills 而不传对应模式时，切换为 selected。
-// @Description  技能模式 all/none 清空技能列表；启用技能须先在编辑器选择沙箱，selected 名称须可用，否则返回 400。
+// @Description  支持名称、描述、运行模式、系统提示词、对话模型、知识库、MCP、联网搜索、多轮对话。
+// @Description  agent_mode 取 quick-answer 或 smart-reasoning。MCP 只在 smart-reasoning 下运行，切到该模式会打开多轮对话。
+// @Description  传 knowledge_bases 或 mcp_services 而不传对应模式时，切换为 selected。
 // @Tags         智能体
 // @Accept       json
 // @Produce      json
@@ -538,7 +497,7 @@ func (h *CustomAgentHandler) UpdateAgent(c *gin.Context) {
 // @Security     Bearer
 // @Security     ApiKeyAuth
 // @x-agent      {"id":"agent.update","risk":"write","target":"agent.get","label":"name","require_complete_target":true}
-// @x-agent-hint "Changes the listed settings of an agent; a field left out is kept. agent_mode is quick-answer or smart-reasoning; MCP services and skills only run in smart-reasoning, and switching to it turns multi-turn on. system_prompt replaces the whole prompt, so start from the full prompt agent.get returns. Take model_id from model.list (a KnowledgeQA model), knowledge base ids from knowledge_base.list and MCP service ids from mcp_service.list. Take web_search_provider_id from web_search_provider.list; an empty value follows the workspace default, and selecting a provider does not change web_search_enabled. Take skill names exactly from skill.list with the agent's sandbox_config_id. knowledge_base_ids, mcp_service_ids or selected_skills alone also switch that scope to selected."
+// @x-agent-hint "Changes the listed settings of an agent; a field left out is kept. agent_mode is quick-answer or smart-reasoning; MCP services only run in smart-reasoning, and switching to it turns multi-turn on. system_prompt replaces the whole prompt, so start from the full prompt agent.get returns. Take model_id from model.list (a KnowledgeQA model), knowledge base ids from knowledge_base.list and MCP service ids from mcp_service.list. Take web_search_provider_id from web_search_provider.list; an empty value follows the workspace default, and selecting a provider does not change web_search_enabled. knowledge_base_ids or mcp_service_ids alone also switch that scope to selected."
 // @Router       /agents/{id} [patch]
 func (h *CustomAgentHandler) PatchAgent(c *gin.Context) {
 	ctx := c.Request.Context()
@@ -558,8 +517,7 @@ func (h *CustomAgentHandler) PatchAgent(c *gin.Context) {
 		_ = c.Error(errors.NewBadRequestError("agent_mode must be quick-answer or smart-reasoning"))
 		return
 	}
-	if !validSelectionMode(patch.KBSelectionMode) || !validSelectionMode(patch.MCPSelectionMode) ||
-		!validSelectionMode(patch.SkillsSelectionMode) {
+	if !validSelectionMode(patch.KBSelectionMode) || !validSelectionMode(patch.MCPSelectionMode) {
 		_ = c.Error(errors.NewBadRequestError("selection mode must be all, selected or none"))
 		return
 	}
@@ -589,60 +547,7 @@ func (h *CustomAgentHandler) PatchAgent(c *gin.Context) {
 		}
 	}
 	req := patch.apply(existing)
-	if patch.SelectedSkills != nil && len(*patch.SelectedSkills) > 50 {
-		_ = c.Error(errors.NewBadRequestError("selected_skills must contain at most 50 names"))
-		return
-	}
-	skillTarget := req.Config.SandboxConfigID
-	if h.desktop {
-		// Lite agents store no sandbox config; their skills run on the host.
-		skillTarget = sandbox.HostSkillTargetID
-	}
-	// Skills already saved are not re-checked: a skill uninstalled since must
-	// not block an unrelated change such as a rename.
-	if patch.SkillsSelectionMode != nil || patch.SelectedSkills != nil {
-		if (req.Config.SkillsSelectionMode == "all" || req.Config.SkillsSelectionMode == "selected") &&
-			skillTarget == "" {
-			_ = c.Error(errors.NewBadRequestError("Choose a sandbox in the agent editor before selecting skills"))
-			return
-		}
-		if err := h.validateAgentSkillNames(ctx, req.Config, skillTarget); err != nil {
-			_ = c.Error(err)
-			return
-		}
-	}
 	h.saveAgentUpdate(c, id, req)
-}
-
-func (h *CustomAgentHandler) validateAgentSkillNames(
-	ctx context.Context, cfg types.CustomAgentConfig, skillTarget string,
-) error {
-	if cfg.SkillsSelectionMode != "selected" || len(cfg.SelectedSkills) == 0 {
-		return nil
-	}
-	if h.usableSkills == nil {
-		return errors.NewInternalServerError("Failed to verify selected skills")
-	}
-	tenantID, ok := types.TenantIDFromContext(ctx)
-	if !ok {
-		return errors.NewUnauthorizedError("Missing workspace context")
-	}
-	usable := map[string]bool{}
-	for _, skill := range h.usableSkills.ListUsableSkills(ctx, tenantID, skillTarget) {
-		if skill != nil {
-			usable[skill.Name] = true
-		}
-	}
-	var unknown []string
-	for _, name := range cfg.SelectedSkills {
-		if !usable[name] {
-			unknown = append(unknown, name)
-		}
-	}
-	if len(unknown) > 0 {
-		return errors.NewBadRequestError("Unknown or unavailable skills: " + strings.Join(unknown, ", "))
-	}
-	return nil
 }
 
 // saveAgentUpdate validates and stores a full update of agent id, for both
@@ -650,10 +555,6 @@ func (h *CustomAgentHandler) validateAgentSkillNames(
 func (h *CustomAgentHandler) saveAgentUpdate(c *gin.Context, id string, req UpdateAgentRequest) {
 	ctx := c.Request.Context()
 	if err := authorizeAgentKnowledgeScope(ctx, req.Config); err != nil {
-		c.Error(err)
-		return
-	}
-	if err := h.validateAgentSandboxConfig(ctx, req.Config); err != nil {
 		c.Error(err)
 		return
 	}
@@ -1051,42 +952,6 @@ func (h *CustomAgentHandler) GetSuggestedQuestions(c *gin.Context) {
 			"questions": questions,
 		},
 	})
-}
-
-// validateAgentSandboxConfig rejects a selection the workspace does not have.
-//
-// Checking at save time is what makes the mistake fixable: a dangling reference
-// only fails when the agent next runs a skill, mid-conversation, as an opaque
-// resolution error with no hint about which agent to edit.
-func (h *CustomAgentHandler) validateAgentSandboxConfig(
-	ctx context.Context, cfg types.CustomAgentConfig,
-) error {
-	configID := strings.TrimSpace(cfg.SandboxConfigID)
-	if h.desktop {
-		if configID != "" {
-			return errors.NewBadRequestError("La version Lite ne permet pas d'associer une configuration de bac à " +
-				"sable à un agent")
-		}
-		return nil
-	}
-	if configID == "" || h.sandboxConfigs == nil {
-		// Empty means the deployment-wide default, which always exists.
-		return nil
-	}
-	tenantID, ok := types.TenantIDFromContext(ctx)
-	if !ok {
-		return errors.NewUnauthorizedError("Missing workspace context")
-	}
-	stored, err := h.sandboxConfigs.Get(ctx, tenantID, configID)
-	if err != nil {
-		return errors.NewInternalServerError("Failed to verify sandbox config").
-			WithDetails(err.Error())
-	}
-	if stored == nil {
-		return errors.NewBadRequestError("La configuration de bac à sable choisie n'existe pas ; choisissez-en " +
-			"une autre")
-	}
-	return nil
 }
 
 // normalizeAgentReasoningEffort validates config.reasoning_effort and rewrites

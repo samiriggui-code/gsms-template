@@ -35,11 +35,7 @@ func (s *sessionService) KnowledgeQA(
 		if err := s.RejectSendIfRewinding(ctx, req.Session.ID); err != nil {
 			return err
 		}
-		configID := ""
-		if req.CustomAgent != nil {
-			configID = req.CustomAgent.Config.SandboxConfigID
-		}
-		turnCtx, releaseTurn, holdErr := s.holdSandboxTurn(ctx, req.Session.ID, configID)
+		turnCtx, releaseTurn, holdErr := s.holdTurn(ctx, req.Session.ID)
 		if holdErr != nil {
 			return holdErr
 		}

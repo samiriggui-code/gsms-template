@@ -84,12 +84,12 @@ func agentAttachmentParseWait(config *types.AgentConfig) time.Duration {
 func (s *agentService) registerAttachmentReader(
 	ctx context.Context, registry *tools.ToolRegistry, config *types.AgentConfig, sessionID string,
 ) *attachment.Reader {
-	if s.db == nil || sessionID == "" || config.SkillInstallMode() {
+	if s.db == nil || sessionID == "" {
 		return nil
 	}
 	// Attachments belong to the session owner, which differs from the agent's
 	// tenant when a shared agent runs in someone else's workspace.
-	tenantID, ok := types.SandboxTenantIDFromContext(ctx)
+	tenantID, ok := types.SessionOwnerTenantIDFromContext(ctx)
 	if !ok || tenantID == 0 {
 		return nil
 	}
@@ -122,25 +122,10 @@ func (s *agentService) registerAttachmentReader(
 			return nil
 		}
 	} else {
-		reader = tools.NewReadFileTool(nil)
+		reader = tools.NewReadFileTool()
 		registry.RegisterTool(reader)
 	}
 	source := attachment.NewReader(store, agentAttachmentParseWait(config), store.ReadImage)
-	if len(config.AttachmentSandboxCopies) > 0 {
-		ownerCtx := context.WithValue(ctx, types.TenantIDContextKey, tenantID)
-		inputStore, err := s.sessionSandboxInputStore(ownerCtx, sessionID, config.SandboxConfigID)
-		if err != nil {
-			logger.Warnf(ctx, "Attachment sandbox sync unavailable: %v", err)
-		} else if inputStore != nil {
-			originals := make(map[string]string, len(config.AttachmentSandboxCopies))
-			for original, address := range config.AttachmentSandboxCopies {
-				originals[address] = original
-			}
-			source.Projection = &attachmentSandboxProjection{
-				store: inputStore, sessionID: sessionID, originals: originals,
-			}
-		}
-	}
-	reader.WithAttachments(source).WithAttachmentCopies(config.AttachmentSandboxCopies)
+	reader.WithAttachments(source)
 	return source
 }

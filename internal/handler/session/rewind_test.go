@@ -45,7 +45,7 @@ func performRewind(t *testing.T, rewinder sessionRewinder, body string) *httptes
 
 func TestRewindSessionReturnsCounts(t *testing.T) {
 	rewinder := &stubRewinder{result: &service.RewindResult{
-		DeletedMessages: 4, WorkspaceReset: true,
+		DeletedMessages: 4,
 	}}
 
 	w := performRewind(t, rewinder, `{"message_id":"u-2"}`)
@@ -57,23 +57,8 @@ func TestRewindSessionReturnsCounts(t *testing.T) {
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
 	data := body["data"].(map[string]any)
 	require.Equal(t, float64(4), data["deleted_messages"])
-	require.Equal(t, true, data["workspace_reset"])
-	require.Equal(t, "", data["reason"])
-}
-
-func TestRewindSessionSurfacesSkipReason(t *testing.T) {
-	rewinder := &stubRewinder{result: &service.RewindResult{
-		DeletedMessages: 2, WorkspaceReset: false, Reason: service.RewindSkipNoCheckpoint,
-	}}
-
-	w := performRewind(t, rewinder, `{"message_id":"u-2"}`)
-
-	require.Equal(t, http.StatusOK, w.Code)
-	var body map[string]any
-	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
-	data := body["data"].(map[string]any)
 	require.Equal(t, false, data["workspace_reset"])
-	require.Equal(t, "NO_CHECKPOINT", data["reason"])
+	require.Equal(t, "", data["reason"])
 }
 
 func TestRewindSessionRejectsMissingMessageID(t *testing.T) {
@@ -111,25 +96,14 @@ func TestRewindSessionMapsBusySourceTo409(t *testing.T) {
 	require.Equal(t, "REWIND_SOURCE_BUSY", body["code"])
 }
 
-func TestRewindSessionMapsReplacedSandboxTo409(t *testing.T) {
-	rewinder := &stubRewinder{err: service.ErrRewindSandboxReplaced}
-
-	w := performRewind(t, rewinder, `{"message_id":"u-2"}`)
-
-	require.Equal(t, http.StatusConflict, w.Code)
-	var body map[string]any
-	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &body))
-	require.Equal(t, "REWIND_SANDBOX_REPLACED", body["code"])
-}
-
 func TestRewindSessionUnavailableWhenUnwired(t *testing.T) {
 	w := performRewind(t, nil, `{"message_id":"u-2"}`)
 
 	require.Equal(t, http.StatusServiceUnavailable, w.Code)
 }
 
-func TestRewindSessionMapsResetFailureTo500(t *testing.T) {
-	rewinder := &stubRewinder{err: errors.New("workspace reset: git reset exec: sandbox unreachable")}
+func TestRewindSessionMapsInternalFailureTo500(t *testing.T) {
+	rewinder := &stubRewinder{err: errors.New("session rewind: delete messages: db down")}
 
 	w := performRewind(t, rewinder, `{"message_id":"u-2"}`)
 

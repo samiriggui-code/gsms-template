@@ -4,21 +4,11 @@ import test from 'node:test'
 
 const source = readFileSync(new URL('./creatChat.vue', import.meta.url), 'utf8')
 
-test('new-session createSessions includes project_dir only through withOptionalProjectDir', () => {
-  assert.match(source, /withOptionalProjectDir/)
-  assert.match(source, /createSessions\(withOptionalProjectDir/)
-  assert.match(source, /selectedProjectDir/)
-  assert.match(source, /hostSandboxEnabled/)
-  assert.doesNotMatch(source, /approvalMode|GetApprovalMode|SetApprovalMode/)
-})
-
-test('new-session page has a single project button flush above the composer', () => {
-  assert.match(source, /pickHostProjectDir/)
+test('new-session page sends the session as is, with no host project folder', () => {
+  assert.match(source, /createSessions\(sessionData\)/)
   assert.match(source, /create-chat-composer/)
-  assert.match(source, /createChat\.openProject/)
+  assert.doesNotMatch(source, /withOptionalProjectDir|selectedProjectDir|hostSandboxEnabled|pickHostProjectDir/)
+  assert.doesNotMatch(source, /createChat\.openProject/)
+  assert.doesNotMatch(source, /approvalMode|GetApprovalMode|SetApprovalMode/)
   assert.doesNotMatch(source, /wailsjs\/go\/main\/App/)
-  assert.doesNotMatch(source, /PickProjectFile/)
-  assert.doesNotMatch(source, /createChat\.openFile/)
-  assert.doesNotMatch(source, /t-select/)
-  assert.doesNotMatch(source, /project-dir-picker/)
 })

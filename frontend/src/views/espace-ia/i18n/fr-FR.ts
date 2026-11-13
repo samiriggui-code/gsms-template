@@ -12,7 +12,6 @@ export default {
   setupLinks: {
     knowledgeBases: 'Ouvrir les bases de connaissances',
     websearch: 'Configurer la recherche web',
-    sandbox: 'Configurer l\'environnement d\'exécution',
   },
   needs: {
     knowledge: 'bases de connaissances',
@@ -59,11 +58,9 @@ export default {
       'toute diffusion ou signature.',
     reviewTag: 'À relire',
     reviewTagTitle: 'Préparé par l\'IA : à relire par une personne',
-    noSandbox: 'Aucun environnement d\'exécution n\'est configuré dans cet espace : les agents répondent dans la ' +
-      'conversation, mais ne peuvent pas encore créer de fichiers. Un administrateur peut en configurer un.',
     examplesTitle: 'Idées de productions',
-    examplesIntro: 'Copiez une demande, ouvrez une nouvelle conversation et collez-la. Le fichier produit ' +
-      'apparaîtra ici.',
+    examplesIntro: 'Copiez une demande, ouvrez une nouvelle conversation et collez-la. La réponse arrive dans la ' +
+      'conversation.',
     copy: 'Copier la demande',
     copied: 'Demande copiée : collez-la dans une nouvelle conversation',
     copyFailed: 'Impossible de copier automatiquement. Sélectionnez le texte de la demande.',
@@ -104,15 +101,9 @@ export default {
         title: 'Recherche web',
         desc: 'Utile pour la veille et les actualités de votre domaine.',
       },
-      files: {
-        title: 'Produire des fichiers',
-        desc: 'Notes, comptes rendus, tableaux : rangés dans Productions, à relire avant diffusion.',
-      },
     },
     advanced: 'Réglages avancés (onglets ci-dessus)',
     sections: {
-      skills: 'Compétences : savoir-faire ajoutés aux agents (scripts). Elles demandent un environnement ' +
-        'd\'exécution.',
       mcp: 'Services externes (MCP) : relier un outil en ligne compatible. À confier à votre prestataire ' +
         'informatique.',
       browserconnection: 'Connexion du navigateur : laisser l\'agent consulter des pages web dans votre ' +

@@ -9709,7 +9709,7 @@ export default {
     automationTask: 'Автоматизация',
     automationOpen: 'Открыть автоматизацию «{name}»',
     moreActions: 'Другие действия с диалогом',
-    toggleSandboxPanel: 'Терминал песочницы',
+    toggleSandboxPanel: 'Созданные файлы',
     copySessionId: 'Копировать ID сессии',
     copyLink: 'Копировать ссылку на диалог',
     copyMarkdown: 'Копировать как Markdown',

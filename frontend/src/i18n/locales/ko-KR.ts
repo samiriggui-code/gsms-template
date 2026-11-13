@@ -9709,7 +9709,7 @@ export default {
     automationTask: '자동화',
     automationOpen: '자동화 「{name}」 열기',
     moreActions: '대화 추가 작업',
-    toggleSandboxPanel: '샌드박스 터미널',
+    toggleSandboxPanel: '생성된 파일',
     copySessionId: '세션 ID 복사',
     copyLink: '대화 링크 복사',
     copyMarkdown: 'Markdown으로 복사',

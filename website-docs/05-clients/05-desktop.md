@@ -4,11 +4,8 @@
 Aucun installeur n’accompagne les releases pour l’instant ; construire l’application selon [Installation](../01-getting-started/02-installation.md).
 :::
 
-GsKnora Lite Desktop repose sur [Wails v2](https://wails.io) : backend Go dans le processus bureau, SQLite et stockage fichiers local. Après lancement, gestion des bases et Q&R sans Docker ni base externe. Sources : `cmd/desktop/`, même socle que le [binaire Lite](../01-getting-started/02-installation.md) ; le bureau ajoute démarrage sans connexion et, sur macOS, [sandbox hôte](../03-features/22-skills-sandbox.md#lite-host) pour les commandes agent.
+GsKnora Lite Desktop repose sur [Wails v2](https://wails.io) : backend Go dans le processus bureau, SQLite et stockage fichiers local. Après lancement, gestion des bases et Q&R sans Docker ni base externe. Sources : `cmd/desktop/`, même socle que le [binaire Lite](../01-getting-started/02-installation.md) ; le bureau ajoute le démarrage sans connexion. Le bac à sable hôte (commandes agent sur macOS) a été retiré.
 
-Depuis v0.8.3, la version bureau macOS peut installer, mettre à jour et exécuter des skills hôte via la boîte à outils — voir [Skills hôte](../03-features/22-skills-sandbox.md#lite-host).
-
-Depuis v0.9.0, le répertoire de session temporaire par défaut est `~/.weknora/sessions/session-*`. Les suppressions locales et l’élargissement du périmètre sandbox peuvent déclencher une approbation (carte décrivant commande, chemins et impact). Cette approbation n’est pas la même chose que `approval_mode=auto` dans les préférences ; les modes `ask` et `full` ne sont pas des options globales. Voir [Sandbox hôte](../03-features/22-skills-sandbox.md#lite-host).
 
 ## Architecture globale {#architecture-globale}
 

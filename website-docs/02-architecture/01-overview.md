@@ -203,7 +203,7 @@ La chaîne de dialogue (`POST /api/v1/knowledge-chat/:session_id` ou agent-chat)
 | `docker/` | Dockerfiles (app/docreader/sandbox/odl-hybrid) et config searxng |
 | `deploy/` | Ressources bare metal (unités systemd, etc.) |
 | `helm/` | Chart Helm Kubernetes |
-| `examples/` | Exemples d’utilisation API ; `examples/skills/` pour des packs Agent Skill |
+| `examples/` | Exemples d’utilisation API |
 | `dataset/` | Jeux QA d’évaluation et scripts de génération |
 | `scripts/` | Scripts build/démarrage/migration (`start_all.sh` ; `build_frontend_dist.sh` pour Lite/bureau ; image UI via build multi-stage `frontend/Dockerfile`) |
 | `tests/`、`testdata/` | Tests d’intégration et données de test |

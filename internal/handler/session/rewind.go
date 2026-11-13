@@ -90,22 +90,6 @@ func (h *Handler) RewindSession(c *gin.Context) {
 			})
 			return
 		}
-		if stderrors.Is(err, service.ErrRewindNoCheckpoint) {
-			c.JSON(http.StatusConflict, gin.H{
-				"success": false,
-				"error":   "no reachable workspace checkpoint",
-				"code":    "REWIND_NO_CHECKPOINT",
-			})
-			return
-		}
-		if stderrors.Is(err, service.ErrRewindSandboxReplaced) {
-			c.JSON(http.StatusConflict, gin.H{
-				"success": false,
-				"error":   "sandbox was replaced",
-				"code":    "REWIND_SANDBOX_REPLACED",
-			})
-			return
-		}
 		if stderrors.Is(err, service.ErrRewindSessionNotFound) {
 			_ = c.Error(errors.NewNotFoundError("session not found"))
 			return

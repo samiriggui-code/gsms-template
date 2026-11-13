@@ -29,7 +29,6 @@ show_help() {
     echo "  -p, --app      仅构建应用镜像"
     echo "  -d, --docreader 仅构建文档读取器镜像"
     echo "  -f, --frontend 仅构建前端镜像"
-    echo "  -s, --sandbox  仅构建沙箱镜像"
     echo "  -c, --clean    清理所有本地镜像"
     echo "  -v, --version  显示版本信息"
     exit 0
@@ -213,84 +212,6 @@ build_frontend_image() {
     fi
 }
 
-# 构建沙箱镜像
-build_sandbox_image() {
-    log_info "构建沙箱镜像 (weknora-sandbox)..."
-
-    cd "$PROJECT_ROOT"
-
-    # 同时打上 main：默认镜像跟的是 main（见 sandbox.go 的 DefaultDockerImage），
-    # 而 Docker 后端只在本地缺失时才去拉，本地不打这个标签就等于白构建。
-    docker build \
-        --platform $PLATFORM \
-        --build-arg TARGETPLATFORM=$PLATFORM \
-        -f docker/Dockerfile.sandbox \
-        --target sandbox \
-        -t gsms-weknora-sandbox:latest \
-        -t gsms-weknora-sandbox:main \
-        .
-
-    if [ $? -ne 0 ]; then
-        log_error "沙箱镜像构建失败"
-        return 1
-    fi
-
-    # Cube 从镜像直接构建模板，并以 :49983/health 探活，缺 envd 必然失败，
-    # 因此 Cube 用的是注入了 envd 的变体镜像。详见 website-docs/06-development/04-sandbox-deployment.md。
-    log_info "构建沙箱镜像 Cube 变体 (weknora-sandbox:main-cube)..."
-
-    docker build \
-        --platform $PLATFORM \
-        --build-arg TARGETPLATFORM=$PLATFORM \
-        -f docker/Dockerfile.sandbox \
-        --target cube \
-        -t gsms-weknora-sandbox:latest-cube \
-        -t gsms-weknora-sandbox:main-cube \
-        .
-
-    if [ $? -ne 0 ]; then
-        log_error "沙箱镜像 Cube 变体构建失败"
-        return 1
-    fi
-
-    # Desktop variant: XFCE + x11vnc + websockify. Tagged for E2B template
-    # builds; the Docker backend does not consume this image yet.
-    log_info "构建沙箱镜像桌面变体 (weknora-sandbox:main-desktop)..."
-
-    docker build \
-        --platform $PLATFORM \
-        --build-arg TARGETPLATFORM=$PLATFORM \
-        -f docker/Dockerfile.sandbox \
-        --target desktop \
-        -t gsms-weknora-sandbox:latest-desktop \
-        -t gsms-weknora-sandbox:main-desktop \
-        .
-
-    if [ $? -ne 0 ]; then
-        log_error "沙箱镜像桌面变体构建失败"
-        return 1
-    fi
-
-    log_info "构建沙箱镜像桌面 Cube 变体 (weknora-sandbox:main-desktop-cube)..."
-
-    docker build \
-        --platform $PLATFORM \
-        --build-arg TARGETPLATFORM=$PLATFORM \
-        -f docker/Dockerfile.sandbox \
-        --target desktop-cube \
-        -t gsms-weknora-sandbox:latest-desktop-cube \
-        -t gsms-weknora-sandbox:main-desktop-cube \
-        .
-
-    if [ $? -eq 0 ]; then
-        log_success "沙箱镜像构建成功"
-        return 0
-    else
-        log_error "沙箱镜像桌面 Cube 变体构建失败"
-        return 1
-    fi
-}
-
 # 构建所有镜像
 build_all_images() {
     log_info "开始构建所有镜像..."
@@ -298,7 +219,6 @@ build_all_images() {
     local app_result=0
     local docreader_result=0
     local frontend_result=0
-    local sandbox_result=0
 
     # 构建应用镜像
     build_app_image
@@ -311,10 +231,6 @@ build_all_images() {
     # 构建前端镜像
     build_frontend_image
     frontend_result=$?
-
-    # 构建沙箱镜像
-    build_sandbox_image
-    sandbox_result=$?
 
     # 显示构建结果
     echo ""
@@ -337,13 +253,7 @@ build_all_images() {
         log_error "✗ 前端镜像构建失败"
     fi
 
-    if [ $sandbox_result -eq 0 ]; then
-        log_success "✓ 沙箱镜像构建成功"
-    else
-        log_error "✗ 沙箱镜像构建失败"
-    fi
-
-    if [ $app_result -eq 0 ] && [ $docreader_result -eq 0 ] && [ $frontend_result -eq 0 ] && [ $sandbox_result -eq 0 ]; then
+    if [ $app_result -eq 0 ] && [ $docreader_result -eq 0 ] && [ $frontend_result -eq 0 ]; then
         log_success "所有镜像构建完成！"
         return 0
     else
@@ -373,6 +283,7 @@ clean_images() {
     docker rmi gsms-weknora-app:latest 2>/dev/null || true
     docker rmi gsms-weknora-docreader:latest 2>/dev/null || true
     docker rmi gsms-weknora-ui:latest 2>/dev/null || true
+    # Anciennes images du bac à sable (retiré) : supprimées si elles traînent encore.
     docker rmi gsms-weknora-sandbox:latest 2>/dev/null || true
     docker rmi gsms-weknora-sandbox:latest-cube 2>/dev/null || true
     docker rmi gsms-weknora-sandbox:latest-desktop 2>/dev/null || true
@@ -393,7 +304,6 @@ BUILD_ALL=false
 BUILD_APP=false
 BUILD_DOCREADER=false
 BUILD_FRONTEND=false
-BUILD_SANDBOX=false
 CLEAN_IMAGES=false
 
 # 没有参数时默认构建所有镜像
@@ -412,8 +322,6 @@ while [ "$1" != "" ]; do
         -d | --docreader )  BUILD_DOCREADER=true
                             ;;
         -f | --frontend )   BUILD_FRONTEND=true
-                            ;;
-        -s | --sandbox )    BUILD_SANDBOX=true
                             ;;
         -c | --clean )      CLEAN_IMAGES=true
                             ;;
@@ -459,11 +367,6 @@ fi
 
 if [ "$BUILD_FRONTEND" = true ]; then
     build_frontend_image
-    exit $?
-fi
-
-if [ "$BUILD_SANDBOX" = true ]; then
-    build_sandbox_image
     exit $?
 fi
 

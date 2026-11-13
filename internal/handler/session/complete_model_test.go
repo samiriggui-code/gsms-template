@@ -17,7 +17,7 @@ func publishedCompletion(t *testing.T, data event.AgentCompleteData) interfaces.
 	stream := &completionEventRecorder{}
 	message := &types.Message{ID: "m"}
 	handler := NewAgentStreamHandler(
-		context.Background(), "s", "m", "req", 1, time.Now(), message, stream, nil, nil, nil, nil,
+		context.Background(), "s", "m", "req", 1, time.Now(), message, stream, nil, nil,
 	)
 	require.NoError(t, handler.handleComplete(context.Background(), event.Event{Data: data}))
 	require.NoError(t, handler.publishCompletion(context.Background()))

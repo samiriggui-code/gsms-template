@@ -582,7 +582,7 @@ export default {
     automationTask: '自動化',
     automationOpen: '自動化「{name}」を開く',
     moreActions: 'その他の会話操作',
-    toggleSandboxPanel: 'サンドボックスターミナル',
+    toggleSandboxPanel: '生成ファイル',
     copySessionId: 'セッションIDをコピー',
     copyLink: '会話リンクをコピー',
     copyMarkdown: 'Markdownとしてコピー',

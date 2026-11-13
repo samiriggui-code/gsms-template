@@ -85,7 +85,7 @@ func newBackgroundHTTPRouter(t *testing.T, work *service.BackgroundWork,
 func ownedSessionContext(t *testing.T, tenant uint64, sessionID string) context.Context {
 	t.Helper()
 	ctx := types.WithExecutionTenant(context.Background(), tenant)
-	ctx = types.WithSandboxTenantID(ctx, tenant)
+	ctx = types.WithSessionOwnerTenantID(ctx, tenant)
 	return types.WithSessionID(ctx, sessionID)
 }
 
@@ -94,7 +94,7 @@ func ownedSessionContext(t *testing.T, tenant uint64, sessionID string) context.
 func splitCallerContext(t *testing.T, sessionID string) context.Context {
 	t.Helper()
 	ctx := types.WithExecutionTenant(context.Background(), 99)
-	ctx = types.WithSandboxTenantID(ctx, 100)
+	ctx = types.WithSessionOwnerTenantID(ctx, 100)
 	return types.WithSessionID(ctx, sessionID)
 }
 

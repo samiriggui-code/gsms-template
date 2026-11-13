@@ -19,7 +19,7 @@ func (s queryLimitFileSource) Read(context.Context, string) ([]byte, error) {
 func TestReadFileQueryHonorsLimitAndContinuesAtNextMatch(t *testing.T) {
 	for _, regex := range []bool{false, true} {
 		t.Run(fmt.Sprintf("regex=%t", regex), func(t *testing.T) {
-			reader := NewReadFileTool(nil).WithArtifacts(queryLimitFileSource(
+			reader := NewReadFileTool().WithArtifacts(queryLimitFileSource(
 				"needle one\nother\nneedle two\nother\nneedle three\n"))
 			registry := NewToolRegistry()
 			registry.RegisterTool(reader)
@@ -47,7 +47,7 @@ func TestReadFileQueryHonorsLimitAndContinuesAtNextMatch(t *testing.T) {
 }
 
 func TestReadFileQueryLimitRetainsDefaultAndHardCap(t *testing.T) {
-	reader := NewReadFileTool(nil).WithArtifacts(queryLimitFileSource(strings.Repeat("needle\n", 60)))
+	reader := NewReadFileTool().WithArtifacts(queryLimitFileSource(strings.Repeat("needle\n", 60)))
 	for _, tc := range []struct {
 		limit int
 		want  int

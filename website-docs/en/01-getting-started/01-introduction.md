@@ -72,7 +72,6 @@ Knowledge bases hold source material; workspaces manage members and permissions;
 | Model | LLM, embedding, rerank, vision, or speech connection; see [Model management](../03-features/06-models.md) |
 | CustomAgent | Task-specific models, sources, and tools; quick Q&A or smart reasoning |
 | Built-in agents | Quick Q&A, smart reasoning, data analysis, Wiki; see [Agent engine](../03-features/07-agent.md) |
-| Skills and sandbox | Workspace skill catalog, install per sandbox config, bind to agents; Docker/Cube/E2B, personal vars; see [Skills and sandbox](../03-features/22-skills-sandbox.md) |
 | Long-term memory | Per-workspace and caller facts/preferences; off by default; see [Long-term memory](../03-features/23-memory.md) |
 | MCPService | External tools for agents; SSE and Streamable HTTP; optional API Key, Bearer, or OAuth 2.0 |
 
