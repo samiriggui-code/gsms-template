@@ -1,15 +1,15 @@
-name: Homepage (Global-IT-SS + WeKnora)
+name: Landing (Global-IT-SS + GsKnora)
 
 on:
   push:
     branches: [main]
     paths:
-      - "website-docs/homepage/**"
+      - "website-docs/landing/**"
       - "website-docs/shared/**"
       - ".github/workflows/homepage.yml"
   pull_request:
     paths:
-      - "website-docs/homepage/**"
+      - "website-docs/landing/**"
       - "website-docs/shared/**"
       - ".github/workflows/homepage.yml"
   workflow_dispatch:
@@ -23,16 +23,15 @@ permissions:
 
 env:
   NODE_VERSION: "24"
-  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
   verify:
-    name: Build homepage
+    name: Build landing
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: website-docs/homepage
+        working-directory: website-docs/landing
     steps:
       - uses: actions/checkout@v6
 
@@ -40,10 +39,13 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: website-docs/homepage/package-lock.json
+          cache-dependency-path: website-docs/landing/package-lock.json
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Build
+      - name: Test assets sync
+        run: npm run test:assets
+
+      - name: Build (type-check, Vite, pre-render)
         run: npm run build
