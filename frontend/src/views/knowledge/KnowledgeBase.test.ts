@@ -4,7 +4,6 @@ import * as vue from 'vue'
 import * as stall from '../../utils/knowledgeProcessingStall.ts'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
 import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
-import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 async function setup(t: TestContext, translate = (key: string, _params?: unknown) => key) {
   const f = fixture(t)

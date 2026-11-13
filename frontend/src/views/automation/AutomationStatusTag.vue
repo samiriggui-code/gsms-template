@@ -1,12 +1,15 @@
 <template>
-  <span v-if="status && (status === 'succeeded' || iconOnly)" class="automation-status-icon" :class="`is-${status}`" role="img"
+  <span v-if="status && (status === 'succeeded' || iconOnly)" class="automation-status-icon gs-ui" :class="`is-${status}`" role="img"
     :aria-label="t(`automation.status.${status}`)" :title="t(`automation.status.${status}`)">
-    <t-icon :name="ICONS[status] || 'time'" size="16px" />
+    <AppIcon :name="ICONS[status] || 'time'" :size="16" />
   </span>
-  <t-tag v-else-if="status" size="small" variant="light" :theme="theme">{{ t(`automation.status.${status}`) }}</t-tag>
+  <Badge :variant="tagVariant(theme)" v-else-if="status">{{ t(`automation.status.${status}`) }}</Badge>
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { tagVariant } from '@/lib/tagVariant'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AutomationRunStatus } from '@/api/automation'

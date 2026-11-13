@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div v-if="visible" class="agent-selector-overlay" @click="$emit('close')">
-      <div class="agent-selector-dropdown" :style="dropdownStyle" @click.stop>
+      <div class="agent-selector-dropdown gs-ui" :style="dropdownStyle" @click.stop>
         <div class="agent-selector-header">
           <span>{{ $t('agent.selectAgent') }}</span>
           <router-link to="/platform/agents" class="agent-selector-add" @click="$emit('close')">
@@ -19,19 +19,18 @@
               @mouseleave="onOptionLeave" @click="selectAgent(agent)">
               <div v-if="agent.id === BUILTIN_QUICK_ANSWER_ID || agent.id === BUILTIN_SMART_REASONING_ID"
                 class="builtin-icon" :class="agent.config?.agent_mode === 'smart-reasoning' ? 'agent' : 'normal'">
-                <TIcon :name="agent.config?.agent_mode === 'smart-reasoning' ? 'control-platform' : 'chat'"
-                  size="13px" />
+                <AppIcon :name="agent.config?.agent_mode === 'smart-reasoning' ? 'control-platform' : 'chat'"
+                  :size="13" />
               </div>
               <div v-else-if="agent.avatar" class="builtin-avatar">{{ agent.avatar }}</div>
               <div v-else class="builtin-icon normal">
-                <TIcon name="app" size="13px" />
+                <AppIcon name="app" :size="13" />
               </div>
               <span class="agent-option-name">{{ agent.name }}</span>
               <div v-if="getAgentNotReadyLabels(agent).length" class="agent-option-actions">
-                <t-tooltip :content="$t('agent.selector.notReadyHint', { items: formatNotReadyHint(agent) })"
-                  placement="top">
-                  <TIcon name="error-circle" size="14px" class="not-ready-icon" @click.stop />
-                </t-tooltip>
+                <GsTooltip :content="$t('agent.selector.notReadyHint', { items: formatNotReadyHint(agent) })" side="top">
+                  <AppIcon name="error-circle" :size="14" class="not-ready-icon" @click.stop />
+                </GsTooltip>
               </div>
             </div>
           </div>
@@ -45,10 +44,9 @@
               <AgentAvatar :name="agent.name" size="small" />
               <span class="agent-option-name">{{ agent.name }}</span>
               <div v-if="getAgentNotReadyLabels(agent).length" class="agent-option-actions">
-                <t-tooltip :content="$t('agent.selector.notReadyHint', { items: formatNotReadyHint(agent) })"
-                  placement="top">
-                  <TIcon name="error-circle" size="14px" class="not-ready-icon" @click.stop />
-                </t-tooltip>
+                <GsTooltip :content="$t('agent.selector.notReadyHint', { items: formatNotReadyHint(agent) })" side="top">
+                  <AppIcon name="error-circle" :size="14" class="not-ready-icon" @click.stop />
+                </GsTooltip>
               </div>
             </div>
           </div>
@@ -65,11 +63,9 @@
               <span class="shared-tag">{{ $t('agent.selector.sharedLabel') }}</span>
               <div v-if="getAgentNotReadyLabels(shared.agent, String(shared.source_tenant_id)).length"
                 class="agent-option-actions">
-                <t-tooltip
-                  :content="$t('agent.selector.notReadyHint', { items: formatNotReadyHint(shared.agent, String(shared.source_tenant_id)) })"
-                  placement="top">
-                  <TIcon name="error-circle" size="14px" class="not-ready-icon" @click.stop />
-                </t-tooltip>
+                <GsTooltip :content="$t('agent.selector.notReadyHint', { items: formatNotReadyHint(shared.agent, String(shared.source_tenant_id)) })" side="top">
+                  <AppIcon name="error-circle" :size="14" class="not-ready-icon" @click.stop />
+                </GsTooltip>
               </div>
             </div>
           </div>
@@ -92,8 +88,8 @@
               v-if="activeDetail.agent.id === BUILTIN_QUICK_ANSWER_ID || activeDetail.agent.id === BUILTIN_SMART_REASONING_ID">
               <div class="builtin-icon detail-icon"
                 :class="activeDetail.agent.config?.agent_mode === 'smart-reasoning' ? 'agent' : 'normal'">
-                <TIcon :name="activeDetail.agent.config?.agent_mode === 'smart-reasoning' ? 'control-platform' : 'chat'"
-                  size="14px" />
+                <AppIcon :name="activeDetail.agent.config?.agent_mode === 'smart-reasoning' ? 'control-platform' : 'chat'"
+                  :size="14" />
               </div>
             </template>
             <div v-else-if="activeDetail.agent.avatar" class="builtin-avatar detail-icon">{{ activeDetail.agent.avatar
@@ -107,12 +103,12 @@
                     ? $t('agent.selector.configureAction')
                     : $t('agent.selector.goToSettings')"
                   @click="goToSettings(activeDetail.agent, activeDetail.sourceTenantId)">
-                  <TIcon :name="activeDetailNotReadyLabels.length ? 'jump' : 'setting'" size="14px" />
+                  <AppIcon :name="activeDetailNotReadyLabels.length ? 'jump' : 'setting'" :size="14" />
                 </button>
               </div>
               <span v-if="isDetailCurrent" class="detail-current">{{ $t('agent.selector.current') }}</span>
               <div v-else-if="activeDetailNotReadyLabels.length" class="detail-not-ready">
-                <TIcon name="error-circle" size="13px" class="detail-not-ready-icon" />
+                <AppIcon name="error-circle" :size="13" class="detail-not-ready-icon" />
                 <span class="detail-not-ready-label">{{ $t('agent.selector.notReadyStatus') }}</span>
                 <span v-for="item in activeDetailNotReadyLabels" :key="item" class="detail-not-ready-item">{{ item
                   }}</span>
@@ -144,7 +140,7 @@
               <span class="detail-tag detail-capability-tag"
                 :class="getWebSearchCapabilityClass(activeDetail.agent)">
                 <span class="detail-capability-icon-wrap">
-                  <TIcon :name="getWebSearchCapabilityIcon(activeDetail.agent)" size="10px"
+                  <AppIcon :name="getWebSearchCapabilityIcon(activeDetail.agent)" :size="10"
                     class="detail-capability-icon" />
                 </span>
                 <span class="detail-capability-name">{{ $t('agent.selector.webSearchCapability') }}</span>
@@ -153,7 +149,7 @@
               <span class="detail-tag detail-capability-tag"
                 :class="isImageUploadEnabledForAgent(activeDetail.agent) ? 'detail-capability-tag--on' : 'detail-capability-tag--off'">
                 <span class="detail-capability-icon-wrap">
-                  <TIcon :name="isImageUploadEnabledForAgent(activeDetail.agent) ? 'check' : 'close'" size="10px"
+                  <AppIcon :name="isImageUploadEnabledForAgent(activeDetail.agent) ? 'check' : 'close'" :size="10"
                     class="detail-capability-icon" />
                 </span>
                 <span class="detail-capability-name">{{ $t('agent.selector.imageUploadCapability') }}</span>
@@ -180,10 +176,11 @@
 </template>
 
 <script setup lang="ts">
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { Icon as TIcon, Tooltip as TTooltip } from 'tdesign-vue-next';
 import { type CustomAgent, BUILTIN_QUICK_ANSWER_ID, BUILTIN_SMART_REASONING_ID } from '@/api/agent';
 import AgentAvatar from '@/components/AgentAvatar.vue';
 import { useOrganizationStore } from '@/stores/organization';
@@ -787,11 +784,6 @@ watch(activeDetail, (detail) => {
   border-radius: 5px;
   flex-shrink: 0;
   line-height: 1;
-
-  :deep(.t-icon) {
-    display: block;
-    line-height: 1;
-  }
 
   &.normal {
     background: var(--td-brand-color-light);

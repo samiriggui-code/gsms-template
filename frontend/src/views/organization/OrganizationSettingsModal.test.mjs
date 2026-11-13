@@ -25,7 +25,8 @@ test('organization settings use one outer content scroller and reset it on navig
   assert.match(source, /\}, \{ immediate: true \}\)\s*\n\s*watch\(\(\) => props\.orgId/)
   assert.match(source, /watch\(\(\) => props\.orgId,[\s\S]*?void scrollContentToTop\(\)/)
   assert.match(source, /watch\(currentSection,[\s\S]*?void scrollContentToTop\(\)/)
-  assert.match(source, /\.members-table-shell\s*\{[\s\S]*?overflow: visible;[\s\S]*?\.t-table__content/)
+  // Lot 6 : le tableau shadcn (GsDataTable) défile avec la page, comme l'ancien t-table.
+  assert.match(source, /\.members-table-shell\s*\{[\s\S]*?overflow: visible;[\s\S]*?\[data-slot=\"table-container\"\]/)
 })
 
 test('organization settings lock and restore background scrolling', () => {

@@ -20,47 +20,48 @@
           <span class="assistant-panel__title">{{ assistantName }}</span>
         </template>
         <template #beside>
-          <t-popup placement="bottom-left" trigger="hover" show-arrow
-            :overlay-inner-style="{ maxWidth: '320px', padding: '12px 14px' }">
-            <button type="button" class="assistant-panel__help" :aria-label="t('assistant.help.label')"
-              @click.stop @pointerdown.stop>
-              <t-icon name="help-circle" size="16px" />
-            </button>
-            <template #content>
+          <Popover>
+            <PopoverTrigger as-child>
+              <button type="button" class="assistant-panel__help" :aria-label="t('assistant.help.label')"
+                @click.stop @pointerdown.stop>
+                <AppIcon name="help-circle" :size="16" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" class="gs-ui w-auto max-w-[320px] px-3.5 py-3">
               <div class="assistant-help">
                 <p class="assistant-help__title">{{ t('assistant.help.title') }}</p>
                 <p>{{ t('assistant.help.identity') }}</p>
                 <p>{{ t('assistant.help.page') }}</p>
                 <p>{{ t('assistant.help.access') }}</p>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+          </Popover>
         </template>
       </ChildAgentTabBar>
-      <t-tooltip :content="t('assistant.newConversation')" placement="bottom">
+      <GsTooltip :content="t('assistant.newConversation')" side="bottom">
         <button type="button" class="assistant-panel__action" :disabled="!assistant.sessionId || starting"
           :aria-label="t('assistant.newConversation')" @click="startNewConversation">
-          <t-icon name="chat-add" size="16px" />
+          <AppIcon name="chat-add" :size="16" />
         </button>
-      </t-tooltip>
-      <t-tooltip :content="t('assistant.history')" placement="bottom">
+      </GsTooltip>
+      <GsTooltip :content="t('assistant.history')" side="bottom">
         <button type="button" class="assistant-panel__action" :aria-label="t('assistant.history')"
           :aria-pressed="showHistory" @click="toggleHistory">
-          <t-icon name="history" size="16px" />
+          <AppIcon name="history" :size="16" />
         </button>
-      </t-tooltip>
-      <t-tooltip v-if="canDock" :content="layoutToggleLabel" placement="bottom">
+      </GsTooltip>
+      <GsTooltip v-if="canDock" :content="layoutToggleLabel" side="bottom">
         <button type="button" class="assistant-panel__action" :aria-label="layoutToggleLabel"
           :aria-pressed="assistant.layout === 'docked'" @click="toggleLayout">
-          <t-icon :name="assistant.layout === 'docked' ? 'pin-filled' : 'pin'" size="16px" />
+          <AppIcon :name="assistant.layout === 'docked' ? 'pin-filled' : 'pin'" :size="16" />
         </button>
-      </t-tooltip>
-      <t-tooltip :content="t('common.close')" placement="bottom">
+      </GsTooltip>
+      <GsTooltip :content="t('common.close')" side="bottom">
         <button type="button" class="assistant-panel__action" :aria-label="t('common.close')"
           @click="assistant.close()">
-          <t-icon name="close" size="16px" />
+          <AppIcon name="close" :size="16" />
         </button>
-      </t-tooltip>
+      </GsTooltip>
     </header>
 
     <div class="assistant-panel__body">
@@ -71,20 +72,19 @@
             <span>{{ session.title || t('assistant.untitledConversation') }}</span>
             <small>{{ t(`time.${classifyDateBucket(session.updated_at || session.created_at)}`) }}</small>
           </button>
-          <t-tooltip :content="t('common.delete')">
+          <GsTooltip :content="t('common.delete')">
             <button type="button" class="assistant-panel__action" :aria-label="t('common.delete')"
               :disabled="deleting === session.id" @click="confirmDelete(session.id)">
-              <t-icon name="delete" size="16px" />
+              <AppIcon name="delete" :size="16" />
             </button>
-          </t-tooltip>
+          </GsTooltip>
         </div>
         <p v-if="historyError" role="alert">{{ t('assistant.historyFailed') }}</p>
         <p v-else-if="!historyLoading && !history.length">{{ t('assistant.historyEmpty') }}</p>
-        <t-button v-if="historyError || history.length < historyTotal" variant="text" block
-          :loading="historyLoading" @click="loadHistory()">
+        <Button variant="ghost" :disabled="historyLoading" v-if="historyError || history.length < historyTotal" @click="loadHistory()" class="w-full"><Spinner v-if="historyLoading" />
           {{ historyError ? t('common.retry') : t('assistant.loadMore') }}
-        </t-button>
-        <t-loading v-else-if="historyLoading" size="small" />
+        </Button>
+        <Spinner v-else-if="historyLoading" />
       </div>
       <div v-show="!showHistory" class="assistant-panel__conversation">
         <section v-if="assistant.actionSuggestions && assistant.sessionId" class="assistant-suggestions"
@@ -92,7 +92,7 @@
           <div class="assistant-suggestions__header">
             <h3>{{ assistant.actionSuggestions.label }}</h3>
             <button type="button" class="assistant-panel__action" :aria-label="t('common.close')"
-              @click="assistant.clearActionSuggestions()"><t-icon name="close" size="14px" /></button>
+              @click="assistant.clearActionSuggestions()"><AppIcon name="close" :size="14" /></button>
           </div>
           <p>{{ t('assistant.chooseAction') }}</p>
           <div class="assistant-starters">
@@ -120,9 +120,9 @@
         <div v-else-if="assistant.sessionId" class="assistant-history">
           <template v-if="sessionLoadError">
             <p role="alert">{{ t('assistant.historyFailed') }}</p>
-            <t-button variant="text" @click="validateSession(assistant.sessionId)">{{ t('common.retry') }}</t-button>
+            <Button variant="ghost" @click="validateSession(assistant.sessionId)">{{ t('common.retry') }}</Button>
           </template>
-          <t-loading v-else size="small" />
+          <Spinner v-else />
         </div>
         <div v-else class="assistant-welcome">
           <div class="assistant-welcome-body">
@@ -166,10 +166,16 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
+import { confirmDialog } from '@/lib/confirm'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import ChatView from '@/views/chat/index.vue'
 import ChildAgentTabBar from '@/views/chat/components/ChildAgentTabBar.vue'
 import { createChildAgentTabs, childAgentTabsKey } from '@/composables/useChildAgentTabs'
@@ -427,7 +433,7 @@ async function startConversation(query: string, focus?: AssistantOpenRequest['fo
     assistant.setSession(sessionId)
   } catch (e) {
     console.error('[Assistant] Failed to start a conversation', e)
-    MessagePlugin.error(t('assistant.startFailed'))
+    toast.error(t('assistant.startFailed'))
   } finally {
     starting.value = false
   }
@@ -495,12 +501,12 @@ function selectSession(id: string) {
 
 function confirmDelete(id: string) {
   const owner = conversationOwner.value
-  const dialog = DialogPlugin.confirm({
-    header: t('chatHeader.deleteConfirmTitle'),
+  void confirmDialog({
+    title: t('chatHeader.deleteConfirmTitle'),
     body: t('chatHeader.deleteConfirmBody'),
-    confirmBtn: { content: t('common.delete'), theme: 'danger' },
-    cancelBtn: t('common.cancel'),
-    theme: 'warning',
+    confirmText: t('common.delete'),
+    cancelText: t('common.cancel'),
+    destructive: true,
     onConfirm: async () => {
       if (deleting.value || owner !== conversationOwner.value) return
       deleting.value = id
@@ -509,14 +515,12 @@ function confirmDelete(id: string) {
         if (owner !== conversationOwner.value) return
         if (id === assistant.sessionId) startNewConversation()
         if (showHistory.value) await loadHistory(true)
-        dialog.destroy()
       } catch {
-        if (owner === conversationOwner.value) MessagePlugin.error(t('chat.deleteSessionFailed'))
+        if (owner === conversationOwner.value) toast.error(t('chat.deleteSessionFailed'))
       } finally {
         deleting.value = ''
       }
     },
-    onClose: () => dialog.destroy(),
   })
 }
 

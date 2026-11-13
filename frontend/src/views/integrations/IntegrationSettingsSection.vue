@@ -1,5 +1,5 @@
 <template>
-  <div class="integrations-settings">
+  <div class="integrations-settings gs-ui">
     <div class="integrations-settings__body">
       <div v-if="tab === 'im'" class="section">
         <div class="section-header">
@@ -13,7 +13,7 @@
               class="doc-link"
             >
               {{ $t('agentEditor.im.docLink') }}
-              <t-icon name="link" class="link-icon" />
+              <AppIcon name="link" class="link-icon" />
             </a>
           </p>
         </div>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import IMChannelPanel from '@/components/IMChannelPanel.vue'

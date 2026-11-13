@@ -1,22 +1,24 @@
 <template>
   <div class="assistant-context-chip" :class="{ 'is-detached': !assistant.contextAttached }">
-    <t-icon name="window" class="assistant-context-chip__icon" aria-hidden="true" />
+    <AppIcon name="window" class="assistant-context-chip__icon" aria-hidden="true" />
     <span class="assistant-context-chip__label">{{ t(segments.length && !assistant.contextAttached
       ? 'assistant.context.detachedLabel' : 'assistant.context.currentPage') }}</span>
     <span class="assistant-context-chip__sep" aria-hidden="true">·</span>
-    <t-tooltip :content="tooltip" placement="top">
+    <GsTooltip :content="tooltip" side="top">
       <span class="assistant-context-chip__path">{{ segments.join(' / ') || '—' }}</span>
-    </t-tooltip>
+    </GsTooltip>
     <button v-if="segments.length" type="button" class="assistant-context-chip__toggle"
       :aria-label="assistant.contextAttached ? t('assistant.context.detach') : tooltip"
       :title="assistant.contextAttached ? t('assistant.context.detach') : tooltip"
       @click.stop="assistant.contextAttached ? assistant.dismissPageContext() : assistant.restorePageContext()">
-      <t-icon :name="assistant.contextAttached ? 'close' : 'add'" size="12px" />
+      <AppIcon :name="assistant.contextAttached ? 'close' : 'add'" :size="12" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'

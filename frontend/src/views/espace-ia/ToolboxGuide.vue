@@ -3,7 +3,7 @@
     icon="tools" storage-key="toolbox">
     <ul class="eia-caps">
       <li v-for="cap in capabilities" :key="cap.key" class="eia-cap">
-        <span class="eia-cap__badge" aria-hidden="true"><t-icon :name="cap.icon" size="16px" /></span>
+        <span class="eia-cap__badge" aria-hidden="true"><AppIcon :name="cap.icon" :size="16" /></span>
         <div class="eia-cap__text">
           <div class="eia-cap__head">
             <h4 class="eia-cap__title">{{ t(`espaceIa.toolbox.capabilities.${cap.key}.title`) }}</h4>
@@ -11,10 +11,9 @@
           </div>
           <p class="eia-cap__desc">{{ t(`espaceIa.toolbox.capabilities.${cap.key}.desc`) }}</p>
           <template v-if="cap.state === 'setup'">
-            <t-button v-if="cap.setup && canSetup(cap.setup)" class="eia-cap__action" theme="primary" variant="text"
-              size="small" @click="openSetup(cap.setup)">
+            <Button variant="ghost" size="sm" v-if="cap.setup && canSetup(cap.setup)" @click="openSetup(cap.setup)" class="eia-cap__action text-primary hover:text-primary">
               {{ t(`espaceIa.setupLinks.${cap.setup}`) }}
-            </t-button>
+            </Button>
           </template>
         </div>
       </li>
@@ -29,6 +28,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import AppIcon from '@/components/gs/AppIcon.vue'
 /**
  * Boîte à outils expliquée simplement : ce que les agents savent faire et ce qui reste à mettre
  * en place, d'après les réponses de l'API (workspaceReadiness.ts), puis les onglets avancés réellement affichés.

@@ -1,16 +1,18 @@
 <template>
-  <t-tooltip v-if="selection" placement="top" :content="tooltip" :overlay-inner-style="{ maxWidth: '360px' }">
+  <GsTooltip v-if="selection" side="top" :content="tooltip">
     <span class="assistant-selection-chip">
-      <t-icon name="cursor" class="assistant-selection-chip__icon" />
+      <AppIcon name="cursor" class="assistant-selection-chip__icon" />
       <span class="assistant-selection-chip__label">{{ label }}</span>
       <span class="assistant-selection-chip__text">{{ excerpt }}</span>
       <span class="assistant-selection-chip__remove" role="button" :aria-label="t('assistant.selection.detach')"
         @click.stop="assistant.setPageSelection(null)">×</span>
     </span>
-  </t-tooltip>
+  </GsTooltip>
 </template>
 
 <script setup lang="ts">
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'

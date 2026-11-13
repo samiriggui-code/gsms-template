@@ -1,14 +1,14 @@
 <template>
-  <section class="eia-guide" :class="{ 'is-collapsed': collapsed }" :aria-labelledby="headId">
+  <section class="eia-guide gs-ui" :class="{ 'is-collapsed': collapsed }" :aria-labelledby="headId">
     <div class="eia-guide__bar">
       <h3 :id="headId" class="eia-guide__title">
-        <t-icon :name="icon" size="16px" class="eia-guide__icon" aria-hidden="true" />
+        <AppIcon :name="icon" :size="16" class="eia-guide__icon" aria-hidden="true" />
         <span>{{ title }}</span>
       </h3>
       <button type="button" class="eia-guide__toggle" :aria-expanded="!collapsed" :aria-controls="bodyId"
         @click="toggle">
         {{ collapsed ? t('espaceIa.guide.show') : t('espaceIa.guide.hide') }}
-        <t-icon :name="collapsed ? 'chevron-down' : 'chevron-up'" size="14px" aria-hidden="true" />
+        <AppIcon :name="collapsed ? 'chevron-down' : 'chevron-up'" :size="14" aria-hidden="true" />
       </button>
     </div>
     <div v-show="!collapsed" :id="bodyId" class="eia-guide__body">
@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 /**
  * Encadré d'aide des pages de l'Espace IA (palette de l'application : jetons --td-* et --app-*). Replié ou
  * déplié selon le dernier choix de la personne sur ce navigateur ; sans stockage, il reste déplié.

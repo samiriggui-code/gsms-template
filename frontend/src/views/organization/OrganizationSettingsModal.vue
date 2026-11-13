@@ -5,12 +5,12 @@
     <template #nav-icon="{ item, active }">
       <img v-if="item.key === 'sharedAgents'" :src="active ? agentIconActiveSrc : agentIconSrc"
         class="nav-icon nav-icon-img" alt="" aria-hidden="true" />
-      <t-icon v-else :name="item.icon" class="nav-icon" />
+      <AppIcon v-else :name="item.icon" class="nav-icon" />
     </template>
     <div ref="contentWrapperRef" class="content-wrapper" :class="{ 'is-create': isCreateMode }">
       <!-- 组织管理员但空间角色不足，给出只读提示 -->
       <div v-if="showTenantRoleHint" class="tenant-role-hint">
-        <t-icon name="info-circle" size="16px" />
+        <AppIcon name="info-circle" :size="16" />
         <span>{{ $t('organization.rbac.needTenantAdminTip') }}</span>
       </div>
       <!-- 基本信息 -->
@@ -29,13 +29,12 @@
             </div>
             <div class="setting-control">
               <div class="name-input-wrapper">
-                <t-popup v-model="avatarPopoverVisible" trigger="click" placement="bottom-left"
-                  :disabled="!isAdmin" overlay-class-name="avatar-emoji-popover">
-                  <div class="avatar-trigger-wrap">
+                <Popover v-model:open="avatarPopoverVisible">
+<PopoverTrigger as-child :disabled="!isAdmin"><div class="avatar-trigger-wrap">
                     <SpaceAvatar :name="formData.name || '?'" :avatar="formData.avatar" size="medium" />
                     <span v-if="isAdmin" class="avatar-change-hint">{{ $t('organization.avatar') }}</span>
-                  </div>
-                  <template #content>
+                  </div></PopoverTrigger>
+<PopoverContent align="start" class="gs-ui w-auto p-1 avatar-emoji-popover">
                     <div class="avatar-popover-content" @click.stop>
                       <p class="avatar-popover-title">{{ $t('organization.avatarPickerHint') }}</p>
                       <div class="avatar-emoji-grid">
@@ -46,15 +45,13 @@
                           {{ emoji }}
                         </button>
                       </div>
-                      <t-button v-if="formData.avatar" variant="text" size="small" class="avatar-clear-btn"
-                        @click="clearAvatarEmoji">
+                      <Button variant="ghost" size="sm" v-if="formData.avatar" @click="clearAvatarEmoji" class="avatar-clear-btn">
                         {{ $t('organization.avatarClear') }}
-                      </t-button>
+                      </Button>
                     </div>
-                  </template>
-                </t-popup>
-                <t-input v-model="formData.name" :placeholder="$t('organization.namePlaceholder')"
-                  :disabled="!isAdmin" class="name-input" />
+                  </PopoverContent>
+</Popover>
+                <Input v-model="formData.name" :placeholder="$t('organization.namePlaceholder')" :disabled="!isAdmin" class="name-input" />
               </div>
             </div>
           </div>
@@ -66,9 +63,7 @@
               <p class="desc">{{ $t('organization.editor.descriptionTip') }}</p>
             </div>
             <div class="setting-control">
-              <t-textarea v-model="formData.description"
-                :placeholder="$t('organization.descriptionPlaceholder')"
-                :autosize="{ minRows: 3, maxRows: 6 }" :maxlength="500" :disabled="!isAdmin" />
+              <Textarea v-model="formData.description" :placeholder="$t('organization.descriptionPlaceholder')" rows="3" :maxlength="500" :disabled="!isAdmin" class="max-h-[148px]" />
             </div>
           </div>
 
@@ -83,23 +78,22 @@
                 <!-- 邀请码 -->
                 <div class="invite-method">
                   <div class="invite-method-header">
-                    <t-icon name="qrcode" class="invite-icon" />
+                    <AppIcon name="qrcode" class="invite-icon" />
                     <span class="invite-method-title">{{ $t('organization.inviteCode') }}</span>
                   </div>
                   <div class="invite-code-box">
                     <span class="invite-code-value">{{ inviteCode }}</span>
                     <div class="invite-code-actions">
-                      <t-tooltip :content="$t('common.copy')">
-                        <t-button variant="text" size="small" @click="copyInviteCode">
-                          <t-icon name="file-copy" />
-                        </t-button>
-                      </t-tooltip>
-                      <t-tooltip :content="$t('organization.refreshInviteCode')">
-                        <t-button variant="text" size="small" @click="refreshInviteCode"
-                          :loading="refreshingCode">
-                          <t-icon name="refresh" />
-                        </t-button>
-                      </t-tooltip>
+                      <GsTooltip :content="$t('common.copy')">
+                        <Button variant="ghost" size="sm" @click="copyInviteCode">
+                          <AppIcon name="file-copy" />
+                        </Button>
+                      </GsTooltip>
+                      <GsTooltip :content="$t('organization.refreshInviteCode')">
+                        <Button variant="ghost" size="sm" :disabled="refreshingCode" @click="refreshInviteCode"><Spinner v-if="refreshingCode" />
+                          <AppIcon name="refresh" />
+                        </Button>
+                      </GsTooltip>
                     </div>
                   </div>
                   <p v-if="inviteCode" class="invite-remaining">{{ remainingValidityText }}</p>
@@ -110,14 +104,12 @@
                 <!-- 邀请链接有效期 -->
                 <div class="invite-method">
                   <div class="invite-method-header">
-                    <t-icon name="time" class="invite-icon" />
+                    <AppIcon name="time" class="invite-icon" />
                     <span class="invite-method-title">{{ $t('organization.settings.inviteLinkValidity')
                     }}</span>
                   </div>
                   <p class="invite-validity-desc">{{ $t('organization.settings.inviteLinkValidityDesc') }}</p>
-                  <t-select v-model="formData.invite_code_validity_days" :options="inviteValidityOptions"
-                    size="small" class="invite-validity-select" :disabled="!isAdmin"
-                    @change="handleValidityChange" />
+                  <GsSelect v-model="formData.invite_code_validity_days" :options="inviteValidityOptions" size="sm" class="invite-validity-select" :disabled="!isAdmin" @update:model-value="handleValidityChange" />
                 </div>
 
                 <div class="invite-divider"></div>
@@ -125,16 +117,16 @@
                 <!-- 邀请链接 -->
                 <div class="invite-method">
                   <div class="invite-method-header">
-                    <t-icon name="link" class="invite-icon" />
+                    <AppIcon name="link" class="invite-icon" />
                     <span class="invite-method-title">{{ $t('organization.settings.inviteLink') }}</span>
                   </div>
                   <div class="invite-link-box">
                     <span class="invite-link-value">{{ inviteLink }}</span>
-                    <t-tooltip :content="$t('common.copy')">
-                      <t-button variant="text" size="small" @click="copyInviteLink">
-                        <t-icon name="file-copy" />
-                      </t-button>
-                    </t-tooltip>
+                    <GsTooltip :content="$t('common.copy')">
+                      <Button variant="ghost" size="sm" @click="copyInviteLink">
+                        <AppIcon name="file-copy" />
+                      </Button>
+                    </GsTooltip>
                   </div>
                 </div>
 
@@ -143,11 +135,11 @@
                 <!-- 需要审核开关 -->
                 <div class="invite-method">
                   <div class="invite-method-header">
-                    <t-icon name="check-circle" class="invite-icon" />
+                    <AppIcon name="check-circle" class="invite-icon" />
                     <span class="invite-method-title">{{ $t('organization.settings.requireApproval') }}</span>
                   </div>
                   <div class="approval-toggle">
-                    <t-switch v-model="formData.require_approval" @change="handleApprovalToggle" />
+                    <Switch v-model="formData.require_approval" @update:model-value="handleApprovalToggle" />
                     <span class="approval-desc">{{ $t('organization.settings.requireApprovalDesc') }}</span>
                   </div>
                 </div>
@@ -157,11 +149,11 @@
                 <!-- 开放可被搜索 -->
                 <div class="invite-method">
                   <div class="invite-method-header">
-                    <t-icon name="search" class="invite-icon" />
+                    <AppIcon name="search" class="invite-icon" />
                     <span class="invite-method-title">{{ $t('organization.settings.searchable') }}</span>
                   </div>
                   <div class="approval-toggle">
-                    <t-switch v-model="formData.searchable" @change="handleSearchableToggle" />
+                    <Switch v-model="formData.searchable" @update:model-value="handleSearchableToggle" />
                     <span class="approval-desc">{{ $t('organization.settings.searchableDesc') }}</span>
                   </div>
                 </div>
@@ -171,14 +163,18 @@
                 <!-- 成员人数上限 -->
                 <div class="invite-method">
                   <div class="invite-method-header">
-                    <t-icon name="user-add" class="invite-icon" />
+                    <AppIcon name="user-add" class="invite-icon" />
                     <span class="invite-method-title">{{ $t('organization.settings.memberLimit') }}</span>
                   </div>
                   <p class="invite-validity-desc">{{ $t('organization.settings.memberLimitDesc') }}</p>
                   <div class="member-limit-input-row">
-                    <t-input-number v-model="formData.member_limit" :min="0" :max="10000"
-                      :placeholder="$t('organization.settings.memberLimitPlaceholder')" theme="normal"
-                      style="width: 140px;" />
+                    <NumberField v-model="formData.member_limit" :min="0" :max="10000" class="w-[140px]">
+                      <NumberFieldContent>
+                        <NumberFieldDecrement />
+                        <NumberFieldInput :placeholder="$t('organization.settings.memberLimitPlaceholder')" />
+                        <NumberFieldIncrement />
+                      </NumberFieldContent>
+                    </NumberField>
                     <span class="member-limit-hint">{{ $t('organization.settings.memberLimitHint', {
                       count:
                         orgInfo?.member_count
@@ -217,7 +213,7 @@
                 <td v-for="role in orgRoleMatrixOrder" :key="role">
                   <span v-if="orgRoleMatrix[role].find(item => item.key === permission.key)?.has"
                     class="permission-allowed" role="img" :aria-label="$t('common.yes')" :title="$t('common.yes')">
-                    <t-icon name="check" size="16px" />
+                    <AppIcon name="check" :size="16" />
                   </span>
                   <span v-else class="permission-unavailable" role="img" :aria-label="$t('common.no')" :title="$t('common.no')">—</span>
                 </td>
@@ -226,7 +222,7 @@
           </table>
         </div>
         <div class="info-notice">
-          <t-icon name="info-circle" />
+          <AppIcon name="info-circle" />
           <span>{{ $t('organization.editor.ownerNote') }}</span>
         </div>
       </div>
@@ -237,15 +233,15 @@
           <div class="section-header-row">
             <div class="section-header-titlewrap">
               <h2>{{ $t('organization.manageMembers') }}</h2>
-              <t-popup placement="bottom-start" trigger="hover"
-                overlay-class-name="wk-popover org-permissions-popup-overlay"
-                :overlay-inner-style="permissionsPopupInnerStyle">
+              <Popover>
+                <PopoverTrigger as-child>
                 <button type="button" class="permissions-trigger-btn"
                   :aria-label="$t('organization.editor.permissionsTitle')"
                   :title="$t('organization.settings.permissionsIconHint')">
-                  <t-icon name="info-circle" size="16px" />
+                  <AppIcon name="info-circle" :size="16" />
                 </button>
-                <template #content>
+                </PopoverTrigger>
+                <PopoverContent align="start" class="gs-ui wk-popover org-permissions-popup-overlay" :style="permissionsPopupInnerStyle">
                   <div class="permissions-compact permissions-compact--popover">
                     <div class="permissions-compact-header">
                       <span class="permissions-compact-title">{{ $t('organization.editor.permissionsTitle') }}</span>
@@ -255,22 +251,22 @@
                       <div v-for="role in orgRoleMatrixOrder" :key="role"
                         :class="['perm-role-block', role, { 'is-me': orgInfo?.my_role === role }]">
                         <div class="perm-role-tag">
-                          <t-icon :name="orgRoleIcon(role)" size="12px" />
+                          <AppIcon :name="orgRoleIcon(role)" :size="12" />
                           <span>{{ $t(`organization.role.${role}`) }}</span>
                           <span v-if="orgInfo?.my_role === role" class="me-badge">{{ $t('common.me') }}</span>
                         </div>
                         <div class="perm-items">
                           <span v-for="(perm, idx) in orgRoleMatrix[role]" :key="idx"
                             :class="['perm-item', perm.has ? 'has' : 'no']">
-                            <t-icon :name="perm.has ? 'check' : 'close'" size="12px" />
+                            <AppIcon :name="perm.has ? 'check' : 'close'" :size="12" />
                             {{ $t(`organization.editor.${perm.key}`) }}
                           </span>
                         </div>
                       </div>
                     </div>
                   </div>
-                </template>
-              </t-popup>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
           <p class="section-description">{{ $t('organization.settings.membersDesc') }}</p>
@@ -284,31 +280,22 @@
             </div>
             <div class="members-list-actions">
               <div class="members-list-search">
-                <t-input v-model="memberSearchQuery" size="small"
-                  :placeholder="$t('organization.members.searchPlaceholder')" clearable>
-                  <template #prefix-icon>
-                    <t-icon name="search" />
-                  </template>
-                </t-input>
+                <GsSearchInput v-model="memberSearchQuery" class="h-8" :placeholder="$t('organization.members.searchPlaceholder')" />
               </div>
-              <t-popup v-if="canRequestUpgrade" v-model="upgradePopupVisible" trigger="click"
-                placement="bottom-end" destroy-on-close overlay-class-name="org-upgrade-popup-overlay">
-                <t-button variant="outline" shape="square" size="small" class="members-list-upgrade-btn"
-                  :disabled="hasPendingUpgrade"
-                  :title="hasPendingUpgrade ? $t('organization.upgrade.pending') : $t('organization.upgrade.requestUpgrade')"
-                  :aria-label="hasPendingUpgrade ? $t('organization.upgrade.pending') : $t('organization.upgrade.requestUpgrade')">
-                  <template #icon><t-icon name="arrow-up" /></template>
-                </t-button>
-                <template #content>
+              <Popover v-if="canRequestUpgrade" v-model:open="upgradePopupVisible">
+<PopoverTrigger as-child><Button variant="outline" size="icon-sm" :disabled="hasPendingUpgrade" :title="hasPendingUpgrade ? $t('organization.upgrade.pending') : $t('organization.upgrade.requestUpgrade')" :aria-label="hasPendingUpgrade ? $t('organization.upgrade.pending') : $t('organization.upgrade.requestUpgrade')" class="members-list-upgrade-btn"><AppIcon name="arrow-up" />
+                  
+                </Button></PopoverTrigger>
+<PopoverContent class="gs-ui w-auto p-1 org-upgrade-popup-overlay">
                   <div class="org-upgrade-popup-inner" @click.stop>
                     <div class="member-invite-popup-title">{{ $t('organization.upgrade.dialogTitle') }}</div>
                     <p class="add-member-tip">{{ $t('organization.upgrade.dialogDesc') }}</p>
 
                     <div class="upgrade-current-role-bar">
                       <span class="upgrade-current-role-label">{{ $t('organization.upgrade.currentRole') }}</span>
-                      <t-tag size="small" :theme="getRoleTheme(orgInfo?.my_role || 'viewer')" variant="light">
+                      <Badge :variant="tagVariant(getRoleTheme(orgInfo?.my_role || 'viewer'))">
                         {{ $t(`organization.role.${orgInfo?.my_role || 'viewer'}`) }}
-                      </t-tag>
+                      </Badge>
                     </div>
 
                     <div class="org-upgrade-fields">
@@ -324,79 +311,80 @@
                       </div>
                       <div class="org-upgrade-field org-upgrade-field--last">
                         <label class="org-upgrade-field-label">{{ $t('organization.upgrade.reason') }}</label>
-                        <t-textarea v-model="upgradeForm.message" size="medium"
-                          :placeholder="$t('organization.upgrade.reasonPlaceholder')"
-                          :autosize="{ minRows: 2, maxRows: 4 }" :maxlength="500" />
+                        <Textarea v-model="upgradeForm.message" :placeholder="$t('organization.upgrade.reasonPlaceholder')" rows="2" :maxlength="500" class="max-h-[104px]" />
                       </div>
                     </div>
 
                     <div class="invite-popup-footer">
-                      <t-button variant="outline" :disabled="upgradeSubmitting"
-                        @click="upgradePopupVisible = false">
+                      <Button variant="outline" :disabled="upgradeSubmitting" @click="upgradePopupVisible = false">
                         {{ $t('common.cancel') }}
-                      </t-button>
-                      <t-button theme="primary" :loading="upgradeSubmitting" @click="handleSubmitUpgrade">
+                      </Button>
+                      <Button :disabled="upgradeSubmitting" @click="handleSubmitUpgrade"><Spinner v-if="upgradeSubmitting" />
                         {{ $t('organization.upgrade.submitBtn') }}
-                      </t-button>
+                      </Button>
                     </div>
                   </div>
-                </template>
-              </t-popup>
-              <t-popup v-if="isAdmin" v-model="addMemberPopupVisible" trigger="click" placement="bottom-end"
-                destroy-on-close overlay-class-name="org-add-member-popup-overlay">
-                <t-button theme="primary" variant="outline" shape="square" size="small"
-                  class="members-list-add-btn" :title="$t('organization.addMember.button')"
-                  :aria-label="$t('organization.addMember.button')">
-                  <template #icon><t-icon name="user-add" /></template>
-                </t-button>
-                <template #content>
+                </PopoverContent>
+</Popover>
+              <Popover v-if="isAdmin" v-model:open="addMemberPopupVisible">
+<PopoverTrigger as-child><Button variant="outline" size="icon-sm" :title="$t('organization.addMember.button')" :aria-label="$t('organization.addMember.button')" class="members-list-add-btn border-primary text-primary hover:text-primary"><AppIcon name="user-add" />
+                  
+                </Button></PopoverTrigger>
+<PopoverContent class="gs-ui w-auto p-1 org-add-member-popup-overlay">
                   <div class="member-invite-popup-inner" @click.stop>
                     <div class="member-invite-popup-title">{{ $t('organization.addMember.dialogTitle') }}</div>
                     <p class="add-member-tip">{{ $t('organization.addMember.tipTenant') }}</p>
-                    <t-form layout="vertical" class="member-invite-form">
-                      <t-form-item :label="$t('organization.addMember.searchTenant')">
+                    <div class="member-invite-form flex flex-col gap-4">
+                      <div class="flex flex-col gap-1.5">
+                        <Label for="org-add-tenant">{{ $t('organization.addMember.searchTenant') }}</Label>
                         <div class="member-form-control">
-                          <t-select v-model="selectedTenantId"
-                            :placeholder="$t('organization.addMember.searchTenantPlaceholder')" filterable
-                            :filter="() => true" :loading="tenantSearchLoading" @search="handleTenantSearch"
-                            @input-change="handleTenantInputChange" @clear="handleTenantInputChange('')"
-                            clearable :options="tenantSearchOptions" />
+                          <!-- Recherche côté serveur, par identifiant d'espace : mêmes appels qu'avant à chaque saisie. -->
+                          <GsSearchInput id="org-add-tenant" :model-value="tenantQuery"
+                            :placeholder="$t('organization.addMember.searchTenantPlaceholder')"
+                            @update:model-value="onTenantQuery" @clear="onTenantQuery('')" />
+                          <div v-if="tenantSearchLoading" class="flex justify-center py-2"><Spinner /></div>
+                          <div v-else-if="tenantSearchOptions.length" role="listbox"
+                            class="mt-1 flex max-h-40 flex-col overflow-y-auto rounded-md border p-1">
+                            <button v-for="o in tenantSearchOptions" :key="o.value" type="button" role="option"
+                              :aria-selected="selectedTenantId === o.value"
+                              class="rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted"
+                              :class="{ 'bg-primary/10 text-primary': selectedTenantId === o.value }"
+                              @click="selectedTenantId = o.value">{{ o.label }}</button>
+                          </div>
                           <p class="field-hint">{{ $t('organization.addMember.searchTenantHint') }}</p>
                         </div>
-                      </t-form-item>
-                      <t-form-item :label="$t('organization.addMember.selectRole')">
-                        <t-select v-model="addMemberRole" :options="addMemberRoleOptions"
-                          :placeholder="$t('organization.addMember.selectRole')" />
-                      </t-form-item>
-                    </t-form>
+                      </div>
+                      <div class="flex flex-col gap-1.5">
+                        <Label>{{ $t('organization.addMember.selectRole') }}</Label>
+                        <GsSelect v-model="addMemberRole" :options="addMemberRoleOptions" :placeholder="$t('organization.addMember.selectRole')" />
+                      </div>
+                    </div>
                     <div class="invite-popup-footer">
-                      <t-button variant="outline" :disabled="addMemberSubmitting"
-                        @click="addMemberPopupVisible = false">
+                      <Button variant="outline" :disabled="addMemberSubmitting" @click="addMemberPopupVisible = false">
                         {{ $t('common.cancel') }}
-                      </t-button>
-                      <t-button theme="primary" :loading="addMemberSubmitting"
-                        :disabled="selectedTenantId == null" @click="handleAddMember">
+                      </Button>
+                      <Button :disabled="(selectedTenantId == null) || (addMemberSubmitting)" @click="handleAddMember"><Spinner v-if="addMemberSubmitting" />
                         {{ $t('organization.addMember.confirmBtn') }}
-                      </t-button>
+                      </Button>
                     </div>
                   </div>
-                </template>
-              </t-popup>
+                </PopoverContent>
+</Popover>
             </div>
           </div>
 
           <div v-if="membersLoading && members.length === 0" class="loading-inline">
-            <t-loading size="small" />
+            <Spinner />
             <span>{{ $t('organization.members.loading') }}</span>
           </div>
           <div v-else-if="filteredMembers.length === 0" class="empty-state">
-            <t-empty :description="memberSearchQuery.trim()
+            <Empty><EmptyDescription>{{ memberSearchQuery.trim()
               ? $t('organization.members.emptySearch', { q: memberSearchQuery })
-              : $t('organization.noMembers')" />
+              : $t('organization.noMembers') }}</EmptyDescription></Empty>
           </div>
           <div v-else class="data-table-shell members-table-shell">
-            <t-table row-key="id" :data="filteredMembers" :columns="memberColumns" size="medium" hover
-              stripe :loading="membersLoading">
+            <GsDataTable row-key="id" :data="filteredMembers" :columns="memberColumns" hover
+               stripe :loading="membersLoading">
               <template #member="{ row }">
                 <div class="member-cell">
                   <span class="member-name">
@@ -411,29 +399,23 @@
               </template>
               <template #role="{ row }">
                 <div class="role-cell">
-                  <t-select v-if="isAdmin && !isOwnerMember(row)" :model-value="row.role"
-                    class="member-role-select" size="small" :options="roleOptions"
-                    @change="(val: string) => handleRoleChange(row, val)" />
-                  <t-tag v-else size="small" :theme="getRoleTheme(row.role)">
+                  <GsSelect v-if="isAdmin && !isOwnerMember(row)" :model-value="row.role" class="member-role-select" size="sm" :options="roleOptions" @update:model-value="(val: string) => handleRoleChange(row, val)" />
+                  <Badge :variant="tagVariant(getRoleTheme(row.role))" v-else>
                     {{ $t(`organization.role.${row.role}`) }}
-                  </t-tag>
+                  </Badge>
                 </div>
               </template>
               <template #joined_at="{ row }">{{ formatDate(row.joined_at) }}</template>
               <template #actions="{ row }">
-                <t-popconfirm v-if="isAdmin && !isOwnerMember(row)"
-                  :content="$t('organization.detail.removeMemberConfirm', { name: memberPrimaryLabel(row) })"
-                  :confirm-btn="{ content: $t('common.confirm'), theme: 'danger' }"
-                  :cancel-btn="{ content: $t('common.cancel') }" placement="left"
-                  @confirm="confirmRemoveMember(row)">
-                  <t-tooltip :content="$t('organization.detail.removeMember')" placement="top">
-                    <t-button theme="danger" shape="square" variant="text" size="small" @click.stop>
-                      <template #icon><t-icon name="user-clear" /></template>
-                    </t-button>
-                  </t-tooltip>
-                </t-popconfirm>
+                <GsConfirm v-if="isAdmin && !isOwnerMember(row)" :content="$t('organization.detail.removeMemberConfirm', { name: memberPrimaryLabel(row) })" :confirm-text="$t('common.confirm')" destructive @confirm="confirmRemoveMember(row)">
+                  <GsTooltip :content="$t('organization.detail.removeMember')" side="top">
+                    <Button variant="ghost" size="icon-sm" @click.stop class="text-destructive hover:text-destructive"><AppIcon name="user-clear" />
+                      
+                    </Button>
+                  </GsTooltip>
+                </GsConfirm>
               </template>
-            </t-table>
+            </GsDataTable>
           </div>
         </div>
       </div>
@@ -453,28 +435,23 @@
             </div>
             <div class="members-list-actions">
               <div class="members-list-search">
-                <t-input v-model="joinRequestSearchQuery" size="small"
-                  :placeholder="$t('organization.joinRequests.searchPlaceholder')" clearable>
-                  <template #prefix-icon>
-                    <t-icon name="search" />
-                  </template>
-                </t-input>
+                <GsSearchInput v-model="joinRequestSearchQuery" class="h-8" :placeholder="$t('organization.joinRequests.searchPlaceholder')" />
               </div>
             </div>
           </div>
 
           <div v-if="joinRequestsLoading && joinRequests.length === 0" class="loading-inline">
-            <t-loading size="small" />
+            <Spinner />
             <span>{{ $t('organization.joinRequests.loading') }}</span>
           </div>
           <div v-else-if="filteredJoinRequests.length === 0" class="empty-state">
-            <t-empty :description="joinRequestSearchQuery.trim()
+            <Empty><EmptyDescription>{{ joinRequestSearchQuery.trim()
               ? $t('organization.joinRequests.emptySearch', { q: joinRequestSearchQuery })
-              : $t('organization.settings.noPendingRequests')" />
+              : $t('organization.settings.noPendingRequests') }}</EmptyDescription></Empty>
           </div>
           <div v-else class="data-table-shell join-requests-table">
-            <t-table row-key="id" :data="filteredJoinRequests" :columns="joinRequestColumns" size="medium"
-              hover stripe :loading="joinRequestsLoading">
+            <GsDataTable row-key="id" :data="filteredJoinRequests" :columns="joinRequestColumns"
+              hover  stripe :loading="joinRequestsLoading">
               <template #applicant="{ row }">
                 <div class="member-cell">
                   <span class="member-name">{{ joinRequestApplicantLabel(row) }}</span>
@@ -484,22 +461,21 @@
                 </div>
               </template>
               <template #request_type="{ row }">
-                <t-tag size="small" :theme="row.request_type === 'upgrade' ? 'warning' : 'primary'"
-                  variant="light">
+                <Badge :variant="tagVariant(row.request_type === 'upgrade' ? 'warning' : 'primary')">
                   {{ row.request_type === 'upgrade'
                     ? $t('organization.joinRequests.typeUpgrade')
                     : $t('organization.joinRequests.typeJoin') }}
-                </t-tag>
+                </Badge>
               </template>
               <template #requested_role="{ row }">
                 <span v-if="row.request_type === 'upgrade' && row.prev_role" class="join-request-role-change">
                   {{ roleLabel(row.prev_role) }}
-                  <t-icon name="arrow-right" size="12px" />
+                  <AppIcon name="arrow-right" :size="12" />
                   {{ roleLabel(row.requested_role) }}
                 </span>
-                <t-tag v-else size="small" :theme="getRoleTheme(row.requested_role)" variant="light">
+                <Badge :variant="tagVariant(getRoleTheme(row.requested_role))" v-else>
                   {{ roleLabel(row.requested_role) }}
-                </t-tag>
+                </Badge>
               </template>
               <template #message="{ row }">
                 <span class="join-request-message" :title="row.message || undefined">
@@ -509,16 +485,13 @@
               <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
               <template #actions="{ row }">
                 <div class="join-request-actions">
-                  <t-popup :visible="approvePopupRequestId === row.id"
-                    placement="left-start" destroy-on-close overlay-class-name="org-approve-request-popup-overlay"
-                    @visible-change="(visible: boolean) => handleApprovePopupVisibleChange(visible, row)">
-                    <t-tooltip :content="$t('organization.settings.approve')" placement="top">
-                      <t-button theme="primary" variant="text" shape="square" size="small"
-                        :loading="reviewingRequestId === row.id" @click.stop="openApprovePopup(row)">
-                        <template #icon><t-icon name="check" /></template>
-                      </t-button>
-                    </t-tooltip>
-                    <template #content>
+                  <Popover :open="approvePopupRequestId === row.id" @update:open="(visible: boolean) => handleApprovePopupVisibleChange(visible, row)">
+<PopoverTrigger as-child><GsTooltip :content="$t('organization.settings.approve')" side="top">
+                      <Button variant="ghost" size="icon-sm" :disabled="reviewingRequestId === row.id" @click.stop="openApprovePopup(row)" class="text-primary hover:text-primary"><Spinner v-if="reviewingRequestId === row.id" /><AppIcon v-else name="check" />
+                        
+                      </Button>
+                    </GsTooltip></PopoverTrigger>
+<PopoverContent side="left" class="gs-ui w-auto p-1 org-approve-request-popup-overlay">
                       <div class="org-approve-request-popup-inner" @click.stop>
                         <div class="member-invite-popup-title">{{ $t('organization.joinRequests.approveTitle') }}</div>
                         <p class="add-member-tip">
@@ -526,35 +499,29 @@
                         </p>
                         <div class="org-upgrade-field org-upgrade-field--last">
                           <label class="org-upgrade-field-label">{{ $t('organization.settings.assignRole') }}</label>
-                          <t-select v-model="approveAssignRole" size="medium" :options="orgRoleOptions" />
+                          <GsSelect v-model="approveAssignRole" :options="orgRoleOptions" />
                         </div>
                         <div class="invite-popup-footer">
-                          <t-button variant="outline" :disabled="reviewingRequestId === row.id"
-                            @click="closeApprovePopup">
+                          <Button variant="outline" :disabled="reviewingRequestId === row.id" @click="closeApprovePopup">
                             {{ $t('common.cancel') }}
-                          </t-button>
-                          <t-button theme="primary" :loading="reviewingRequestId === row.id"
-                            @click="confirmApproveRequest(row)">
+                          </Button>
+                          <Button :disabled="reviewingRequestId === row.id" @click="confirmApproveRequest(row)"><Spinner v-if="reviewingRequestId === row.id" />
                             {{ $t('organization.settings.approve') }}
-                          </t-button>
+                          </Button>
                         </div>
                       </div>
-                    </template>
-                  </t-popup>
-                  <t-popconfirm :content="$t('organization.joinRequests.rejectConfirm')"
-                    :confirm-btn="{ content: $t('organization.settings.reject'), theme: 'danger' }"
-                    :cancel-btn="{ content: $t('common.cancel') }" placement="left"
-                    @confirm="handleRejectRequest(row)">
-                    <t-tooltip :content="$t('organization.settings.reject')" placement="top">
-                      <t-button theme="danger" variant="text" shape="square" size="small"
-                        :loading="reviewingRequestId === row.id" @click.stop>
-                        <template #icon><t-icon name="close" /></template>
-                      </t-button>
-                    </t-tooltip>
-                  </t-popconfirm>
+                    </PopoverContent>
+</Popover>
+                  <GsConfirm :content="$t('organization.joinRequests.rejectConfirm')" :confirm-text="$t('organization.settings.reject')" destructive @confirm="handleRejectRequest(row)">
+                    <GsTooltip :content="$t('organization.settings.reject')" side="top">
+                      <Button variant="ghost" size="icon-sm" :disabled="reviewingRequestId === row.id" @click.stop class="text-destructive hover:text-destructive"><Spinner v-if="reviewingRequestId === row.id" /><AppIcon v-else name="close" />
+                        
+                      </Button>
+                    </GsTooltip>
+                  </GsConfirm>
                 </div>
               </template>
-            </t-table>
+            </GsDataTable>
           </div>
         </div>
       </div>
@@ -565,21 +532,21 @@
           <div class="section-header-row">
             <div class="section-header-titlewrap">
               <h2>{{ $t('organization.share.sharedKnowledgeBase') }}</h2>
-              <t-popup placement="bottom-start" trigger="hover"
-                overlay-class-name="wk-popover org-permissions-popup-overlay"
-                :overlay-inner-style="permissionsHintPopupInnerStyle">
+              <Popover>
+                <PopoverTrigger as-child>
                 <button type="button" class="permissions-trigger-btn"
                   :aria-label="$t('organization.settings.permissionCalcFormula')"
                   :title="$t('organization.settings.permissionCalcFormula')">
-                  <t-icon name="info-circle" size="16px" />
+                  <AppIcon name="info-circle" :size="16" />
                 </button>
-                <template #content>
+                </PopoverTrigger>
+                <PopoverContent align="start" class="gs-ui wk-popover org-permissions-popup-overlay" :style="permissionsHintPopupInnerStyle">
                   <div class="permission-hint-popover">
                     <p class="permission-hint-title">{{ $t('organization.settings.sharePermissionLabel') }}</p>
                     <p class="permission-hint-desc">{{ $t('organization.settings.permissionCalcTip') }}</p>
                   </div>
-                </template>
-              </t-popup>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
           <p class="section-description">{{ $t('organization.settings.sharedDesc') }}</p>
@@ -594,20 +561,18 @@
           </div>
 
           <div v-if="sharesLoading && sharedKnowledgeBases.length === 0" class="loading-inline">
-            <t-loading size="small" />
+            <Spinner />
             <span>{{ $t('organization.sharedResources.loading') }}</span>
           </div>
           <div v-else-if="sharedKnowledgeBases.length === 0" class="empty-state">
-            <t-empty>
-              <template #description>
+            <Empty><EmptyDescription><template #description>
                 <p class="empty-state-title">{{ $t('organization.settings.noSharedKB') }}</p>
                 <p class="empty-state-desc">{{ $t('organization.settings.noSharedKBTip') }}</p>
-              </template>
-            </t-empty>
+              </template></EmptyDescription></Empty>
           </div>
           <div v-else class="data-table-shell shared-resources-table">
-            <t-table row-key="id" :data="sharedKnowledgeBases" :columns="sharedKbColumns" size="medium"
-              hover stripe :loading="sharesLoading" class="shared-kb-table">
+            <GsDataTable row-key="id" :data="sharedKnowledgeBases" :columns="sharedKbColumns"
+              hover  stripe :loading="sharesLoading" class="shared-kb-table">
               <template #name="{ row }">
                 <span class="resource-name" :title="row.knowledge_base_name">{{ row.knowledge_base_name }}</span>
               </template>
@@ -616,39 +581,32 @@
               </template>
               <template #created_at="{ row }">{{ formatDate(row.created_at) }}</template>
               <template #space_permission="{ row }">
-                <t-tag size="small" :theme="getPermissionTheme(row.permission)" variant="light">
+                <Badge :variant="tagVariant(getPermissionTheme(row.permission))">
                   {{ sharePermissionLabel(row.permission) }}
-                </t-tag>
+                </Badge>
               </template>
               <template #my_permission="{ row }">
-                <t-tag size="small"
-                  :theme="getPermissionTheme(row.my_permission ?? row.permission)" variant="light">
+                <Badge :variant="tagVariant(getPermissionTheme(row.my_permission ?? row.permission))">
                   {{ sharePermissionLabel(row.my_permission ?? row.permission) }}
-                </t-tag>
+                </Badge>
               </template>
               <template #actions="{ row }">
                 <div class="resource-row-actions">
-                  <t-tooltip :content="$t('knowledgeList.detail.goToKb')" placement="top">
-                    <t-button theme="primary" shape="square" variant="text" size="small"
-                      :aria-label="$t('knowledgeList.detail.goToKb')"
-                      @click.stop="handleShareClick(row)">
-                      <template #icon><t-icon name="browse" /></template>
-                    </t-button>
-                  </t-tooltip>
-                  <t-popconfirm v-if="isAdmin"
-                  :content="$t('organization.settings.removeShareConfirm', { name: row.knowledge_base_name || row.knowledge_base_id })"
-                  :confirm-btn="{ content: $t('common.confirm'), theme: 'danger' }"
-                  :cancel-btn="{ content: $t('common.cancel') }" placement="left"
-                  @confirm="handleRemoveShare(row)">
-                  <t-tooltip :content="$t('organization.settings.removeShareFromOrg')" placement="top">
-                    <t-button theme="danger" shape="square" variant="text" size="small" @click.stop>
-                      <template #icon><t-icon name="delete" /></template>
-                    </t-button>
-                  </t-tooltip>
-                </t-popconfirm>
+                  <GsTooltip :content="$t('knowledgeList.detail.goToKb')" side="top">
+                    <Button variant="ghost" size="icon-sm" :aria-label="$t('knowledgeList.detail.goToKb')" @click.stop="handleShareClick(row)" class="text-primary hover:text-primary"><AppIcon name="browse" />
+                      
+                    </Button>
+                  </GsTooltip>
+                  <GsConfirm v-if="isAdmin" :content="$t('organization.settings.removeShareConfirm', { name: row.knowledge_base_name || row.knowledge_base_id })" :confirm-text="$t('common.confirm')" destructive @confirm="handleRemoveShare(row)">
+                  <GsTooltip :content="$t('organization.settings.removeShareFromOrg')" side="top">
+                    <Button variant="ghost" size="icon-sm" @click.stop class="text-destructive hover:text-destructive"><AppIcon name="delete" />
+                      
+                    </Button>
+                  </GsTooltip>
+                </GsConfirm>
                 </div>
               </template>
-            </t-table>
+            </GsDataTable>
           </div>
         </div>
       </div>
@@ -659,21 +617,21 @@
           <div class="section-header-row">
             <div class="section-header-titlewrap">
               <h2>{{ $t('organization.settings.sharedAgents') }}</h2>
-              <t-popup placement="bottom-start" trigger="hover"
-                overlay-class-name="wk-popover org-permissions-popup-overlay"
-                :overlay-inner-style="permissionsHintPopupInnerStyle">
+              <Popover>
+                <PopoverTrigger as-child>
                 <button type="button" class="permissions-trigger-btn"
                   :aria-label="$t('organization.settings.sharedAgentsKbHintShort')"
                   :title="$t('organization.settings.sharedAgentsKbHintShort')">
-                  <t-icon name="info-circle" size="16px" />
+                  <AppIcon name="info-circle" :size="16" />
                 </button>
-                <template #content>
+                </PopoverTrigger>
+                <PopoverContent align="start" class="gs-ui wk-popover org-permissions-popup-overlay" :style="permissionsHintPopupInnerStyle">
                   <div class="permission-hint-popover">
                     <p class="permission-hint-title">{{ $t('organization.settings.sharedAgents') }}</p>
                     <p class="permission-hint-desc">{{ $t('organization.settings.sharedAgentsKbHint') }}</p>
                   </div>
-                </template>
-              </t-popup>
+                </PopoverContent>
+              </Popover>
             </div>
           </div>
           <p class="section-description">{{ $t('organization.settings.sharedAgentsDesc') }}</p>
@@ -688,16 +646,14 @@
           </div>
 
           <div v-if="sharedAgents.length === 0" class="empty-state">
-            <t-empty>
-              <template #description>
+            <Empty><EmptyDescription><template #description>
                 <p class="empty-state-title">{{ $t('organization.settings.noSharedAgents') }}</p>
                 <p class="empty-state-desc">{{ $t('organization.settings.noSharedAgentsTip') }}</p>
-              </template>
-            </t-empty>
+              </template></EmptyDescription></Empty>
           </div>
           <div v-else class="data-table-shell shared-resources-table">
-            <t-table row-key="id" :data="sharedAgents" :columns="sharedAgentColumns" size="medium" hover
-              stripe class="shared-agent-table">
+            <GsDataTable row-key="id" :data="sharedAgents" :columns="sharedAgentColumns" hover
+               stripe class="shared-agent-table">
               <template #name="{ row }">
                 <span class="resource-name" :title="row.agent_name || row.agent_id">{{ row.agent_name ||
                   row.agent_id }}</span>
@@ -716,24 +672,20 @@
                 <span class="resource-meta" :title="agentMcpScopeLabel(row)">{{ agentMcpScopeLabel(row) }}</span>
               </template>
               <template #permission>
-                <t-tag size="small" theme="default" variant="light">
+                <Badge variant="secondary">
                   {{ $t('organization.share.permissionReadonly') }}
-                </t-tag>
+                </Badge>
               </template>
               <template #actions="{ row }">
-                <t-popconfirm v-if="isAdmin"
-                  :content="$t('organization.settings.removeAgentShareConfirm', { name: row.agent_name || row.agent_id })"
-                  :confirm-btn="{ content: $t('common.confirm'), theme: 'danger' }"
-                  :cancel-btn="{ content: $t('common.cancel') }" placement="left"
-                  @confirm="handleRemoveAgentShare(row)">
-                  <t-tooltip :content="$t('organization.settings.removeShareFromOrg')" placement="top">
-                    <t-button theme="danger" shape="square" variant="text" size="small" @click.stop>
-                      <template #icon><t-icon name="delete" /></template>
-                    </t-button>
-                  </t-tooltip>
-                </t-popconfirm>
+                <GsConfirm v-if="isAdmin" :content="$t('organization.settings.removeAgentShareConfirm', { name: row.agent_name || row.agent_id })" :confirm-text="$t('common.confirm')" destructive @confirm="handleRemoveAgentShare(row)">
+                  <GsTooltip :content="$t('organization.settings.removeShareFromOrg')" side="top">
+                    <Button variant="ghost" size="icon-sm" @click.stop class="text-destructive hover:text-destructive"><AppIcon name="delete" />
+                      
+                    </Button>
+                  </GsTooltip>
+                </GsConfirm>
               </template>
-            </t-table>
+            </GsDataTable>
           </div>
         </div>
       </div>
@@ -741,18 +693,35 @@
     </div>
 
     <template #footer>
-      <t-button variant="outline" @click="modalShell.requestClose">{{ $t('common.cancel') }}</t-button>
-      <t-button v-if="isAdmin" theme="primary" :loading="submitting" @click="handleSave">
+      <Button variant="outline" @click="modalShell.requestClose">{{ $t('common.cancel') }}</Button>
+      <Button :disabled="submitting" v-if="isAdmin" @click="handleSave"><Spinner v-if="submitting" />
         {{ isCreateMode ? $t('common.create') : $t('common.save') }}
-      </t-button>
+      </Button>
     </template>
   </SettingsModalShell>
 </template>
 
 <script setup lang="ts">
+import GsDataTable from '@/components/gs/GsDataTable.vue'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Label } from '@/components/ui/label'
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useModalShell } from '@/composables/useModalShell'
 import SettingsModalShell from '@/components/SettingsModalShell.vue'
 import { useI18n } from 'vue-i18n'
@@ -830,6 +799,14 @@ const addMemberSubmitting = ref(false)
 const tenantSearchLoading = ref(false)
 const tenantSearchResults = ref<TenantInviteCandidate[]>([])
 const selectedTenantId = ref<number | null>(null)
+// Saisie de la recherche d'espace : comme le t-select d'avant, chaque frappe remet la recherche à zéro puis la relance.
+const tenantQuery = ref('')
+const onTenantQuery = (v: string) => {
+  tenantQuery.value = v
+  if (!v) selectedTenantId.value = null
+  handleTenantInputChange(v)
+  if (v) handleTenantSearch(v)
+}
 const selectedTenantCandidate = ref<TenantInviteCandidate | null>(null)
 const addMemberRole = ref<'admin' | 'editor' | 'viewer'>('viewer')
 
@@ -1397,15 +1374,15 @@ const handleApproveRequest = async (req: JoinRequestResponse, assignRole: 'viewe
       { requestType: req.request_type }
     )
     if (res.success) {
-      MessagePlugin.success(t('organization.settings.approveSuccess'))
+      toast.success(t('organization.settings.approveSuccess'))
       joinRequests.value = joinRequests.value.filter(r => r.id !== req.id)
       await refreshOrganizationAfterReview()
       return true
     }
-    MessagePlugin.error(res.message || t('organization.settings.reviewFailed'))
+    toast.error(res.message || t('organization.settings.reviewFailed'))
     return false
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.settings.reviewFailed'))
+    toast.error(error?.message || t('organization.settings.reviewFailed'))
     return false
   } finally {
     reviewingRequestId.value = null
@@ -1423,14 +1400,14 @@ const handleRejectRequest = async (req: JoinRequestResponse) => {
       { requestType: req.request_type }
     )
     if (res.success) {
-      MessagePlugin.success(t('organization.settings.rejectSuccess'))
+      toast.success(t('organization.settings.rejectSuccess'))
       joinRequests.value = joinRequests.value.filter(r => r.id !== req.id)
       await refreshOrganizationAfterReview()
     } else {
-      MessagePlugin.error(res.message || t('organization.settings.reviewFailed'))
+      toast.error(res.message || t('organization.settings.reviewFailed'))
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.settings.reviewFailed'))
+    toast.error(error?.message || t('organization.settings.reviewFailed'))
   } finally {
     reviewingRequestId.value = null
   }
@@ -1438,7 +1415,7 @@ const handleRejectRequest = async (req: JoinRequestResponse) => {
 
 const handleSave = async () => {
   if (!formData.value.name.trim()) {
-    MessagePlugin.warning(t('organization.nameRequired'))
+    toast.warning(t('organization.nameRequired'))
     currentSection.value = 'basic'
     return
   }
@@ -1453,11 +1430,11 @@ const handleSave = async () => {
         formData.value.avatar || undefined
       )
       if (result) {
-        MessagePlugin.success(t('organization.createSuccess'))
+        toast.success(t('organization.createSuccess'))
         emit('saved')
         handleClose()
       } else {
-        MessagePlugin.error(orgStore.error || t('organization.createFailed'))
+        toast.error(orgStore.error || t('organization.createFailed'))
       }
     } else {
       // 编辑模式
@@ -1472,15 +1449,15 @@ const handleSave = async () => {
         member_limit: formData.value.member_limit
       })
       if (result) {
-        MessagePlugin.success(t('common.saveSuccess'))
+        toast.success(t('common.saveSuccess'))
         emit('saved')
         handleClose()
       } else {
-        MessagePlugin.error(orgStore.error || t('common.saveFailed'))
+        toast.error(orgStore.error || t('common.saveFailed'))
       }
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.saveFailed'))
+    toast.error(error?.message || t('common.saveFailed'))
   } finally {
     submitting.value = false
   }
@@ -1495,13 +1472,13 @@ const handleRoleChange = async (member: OrganizationMember, newRole: string) => 
       newRole as 'admin' | 'editor' | 'viewer'
     )
     if (success) {
-      MessagePlugin.success(t('organization.roleUpdated'))
+      toast.success(t('organization.roleUpdated'))
     } else {
-      MessagePlugin.error(orgStore.error || t('organization.roleUpdateFailed'))
+      toast.error(orgStore.error || t('organization.roleUpdateFailed'))
       fetchMembers()
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.roleUpdateFailed'))
+    toast.error(error?.message || t('organization.roleUpdateFailed'))
     fetchMembers()
   }
 }
@@ -1512,12 +1489,12 @@ const confirmRemoveMember = async (member: OrganizationMember) => {
   try {
     const success = await orgStore.kickMember(props.orgId, member.tenant_id)
     if (success) {
-      MessagePlugin.success(t('organization.memberRemoved'))
+      toast.success(t('organization.memberRemoved'))
     } else {
-      MessagePlugin.error(orgStore.error || t('organization.memberRemoveFailed'))
+      toast.error(orgStore.error || t('organization.memberRemoveFailed'))
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.memberRemoveFailed'))
+    toast.error(error?.message || t('organization.memberRemoveFailed'))
   }
 }
 
@@ -1539,14 +1516,14 @@ const handleSubmitUpgrade = async () => {
       message: upgradeForm.value.message
     })
     if (res.success) {
-      MessagePlugin.success(t('organization.upgrade.submitSuccess'))
+      toast.success(t('organization.upgrade.submitSuccess'))
       hasPendingUpgrade.value = true
       upgradePopupVisible.value = false
     } else {
-      MessagePlugin.error(res.message || t('organization.upgrade.submitFailed'))
+      toast.error(res.message || t('organization.upgrade.submitFailed'))
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.upgrade.submitFailed'))
+    toast.error(error?.message || t('organization.upgrade.submitFailed'))
   } finally {
     upgradeSubmitting.value = false
   }
@@ -1638,15 +1615,15 @@ const handleAddMember = async () => {
       role: addMemberRole.value,
     })
     if (res.success) {
-      MessagePlugin.success(t('organization.addMember.success'))
+      toast.success(t('organization.addMember.success'))
       addMemberPopupVisible.value = false
       resetAddMemberDialog()
       fetchMembers() // 刷新成员列表
     } else {
-      MessagePlugin.error(res.message || t('organization.addMember.failed'))
+      toast.error(res.message || t('organization.addMember.failed'))
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.addMember.failed'))
+    toast.error(error?.message || t('organization.addMember.failed'))
   } finally {
     addMemberSubmitting.value = false
   }
@@ -1654,6 +1631,7 @@ const handleAddMember = async () => {
 
 // 重置添加成员弹窗
 const resetAddMemberDialog = () => {
+  tenantQuery.value = ''
   handleTenantInputChange('')
   selectedTenantId.value = null
   addMemberRole.value = 'viewer'
@@ -1674,13 +1652,13 @@ const refreshInviteCode = async () => {
     const code = await orgStore.refreshInviteCode(props.orgId)
     if (code) {
       inviteCode.value = code
-      MessagePlugin.success(t('organization.inviteCodeRefreshed'))
+      toast.success(t('organization.inviteCodeRefreshed'))
       await fetchOrgDetail()
     } else {
-      MessagePlugin.error(orgStore.error || t('organization.inviteCodeRefreshFailed'))
+      toast.error(orgStore.error || t('organization.inviteCodeRefreshFailed'))
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.inviteCodeRefreshFailed'))
+    toast.error(error?.message || t('organization.inviteCodeRefreshFailed'))
   } finally {
     refreshingCode.value = false
   }
@@ -1693,14 +1671,14 @@ const handleValidityChange = async (value: number) => {
       invite_code_validity_days: value
     })
     if (result) {
-      MessagePlugin.success(t('common.saveSuccess'))
+      toast.success(t('common.saveSuccess'))
     } else {
       formData.value.invite_code_validity_days = orgInfo.value?.invite_code_validity_days ?? 7
-      MessagePlugin.error(orgStore.error || t('common.saveFailed'))
+      toast.error(orgStore.error || t('common.saveFailed'))
     }
   } catch (error: any) {
     formData.value.invite_code_validity_days = orgInfo.value?.invite_code_validity_days ?? 7
-    MessagePlugin.error(error?.message || t('common.saveFailed'))
+    toast.error(error?.message || t('common.saveFailed'))
   }
 }
 
@@ -1712,16 +1690,16 @@ const handleApprovalToggle = async (value: boolean) => {
       require_approval: value
     })
     if (result) {
-      MessagePlugin.success(t('common.saveSuccess'))
+      toast.success(t('common.saveSuccess'))
     } else {
       // 回滚
       formData.value.require_approval = !value
-      MessagePlugin.error(orgStore.error || t('common.saveFailed'))
+      toast.error(orgStore.error || t('common.saveFailed'))
     }
   } catch (error: any) {
     // 回滚
     formData.value.require_approval = !value
-    MessagePlugin.error(error?.message || t('common.saveFailed'))
+    toast.error(error?.message || t('common.saveFailed'))
   }
 }
 
@@ -1733,14 +1711,14 @@ const handleSearchableToggle = async (value: boolean) => {
       searchable: value
     })
     if (result) {
-      MessagePlugin.success(t('common.saveSuccess'))
+      toast.success(t('common.saveSuccess'))
     } else {
       formData.value.searchable = !value
-      MessagePlugin.error(orgStore.error || t('common.saveFailed'))
+      toast.error(orgStore.error || t('common.saveFailed'))
     }
   } catch (error: any) {
     formData.value.searchable = !value
-    MessagePlugin.error(error?.message || t('common.saveFailed'))
+    toast.error(error?.message || t('common.saveFailed'))
   }
 }
 
@@ -1758,13 +1736,13 @@ const handleRemoveShare = async (share: KnowledgeBaseShare) => {
       props.orgId
     )
     if (res.success) {
-      MessagePlugin.success(t('organization.settings.removeShareSuccess'))
+      toast.success(t('organization.settings.removeShareSuccess'))
       sharedKnowledgeBases.value = sharedKnowledgeBases.value.filter(s => s.id !== share.id)
     } else {
-      MessagePlugin.error(res.message || t('organization.settings.removeShareFailed'))
+      toast.error(res.message || t('organization.settings.removeShareFailed'))
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.settings.removeShareFailed'))
+    toast.error(error?.message || t('organization.settings.removeShareFailed'))
   }
 }
 
@@ -1773,13 +1751,13 @@ const handleRemoveAgentShare = async (share: AgentShareResponse) => {
   try {
     const res = await orgStore.unshareAgent(share.agent_id, share.id, props.orgId)
     if (res.success) {
-      MessagePlugin.success(t('organization.settings.removeShareSuccess'))
+      toast.success(t('organization.settings.removeShareSuccess'))
       sharedAgents.value = sharedAgents.value.filter(s => s.id !== share.id)
     } else {
-      MessagePlugin.error(res.message || t('organization.settings.removeShareFailed'))
+      toast.error(res.message || t('organization.settings.removeShareFailed'))
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('organization.settings.removeShareFailed'))
+    toast.error(error?.message || t('organization.settings.removeShareFailed'))
   }
 }
 
@@ -2602,8 +2580,8 @@ watch(addMemberPopupVisible, (visible) => {
     font-size: var(--app-text-md);
   }
 
-  :deep(.t-table td),
-  :deep(.t-table th) {
+  :deep(td),
+  :deep(th) {
     padding-top: 12px;
     padding-bottom: 12px;
   }
@@ -2615,7 +2593,7 @@ watch(addMemberPopupVisible, (visible) => {
     box-sizing: border-box;
   }
 
-  :deep(.member-role-select.t-select) {
+  :deep(.member-role-select) {
     width: 100%;
   }
 }
@@ -2624,7 +2602,7 @@ watch(addMemberPopupVisible, (visible) => {
   overflow: visible;
   max-height: none;
 
-  :deep(.t-table__content) {
+  :deep([data-slot="table-container"]) {
     overflow: visible !important;
     max-height: none !important;
   }

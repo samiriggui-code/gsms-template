@@ -2,23 +2,24 @@
   <Teleport to="body">
     <div v-if="notice && undoable && box" class="page-fill-notice" data-assistant-ignore role="status"
       :style="{ left: `${box.left}px`, top: `${box.top}px` }" @mouseenter="pause" @mouseleave="resume">
-      <t-icon name="ai-edit" class="page-fill-notice__icon" />
+      <AppIcon name="ai-edit" class="page-fill-notice__icon" />
       <span class="page-fill-notice__text">{{ t('assistant.fillNotice.title', { count: notice.count }) }}</span>
       <button type="button" class="page-fill-notice__btn" :disabled="undoing" @click="undo">
         {{ t('assistant.fillNotice.undo') }}
       </button>
       <button type="button" class="page-fill-notice__close" :aria-label="t('assistant.fillNotice.dismiss')"
         @click="dismiss">
-        <t-icon name="close" />
+        <AppIcon name="close" />
       </button>
     </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { canUndoFill, lastPageFill, undoFill, type PageFillNotice } from '@/utils/pageFill'
 
 const SHOW_MS = 10_000
@@ -82,7 +83,7 @@ async function undo() {
   undoing.value = true
   try {
     const { skipped } = await undoFill(current.key)
-    if (skipped > 0) MessagePlugin.warning(t('agentStream.pageEdit.undoSkipped', { count: skipped }))
+    if (skipped > 0) toast.warning(t('agentStream.pageEdit.undoSkipped', { count: skipped }))
   } finally {
     undoing.value = false
     dismiss()

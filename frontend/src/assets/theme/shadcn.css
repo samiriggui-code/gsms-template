@@ -37,6 +37,24 @@
 @source "../../views/espace-ia/BriefReaderBar.vue";
 @source "../../views/pilotage";
 @source "../../components/pilotage";
+/* Lot 6 : agents, automatisations, intégrations, espaces partagés, Productions, Assistant */
+@source "../../views/agent";
+@source "../../views/automation";
+@source "../../views/integrations";
+@source "../../views/toolbox";
+@source "../../views/artifacts";
+@source "../../views/organization";
+@source "../../views/espace-ia";
+@source "../../components/assistant";
+@source "../../components/credentials";
+@source "../../components/AgentShareSettings.vue";
+@source "../../components/AgentSelector.vue";
+@source "../../components/AgentEmbedChannelPanel.vue";
+@source "../../components/EmbedChannelPreview.vue";
+@source "../../components/IMChannelPanel.vue";
+@source "../../components/IntegrationsAgentFilter.vue";
+@source "../../components/ShareToSpaceOrgSelect.vue";
+@source "../../components/SpotlightGuide.vue";
 /* Lot 5 : bases de connaissances */
 @source "../../views/knowledge";
 @source "../../components/page-kit";

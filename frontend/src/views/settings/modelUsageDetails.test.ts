@@ -36,7 +36,8 @@ test('referenced knowledge bases and agents open their relevant configuration pa
   )
   assert.match(agentListSource, /const agent = resolveAgentForEdit\([\s\S]*if \(!agent\) return[\s\S]*router\.replace/)
   // 加载遮罩由 SettingsModalShell 的 :loading 渲染（旧写法是模板内 v-if），两种都接受
-  assert.match(agentEditorSource, /(?:v-if|:loading)="editorInitializing"[\s\S]*:disabled="editorInitializing"/)
+  // Lot 6 (shadcn-vue) : le bouton d'enregistrement est aussi désactivé pendant l'enregistrement.
+  assert.match(agentEditorSource, /(?:v-if|:loading)="editorInitializing"[\s\S]*:disabled="editorInitializing(?: \|\| saving)?"/)
   assert.match(agentEditorSource, /generation !== editorInitializationGeneration \|\| !props\.visible/)
   // Lot 5 (shadcn-vue) : le bouton d'envoi, sans :loading, est désactivé pendant le chargement et l'enregistrement.
   assert.match(knowledgeBaseEditorSource, /(?:v-if|:loading)="loading"[\s\S]*:disabled="loading(?: \|\| saving)?"/)

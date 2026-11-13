@@ -9,7 +9,7 @@ const source = readFileSync(new URL('./AgentEditorModal.vue', import.meta.url), 
 test('editing an agent closes the editor after a successful save', () => {
   assert.match(
     source,
-    /await updateAgent\(formData\.value\.id, payload\);\s*MessagePlugin\.success\(t\('agent\.messages\.updated'\)\);\s*emit\('success'\);\s*handleClose\(\);/
+    /await updateAgent\(formData\.value\.id, payload\);\s*toast\.success\(t\('agent\.messages\.updated'\)\);\s*emit\('success'\);\s*handleClose\(\);/
   )
 })
 
@@ -98,7 +98,7 @@ test('the section description matches what the mode actually shows', () => {
 test('history turns can be raised beyond the old 20 cap', () => {
   // KnowledgeQA history is capped by turns alone; 20 was too tight for the
   // windows current models have.
-  const input = source.match(/<t-input-number v-model="formData\.config\.history_turns"[^>]*>/)
+  const input = source.match(/<NumberField v-model="formData\.config\.history_turns"[^>]*>/)
   assert.ok(input, 'expected to find the history turns input')
   assert.match(input[0], /:max="100"/)
 })

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { fixture, flush } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 import type { TenantInviteCandidate } from '../../api/organization'
 
 const SEARCH_DELAY_MS = 300
@@ -42,7 +43,9 @@ async function setup(t: TestContext) {
   const { vm, close } = f.component(new URL('./OrganizationSettingsModal.vue', import.meta.url), {
     'vue-router': { useRouter: () => ({ push() {} }) },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: messages },
+    ...shadcnStubs,
+    // Lot 6 : les messages passent par toast (vue-sonner), avec le même espion.
+    'vue-sonner': { toast: messages },
     '@/stores/organization': { useOrganizationStore: () => organizationStore },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true, canAccessAllTenants: false }) },
     '@/composables/useModalShell': { useModalShell: () => ({ markClean() {}, requestClose() {} }) },

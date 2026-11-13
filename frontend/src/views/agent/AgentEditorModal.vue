@@ -3,18 +3,18 @@
     :title="editorMode === 'create' ? $t('agent.editor.createTitle') : $t('agent.editor.editTitle')"
     v-model="currentSection" :nav-groups="navGroups" :loading="editorInitializing" :z-index="1000"
     nav-guide="agent-editor-sidebar" nav-item-guide-prefix="agent-editor-nav" @close="modalShell.requestClose">
-    <div ref="contentWrapperRef" class="content-wrapper" :class="{ 'content-wrapper--prompts': currentSection === 'prompts' }">
+    <div ref="contentWrapperRef" class="content-wrapper gs-ui" :class="{ 'content-wrapper--prompts': currentSection === 'prompts' }">
       <!-- 基础设置 -->
       <div v-show="currentSection === 'basic'" class="section">
         <div class="section-header">
           <div class="section-header-title">
             <h2>{{ $t('agent.editor.basicInfo') }}</h2>
-            <t-tooltip v-if="isBuiltinAgent" :content="$t('agentEditor.builtinHint')" placement="top">
+            <GsTooltip v-if="isBuiltinAgent" :content="$t('agentEditor.builtinHint')" side="top">
               <span class="builtin-agent-hint" tabindex="0" role="img"
                 :aria-label="$t('agentEditor.builtinHint')">
-                <t-icon name="info-circle" />
+                <AppIcon name="info-circle" />
               </span>
-            </t-tooltip>
+            </GsTooltip>
           </div>
           <p class="section-description">{{ $t('agent.editor.basicInfoDesc') }}</p>
         </div>
@@ -29,12 +29,11 @@
             <div class="setting-control">
               <div class="agent-id-field">
                 <code class="agent-id-value" :title="editorAgent.id">{{ editorAgent.id }}</code>
-                <t-tooltip :content="$t('common.copy')" placement="top">
-                  <t-button theme="default" size="small" variant="text" class="agent-id-copy"
-                    @click="copyAgentId">
-                    <t-icon name="file-copy" />
-                  </t-button>
-                </t-tooltip>
+                <GsTooltip :content="$t('common.copy')" side="top">
+                  <Button variant="ghost" size="sm" @click="copyAgentId" class="agent-id-copy">
+                    <AppIcon name="file-copy" />
+                  </Button>
+                </GsTooltip>
               </div>
             </div>
           </div>
@@ -49,12 +48,12 @@
               <div class="integration-inline">
                 <button type="button" class="integration-inline__stat integration-inline__link" @click="gotoIntegrations('im')">
                   <span>{{ $t('integrations.tabs.im') }} · {{ agentIMChannelCount }}</span>
-                  <t-icon name="chevron-right" size="14px" />
+                  <AppIcon name="chevron-right" :size="14" />
                 </button>
                 <span class="integration-inline__sep" aria-hidden="true">|</span>
                 <button type="button" class="integration-inline__stat integration-inline__link" @click="gotoIntegrations('embed')">
                   <span>{{ $t('integrations.tabs.embed') }} · {{ agentEmbedChannelCount }}</span>
-                  <t-icon name="chevron-right" size="14px" />
+                  <AppIcon name="chevron-right" :size="14" />
                 </button>
               </div>
             </div>
@@ -68,14 +67,14 @@
                 $t('agent.editor.normalDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-radio-group v-model="agentMode" :disabled="isBuiltinAgent" data-guide="agent-create-mode">
-                <t-radio-button value="quick-answer">
+              <ToggleGroup type="single" variant="outline" :model-value="agentMode" :disabled="isBuiltinAgent" data-guide="agent-create-mode" @update:model-value="(v) => { if (v) { agentMode = v as typeof agentMode } }">
+                <ToggleGroupItem value="quick-answer" class="px-3">
                   {{ $t('agent.type.normal') }}
-                </t-radio-button>
-                <t-radio-button value="smart-reasoning">
+                </ToggleGroupItem>
+                <ToggleGroupItem value="smart-reasoning" class="px-3">
                   {{ $t('agent.type.agent') }}
-                </t-radio-button>
-              </t-radio-group>
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
           </div>
 
@@ -89,16 +88,22 @@
                 agentTypePresetDescription(activeAgentTypePreset) }}</p>
             </div>
             <div class="setting-control">
-              <t-select :value="agentType" @change="onAgentTypeChange" :disabled="isBuiltinAgent"
-                :placeholder="$t('agentEditor.agentType.label')" :options="agentTypeSelectOptions"
-                :popup-props="{ overlayClassName: 'agent-type-popup' }" class="agent-type-select">
-                <template #option="{ option }">
-                  <div class="agent-type-option">
-                    <span class="agent-type-option-label">{{ option.label }}</span>
-                    <span v-if="option.desc" class="agent-type-option-desc">{{ option.desc }}</span>
-                  </div>
-                </template>
-              </t-select>
+              <Select :model-value="agentType" :disabled="isBuiltinAgent"
+                @update:model-value="(v) => { if (v) onAgentTypeChange(v as AgentType) }">
+                <SelectTrigger class="agent-type-select w-full" :aria-label="$t('agentEditor.agentType.label')">
+                  <SelectValue :placeholder="$t('agentEditor.agentType.label')">
+                    {{ agentTypeSelectOptions.find((o) => o.value === agentType)?.label }}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent class="agent-type-popup">
+                  <SelectItem v-for="option in agentTypeSelectOptions" :key="option.value" :value="option.value">
+                    <div class="agent-type-option">
+                      <span class="agent-type-option-label">{{ option.label }}</span>
+                      <span v-if="option.desc" class="agent-type-option-desc">{{ option.desc }}</span>
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -113,12 +118,11 @@
               <div class="name-input-wrapper">
                 <!-- 内置智能体使用简洁图标 -->
                 <div v-if="isBuiltinAgent" class="builtin-avatar" :class="isAgentMode ? 'agent' : 'normal'">
-                  <t-icon :name="isAgentMode ? 'control-platform' : 'chat'" size="24px" />
+                  <AppIcon :name="isAgentMode ? 'control-platform' : 'chat'" :size="24" />
                 </div>
                 <!-- 自定义智能体使用 AgentAvatar -->
                 <AgentAvatar v-else :name="formData.name || '?'" size="medium" />
-                <t-input v-model="formData.name" :placeholder="$t('agent.editor.namePlaceholder')"
-                  class="name-input" :disabled="isBuiltinAgent" />
+                <Input v-model="formData.name" :placeholder="$t('agent.editor.namePlaceholder')" class="name-input" :disabled="isBuiltinAgent" />
               </div>
             </div>
           </div>
@@ -130,9 +134,7 @@
               <p class="desc">{{ $t('agentEditor.desc.description') }}</p>
             </div>
             <div class="setting-control">
-              <t-textarea v-model="formData.description"
-                :placeholder="$t('agent.editor.descriptionPlaceholder')"
-                :autosize="{ minRows: 2, maxRows: 4 }" :disabled="isBuiltinAgent" />
+              <Textarea v-model="formData.description" :placeholder="$t('agent.editor.descriptionPlaceholder')" rows="2" :disabled="isBuiltinAgent" class="max-h-[104px]" />
             </div>
           </div>
 
@@ -145,7 +147,7 @@
               <p class="desc">{{ $t('agentEditor.desc.memoryEnabled') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.memory_enabled" />
+              <Switch v-model="formData.config.memory_enabled" />
             </div>
           </div>
 
@@ -187,21 +189,17 @@
               <p class="desc">{{ $t('agentEditor.desc.promptInheritance') }}</p>
               <div class="placeholder-tags">
                 <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
-                <t-tooltip v-for="placeholder in availablePlaceholders" :key="placeholder.name"
-                  :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')"
-                  placement="top">
+                <GsTooltip v-for="placeholder in availablePlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
                   <span class="placeholder-tag" @click="handlePlaceholderClick('system', placeholder.name)"
                     v-text="'{{' + placeholder.name + '}}'"></span>
-                </t-tooltip>
+                </GsTooltip>
                 <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
               </div>
             </div>
             <div class="setting-control setting-control-full" style="position: relative;">
               <!-- Agent模式：统一提示词（使用 {{web_search_status}} 占位符动态控制行为） -->
               <div v-if="isAgentMode" class="textarea-with-template textarea-with-assistant">
-                <t-textarea ref="promptTextareaRef" v-model="formData.config.system_prompt"
-                  :placeholder="systemPromptPlaceholder" :autosize="{ minRows: 10, maxRows: 25 }"
-                  @input="handlePromptInput" class="system-prompt-textarea" />
+                <Textarea v-model="formData.config.system_prompt" ref="promptTextareaRef" :placeholder="systemPromptPlaceholder" rows="10" class="system-prompt-textarea max-h-[566px]" @update:model-value="handlePromptInput" />
                 <AssistantActionButton class="prompt-assistant-action"
                   :label="$t(formData.config.system_prompt?.trim() ? 'assistant.actions.refinePrompt' : 'assistant.actions.writePrompt')"
                   :query="$t(formData.config.system_prompt?.trim() ? 'assistant.prompts.refinePrompt' : 'assistant.prompts.writePrompt')"
@@ -212,9 +210,7 @@
               </div>
               <!-- 普通模式：单个提示词 -->
               <div v-else class="textarea-with-template textarea-with-assistant">
-                <t-textarea ref="promptTextareaRef" v-model="formData.config.system_prompt"
-                  :placeholder="systemPromptPlaceholder" :autosize="{ minRows: 10, maxRows: 25 }"
-                  @input="handlePromptInput" class="system-prompt-textarea" />
+                <Textarea v-model="formData.config.system_prompt" ref="promptTextareaRef" :placeholder="systemPromptPlaceholder" rows="10" class="system-prompt-textarea max-h-[566px]" @update:model-value="handlePromptInput" />
                 <AssistantActionButton class="prompt-assistant-action"
                   :label="$t(formData.config.system_prompt?.trim() ? 'assistant.actions.refinePrompt' : 'assistant.actions.writePrompt')"
                   :query="$t(formData.config.system_prompt?.trim() ? 'assistant.prompts.refinePrompt' : 'assistant.prompts.writePrompt')"
@@ -253,20 +249,16 @@
                 $t('agentEditor.desc.leaveEmptyDefault') : '' }}</p>
               <div class="placeholder-tags">
                 <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
-                <t-tooltip v-for="placeholder in contextTemplatePlaceholders" :key="placeholder.name"
-                  :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')"
-                  placement="top">
+                <GsTooltip v-for="placeholder in contextTemplatePlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
                   <span class="placeholder-tag" @click="handlePlaceholderClick('context', placeholder.name)"
                     v-text="'{{' + placeholder.name + '}}'"></span>
-                </t-tooltip>
+                </GsTooltip>
                 <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
               </div>
             </div>
             <div class="setting-control setting-control-full" style="position: relative;">
               <div class="textarea-with-template">
-                <t-textarea ref="contextTemplateTextareaRef" v-model="formData.config.context_template"
-                  :placeholder="contextTemplatePlaceholder" :autosize="{ minRows: 8, maxRows: 20 }"
-                  @input="handleContextTemplateInput" class="system-prompt-textarea" />
+                <Textarea v-model="formData.config.context_template" ref="contextTemplateTextareaRef" :placeholder="contextTemplatePlaceholder" rows="8" class="system-prompt-textarea max-h-[456px]" @update:model-value="handleContextTemplateInput" />
                 <PromptTemplateSelector type="contextTemplate" position="corner"
                   :hasKnowledgeBase="hasKnowledgeBase" @select="handleContextTemplateSelect"
                   @reset-default="handleContextTemplateSelect" />
@@ -306,40 +298,30 @@
                 <template v-else>
                   <div class="intent-toggle-group" role="tablist"
                     :aria-label="$t('agentEditor.intentPrompts.intentLabel')">
-                    <t-button v-for="template in intentPromptTemplates" :key="template.id" theme="default"
-                      variant="outline" size="small" class="intent-toggle-btn"
-                      :class="{ 'intent-toggle-btn--active': selectedIntent === template.id }"
-                      :disabled="props.readOnly" @click="selectedIntent = template.id">
+                    <Button variant="outline" size="sm" :disabled="props.readOnly" v-for="template in intentPromptTemplates" :key="template.id" :class="{ 'intent-toggle-btn--active': selectedIntent === template.id }" @click="selectedIntent = template.id" class="intent-toggle-btn">
                       <span class="intent-toggle-label">
                         {{ template.name || template.id }}
-                        <t-tooltip v-if="isIntentCustomized(template.id)"
-                          :content="$t('agentEditor.intentPrompts.customized')" placement="top">
+                        <GsTooltip v-if="isIntentCustomized(template.id)" :content="$t('agentEditor.intentPrompts.customized')" side="top">
                           <span class="intent-toggle-dot" />
-                        </t-tooltip>
+                        </GsTooltip>
                       </span>
-                    </t-button>
+                    </Button>
                   </div>
                   <p v-if="currentIntentTemplateDesc" class="intent-active-desc">{{ currentIntentTemplateDesc
                   }}</p>
 
                   <div v-if="placeholderData.system_prompt.length > 0" class="placeholder-tags">
                     <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
-                    <t-tooltip v-for="placeholder in placeholderData.system_prompt" :key="placeholder.name"
-                      :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')"
-                      placement="top">
+                    <GsTooltip v-for="placeholder in placeholderData.system_prompt" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
                       <span class="placeholder-tag"
                         @click="handlePlaceholderClick('intent', placeholder.name)"
                         v-text="'{{' + placeholder.name + '}}'" />
-                    </t-tooltip>
+                    </GsTooltip>
                     <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                   </div>
 
                   <div class="textarea-with-template">
-                    <t-textarea ref="intentPromptTextareaRef" v-model="intentEditorValue"
-                      class="system-prompt-textarea" :autosize="{ minRows: 10, maxRows: 25 }"
-                      :disabled="props.readOnly || !selectedIntent"
-                      :placeholder="currentIntentTemplate?.content || $t('agentEditor.intentPrompts.promptPlaceholder')"
-                      @input="handleIntentPromptInput" />
+                    <Textarea v-model="intentEditorValue" ref="intentPromptTextareaRef" rows="10" :disabled="props.readOnly || !selectedIntent" :placeholder="currentIntentTemplate?.content || $t('agentEditor.intentPrompts.promptPlaceholder')" class="system-prompt-textarea max-h-[566px]" @update:model-value="handleIntentPromptInput" />
                     <PromptTemplateSelector type="intentPrompt" position="corner" :intent-id="selectedIntent"
                       :show-template-picker="false" @reset-default="resetCurrentIntentPrompt" />
                   </div>
@@ -376,21 +358,17 @@
                 <p class="desc">{{ $t('agentEditor.desc.rewriteSystemPrompt') }}</p>
                 <div class="placeholder-tags" v-if="rewriteSystemPlaceholders.length > 0">
                   <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
-                  <t-tooltip v-for="placeholder in rewriteSystemPlaceholders" :key="placeholder.name"
-                    :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')"
-                    placement="top">
+                  <GsTooltip v-for="placeholder in rewriteSystemPlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
                     <span class="placeholder-tag"
                       @click="handlePlaceholderClick('rewriteSystem', placeholder.name)"
                       v-text="'{{' + placeholder.name + '}}'"></span>
-                  </t-tooltip>
+                  </GsTooltip>
                   <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                 </div>
               </div>
               <div class="setting-control setting-control-full" style="position: relative;">
                 <div class="textarea-with-template">
-                  <t-textarea ref="rewriteSystemTextareaRef" v-model="formData.config.rewrite_prompt_system"
-                    :placeholder="defaultRewritePromptSystem || $t('agent.editor.rewritePromptSystemPlaceholder')"
-                    :autosize="{ minRows: 4, maxRows: 10 }" @input="handleRewriteSystemInput" />
+                  <Textarea v-model="formData.config.rewrite_prompt_system" ref="rewriteSystemTextareaRef" :placeholder="defaultRewritePromptSystem || $t('agent.editor.rewritePromptSystemPlaceholder')" rows="4" class="max-h-[236px]" @update:model-value="handleRewriteSystemInput" />
                   <PromptTemplateSelector type="rewrite" position="corner" @select="handleRewriteTemplateSelect"
                     @reset-default="handleRewriteTemplateSelect" />
                 </div>
@@ -421,21 +399,17 @@
                 <p class="desc">{{ $t('agentEditor.desc.rewriteUserPrompt') }}</p>
                 <div class="placeholder-tags" v-if="rewritePlaceholders.length > 0">
                   <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
-                  <t-tooltip v-for="placeholder in rewritePlaceholders" :key="placeholder.name"
-                    :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')"
-                    placement="top">
+                  <GsTooltip v-for="placeholder in rewritePlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
                     <span class="placeholder-tag"
                       @click="handlePlaceholderClick('rewriteUser', placeholder.name)"
                       v-text="'{{' + placeholder.name + '}}'"></span>
-                  </t-tooltip>
+                  </GsTooltip>
                   <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                 </div>
               </div>
               <div class="setting-control setting-control-full" style="position: relative;">
                 <div class="textarea-with-template">
-                  <t-textarea ref="rewriteUserTextareaRef" v-model="formData.config.rewrite_prompt_user"
-                    :placeholder="defaultRewritePromptUser || $t('agent.editor.rewritePromptUserPlaceholder')"
-                    :autosize="{ minRows: 4, maxRows: 10 }" @input="handleRewriteUserInput" />
+                  <Textarea v-model="formData.config.rewrite_prompt_user" ref="rewriteUserTextareaRef" :placeholder="defaultRewritePromptUser || $t('agent.editor.rewritePromptUserPlaceholder')" rows="4" class="max-h-[236px]" @update:model-value="handleRewriteUserInput" />
                   <PromptTemplateSelector type="rewrite" position="corner" @select="handleRewriteTemplateSelect"
                     @reset-default="handleRewriteTemplateSelect" />
                 </div>
@@ -469,10 +443,10 @@
                 <p class="desc">{{ $t('agentEditor.desc.fallbackStrategy') }}</p>
               </div>
               <div class="setting-control">
-                <t-radio-group v-model="formData.config.fallback_strategy">
-                  <t-radio-button value="fixed">{{ $t('agentEditor.fallback.fixed') }}</t-radio-button>
-                  <t-radio-button value="model">{{ $t('agentEditor.fallback.model') }}</t-radio-button>
-                </t-radio-group>
+                <ToggleGroup type="single" variant="outline" :model-value="formData.config.fallback_strategy" @update:model-value="(v) => { if (v) { formData.config.fallback_strategy = v as typeof formData.config.fallback_strategy } }">
+                  <ToggleGroupItem value="fixed" class="px-3">{{ $t('agentEditor.fallback.fixed') }}</ToggleGroupItem>
+                  <ToggleGroupItem value="model" class="px-3">{{ $t('agentEditor.fallback.model') }}</ToggleGroupItem>
+                </ToggleGroup>
               </div>
             </div>
 
@@ -484,9 +458,7 @@
               </div>
               <div class="setting-control setting-control-full">
                 <div class="textarea-with-template">
-                  <t-textarea v-model="formData.config.fallback_response"
-                    :placeholder="defaultFallbackResponse || $t('agent.editor.fallbackResponsePlaceholder')"
-                    :autosize="{ minRows: 2, maxRows: 6 }" />
+                  <Textarea v-model="formData.config.fallback_response" :placeholder="defaultFallbackResponse || $t('agent.editor.fallbackResponsePlaceholder')" rows="2" class="max-h-[148px]" />
                   <PromptTemplateSelector type="fallback" position="corner" fallbackMode="fixed"
                     @select="handleFallbackResponseTemplateSelect"
                     @reset-default="handleFallbackResponseTemplateSelect" />
@@ -501,21 +473,17 @@
                 <p class="desc">{{ $t('agentEditor.desc.fallbackPrompt') }}</p>
                 <div class="placeholder-tags" v-if="fallbackPlaceholders.length > 0">
                   <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
-                  <t-tooltip v-for="placeholder in fallbackPlaceholders" :key="placeholder.name"
-                    :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')"
-                    placement="top">
+                  <GsTooltip v-for="placeholder in fallbackPlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
                     <span class="placeholder-tag"
                       @click="handlePlaceholderClick('fallback', placeholder.name)"
                       v-text="'{{' + placeholder.name + '}}'"></span>
-                  </t-tooltip>
+                  </GsTooltip>
                   <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                 </div>
               </div>
               <div class="setting-control setting-control-full" style="position: relative;">
                 <div class="textarea-with-template">
-                  <t-textarea ref="fallbackPromptTextareaRef" v-model="formData.config.fallback_prompt"
-                    :placeholder="defaultFallbackPrompt || $t('agent.editor.fallbackPromptPlaceholder')"
-                    :autosize="{ minRows: 4, maxRows: 10 }" @input="handleFallbackPromptInput" />
+                  <Textarea v-model="formData.config.fallback_prompt" ref="fallbackPromptTextareaRef" :placeholder="defaultFallbackPrompt || $t('agent.editor.fallbackPromptPlaceholder')" rows="4" class="max-h-[236px]" @update:model-value="handleFallbackPromptInput" />
                   <PromptTemplateSelector type="fallback" position="corner" fallbackMode="model"
                     @select="handleFallbackPromptTemplateSelect"
                     @reset-default="handleFallbackPromptTemplateSelect" />
@@ -581,7 +549,7 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.temperature" :min="0" :max="1" :step="0.1" />
+                <Slider :model-value="[formData.config.temperature ?? 0]" class="min-w-0 flex-1" :min="0" :max="1" :step="0.1" @update:model-value="(v) => { if (v) formData.config.temperature = v[0] }" />
                 <span class="slider-value">{{ formData.config.temperature }}</span>
               </div>
             </div>
@@ -596,17 +564,16 @@
               </p>
             </div>
             <div class="setting-control max-tokens-control">
-              <t-radio-group v-model="maxCompletionTokensMode">
-                <t-radio-button value="default">{{ $t('agent.editor.maxCompletionTokensDefault')
-                  }}</t-radio-button>
-                <t-radio-button value="custom">{{ $t('agent.editor.maxCompletionTokensCustom')
-                  }}</t-radio-button>
-              </t-radio-group>
+              <ToggleGroup type="single" variant="outline" :model-value="maxCompletionTokensMode" @update:model-value="(v) => { if (v) { maxCompletionTokensMode = v as typeof maxCompletionTokensMode } }">
+                <ToggleGroupItem value="default" class="px-3">{{ $t('agent.editor.maxCompletionTokensDefault')
+                  }}</ToggleGroupItem>
+                <ToggleGroupItem value="custom" class="px-3">{{ $t('agent.editor.maxCompletionTokensCustom')
+                  }}</ToggleGroupItem>
+              </ToggleGroup>
               <span v-if="maxCompletionTokensMode === 'default'" class="max-tokens-value">
                 {{ effectiveDefaultMaxCompletionTokens }}
               </span>
-              <t-input-number v-else v-model="formData.config.max_completion_tokens" :min="100" :max="100000"
-                :step="100" theme="column" />
+              <NumberField v-else v-model="formData.config.max_completion_tokens" :min="100" :max="100000" :step="100" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -623,16 +590,19 @@
               </p>
             </div>
             <div class="setting-control">
-              <t-select v-model="reasoningEffortLevel" class="reasoning-effort-select"
-                :popup-props="{ overlayClassName: 'reasoning-level-select-popup' }">
-                <t-option v-for="level in reasoningEffortOptions" :key="level" :value="level"
-                  :label="$t(levelLabelKey(level))" :show-overflow-tooltip="false">
-                  <div class="reasoning-level-option">
-                    <span class="reasoning-level-option__title">{{ $t(levelLabelKey(level)) }}</span>
-                    <span class="reasoning-level-option__hint">{{ $t(levelDescriptionKey(level)) }}</span>
-                  </div>
-                </t-option>
-              </t-select>
+              <Select v-model="reasoningEffortLevel">
+                <SelectTrigger class="reasoning-effort-select w-full">
+                  <SelectValue>{{ $t(levelLabelKey(reasoningEffortLevel)) }}</SelectValue>
+                </SelectTrigger>
+                <SelectContent class="reasoning-level-select-popup">
+                  <SelectItem v-for="level in reasoningEffortOptions" :key="level" :value="level">
+                    <div class="reasoning-level-option">
+                      <span class="reasoning-level-option__title">{{ $t(levelLabelKey(level)) }}</span>
+                      <span class="reasoning-level-option__hint">{{ $t(levelDescriptionKey(level)) }}</span>
+                    </div>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -643,7 +613,7 @@
               <p class="desc">{{ $t('agent.editor.citationEnabledDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.citation_enabled" />
+              <Switch v-model="formData.config.citation_enabled" />
             </div>
           </div>
 
@@ -702,12 +672,11 @@
               <p class="desc">{{ $t('agentEditor.desc.maxIterations') }}</p>
             </div>
             <div class="setting-control max-tokens-control">
-              <t-radio-group v-model="maxIterationsMode">
-                <t-radio-button value="limit">{{ $t('agent.editor.maxIterationsLimit') }}</t-radio-button>
-                <t-radio-button value="unlimited">{{ $t('agent.editor.maxIterationsUnlimited') }}</t-radio-button>
-              </t-radio-group>
-              <t-input-number v-if="maxIterationsMode === 'limit'" v-model="formData.config.max_iterations"
-                :min="2" :max="50" theme="column" />
+              <ToggleGroup type="single" variant="outline" :model-value="maxIterationsMode" @update:model-value="(v) => { if (v) { maxIterationsMode = v as typeof maxIterationsMode } }">
+                <ToggleGroupItem value="limit" class="px-3">{{ $t('agent.editor.maxIterationsLimit') }}</ToggleGroupItem>
+                <ToggleGroupItem value="unlimited" class="px-3">{{ $t('agent.editor.maxIterationsUnlimited') }}</ToggleGroupItem>
+              </ToggleGroup>
+              <NumberField v-if="maxIterationsMode === 'limit'" v-model="formData.config.max_iterations" :min="2" :max="50" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -719,8 +688,9 @@
               <p class="desc-hint">{{ $t('agentEditor.llmCallTimeout.hint') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.llm_call_timeout" :min="0" :max="3600" theme="column"
-                :placeholder="$t('agentEditor.llmCallTimeout.placeholder')" clearable />
+              <NumberField v-model="formData.config.llm_call_timeout" :min="0" :max="3600" class="w-[160px]">
+                <NumberFieldContent><NumberFieldDecrement /><NumberFieldInput :placeholder="$t('agentEditor.llmCallTimeout.placeholder')" /><NumberFieldIncrement /></NumberFieldContent>
+              </NumberField>
             </div>
           </div>
 
@@ -742,7 +712,7 @@
               <p class="desc">{{ $t('agentEditor.imageUpload.desc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.image_upload_enabled" />
+              <Switch v-model="formData.config.image_upload_enabled" />
             </div>
           </div>
 
@@ -768,7 +738,7 @@
               <p class="desc">{{ $t('agentEditor.imageUpload.imageUnderstandingDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.attachment_image_understanding" />
+              <Switch v-model="formData.config.attachment_image_understanding" />
             </div>
           </div>
 
@@ -780,9 +750,7 @@
               <p class="desc">{{ $t('agentEditor.imageUpload.ocrMaxPagesDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.attachment_ocr_max_pages" :min="0" :max="64"
-                :step="1" theme="normal" style="width: 160px;"
-                :placeholder="$t('agentEditor.imageUpload.useGlobalDefault')" />
+              <NumberField v-model="formData.config.attachment_ocr_max_pages" :min="0" :max="64" :step="1" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput :placeholder="$t('agentEditor.imageUpload.useGlobalDefault')" /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -793,18 +761,11 @@
               <p class="desc">{{ $t('agentEditor.imageUpload.storageProviderDesc') }}</p>
             </div>
             <div class="setting-control" style="flex-direction: column; align-items: flex-end;">
-              <t-select v-model="formData.config.image_storage_provider" style="width: 280px;"
-                :placeholder="$t('agentEditor.imageUpload.storageProviderPlaceholder')" clearable>
-                <t-option value="" :label="$t('agentEditor.imageUpload.storageDefault')" />
-                <t-option v-for="opt in imageStorageOptions" :key="opt.value" :value="opt.value"
-                  :label="opt.label" :disabled="opt.disabled">
-                  <span class="select-option-with-tag">
-                    <span>{{ opt.label }}</span>
-                    <t-tag v-if="opt.disabled" theme="warning" variant="light" size="small">{{
-                      $t('agentEditor.imageUpload.notConfigured') }}</t-tag>
-                  </span>
-                </t-option>
-              </t-select>
+              <GsSelect v-model="formData.config.image_storage_provider" class="w-[280px] max-w-full" clearable
+                :placeholder="$t('agentEditor.imageUpload.storageProviderPlaceholder')"
+                :options="[{ label: $t('agentEditor.imageUpload.storageDefault'), value: '' },
+                  ...imageStorageOptions.map((opt) => ({ value: opt.value, disabled: opt.disabled,
+                    label: opt.disabled ? `${opt.label} · ${$t('agentEditor.imageUpload.notConfigured')}` : opt.label }))]" />
               <a href="javascript:void(0)" class="go-settings-link"
                 @click.prevent="uiStore.openSettings('storage')">
                 {{ $t('agentEditor.imageUpload.goStorageSettings') }}
@@ -819,7 +780,7 @@
               <p class="desc">{{ $t('agentEditor.audioUpload.desc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.audio_upload_enabled" />
+              <Switch v-model="formData.config.audio_upload_enabled" />
             </div>
           </div>
 
@@ -846,9 +807,7 @@
               <p class="desc">{{ $t('agentEditor.chatParser.waitTimeoutDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.attachment_parse_wait_timeout_sec" :min="0" :max="600"
-                :step="10" theme="normal" style="width: 160px;"
-                :placeholder="$t('agentEditor.imageUpload.useGlobalDefault')" />
+              <NumberField v-model="formData.config.attachment_parse_wait_timeout_sec" :min="0" :max="600" :step="10" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput :placeholder="$t('agentEditor.imageUpload.useGlobalDefault')" /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -887,7 +846,7 @@
               <p class="desc">{{ $t('agentEditor.desc.multiTurn') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.multi_turn_enabled" />
+              <Switch v-model="formData.config.multi_turn_enabled" />
             </div>
           </div>
 
@@ -899,7 +858,7 @@
               <p class="desc">{{ $t('agentEditor.desc.historyRounds') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.history_turns" :min="1" :max="100" theme="column" />
+              <NumberField v-model="formData.config.history_turns" :min="1" :max="100" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -911,7 +870,7 @@
               <p class="desc">{{ $t('agentEditor.desc.retainRetrievalHistory') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.retain_retrieval_history" />
+              <Switch v-model="formData.config.retain_retrieval_history" />
             </div>
           </div>
 
@@ -922,7 +881,7 @@
               <p class="desc">{{ $t('agentEditor.desc.rewrite') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.enable_rewrite" />
+              <Switch v-model="formData.config.enable_rewrite" />
             </div>
           </div>
         </div>
@@ -935,12 +894,12 @@
           <p class="section-description">{{ $t('agentEditor.questionSuggestions.description') }}</p>
         </div>
 
-        <t-tabs v-model="suggestionTab" class="suggestion-tabs">
-          <t-tab-panel value="starters"
-            :label="$t('agentEditor.questionSuggestions.startersTitle')" />
-          <t-tab-panel value="followUps"
-            :label="$t('agentEditor.questionSuggestions.followUpsTitle')" />
-        </t-tabs>
+        <Tabs v-model="suggestionTab" class="suggestion-tabs">
+          <TabsList>
+            <TabsTrigger value="starters">{{ $t('agentEditor.questionSuggestions.startersTitle') }}</TabsTrigger>
+            <TabsTrigger value="followUps">{{ $t('agentEditor.questionSuggestions.followUpsTitle') }}</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <div v-show="suggestionTab === 'starters'" class="settings-group">
           <div class="setting-row">
@@ -949,8 +908,7 @@
               <p class="desc">{{ $t('agentEditor.questionSuggestions.enableStartersDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.question_suggestions.starters.enabled"
-                :aria-label="$t('agentEditor.questionSuggestions.enableStarters')" />
+              <Switch v-model="formData.config.question_suggestions.starters.enabled" :aria-label="$t('agentEditor.questionSuggestions.enableStarters')" />
             </div>
           </div>
 
@@ -959,8 +917,7 @@
               <label>{{ $t('agentEditor.questionSuggestions.sourceMode') }}</label>
             </div>
             <div class="setting-control">
-              <t-select v-model="formData.config.question_suggestions.starters.mode"
-                :options="starterSuggestionModeOptions" />
+              <GsSelect v-model="formData.config.question_suggestions.starters.mode" :options="starterSuggestionModeOptions" />
             </div>
           </div>
 
@@ -969,8 +926,7 @@
               <label>{{ $t('agentEditor.questionSuggestions.count') }}</label>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.question_suggestions.starters.count"
-                :min="1" :max="8" theme="column" />
+              <NumberField v-model="formData.config.question_suggestions.starters.count" :min="1" :max="8" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -990,19 +946,15 @@
               <div class="suggested-prompts-list">
                 <div v-for="(_prompt, index) in formData.config.question_suggestions.starters.items"
                   :key="index" class="prompt-item">
-                  <t-input v-model="formData.config.question_suggestions.starters.items[index]"
-                    :maxlength="200" />
-                  <t-button variant="text" theme="danger" shape="square"
-                    :aria-label="$t('common.delete')" @click="removeStarterSuggestion(Number(index))">
-                    <t-icon name="delete" />
-                  </t-button>
+                  <Input v-model="formData.config.question_suggestions.starters.items[index]" :maxlength="200" />
+                  <Button variant="ghost" size="icon" :aria-label="$t('common.delete')" @click="removeStarterSuggestion(Number(index))" class="text-destructive hover:text-destructive">
+                    <AppIcon name="delete" />
+                  </Button>
                 </div>
-                <t-button variant="dashed"
-                  :disabled="formData.config.question_suggestions.starters.items.length >= 8"
-                  @click="addStarterSuggestion">
-                  <template #icon><t-icon name="add" /></template>
+                <Button variant="outline" :disabled="formData.config.question_suggestions.starters.items.length >= 8" @click="addStarterSuggestion"><AppIcon name="add" />
+                  
                   {{ $t('agentEditor.questionSuggestions.addItem') }}
-                </t-button>
+                </Button>
               </div>
             </div>
           </div>
@@ -1015,8 +967,7 @@
               <p class="desc">{{ $t('agentEditor.questionSuggestions.enableFollowUpsDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.question_suggestions.follow_ups.enabled"
-                :aria-label="$t('agentEditor.questionSuggestions.enableFollowUps')" />
+              <Switch v-model="formData.config.question_suggestions.follow_ups.enabled" :aria-label="$t('agentEditor.questionSuggestions.enableFollowUps')" />
             </div>
           </div>
 
@@ -1026,8 +977,7 @@
                 <label>{{ $t('agentEditor.questionSuggestions.sourceMode') }}</label>
               </div>
               <div class="setting-control">
-                <t-select v-model="formData.config.question_suggestions.follow_ups.mode"
-                  :options="followUpSuggestionModeOptions" />
+                <GsSelect v-model="formData.config.question_suggestions.follow_ups.mode" :options="followUpSuggestionModeOptions" />
               </div>
             </div>
 
@@ -1036,8 +986,7 @@
                 <label>{{ $t('agentEditor.questionSuggestions.count') }}</label>
               </div>
               <div class="setting-control">
-                <t-input-number v-model="formData.config.question_suggestions.follow_ups.count"
-                  :min="1" :max="5" theme="column" />
+                <NumberField v-model="formData.config.question_suggestions.follow_ups.count" :min="1" :max="5" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
               </div>
             </div>
 
@@ -1066,9 +1015,7 @@
                 <label>{{ $t('agentEditor.questionSuggestions.contextTurns') }}</label>
               </div>
               <div class="setting-control">
-                <t-input-number
-                  v-model="formData.config.question_suggestions.follow_ups.max_context_turns"
-                  :min="1" :max="5" theme="column" />
+                <NumberField v-model="formData.config.question_suggestions.follow_ups.max_context_turns" :min="1" :max="5" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
               </div>
             </div>
 
@@ -1077,8 +1024,14 @@
                 <label>{{ $t('agentEditor.questionSuggestions.categories') }}</label>
               </div>
               <div class="setting-control setting-control-full">
-                <t-checkbox-group v-model="formData.config.question_suggestions.follow_ups.categories"
-                  :options="followUpCategoryOptions" />
+                <div class="flex flex-wrap gap-x-4 gap-y-2">
+                  <Label v-for="opt in followUpCategoryOptions" :key="String(opt.value)" class="flex items-center gap-2 font-normal">
+                    <Checkbox :model-value="(formData.config.question_suggestions.follow_ups.categories || []).includes(opt.value)"
+                      @update:model-value="(v) => (formData.config.question_suggestions.follow_ups.categories =
+                        toggleInList(formData.config.question_suggestions.follow_ups.categories, opt.value, v === true))" />
+                    {{ opt.label }}
+                  </Label>
+                </div>
               </div>
             </div>
 
@@ -1087,10 +1040,7 @@
                 <label>{{ $t('agentEditor.questionSuggestions.instruction') }}</label>
               </div>
               <div class="setting-control setting-control-full">
-                <t-textarea
-                  v-model="formData.config.question_suggestions.follow_ups.additional_instruction"
-                  :placeholder="$t('agentEditor.questionSuggestions.instructionPlaceholder')"
-                  :maxlength="2000" :autosize="{ minRows: 3, maxRows: 8 }" />
+                <Textarea v-model="formData.config.question_suggestions.follow_ups.additional_instruction" :placeholder="$t('agentEditor.questionSuggestions.instructionPlaceholder')" :maxlength="2000" rows="3" class="max-h-[192px]" />
               </div>
             </div>
 
@@ -1100,10 +1050,10 @@
               </div>
               <div class="setting-control setting-control-full">
                 <div class="suggestion-checkboxes">
-                  <t-checkbox v-model="formData.config.question_suggestions.follow_ups.suppress_on_fallback">{{ $t('agentEditor.questionSuggestions.suppressFallback') }}</t-checkbox>
-                  <t-checkbox v-model="formData.config.question_suggestions.follow_ups.suppress_when_answer_asks_question">{{ $t('agentEditor.questionSuggestions.suppressQuestion') }}</t-checkbox>
-                  <t-checkbox v-model="formData.config.question_suggestions.follow_ups.knowledge_fallback">{{ $t('agentEditor.questionSuggestions.knowledgeFallback') }}</t-checkbox>
-                  <t-checkbox v-model="formData.config.question_suggestions.follow_ups.allow_regenerate">{{ $t('agentEditor.questionSuggestions.allowRegenerate') }}</t-checkbox>
+                  <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="formData.config.question_suggestions.follow_ups.suppress_on_fallback" />{{ $t('agentEditor.questionSuggestions.suppressFallback') }}</Label>
+                  <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="formData.config.question_suggestions.follow_ups.suppress_when_answer_asks_question" />{{ $t('agentEditor.questionSuggestions.suppressQuestion') }}</Label>
+                  <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="formData.config.question_suggestions.follow_ups.knowledge_fallback" />{{ $t('agentEditor.questionSuggestions.knowledgeFallback') }}</Label>
+                  <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="formData.config.question_suggestions.follow_ups.allow_regenerate" />{{ $t('agentEditor.questionSuggestions.allowRegenerate') }}</Label>
                 </div>
               </div>
             </div>
@@ -1122,7 +1072,7 @@
         <div class="tools-overview">
           <div class="tools-overview-row">
             <div class="tools-status-chip">
-              <t-icon name="folder" />
+              <AppIcon name="folder" />
               <template v-if="kbSelectionMode === 'none'">
                 <span>{{ $t('agentEditor.tools.statusNoKb') }}</span>
               </template>
@@ -1137,7 +1087,7 @@
               </template>
             </div>
             <div v-if="inactiveToolCount > 0" class="tools-status-chip tools-status-chip--warn">
-              <t-icon name="error-circle" />
+              <AppIcon name="error-circle" />
               <span>{{ $t('agentEditor.tools.statusInactive', { count: inactiveToolCount }) }}</span>
             </div>
           </div>
@@ -1155,7 +1105,7 @@
               <p class="desc">{{ $t('agentEditor.desc.selectTools') }}</p>
             </div>
             <div class="setting-control setting-control-full">
-              <t-checkbox-group v-model="formData.config.allowed_tools" class="tool-groups">
+              <div class="tool-groups">
                 <section v-for="group in groupedAvailableTools" :key="group.key"
                   :class="['tool-group', `tool-group--${group.key}`]">
                   <header class="tool-group-header">
@@ -1163,14 +1113,17 @@
                     <span class="tool-group-title">{{ group.label }}</span>
                     <span class="tool-group-count">{{ group.tools.length }}</span>
                     <span v-if="group.key === 'wiki_edit'" class="tool-group-warning">
-                      <t-icon name="error-circle" />
+                      <AppIcon name="error-circle" />
                       {{ $t('agentEditor.tools.writeWarning') }}
                     </span>
                   </header>
                   <div class="tool-grid">
-                    <t-checkbox v-for="tool in group.tools" :key="tool.value" :value="tool.value"
-                      :disabled="tool.disabled"
-                      :class="['tool-card', { 'tool-card--disabled': tool.disabled, 'tool-card--danger': tool.danger }]">
+                    <label v-for="tool in group.tools" :key="tool.value"
+                      :class="['tool-card', { 'tool-card--disabled': tool.disabled, 'tool-card--danger': tool.danger,
+                        'tool-card--checked': (formData.config.allowed_tools || []).includes(tool.value) }]">
+                      <Checkbox :model-value="(formData.config.allowed_tools || []).includes(tool.value)" :disabled="tool.disabled"
+                        class="tool-card-check"
+                        @update:model-value="(v) => (formData.config.allowed_tools = toggleInList(formData.config.allowed_tools, tool.value, v === true))" />
                       <div class="tool-card-body">
                         <div class="tool-card-head">
                           <span class="tool-card-name">{{ tool.label }}</span>
@@ -1183,7 +1136,7 @@
                           {{ tool.disabledReason }}
                         </span>
                       </div>
-                    </t-checkbox>
+                    </label>
                   </div>
                 </section>
                 <section v-if="storedExtras.length > 0" class="tool-group tool-group--stored">
@@ -1193,9 +1146,12 @@
                     <span class="tool-group-count">{{ storedExtras.length }}</span>
                   </header>
                   <div class="tool-grid">
-                    <t-checkbox v-for="extra in storedExtras" :key="extra.value" :value="extra.value"
-                      :disabled="extra.disabled"
-                      :class="['tool-card', { 'tool-card--disabled': extra.disabled }]">
+                    <label v-for="extra in storedExtras" :key="extra.value"
+                      :class="['tool-card', { 'tool-card--disabled': extra.disabled,
+                        'tool-card--checked': (formData.config.allowed_tools || []).includes(extra.value) }]">
+                      <Checkbox :model-value="(formData.config.allowed_tools || []).includes(extra.value)" :disabled="extra.disabled"
+                        class="tool-card-check"
+                        @update:model-value="(v) => (formData.config.allowed_tools = toggleInList(formData.config.allowed_tools, extra.value, v === true))" />
                       <div class="tool-card-body">
                         <div class="tool-card-head">
                           <span class="tool-card-name">{{ extra.value }}</span>
@@ -1206,10 +1162,10 @@
                             : $t('agentEditor.tools.unrecognizedDesc') }}
                         </span>
                       </div>
-                    </t-checkbox>
+                    </label>
                   </div>
                 </section>
-              </t-checkbox-group>
+              </div>
             </div>
           </div>
 
@@ -1255,11 +1211,11 @@
               <p class="desc">{{ $t('agentEditor.mcp.desc') }}</p>
             </div>
             <div class="setting-control">
-              <t-radio-group v-model="mcpSelectionMode">
-                <t-radio-button value="all">{{ $t('agentEditor.selection.all') }}</t-radio-button>
-                <t-radio-button value="selected">{{ $t('agentEditor.selection.selected') }}</t-radio-button>
-                <t-radio-button value="none">{{ $t('agentEditor.selection.disabled') }}</t-radio-button>
-              </t-radio-group>
+              <ToggleGroup type="single" variant="outline" :model-value="mcpSelectionMode" @update:model-value="(v) => { if (v) { mcpSelectionMode = v as typeof mcpSelectionMode } }">
+                <ToggleGroupItem value="all" class="px-3">{{ $t('agentEditor.selection.all') }}</ToggleGroupItem>
+                <ToggleGroupItem value="selected" class="px-3">{{ $t('agentEditor.selection.selected') }}</ToggleGroupItem>
+                <ToggleGroupItem value="none" class="px-3">{{ $t('agentEditor.selection.disabled') }}</ToggleGroupItem>
+              </ToggleGroup>
             </div>
           </div>
 
@@ -1270,11 +1226,9 @@
               <p class="desc">{{ $t('agentEditor.mcp.selectDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="formData.config.mcp_services" multiple
-                :placeholder="$t('agentEditor.mcp.selectPlaceholder')" filterable>
-                <t-option v-for="mcp in mcpOptions" :key="mcp.value" :value="mcp.value" :label="mcp.label"
-                  :disabled="mcp.disabled" />
-              </t-select>
+              <GsMultiSelect v-model="formData.config.mcp_services" class="w-full"
+                :placeholder="$t('agentEditor.mcp.selectPlaceholder')"
+                :options="mcpOptions.map((m) => ({ label: m.label, value: m.value, disabled: m.disabled }))" />
             </div>
           </div>
 
@@ -1285,8 +1239,7 @@
               <p class="desc">{{ $t('agentEditor.mcp.authWaitTimeoutDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.mcp_auth_wait_timeout" :min="5" :max="3600"
-                theme="column" :placeholder="$t('agentEditor.mcp.authWaitTimeoutPlaceholder')" />
+              <NumberField v-model="formData.config.mcp_auth_wait_timeout" :min="5" :max="3600" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput :placeholder="$t('agentEditor.mcp.authWaitTimeoutPlaceholder')" /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -1297,10 +1250,8 @@
               <p class="desc">{{ $t('agentEditor.mcp.accessLevelDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="formData.config.access_level">
-                <t-option v-for="level in ASSISTANT_ACCESS_LEVELS" :key="level" :value="level"
-                  :label="$t(`assistant.access.levels.${level}.label`)" />
-              </t-select>
+              <GsSelect v-model="formData.config.access_level"
+                :options="ASSISTANT_ACCESS_LEVELS.map((level) => ({ value: level, label: $t(`assistant.access.levels.${level}.label`) }))" />
             </div>
           </div>
         </div>
@@ -1321,12 +1272,12 @@
               <p class="desc">{{ $t('agentEditor.desc.kbScope') }}</p>
             </div>
             <div class="setting-control">
-              <t-radio-group v-model="kbSelectionMode">
-                <t-radio-button value="all">{{ $t('agent.editor.allKnowledgeBases') }}</t-radio-button>
-                <t-radio-button value="selected">{{ $t('agent.editor.selectedKnowledgeBases')
-                  }}</t-radio-button>
-                <t-radio-button value="none">{{ $t('agent.editor.noKnowledgeBase') }}</t-radio-button>
-              </t-radio-group>
+              <ToggleGroup type="single" variant="outline" :model-value="kbSelectionMode" @update:model-value="(v) => { if (v) { kbSelectionMode = v as typeof kbSelectionMode } }">
+                <ToggleGroupItem value="all" class="px-3">{{ $t('agent.editor.allKnowledgeBases') }}</ToggleGroupItem>
+                <ToggleGroupItem value="selected" class="px-3">{{ $t('agent.editor.selectedKnowledgeBases')
+                  }}</ToggleGroupItem>
+                <ToggleGroupItem value="none" class="px-3">{{ $t('agent.editor.noKnowledgeBase') }}</ToggleGroupItem>
+              </ToggleGroup>
             </div>
           </div>
 
@@ -1337,42 +1288,15 @@
               <p class="desc">{{ $t('agent.editor.selectKnowledgeBasesDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="formData.config.knowledge_bases" multiple
-                :placeholder="$t('agent.editor.selectKnowledgeBases')" filterable :min-collapsed-num="3">
-                <t-option-group v-if="filteredMyKbOptions.length"
-                  :label="$t('agent.editor.myKnowledgeBases')">
-                  <t-option v-for="kb in filteredMyKbOptions" :key="kb.value" :value="kb.value"
-                    :label="kb.label" :disabled="kb.disabled">
-                    <div class="kb-option-item" :title="kb.disabled ? kb.disabledReason : ''">
-                      <span class="kb-option-icon" :class="kb.type === 'faq' ? 'faq-icon' : 'doc-icon'">
-                        <t-icon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'folder'" />
-                      </span>
-                      <span class="kb-option-label">{{ kb.label }}</span>
-                      <span v-if="kb.ragEnabled" class="kb-option-tag tag-rag">RAG</span>
-                      <span v-if="kb.wikiEnabled" class="kb-option-tag tag-wiki">Wiki</span>
-                      <span class="kb-option-count">{{ kb.count || 0 }}</span>
-                      <span v-if="kb.disabled" class="kb-option-disabled-hint">{{ kb.disabledReason }}</span>
-                    </div>
-                  </t-option>
-                </t-option-group>
-                <t-option-group v-if="filteredSharedKbOptions.length"
-                  :label="$t('agent.editor.sharedKnowledgeBases')">
-                  <t-option v-for="kb in filteredSharedKbOptions" :key="kb.value" :value="kb.value"
-                    :label="kb.label" :disabled="kb.disabled">
-                    <div class="kb-option-item" :title="kb.disabled ? kb.disabledReason : ''">
-                      <span class="kb-option-icon" :class="kb.type === 'faq' ? 'faq-icon' : 'doc-icon'">
-                        <t-icon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'folder'" />
-                      </span>
-                      <span class="kb-option-label">{{ kb.label }}</span>
-                      <span v-if="kb.ragEnabled" class="kb-option-tag tag-rag">RAG</span>
-                      <span v-if="kb.wikiEnabled" class="kb-option-tag tag-wiki">Wiki</span>
-                      <span v-if="kb.orgName" class="kb-option-org">{{ kb.orgName }}</span>
-                      <span class="kb-option-count">{{ kb.count || 0 }}</span>
-                      <span v-if="kb.disabled" class="kb-option-disabled-hint">{{ kb.disabledReason }}</span>
-                    </div>
-                  </t-option>
-                </t-option-group>
-              </t-select>
+              <!-- Bases de l'espace puis bases partagées (avec le nom de l'espace) ; une base indisponible reste visible mais grisée. -->
+              <GsMultiSelect v-model="formData.config.knowledge_bases" class="w-full"
+                :placeholder="$t('agent.editor.selectKnowledgeBases')"
+                :options="[
+                  ...filteredMyKbOptions.map((kb) => ({ value: kb.value, disabled: kb.disabled,
+                    label: `${kb.label} (${kb.count || 0})` })),
+                  ...filteredSharedKbOptions.map((kb) => ({ value: kb.value, disabled: kb.disabled,
+                    label: `${kb.label}${kb.orgName ? ` · ${kb.orgName}` : ''} (${kb.count || 0})` })),
+                ]" />
             </div>
           </div>
 
@@ -1383,11 +1307,9 @@
               <p class="desc">{{ $t('agentEditor.fileTypes.desc') }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="formData.config.supported_file_types" multiple
-                :placeholder="$t('agentEditor.fileTypes.allTypes')" :min-collapsed-num="3" clearable>
-                <t-option v-for="ft in availableFileTypes" :key="ft.value" :value="ft.value"
-                  :label="ft.label" />
-              </t-select>
+              <GsMultiSelect v-model="formData.config.supported_file_types" class="w-full"
+                :placeholder="$t('agentEditor.fileTypes.allTypes')"
+                :options="availableFileTypes.map((ft) => ({ label: ft.label, value: ft.value }))" />
             </div>
           </div>
 
@@ -1398,7 +1320,7 @@
               <p class="desc">{{ $t('agent.editor.retrieveKBOnlyWhenMentionedDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.retrieve_kb_only_when_mentioned" />
+              <Switch v-model="formData.config.retrieve_kb_only_when_mentioned" />
             </div>
           </div>
 
@@ -1420,7 +1342,7 @@
               <p class="desc">{{ $t('agentEditor.desc.webSearch') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.web_search_enabled" />
+              <Switch v-model="formData.config.web_search_enabled" />
             </div>
           </div>
 
@@ -1431,15 +1353,10 @@
               <p class="desc">{{ $t('agentEditor.desc.webSearchProvider') }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="formData.config.web_search_provider_id" clearable
-                :placeholder="$t('agent.editor.webSearchProviderPlaceholder')" style="width: 240px;">
-                <t-option v-for="p in webSearchProviderList" :key="p.id" :value="p.id" :label="p.name">
-                  <span>{{ p.name }}</span>
-                  <t-tag v-if="p.is_default" theme="primary" size="small" style="margin-left: 6px;">{{
-                    $t('common.default')
-                    }}</t-tag>
-                </t-option>
-              </t-select>
+              <GsSelect v-model="formData.config.web_search_provider_id" clearable class="w-[240px] max-w-full"
+                :placeholder="$t('agent.editor.webSearchProviderPlaceholder')"
+                :options="webSearchProviderList.map((p) => ({ value: p.id,
+                  label: p.is_default ? `${p.name} · ${$t('common.default')}` : p.name }))" />
             </div>
           </div>
 
@@ -1451,7 +1368,7 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.web_search_max_results" :min="1" :max="10" />
+                <Slider :model-value="[formData.config.web_search_max_results ?? 1]" class="min-w-0 flex-1" :min="1" :max="10" @update:model-value="(v) => { if (v) formData.config.web_search_max_results = v[0] }" />
                 <span class="slider-value">{{ formData.config.web_search_max_results }}</span>
               </div>
             </div>
@@ -1464,7 +1381,7 @@
               <p class="desc">{{ $t('agentEditor.desc.webFetchEnabled') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.web_fetch_enabled" />
+              <Switch v-model="formData.config.web_fetch_enabled" />
             </div>
           </div>
 
@@ -1477,7 +1394,7 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.web_fetch_top_n" :min="1" :max="10" />
+                <Slider :model-value="[formData.config.web_fetch_top_n ?? 1]" class="min-w-0 flex-1" :min="1" :max="10" @update:model-value="(v) => { if (v) formData.config.web_fetch_top_n = v[0] }" />
                 <span class="slider-value">{{ formData.config.web_fetch_top_n }}</span>
               </div>
             </div>
@@ -1501,7 +1418,7 @@
               <p class="desc">{{ $t('agentEditor.desc.queryExpansion') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.enable_query_expansion" />
+              <Switch v-model="formData.config.enable_query_expansion" />
             </div>
           </div>
 
@@ -1512,7 +1429,7 @@
               <p class="desc">{{ $t('agentEditor.desc.embeddingTopK') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.embedding_top_k" :min="1" :max="50" theme="column" />
+              <NumberField v-model="formData.config.embedding_top_k" :min="1" :max="50" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -1524,7 +1441,7 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.keyword_threshold" :min="0" :max="1" :step="0.01" />
+                <Slider :model-value="[formData.config.keyword_threshold ?? 0]" class="min-w-0 flex-1" :min="0" :max="1" :step="0.01" @update:model-value="(v) => { if (v) formData.config.keyword_threshold = v[0] }" />
                 <span class="slider-value">{{ formData.config.keyword_threshold?.toFixed(2) }}</span>
               </div>
             </div>
@@ -1538,7 +1455,7 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.vector_threshold" :min="0" :max="1" :step="0.01" />
+                <Slider :model-value="[formData.config.vector_threshold ?? 0]" class="min-w-0 flex-1" :min="0" :max="1" :step="0.01" @update:model-value="(v) => { if (v) formData.config.vector_threshold = v[0] }" />
                 <span class="slider-value">{{ formData.config.vector_threshold?.toFixed(2) }}</span>
               </div>
             </div>
@@ -1551,7 +1468,7 @@
               <p class="desc">{{ $t('agentEditor.desc.rerankTopK') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="formData.config.rerank_top_k" :min="1" :max="20" theme="column" />
+              <NumberField v-model="formData.config.rerank_top_k" :min="1" :max="20" class="w-[160px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -1563,7 +1480,7 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.rerank_threshold" :min="-10" :max="10" :step="0.01" />
+                <Slider :model-value="[formData.config.rerank_threshold ?? -10]" class="min-w-0 flex-1" :min="-10" :max="10" :step="0.01" @update:model-value="(v) => { if (v) formData.config.rerank_threshold = v[0] }" />
                 <span class="slider-value">{{ formData.config.rerank_threshold?.toFixed(1) }}</span>
               </div>
             </div>
@@ -1576,7 +1493,7 @@
               <p class="desc">{{ $t('agentEditor.faq.enableDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.faq_priority_enabled" />
+              <Switch v-model="formData.config.faq_priority_enabled" />
             </div>
           </div>
 
@@ -1587,8 +1504,8 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.faq_direct_answer_threshold" :min="0.7" :max="1"
-                  :step="0.05" />
+                <Slider :model-value="[formData.config.faq_direct_answer_threshold ?? 0.7]" class="min-w-0 flex-1" :min="0.7" :max="1"
+                  :step="0.05" @update:model-value="(v) => { if (v) formData.config.faq_direct_answer_threshold = v[0] }" />
                 <span class="slider-value">{{ formData.config.faq_direct_answer_threshold?.toFixed(2)
                   }}</span>
               </div>
@@ -1602,7 +1519,7 @@
             </div>
             <div class="setting-control">
               <div class="slider-wrapper">
-                <t-slider v-model="formData.config.faq_score_boost" :min="1" :max="2" :step="0.1" />
+                <Slider :model-value="[formData.config.faq_score_boost ?? 1]" class="min-w-0 flex-1" :min="1" :max="2" :step="0.1" @update:model-value="(v) => { if (v) formData.config.faq_score_boost = v[0] }" />
                 <span class="slider-value">{{ formData.config.faq_score_boost?.toFixed(1) }}x</span>
               </div>
             </div>
@@ -1615,7 +1532,7 @@
               <p class="desc">{{ $t('agentEditor.dataAnalysis.enableDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="formData.config.data_analysis_enabled" />
+              <Switch v-model="formData.config.data_analysis_enabled" />
             </div>
           </div>
         </div>
@@ -1630,7 +1547,7 @@
 
     <template #footer-note>
       <p v-if="isPostCreateSession" class="settings-footer-note">
-        <t-icon name="check-circle-filled" class="settings-footer-note__icon" />
+        <AppIcon name="check-circle-filled" class="settings-footer-note__icon" />
         <span>
           <strong>{{ $t('agent.editor.postCreateHint.title') }}</strong>
           {{ $t('agent.editor.postCreateHint.footer') }}
@@ -1638,13 +1555,12 @@
       </p>
     </template>
     <template #footer>
-      <t-button variant="outline" @click="modalShell.requestClose">
+      <Button variant="outline" @click="modalShell.requestClose">
         {{ props.readOnly ? $t('common.close') : $t('common.cancel') }}
-      </t-button>
-      <t-button v-if="!props.readOnly" theme="primary" data-guide="agent-create-submit" :loading="saving"
-        :disabled="editorInitializing" @click="handleSave">
+      </Button>
+      <Button :disabled="editorInitializing || saving" v-if="!props.readOnly" data-guide="agent-create-submit" @click="handleSave"><Spinner v-if="saving" />
         {{ saveButtonLabel }}
-      </t-button>
+      </Button>
     </template>
   </SettingsModalShell>
 
@@ -1652,6 +1568,24 @@
 </template>
 
 <script setup lang="ts">
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsMultiSelect from '@/components/gs/GsMultiSelect.vue'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useAssistantDataChange } from '@/utils/assistantDataChange';
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
@@ -1664,7 +1598,6 @@ import { useI18n } from 'vue-i18n';
 import { selectInitialModelId } from '@/utils/modelDefaults';
 import { hydrateAgentPromptRefs, serializeAgentPrompts } from '@/utils/agentPromptTemplates';
 import { copyWithToast } from '@/utils/clipboard';
-import { MessagePlugin } from 'tdesign-vue-next';
 import { useModalShell } from '@/composables/useModalShell'
 import { useAssistantPageContext } from '@/composables/useAssistantPageContext'
 import SettingsModalShell from '@/components/SettingsModalShell.vue'
@@ -1748,6 +1681,12 @@ const editorResources = useEditorResourcesStore();
 
 const { t, locale: i18nLocale } = useI18n();
 
+// Cases à cocher en liste (remplace les t-checkbox-group) : ajoute ou retire une valeur, sans doublon.
+function toggleInList<T>(list: T[] | undefined | null, value: T, on: boolean): T[] {
+  const next = (list ?? []).filter((v) => v !== value)
+  return on ? [...next, value] : next
+}
+
 const props = defineProps<{
   visible: boolean;
   mode: 'create' | 'edit';
@@ -1780,7 +1719,7 @@ useAssistantDataChange((changes) => {
     && change.operation !== 'agent.copy');
   if (!relevant.length) return;
   const deleted = relevant.some(change => change.operation === 'agent.delete');
-  MessagePlugin.warning(t(deleted ? 'agent.editor.assistantDeleted' : 'agent.editor.assistantChanged'));
+  toast.warning(t(deleted ? 'agent.editor.assistantDeleted' : 'agent.editor.assistantChanged'));
 }, { areas: ['agent'] });
 
 const saveButtonLabel = computed(() =>
@@ -1859,7 +1798,7 @@ const applyInitialFieldHighlight = async (field: string) => {
   highlightedField.value = targetField;
 
   if (row) {
-    const focusTarget = row.querySelector('.t-input, .t-select-input, input, .t-checkbox') as HTMLElement | null;
+    const focusTarget = row.querySelector('input, textarea, button[role="combobox"], [role="checkbox"]') as HTMLElement | null;
     focusTarget?.focus({ preventScroll: true });
   }
 
@@ -2997,7 +2936,7 @@ const onAgentTypeChange = (val: AgentType) => {
 
   // 如果新预设与当前已选 KB 冲突，软提示（不强制移除）
   if (incompatibleSelectedKbCount.value > 0) {
-    MessagePlugin.warning(
+    toast.warning(
       t('agentEditor.agentType.kbIncompatibleWarn', { count: incompatibleSelectedKbCount.value }),
       4000,
     );
@@ -3548,10 +3487,10 @@ const applyPromptTemplateDefaults = (cfg: PromptTemplatesConfig | null) => {
 // 保存成功但后端调整了工具列表时提示用户（保留了无法识别的名称，或移除了由其他设置控制的工具）
 const notifyAllowedToolsWarnings = (warnings?: AllowedToolsWarnings) => {
   if (warnings?.kept_unknown?.length) {
-    MessagePlugin.warning(t('agentEditor.tools.keptUnknownWarning', { names: warnings.kept_unknown.join(', ') }));
+    toast.warning(t('agentEditor.tools.keptUnknownWarning', { names: warnings.kept_unknown.join(', ') }));
   }
   if (warnings?.dropped?.length) {
-    MessagePlugin.warning(t('agentEditor.tools.droppedWarning', { names: warnings.dropped.join(', ') }));
+    toast.warning(t('agentEditor.tools.droppedWarning', { names: warnings.dropped.join(', ') }));
   }
 };
 
@@ -4432,21 +4371,21 @@ const handleSave = async () => {
   // 验证必填项（内置智能体不验证名称和系统提示词）
   if (!isBuiltinAgent.value) {
     if (!formData.value.name || !formData.value.name.trim()) {
-      MessagePlugin.error(t('agent.editor.nameRequired'));
+      toast.error(t('agent.editor.nameRequired'));
       currentSection.value = 'basic';
       return;
     }
 
     // 自定义智能体必须填写系统提示词
     if (!formData.value.config.system_prompt || !formData.value.config.system_prompt.trim()) {
-      MessagePlugin.error(t('agent.editor.systemPromptRequired'));
+      toast.error(t('agent.editor.systemPromptRequired'));
       currentSection.value = 'prompts';
       return;
     }
 
     // 自定义智能体普通模式必须填写上下文模板
     if (!isAgentMode.value && (!formData.value.config.context_template || !formData.value.config.context_template.trim())) {
-      MessagePlugin.error(t('agent.editor.contextTemplateRequired'));
+      toast.error(t('agent.editor.contextTemplateRequired'));
       currentSection.value = 'prompts';
       return;
     }
@@ -4458,7 +4397,7 @@ const handleSave = async () => {
     // 只有用户自定义了改写提示词时才校验
     if (rewritePrompt.trim()) {
       if (!hasPlaceholder(rewritePrompt, 'query')) {
-        MessagePlugin.error(t('agent.editor.queryMissingInRewrite'));
+        toast.error(t('agent.editor.queryMissingInRewrite'));
         currentSection.value = 'prompts';
         return;
       }
@@ -4470,21 +4409,21 @@ const handleSave = async () => {
     const fallbackPrompt = formData.value.config.fallback_prompt || '';
     // 只有用户自定义了兜底提示词时才校验
     if (fallbackPrompt.trim() && !hasPlaceholder(fallbackPrompt, 'query')) {
-      MessagePlugin.error(t('agent.editor.queryMissingInFallback'));
+      toast.error(t('agent.editor.queryMissingInFallback'));
       currentSection.value = 'prompts';
       return;
     }
   }
 
   if (!formData.value.config.model_id) {
-    MessagePlugin.error(t('agent.editor.modelRequired'));
+    toast.error(t('agent.editor.modelRequired'));
     currentSection.value = 'model';
     return;
   }
 
   // 校验 VLM 模型（当图片上传启用时必填）
   if (formData.value.config.image_upload_enabled && !formData.value.config.vlm_model_id) {
-    MessagePlugin.error(t('agentEditor.imageUpload.vlmModelRequired'));
+    toast.error(t('agentEditor.imageUpload.vlmModelRequired'));
     currentSection.value = 'multimodal';
     return;
   }
@@ -4523,18 +4462,18 @@ const handleSave = async () => {
       markContextualGuideDone('agentCreate')
       currentSection.value = 'basic';
       void loadAgentIntegrationCounts(created.id);
-      MessagePlugin.success(t('agent.messages.created'));
+      toast.success(t('agent.messages.created'));
       notifyAllowedToolsWarnings(result?.allowed_tools_warnings);
       emit('success', created);
     } else {
       const updated: any = await updateAgent(formData.value.id, payload);
-      MessagePlugin.success(t('agent.messages.updated'));
+      toast.success(t('agent.messages.updated'));
       emit('success');
       handleClose();
       notifyAllowedToolsWarnings(updated?.allowed_tools_warnings);
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('agent.messages.saveFailed'));
+    toast.error(e?.message || t('agent.messages.saveFailed'));
   } finally {
     saving.value = false;
   }
@@ -4876,37 +4815,6 @@ const handleSave = async () => {
     flex-direction: column;
     align-items: flex-end;
     gap: 8px;
-
-    :deep(.t-input-number) {
-      width: 140px;
-    }
-  }
-
-  // 让 select 和 input 占满控件区域
-  :deep(.t-select),
-  :deep(.t-input),
-  :deep(.t-textarea) {
-    width: 100%;
-    min-width: 0;
-  }
-
-  :deep(.t-select-input) {
-    min-width: 0;
-  }
-
-  :deep(.t-select .t-tag) {
-    max-width: 160px;
-  }
-
-  :deep(.t-select .t-tag__text) {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  :deep(.t-input-number) {
-    width: 120px;
   }
 }
 
@@ -4958,10 +4866,6 @@ const handleSave = async () => {
 
     &:hover {
       opacity: 0.85;
-    }
-
-    :deep(.t-icon) {
-      display: block;
     }
   }
 }
@@ -5071,10 +4975,6 @@ const handleSave = async () => {
   align-items: center;
   gap: 16px;
   width: 100%;
-
-  :deep(.t-slider) {
-    flex: 1;
-  }
 }
 
 .slider-value {
@@ -5104,28 +5004,11 @@ const handleSave = async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-
-  :deep(.t-input) {
-    flex: 1;
-  }
 }
 
 // 开场 / 回答后推荐用顶部 tab 区分（参照模型管理），避免整块包围框
 .suggestion-tabs {
   margin-bottom: 4px;
-
-  :deep(.t-tabs__nav-item) {
-    font-size: var(--app-text-base);
-  }
-
-  :deep(.t-tabs__operations) {
-    display: none;
-  }
-
-  // 只用 tab 作导航，内容自行渲染在下方
-  :deep(.t-tabs__content) {
-    display: none;
-  }
 }
 
 .suggestion-advanced-divider {
@@ -5215,11 +5098,6 @@ const handleSave = async () => {
   border-radius: var(--app-radius-pill);
   border: 1px solid var(--td-component-stroke);
 
-  .t-icon {
-    color: var(--td-text-color-secondary);
-    font-size: var(--app-text-base);
-  }
-
   .tools-status-metric {
     display: inline-flex;
     align-items: baseline;
@@ -5240,10 +5118,6 @@ const handleSave = async () => {
     color: var(--td-warning-color);
     background: var(--td-warning-color-1);
     border-color: var(--td-warning-color-light);
-
-    .t-icon {
-      color: var(--td-warning-color);
-    }
   }
 }
 
@@ -5304,10 +5178,6 @@ const handleSave = async () => {
     background: var(--td-warning-color-1);
     border: 1px solid var(--td-warning-color-light);
     border-radius: var(--app-radius-pill);
-
-    .t-icon {
-      font-size: var(--app-text-md);
-    }
   }
 }
 
@@ -5348,9 +5218,11 @@ const handleSave = async () => {
   }
 }
 
-// ===== 工具卡片（基于 t-checkbox 的 label 结构） =====
+// ===== Cartes d'outils : case à cocher + texte dans un <label> =====
 .tool-card {
-  margin: 0; // 清掉 TDesign checkbox 默认外边距
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
   padding: 12px 14px;
   background: var(--td-bg-color-container);
   border-radius: var(--app-radius-md);
@@ -5364,19 +5236,18 @@ const handleSave = async () => {
     background: var(--td-brand-color-1);
   }
 
-  // checkbox 的勾选框 + label 改造
-  :deep(.t-checkbox__input) {
+  .tool-card-check {
     margin-top: 2px;
     flex-shrink: 0;
   }
 
-  :deep(.t-checkbox__label) {
+  .tool-card-body {
     flex: 1;
     min-width: 0;
     padding-left: 10px;
   }
 
-  &.t-is-checked {
+  &.tool-card--checked {
     border-color: var(--td-brand-color);
     background: var(--td-brand-color-1);
   }
@@ -5394,7 +5265,7 @@ const handleSave = async () => {
       background: var(--td-warning-color-1);
     }
 
-    &.t-is-checked {
+    &.tool-card--checked {
       border-color: var(--td-warning-color);
       background: var(--td-warning-color-1);
     }
@@ -5584,10 +5455,6 @@ const handleSave = async () => {
     position: absolute;
     left: 8px;
     bottom: 8px;
-  }
-
-  :deep(.t-textarea__inner) {
-    padding-bottom: 44px;
   }
 }
 
@@ -5836,9 +5703,6 @@ const handleSave = async () => {
   width: 100%;
 
   .prompt-variant-tabs {
-    :deep(.t-tabs__nav) {
-      margin-bottom: 12px;
-    }
   }
 }
 
@@ -5951,19 +5815,10 @@ const handleSave = async () => {
 
 </style>
 
-<!-- Non-scoped styles: TDesign teleports the popup outside this component, so
-     scoped selectors can't reach .agent-type-popup .t-select-option. -->
+<!-- Styles non scopés : les listes déroulantes sont téléportées hors de ce composant. -->
 <style lang="less">
 .reasoning-level-select-popup {
   padding: 4px;
-
-  .t-select-option {
-    height: auto !important;
-    padding: 6px 10px;
-    border-radius: 6px;
-    margin: 2px 0;
-    white-space: normal;
-  }
 }
 
 .reasoning-level-option {
@@ -5982,17 +5837,6 @@ const handleSave = async () => {
     font-size: var(--app-text-sm);
     color: var(--td-text-color-placeholder);
     word-break: break-word;
-  }
-}
-
-.agent-type-popup {
-  .t-select-option {
-    // 默认 option 是 32px 单行；我们要双行显示，取消固定高度并放宽 padding
-    height: auto !important;
-    min-height: 48px;
-    line-height: 1.4;
-    padding: 8px 12px;
-    white-space: normal;
   }
 }
 

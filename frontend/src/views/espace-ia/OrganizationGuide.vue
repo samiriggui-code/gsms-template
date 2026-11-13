@@ -3,7 +3,7 @@
     icon="usergroup" storage-key="organizations">
     <ul class="eia-cases">
       <li v-for="item in CASES" :key="item.key" class="eia-case">
-        <span class="eia-case__badge" aria-hidden="true"><t-icon :name="item.icon" size="16px" /></span>
+        <span class="eia-case__badge" aria-hidden="true"><AppIcon :name="item.icon" :size="16" /></span>
         <div class="eia-case__text">
           <h4 class="eia-case__title">{{ t(`espaceIa.organizations.cases.${item.key}.title`) }}</h4>
           <p class="eia-case__desc">{{ t(`espaceIa.organizations.cases.${item.key}.desc`) }}</p>
@@ -17,13 +17,14 @@
       </ol>
     </div>
     <p class="eia-note">
-      <t-icon name="lock-on" size="14px" aria-hidden="true" />
+      <AppIcon name="lock-on" :size="14" aria-hidden="true" />
       <span>{{ t('espaceIa.organizations.note') }}</span>
     </p>
   </EspaceIaGuide>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 /** Espaces partagés expliqués simplement ; la page garde son fonctionnement. */
 import { useI18n } from 'vue-i18n'
 import EspaceIaGuide from './EspaceIaGuide.vue'
@@ -97,6 +98,6 @@ const STEPS = ['create', 'invite', 'share'] as const
   align-items: flex-start;
   gap: 6px;
 
-  .t-icon { flex-shrink: 0; margin-top: 2px; color: var(--td-brand-color); }
+  svg { flex-shrink: 0; margin-top: 2px; color: var(--td-brand-color); }
 }
 </style>

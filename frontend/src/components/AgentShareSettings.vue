@@ -1,28 +1,33 @@
 <template>
-  <div class="share-to-space-panel">
+  <div class="share-to-space-panel gs-ui">
     <div class="share-panel-header">
       <div class="share-panel-header-row">
         <div class="share-panel-titlewrap">
           <h2 class="share-panel-title">{{ $t('organization.share.title') }}</h2>
-          <t-popup placement="bottom-start" trigger="hover" overlay-class-name="wk-popover share-hint-popup-overlay"
-            :overlay-inner-style="shareHintPopupInnerStyle">
-            <button type="button" class="share-hint-trigger-btn" :aria-label="$t('agent.shareScope.title')"
-              :title="$t('agent.shareScope.title')">
-              <t-icon name="info-circle" size="16px" />
-            </button>
-            <template #content>
+          <!-- Au clic (et au toucher sur téléphone) plutôt qu'au survol. -->
+          <Popover>
+            <PopoverTrigger as-child>
+              <button type="button" class="share-hint-trigger-btn" :aria-label="$t('agent.shareScope.title')"
+                :title="$t('agent.shareScope.title')">
+                <AppIcon name="info-circle" :size="16" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent align="start" class="wk-popover share-hint-popup-overlay gs-ui w-auto max-w-[360px]"
+              :style="shareHintPopupInnerStyle">
               <div class="share-hint-popover">
                 <p class="share-hint-title">{{ $t('agent.shareScope.title') }}</p>
                 <p class="share-hint-desc">{{ $t('organization.share.agentShareDesc') }}</p>
                 <p v-if="agent?.config" class="share-hint-desc">{{ $t('agent.shareScope.desc') }}</p>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
       <p class="share-panel-desc">{{ $t('organization.share.agentShareDesc') }}</p>
-      <t-alert v-if="sharesSkillSecrets" theme="warning" class="share-panel-alert"
-        :message="$t('agent.shareScope.skillSecretsWarning')" />
+      <Alert v-if="sharesSkillSecrets" class="share-panel-alert border-warning/40 text-warning">
+        <AppIcon name="error-circle" />
+        <AlertDescription class="text-warning">{{ $t('agent.shareScope.skillSecretsWarning') }}</AlertDescription>
+      </Alert>
     </div>
 
     <div class="share-panel-list-wrap">
@@ -33,20 +38,13 @@
         </div>
         <div class="share-panel-actions">
           <div class="share-panel-search">
-            <t-input v-model="searchQuery" size="small" :placeholder="$t('organization.share.searchPlaceholder')"
-              clearable>
-              <template #prefix-icon>
-                <t-icon name="search" />
-              </template>
-            </t-input>
+            <GsSearchInput v-model="searchQuery" class="h-8" :placeholder="$t('organization.share.searchPlaceholder')" />
           </div>
-          <t-popup v-model="addPopupVisible" trigger="click" placement="bottom-end" destroy-on-close
-            overlay-class-name="share-add-popup-overlay">
-            <t-button theme="primary" variant="outline" shape="square" size="small" class="share-panel-add-btn"
-              :title="$t('knowledgeEditor.share.addShare')" :aria-label="$t('knowledgeEditor.share.addShare')">
-              <template #icon><t-icon name="add" /></template>
-            </t-button>
-            <template #content>
+          <Popover v-model:open="addPopupVisible">
+<PopoverTrigger as-child><Button variant="outline" size="icon-sm" :title="$t('knowledgeEditor.share.addShare')" :aria-label="$t('knowledgeEditor.share.addShare')" class="share-panel-add-btn border-primary text-primary hover:text-primary"><AppIcon name="add" />
+              
+            </Button></PopoverTrigger>
+<PopoverContent class="gs-ui w-auto p-1 share-add-popup-overlay">
               <div class="share-add-popup-inner" @click.stop>
                 <div class="member-invite-popup-title">{{ $t('organization.share.addShareDialogTitle') }}</div>
                 <div class="org-upgrade-fields">
@@ -57,71 +55,92 @@
                   </div>
                 </div>
                 <div class="invite-popup-footer">
-                  <t-button variant="outline" :disabled="submitting" @click="addPopupVisible = false">
+                  <Button variant="outline" :disabled="submitting" @click="addPopupVisible = false">
                     {{ $t('common.cancel') }}
-                  </t-button>
-                  <t-button theme="primary" :loading="submitting" :disabled="!selectedOrgId" @click="handleShare">
+                  </Button>
+                  <Button :disabled="(!selectedOrgId) || (submitting)" @click="handleShare"><Spinner v-if="submitting" />
                     {{ $t('knowledgeEditor.share.addShare') }}
-                  </t-button>
+                  </Button>
                 </div>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+</Popover>
         </div>
       </div>
 
       <div v-if="loadingShares && shares.length === 0" class="share-panel-loading">
-        <t-loading size="small" />
+        <Spinner />
         <span>{{ $t('organization.share.loading') }}</span>
       </div>
       <div v-else-if="filteredShares.length === 0" class="share-panel-empty">
-        <t-empty :description="searchQuery.trim()
+        <Empty><EmptyDescription>{{ searchQuery.trim()
           ? $t('organization.share.emptySearch', { q: searchQuery })
-          : $t('organization.share.noShares')" />
+          : $t('organization.share.noShares') }}</EmptyDescription></Empty>
       </div>
       <div v-else class="share-panel-table-shell">
-        <t-table row-key="id" :data="filteredShares" :columns="shareColumns" size="medium" hover stripe
-          :loading="loadingShares">
-          <template #space="{ row }">
-            <div class="share-space-cell">
-              <span class="share-space-name">
-                <SpaceAvatar :name="row.organization_name || ''"
-                  :avatar="getOrgForShare(row.organization_id)?.avatar" size="small" />
-                <span class="share-space-name-text">{{ row.organization_name }}</span>
-              </span>
-              <span v-if="row.shared_by_username" class="share-space-meta">
-                {{ $t('organization.share.sharedFrom') }} {{ row.shared_by_username }}
-              </span>
-            </div>
-          </template>
-          <template #permission>
-            <t-tag size="small" theme="default" variant="light">
-              {{ $t('organization.share.permissionReadonly') }}
-            </t-tag>
-          </template>
-          <template #created_at="{ row }">{{ formatShareDate(row.created_at) }}</template>
-          <template #actions="{ row }">
-            <div class="share-table-actions">
-              <t-popconfirm :content="$t('knowledgeEditor.share.unshareConfirm', { name: row.organization_name })"
-                :confirm-btn="{ content: $t('common.confirm'), theme: 'danger' }"
-                :cancel-btn="{ content: $t('common.cancel') }" placement="left" @confirm="handleUnshare(row)">
-                <t-tooltip :content="$t('organization.share.unshareAction')" placement="top">
-                  <t-button theme="danger" shape="square" variant="text" size="small" @click.stop>
-                    <template #icon><t-icon name="delete" /></template>
-                  </t-button>
-                </t-tooltip>
-              </t-popconfirm>
-            </div>
-          </template>
-        </t-table>
+        <div class="relative overflow-x-auto rounded-md border">
+          <div v-if="loadingShares" class="absolute inset-0 z-[1] grid place-items-center bg-background/60"><Spinner /></div>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead v-for="col in shareColumns" :key="col.colKey"
+                  :style="{ width: col.width ? `${col.width}px` : undefined, minWidth: col.minWidth ? `${col.minWidth}px` : undefined }">
+                  {{ col.title }}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="(row, ri) in filteredShares" :key="row.id" :class="{ 'bg-muted/40': ri % 2 === 1 }">
+                <TableCell class="max-w-0">
+                  <div class="share-space-cell">
+                    <span class="share-space-name">
+                      <SpaceAvatar :name="row.organization_name || ''"
+                        :avatar="getOrgForShare(row.organization_id)?.avatar" size="small" />
+                      <span class="share-space-name-text truncate">{{ row.organization_name }}</span>
+                    </span>
+                    <span v-if="row.shared_by_username" class="share-space-meta">
+                      {{ $t('organization.share.sharedFrom') }} {{ row.shared_by_username }}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell>
+                  <Badge variant="secondary">
+                    {{ $t('organization.share.permissionReadonly') }}
+                  </Badge>
+                </TableCell>
+                <TableCell>{{ formatShareDate(row.created_at) }}</TableCell>
+                <TableCell>
+                  <div class="share-table-actions">
+                    <GsConfirm :content="$t('knowledgeEditor.share.unshareConfirm', { name: row.organization_name })" :confirm-text="$t('common.confirm')" destructive @confirm="handleUnshare(row)">
+                      <GsTooltip :content="$t('organization.share.unshareAction')" side="top">
+                        <Button variant="ghost" size="icon-sm" @click.stop class="text-destructive hover:text-destructive"
+                          :aria-label="$t('organization.share.unshareAction')"><AppIcon name="delete" /></Button>
+                      </GsTooltip>
+                    </GsConfirm>
+                  </div>
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, watch, onMounted } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useOrganizationStore } from '@/stores/organization'
 import { listAgentShares } from '@/api/organization'
@@ -241,16 +260,16 @@ async function handleShare() {
       permission: 'viewer'
     })
     if (result.success) {
-      MessagePlugin.success(t('organization.share.shareSuccess'))
+      toast.success(t('organization.share.shareSuccess'))
       selectedOrgId.value = ''
       addPopupVisible.value = false
       await loadShares()
     } else {
-      MessagePlugin.error(result.message || t('organization.share.shareFailed'))
+      toast.error(result.message || t('organization.share.shareFailed'))
     }
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : t('organization.share.shareFailed')
-    MessagePlugin.error(message)
+    toast.error(message)
   } finally {
     submitting.value = false
   }
@@ -264,14 +283,14 @@ async function handleUnshare(share: AgentShareResponse) {
       share.organization_id
     )
     if (result.success) {
-      MessagePlugin.success(t('organization.share.unshareSuccess'))
+      toast.success(t('organization.share.unshareSuccess'))
       await loadShares()
     } else {
-      MessagePlugin.error(result.message || t('organization.share.unshareFailed'))
+      toast.error(result.message || t('organization.share.unshareFailed'))
     }
   } catch (e: unknown) {
     const message = e instanceof Error ? e.message : t('organization.share.unshareFailed')
-    MessagePlugin.error(message)
+    toast.error(message)
   }
 }
 

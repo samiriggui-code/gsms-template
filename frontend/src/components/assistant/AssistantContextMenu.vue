@@ -1,15 +1,14 @@
 <template>
-  <t-popup v-model:visible="open" trigger="click" placement="top-left"
-    :overlay-inner-style="{ padding: '4px', borderRadius: 'var(--app-radius-lg)' }">
-    <button type="button" class="assistant-context-trigger" :aria-label="t('assistant.context.currentPage')"
+  <Popover v-model:open="open">
+<PopoverTrigger as-child><button type="button" class="assistant-context-trigger" :aria-label="t('assistant.context.currentPage')"
       :title="t('assistant.context.currentPage')" aria-haspopup="dialog" :aria-expanded="open"
       @keydown.esc="open = false">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M12 4v16M4 12h16" />
       </svg>
-    </button>
-    <template #content>
+    </button></PopoverTrigger>
+<PopoverContent side="top" align="start" class="gs-ui w-auto p-2">
       <div class="assistant-context-menu" role="dialog" :aria-label="t('assistant.context.currentPage')"
         @keydown.esc="open = false">
         <div class="assistant-context-menu__page">
@@ -18,7 +17,7 @@
         <button type="button" role="switch" class="assistant-context-menu__access"
           :aria-label="t('assistant.access.page.label')" :aria-checked="assistant.pageAccess"
           @click="assistant.setPageAccess(!assistant.pageAccess)">
-          <t-icon name="window" class="assistant-context-menu__icon" aria-hidden="true" />
+          <AppIcon name="window" class="assistant-context-menu__icon" aria-hidden="true" />
           <span class="assistant-context-menu__text">
             <span class="assistant-context-menu__label">{{ t('assistant.access.page.label') }}</span>
             <span class="assistant-context-menu__desc">{{ t('assistant.access.page.desc') }}</span>
@@ -26,11 +25,13 @@
           <span class="assistant-context-menu__switch" :class="{ 'is-on': assistant.pageAccess }" aria-hidden="true" />
         </button>
       </div>
-    </template>
-  </t-popup>
+    </PopoverContent>
+</Popover>
 </template>
 
 <script setup lang="ts">
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'

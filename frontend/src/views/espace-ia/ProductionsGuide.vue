@@ -1,40 +1,42 @@
 <template>
-  <div class="eia-productions">
+  <div class="eia-productions gs-ui">
     <p class="eia-review" role="note">
-      <t-icon name="error-circle" size="16px" aria-hidden="true" />
+      <AppIcon name="error-circle" :size="16" aria-hidden="true" />
       <span>{{ t('espaceIa.productions.reviewBanner') }}</span>
     </p>
     <EspaceIaGuide :title="t('espaceIa.productions.examplesTitle')"
       :intro="t('espaceIa.productions.examplesIntro')" icon="lightbulb" storage-key="productions">
       <ul class="eia-examples">
         <li v-for="example in PRODUCTION_EXAMPLES" :key="example.id" class="eia-example">
-          <span class="eia-example__badge" aria-hidden="true"><t-icon :name="example.icon" size="16px" /></span>
+          <span class="eia-example__badge" aria-hidden="true"><AppIcon :name="example.icon" :size="16" /></span>
           <div class="eia-example__text">
             <h4 class="eia-example__title">{{ t(`espaceIa.productions.examples.${example.id}.title`) }}</h4>
             <p class="eia-example__desc">{{ t(`espaceIa.productions.examples.${example.id}.desc`) }}</p>
-            <t-button class="eia-example__copy" theme="primary" variant="text" size="small" @click="copy(example)">
-              <template #icon><t-icon name="copy" size="14px" /></template>
+            <Button variant="ghost" size="sm" @click="copy(example)" class="eia-example__copy text-primary hover:text-primary"><AppIcon name="copy" :size="14" />
+              
               {{ t('espaceIa.productions.copy') }}
-            </t-button>
+            </Button>
           </div>
         </li>
       </ul>
-      <t-button class="eia-examples__chat" variant="outline" size="small" @click="router.push('/platform/creatChat')">
-        <template #icon><t-icon name="chat" size="14px" /></template>
+      <Button variant="outline" size="sm" @click="router.push('/platform/creatChat')" class="eia-examples__chat"><AppIcon name="chat" :size="14" />
+        
         {{ t('espaceIa.productions.newChat') }}
-      </t-button>
+      </Button>
     </EspaceIaGuide>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 /**
  * Productions : rappel « à relire par une personne » et exemples de demandes à copier.
  * Le bac à sable est retiré : les agents répondent dans la conversation ; les fichiers déjà produits restent ici.
  */
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import EspaceIaGuide from './EspaceIaGuide.vue'
 import { PRODUCTION_EXAMPLES, examplePrompt, type ProductionExample } from './productionExamples'
 
@@ -44,9 +46,9 @@ const router = useRouter()
 async function copy(example: ProductionExample) {
   try {
     await navigator.clipboard.writeText(examplePrompt(example, locale.value))
-    MessagePlugin.success(t('espaceIa.productions.copied'))
+    toast.success(t('espaceIa.productions.copied'))
   } catch {
-    MessagePlugin.warning(t('espaceIa.productions.copyFailed'))
+    toast.warning(t('espaceIa.productions.copyFailed'))
   }
 }
 </script>
@@ -65,7 +67,7 @@ async function copy(example: ProductionExample) {
   font-size: var(--app-text-sm);
   line-height: 18px;
 
-  > .t-icon { flex-shrink: 0; margin-top: 1px; }
+  > svg { flex-shrink: 0; margin-top: 1px; }
   > span { flex: 1 1 220px; min-width: 0; }
 }
 
@@ -74,7 +76,7 @@ async function copy(example: ProductionExample) {
   background: color-mix(in srgb, var(--td-brand-color) 10%, var(--td-bg-color-container));
   color: var(--td-text-color-primary);
 
-  > .t-icon { color: var(--td-brand-color); }
+  > svg { color: var(--td-brand-color); }
 }
 
 .eia-examples {

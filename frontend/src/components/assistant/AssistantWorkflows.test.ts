@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { reactive, nextTick } from 'vue'
 import { fixture } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 function setup(t: TestContext, file: string, props: Record<string, unknown>) {
   const calls: Array<[string, unknown?]> = []
@@ -15,6 +16,8 @@ function setup(t: TestContext, file: string, props: Record<string, unknown>) {
   }
   const state = reactive(props)
   const { vm } = fixture(t).component(new URL(file, import.meta.url), {
+    // Lot 6 : la fenêtre de création utilise les composants shadcn-vue.
+    ...shadcnStubs,
     '@/stores/assistant': { useAssistantStore: () => assistant },
     'vue-i18n': { useI18n: () => ({ t: (key: string, params?: unknown) => JSON.stringify({ key, params }) }) },
   }, state)

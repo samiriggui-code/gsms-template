@@ -1,16 +1,15 @@
 <template>
-  <main class="toolbox-page">
+  <main class="toolbox-page gs-ui">
     <header class="toolbox-header" style="--wails-draggable: drag">
       <div class="toolbox-title-row" style="--wails-draggable: drag">
         <h2 style="--wails-draggable: drag">
           <ResourceIcon type="toolbox" :size="24" />
           {{ t('toolbox.title') }}
         </h2>
-        <t-button v-if="selectedItem && 'action' in selectedItem" variant="text" theme="default" size="small"
-          class="toolbox-action" style="--wails-draggable: no-drag" @click="panel?.openAdd?.()">
-          <template #icon><t-icon :name="selectedItem.icon" size="16px" /></template>
+        <Button variant="ghost" size="sm" v-if="selectedItem && 'action' in selectedItem" style="--wails-draggable: no-drag" @click="panel?.openAdd?.()" class="toolbox-action"><AppIcon :name="selectedItem.icon" :size="16" />
+          
           {{ t(selectedItem.action) }}
-        </t-button>
+        </Button>
       </div>
       <p class="toolbox-subtitle" style="--wails-draggable: drag">
         {{ t(selectedItem?.description ?? 'toolbox.description') }}
@@ -23,7 +22,7 @@
           <button v-for="item in visibleItems" :key="item.key" type="button" role="tab" class="toolbox-tab"
             :aria-selected="selectedItem?.key === item.key" @click="select(item.key)">
             <BrowserIcon v-if="item.key === 'browserconnection'" width="16" height="16" />
-            <t-icon v-else :name="item.icon" size="16px" />
+            <AppIcon v-else :name="item.icon" :size="16" />
             <span>{{ t(item.title) }}</span>
             <span v-if="item.key === 'browserconnection' && browserStatus" class="toolbox-tab-status"
               :class="`is-${browserStatus}`">
@@ -55,6 +54,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -161,7 +162,7 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
   gap: var(--app-space-4);
 }
 
-.toolbox-action.t-button {
+.toolbox-action[data-slot=button] {
   flex-shrink: 0;
   min-height: 32px;
   padding: 0 12px;
@@ -183,7 +184,7 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
     outline-offset: 2px;
   }
 
-  :deep(.t-icon) {
+  :deep(svg) {
     color: var(--td-brand-color);
   }
 }
@@ -220,11 +221,11 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
   display: flex;
   align-items: center;
 
-  :deep(.t-input__wrap) {
+  :deep([data-slot=input-group]) {
     width: 240px;
   }
 
-  :deep(.t-input) {
+  :deep([data-slot=input]) {
     border-radius: var(--app-radius-sm);
   }
 }
@@ -265,7 +266,7 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
   &[aria-selected='true'] {
     color: var(--td-text-color-primary);
 
-    > .t-icon, > svg {
+    > svg, > svg {
       color: var(--td-brand-color);
     }
 
@@ -372,7 +373,7 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
       display: none;
     }
 
-    :deep(.t-input__wrap) {
+    :deep([data-slot=input-group]) {
       width: 100%;
     }
   }

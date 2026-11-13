@@ -1,6 +1,11 @@
 <template>
-  <t-drawer :visible="visible" :header="title || $t('embedPublish.preview')" size="720px" :footer="false"
-    :z-index="2600" attach="body" class="embed-preview-drawer" @close="emit('update:visible', false)">
+  <Sheet :open="visible" @update:open="(v) => { if (!v) emit('update:visible', false) }">
+    <SheetContent side="right" class="embed-preview-drawer gs-ui w-full gap-0 p-0 sm:max-w-[720px]">
+    <SheetHeader class="border-b">
+      <SheetTitle>{{ title || $t('embedPublish.preview') }}</SheetTitle>
+      <SheetDescription class="sr-only">{{ title || $t('embedPublish.preview') }}</SheetDescription>
+    </SheetHeader>
+    <div class="embed-preview-drawer__body">
     <div class="preview-body">
       <template v-if="mode === 'iframe'">
         <p class="preview-hint">{{ $t('embedPublish.previewIframeHint') }}</p>
@@ -12,7 +17,7 @@
             <span class="device-frame__url">{{ previewUrlLabel }}</span>
           </div>
           <div class="device-frame__screen">
-            <t-loading v-if="!iframeSrc || !iframeReady" size="small" :text="$t('embedPublish.previewLoading')" />
+            <Spinner v-if="!iframeSrc || !iframeReady" />
             <iframe v-else :key="iframeSrc" :src="iframeSrc" class="preview-iframe" allow="clipboard-write" />
           </div>
         </div>
@@ -29,7 +34,7 @@
           <button type="button" class="widget-launcher" :style="{ background: primaryColor || 'var(--td-brand-color)' }"
             :aria-label="widgetOpen ? $t('common.close') : $t('embedPublish.preview')"
             @click="widgetOpen = !widgetOpen">
-            <t-icon :name="widgetOpen ? 'close' : 'chat'" />
+            <AppIcon :name="widgetOpen ? 'close' : 'chat'" />
           </button>
           <transition name="widget-panel">
             <div v-show="widgetOpen" class="widget-panel">
@@ -40,10 +45,15 @@
         </div>
       </template>
     </div>
-  </t-drawer>
+    </div>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <script setup lang="ts">
+import { Spinner } from '@/components/ui/spinner'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { buildEmbedURL, type WidgetPosition } from '@/api/embed'
 
@@ -324,13 +334,15 @@ watch(() => props.visible, async (open) => {
 </style>
 
 <!--
-  Non-scoped: make the drawer body a full-height flex host so the device frame
-  / widget shell can grow to fill the available space instead of sitting as a
-  fixed-height island. Namespaced under .embed-preview-drawer.
+  Non scopé : le corps du tiroir (téléporté) devient une colonne pleine hauteur, pour que le cadre d'appareil
+  ou la bulle remplissent l'espace disponible.
 -->
 <style lang="less">
 .embed-preview-drawer {
-  .t-drawer__body {
+  .embed-preview-drawer__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     padding: 16px 18px;

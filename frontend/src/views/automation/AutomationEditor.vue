@@ -2,7 +2,7 @@
   <SettingsModalShell :visible="visible"
     :title="automation ? t('automation.editor.editTitle') : t('automation.editor.createTitle')"
     v-model="section" :nav-groups="navGroups" :z-index="1000" @close="modalShell.requestClose">
-    <div class="content-wrapper">
+    <div class="content-wrapper gs-ui">
       <!-- 基本信息 -->
       <div v-show="section === 'basic'" class="section">
         <div class="section-header">
@@ -16,7 +16,7 @@
               <p class="desc">{{ t('automation.editor.nameDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-input v-model="form.name" :maxlength="100" :placeholder="t('automation.editor.namePlaceholder')" />
+              <Input v-model="form.name" :maxlength="100" :placeholder="t('automation.editor.namePlaceholder')" />
             </div>
           </div>
           <div class="setting-row">
@@ -35,8 +35,7 @@
               <p class="desc">{{ t('automation.editor.unattendedHint') }}</p>
             </div>
             <div class="setting-control setting-control-full automation-editor__stack">
-              <t-textarea v-model="form.instruction" :autosize="{ minRows: 6, maxRows: 16 }" :maxlength="20000"
-                :placeholder="t('automation.editor.instructionPlaceholder')" />
+              <Textarea v-model="form.instruction" rows="6" :maxlength="20000" :placeholder="t('automation.editor.instructionPlaceholder')" class="max-h-[368px]" />
               <p class="automation-editor__hint">
                 {{ t('automation.editor.variablesHint') }}
                 <code v-for="tag in VARIABLE_TAGS" :key="tag">{{ tag }}</code>
@@ -72,9 +71,12 @@
               <label>{{ t('automation.editor.weekdays') }}</label>
             </div>
             <div class="setting-control">
-              <t-checkbox-group v-model="schedule.days" class="automation-editor__days">
-                <t-checkbox v-for="day in WEEK" :key="day" :value="day">{{ weekdayName(day, locale) }}</t-checkbox>
-              </t-checkbox-group>
+              <div class="automation-editor__days">
+                <Label v-for="day in WEEK" :key="day" class="flex items-center gap-2 font-normal">
+                  <Checkbox :model-value="schedule.days.includes(day)" @update:model-value="(v) => toggleDay(day, v === true)" />
+                  {{ weekdayName(day, locale) }}
+                </Label>
+              </div>
             </div>
           </div>
 
@@ -84,7 +86,7 @@
               <p class="desc">{{ t('automation.editor.dayOfMonthDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="schedule.day" :min="1" :max="31" theme="column" />
+              <NumberField v-model="schedule.day" :min="1" :max="31" :step="1" class="w-[140px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -93,7 +95,7 @@
               <label>{{ t('automation.schedule.atMinute') }}</label>
             </div>
             <div class="setting-control">
-              <t-input-number v-model="schedule.minute" :min="0" :max="59" theme="column" />
+              <NumberField v-model="schedule.minute" :min="0" :max="59" :step="1" class="w-[140px]"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
             </div>
           </div>
 
@@ -102,8 +104,7 @@
               <label>{{ t('automation.editor.runAt') }}</label>
             </div>
             <div class="setting-control">
-              <t-date-picker v-model="schedule.at" enable-time-picker format="YYYY-MM-DD HH:mm"
-                value-type="YYYY-MM-DD HH:mm" :placeholder="t('automation.schedule.pickTime')" />
+              <Input v-model="runAtLocal" type="datetime-local" class="w-auto" :aria-label="t('automation.schedule.pickTime')" />
             </div>
           </div>
 
@@ -113,7 +114,7 @@
               <p class="desc">{{ t('automation.schedule.customHint') }}</p>
             </div>
             <div class="setting-control">
-              <t-input v-model="schedule.expr" class="automation-editor__mono" placeholder="0 9 * * 1-5" />
+              <Input v-model="schedule.expr" class="automation-editor__mono" placeholder="0 9 * * 1-5" />
             </div>
           </div>
 
@@ -122,7 +123,7 @@
               <label>{{ t('automation.editor.timeOfDay') }}</label>
             </div>
             <div class="setting-control">
-              <t-time-picker v-model="clock" format="HH:mm" :clearable="false" />
+              <Input v-model="clock" type="time" class="w-auto" :aria-label="t('automation.editor.runAt')" />
             </div>
           </div>
 
@@ -132,9 +133,7 @@
               <p class="desc">{{ t('automation.editor.timezoneDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="timezone" filterable>
-                <t-option v-for="zone in zones" :key="zone" :value="zone" :label="zone" />
-              </t-select>
+              <GsSearchSelect v-model="timezone" :options="zones.map((zone) => ({ label: zone, value: zone }))" />
             </div>
           </div>
 
@@ -145,11 +144,11 @@
             <div class="setting-control setting-control-full">
               <div class="automation-editor__preview" :class="{ 'is-error': previewError }" aria-live="polite">
                 <template v-if="previewError">
-                  <t-icon name="error-circle" size="16px" /> {{ previewError }}
+                  <AppIcon name="error-circle" :size="16" /> {{ previewError }}
                 </template>
                 <ul v-else-if="previewRuns.length" class="automation-editor__runs">
                   <li v-for="run in previewRuns" :key="run">
-                    <t-icon name="time" size="14px" /> {{ formatInZone(run, timezone, locale) }}
+                    <AppIcon name="time" :size="14" /> {{ formatInZone(run, timezone, locale) }}
                   </li>
                 </ul>
                 <span v-else-if="previewLoading">{{ t('common.loading') }}</span>
@@ -173,10 +172,8 @@
               <p class="desc">{{ t(`automation.editor.access.${form.access_level}`) }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="form.access_level">
-                <t-option v-for="level in ASSISTANT_ACCESS_LEVELS" :key="level" :value="level"
-                  :label="t(`assistant.access.levels.${level}.label`)" />
-              </t-select>
+              <GsSelect v-model="form.access_level"
+                :options="ASSISTANT_ACCESS_LEVELS.map((level) => ({ label: t(`assistant.access.levels.${level}.label`), value: level }))" />
             </div>
           </div>
           <div class="setting-row">
@@ -185,10 +182,10 @@
               <p class="desc">{{ t(`automation.editor.sessionModeDesc.${form.session_mode}`) }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="form.session_mode">
-                <t-option value="per_run" :label="t('automation.sessionMode.per_run')" />
-                <t-option value="persistent" :label="t('automation.sessionMode.persistent')" />
-              </t-select>
+              <GsSelect v-model="form.session_mode" :options="[
+                { label: t('automation.sessionMode.per_run'), value: 'per_run' },
+                { label: t('automation.sessionMode.persistent'), value: 'persistent' },
+              ]" />
             </div>
           </div>
           <div v-if="form.session_mode === 'per_run'" class="setting-row">
@@ -197,7 +194,7 @@
               <p class="desc">{{ t('automation.editor.carryDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="form.carry_last_result" />
+              <Switch v-model="form.carry_last_result" />
             </div>
           </div>
           <div class="setting-row">
@@ -205,10 +202,10 @@
               <label>{{ t('automation.fields.overlapPolicy') }}</label>
             </div>
             <div class="setting-control">
-              <t-select v-model="form.overlap_policy">
-                <t-option value="skip" :label="t('automation.overlap.skip')" />
-                <t-option value="queue" :label="t('automation.overlap.queue')" />
-              </t-select>
+              <GsSelect v-model="form.overlap_policy" :options="[
+                { label: t('automation.overlap.skip'), value: 'skip' },
+                { label: t('automation.overlap.queue'), value: 'queue' },
+              ]" />
             </div>
           </div>
           <div class="setting-row">
@@ -217,10 +214,10 @@
               <p class="desc">{{ t('automation.editor.misfireDesc') }}</p>
             </div>
             <div class="setting-control">
-              <t-select v-model="form.misfire_policy">
-                <t-option value="skip" :label="t('automation.misfire.skip')" />
-                <t-option value="run_once" :label="t('automation.misfire.run_once')" />
-              </t-select>
+              <GsSelect v-model="form.misfire_policy" :options="[
+                { label: t('automation.misfire.skip'), value: 'skip' },
+                { label: t('automation.misfire.run_once'), value: 'run_once' },
+              ]" />
             </div>
           </div>
           <div class="setting-row">
@@ -230,8 +227,7 @@
             </div>
             <div class="setting-control">
               <div class="automation-editor__number">
-                <t-input-number v-model="maxMinutes" :min="1" :max="240" :step="1" :decimal-places="0"
-                  theme="row" :allow-input-over-limit="false" :aria-label="t('automation.fields.maxDuration')" />
+                <NumberField v-model="maxMinutes" :min="1" :max="240" :step="1" class="w-[140px]" :aria-label="t('automation.fields.maxDuration')"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
                 <span>{{ t('automation.units.minutes') }}</span>
               </div>
             </div>
@@ -253,8 +249,7 @@
             </div>
             <div class="setting-control">
               <div class="automation-editor__number">
-                <t-input-number v-model="approvalHours" :min="1" :max="168" :step="1" :decimal-places="0"
-                  theme="row" :allow-input-over-limit="false" :aria-label="t('automation.fields.approvalTimeout')" />
+                <NumberField v-model="approvalHours" :min="1" :max="168" :step="1" class="w-[140px]" :aria-label="t('automation.fields.approvalTimeout')"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
                 <span>{{ t('automation.units.hours') }}</span>
               </div>
             </div>
@@ -265,7 +260,7 @@
               <p class="desc">{{ t('automation.editor.notifyHint') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="form.notify_on_success" />
+              <Switch v-model="form.notify_on_success" />
             </div>
           </div>
           <div class="setting-row">
@@ -274,7 +269,7 @@
               <p class="desc">{{ t('espaceIa.briefs.announceHint') }}</p>
             </div>
             <div class="setting-control">
-              <t-switch v-model="form.announce_by_voice" />
+              <Switch v-model="form.announce_by_voice" />
             </div>
           </div>
         </div>
@@ -283,24 +278,35 @@
 
     <template #footer-note>
       <p v-if="previewRuns.length && !previewError" class="automation-editor__next-run">
-        <t-icon name="time" size="14px" />
+        <AppIcon name="time" :size="14" />
         <span>{{ t('automation.fields.nextRun') }}</span>
         <time :datetime="previewRuns[0]">{{ formatInZone(previewRuns[0], timezone, locale) }}</time>
       </p>
     </template>
     <template #footer>
-      <t-button theme="default" variant="outline" @click="modalShell.requestClose">{{ t('common.cancel') }}</t-button>
-      <t-button theme="primary" :loading="saving" @click="save">
+      <Button variant="outline" @click="modalShell.requestClose">{{ t('common.cancel') }}</Button>
+      <Button :disabled="saving" @click="save"><Spinner v-if="saving" />
         {{ automation ? t('common.save') : t('common.create') }}
-      </t-button>
+      </Button>
     </template>
   </SettingsModalShell>
 </template>
 
 <script setup lang="ts">
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import SettingsModalShell from '@/components/SettingsModalShell.vue'
 import { useModalShell } from '@/composables/useModalShell'
 import {
@@ -392,6 +398,16 @@ const approvalHours = computed({
   },
 })
 
+// Date unique : même format qu'avant (« AAAA-MM-JJ HH:mm ») ; le champ natif utilise « AAAA-MM-JJTHH:mm ».
+const runAtLocal = computed({
+  get: () => String(schedule.at || '').replace(' ', 'T'),
+  set: (v: string) => { schedule.at = String(v || '').replace('T', ' ') },
+})
+// Jours de la semaine cochés (remplace le groupe de cases TDesign : un jour coché s'ajoute à la fin).
+function toggleDay(day: number, on: boolean) {
+  const days = schedule.days.filter((d) => d !== day)
+  schedule.days = on ? [...days, day] : days
+}
 const clock = computed({
   get: () => `${String(schedule.hour).padStart(2, '0')}:${String(schedule.minute).padStart(2, '0')}`,
   set: (v: string) => {
@@ -493,7 +509,7 @@ async function save() {
   const problem = firstProblem()
   if (problem) {
     section.value = problem[0]
-    MessagePlugin.warning(problem[1])
+    toast.warning(problem[1])
     return
   }
   saving.value = true
@@ -508,12 +524,12 @@ async function save() {
     const res = props.automation
       ? await updateAutomation(props.automation.id, input)
       : await createAutomation(input)
-    MessagePlugin.success(props.automation ? t('common.saveSuccess') : t('common.createSuccess'))
+    toast.success(props.automation ? t('common.saveSuccess') : t('common.createSuccess'))
     modalShell.markClean()
     emit('saved', res.data)
     close()
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('common.saveFailed'))
+    toast.error(e?.message || t('common.saveFailed'))
   } finally {
     saving.value = false
   }
@@ -533,7 +549,7 @@ async function save() {
   font-size: var(--app-text-xs);
   line-height: 1.6;
 
-  > .t-icon { flex-shrink: 0; }
+  > svg { flex-shrink: 0; }
   > span { white-space: nowrap; }
   time { font-variant-numeric: tabular-nums; }
 }
@@ -631,9 +647,9 @@ async function save() {
   min-width: 0;
   max-width: 58%;
 
-  > :deep(.t-select__wrap),
-  > :deep(.t-input__wrap),
-  > :deep(.t-date-picker) {
+  > :deep([data-slot=select-trigger]),
+  > :deep([data-slot=input-group]),
+  > :deep(input[type=datetime-local]) {
     width: 100%;
     max-width: 320px;
   }
@@ -716,7 +732,7 @@ async function save() {
   color: var(--td-text-color-secondary);
   white-space: nowrap;
 
-  :deep(.t-input-number) {
+  :deep([data-slot=number-field]) {
     width: 160px;
     flex: none;
   }
@@ -764,7 +780,7 @@ async function save() {
     gap: 8px;
   }
 
-  :deep(.t-icon) {
+  :deep(svg) {
     color: var(--td-brand-color);
   }
 }

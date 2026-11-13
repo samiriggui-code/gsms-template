@@ -10,7 +10,7 @@
         :hint="$t('integrations.cli.docsHint')"
         @click="openDocs"
       >
-        <template #icon><t-icon name="code" /></template>
+        <template #icon><AppIcon name="code" /></template>
       </IntegrationExternalCta>
     </template>
 
@@ -27,41 +27,32 @@
                 <template v-if="step.key === 'install'">
                   <div v-if="availablePlatforms.length" class="cli-platforms" role="radiogroup"
                     :aria-label="$t('integrations.cli.platformLabel')">
-                    <t-button
+                    <Button
                       v-for="p in availablePlatforms"
                       :key="p"
-                      size="small"
-                      :variant="p === platform ? 'base' : 'outline'"
-                      :theme="p === platform ? 'primary' : 'default'"
+                      size="sm"
+                      :variant="p === platform ? 'default' : 'outline'"
                       role="radio"
                       :aria-checked="p === platform"
                       @click="platform = p"
                     >
                       {{ $t(`integrations.cli.platforms.${p}`) }}
-                    </t-button>
+                    </Button>
                   </div>
                   <p v-else-if="downloadsLoaded" class="landing-step-desc cli-unavailable">
                     {{ $t('integrations.cli.noBinaries') }}
                   </p>
                   <a v-if="availablePlatforms.includes(platform)" class="cli-download-link"
                     :href="downloadUrl" download>
-                    <t-icon name="download" size="16px" />
+                    <AppIcon name="download" :size="16" />
                     {{ $t('integrations.cli.downloadFor', { platform: $t(`integrations.cli.platforms.${platform}`) }) }}
                   </a>
                 </template>
                 <div class="landing-step-embed code-toolbar">
                   <pre class="code-toolbar__code">{{ step.command }}</pre>
-                  <t-button
-                    class="code-toolbar__copy"
-                    size="small"
-                    variant="text"
-                    shape="square"
-                    :title="$t('integrations.cli.copy')"
-                    :aria-label="$t('integrations.cli.copy')"
-                    @click="copy(step.command)"
-                  >
-                    <t-icon name="file-copy" size="16px" />
-                  </t-button>
+                  <Button variant="ghost" size="icon-sm" :title="$t('integrations.cli.copy')" :aria-label="$t('integrations.cli.copy')" @click="copy(step.command)" class="code-toolbar__copy">
+                    <AppIcon name="file-copy" :size="16" />
+                  </Button>
                 </div>
               </div>
             </li>
@@ -77,17 +68,9 @@
           <p class="field-desc">{{ $t(`integrations.cli.${example.key}Desc`) }}</p>
           <div class="code-toolbar">
             <pre class="code-toolbar__code">{{ example.command }}</pre>
-            <t-button
-              class="code-toolbar__copy"
-              size="small"
-              variant="text"
-              shape="square"
-              :title="$t('integrations.cli.copy')"
-              :aria-label="$t('integrations.cli.copy')"
-              @click="copy(example.command)"
-            >
-              <t-icon name="file-copy" size="16px" />
-            </t-button>
+            <Button variant="ghost" size="icon-sm" :title="$t('integrations.cli.copy')" :aria-label="$t('integrations.cli.copy')" @click="copy(example.command)" class="code-toolbar__copy">
+              <AppIcon name="file-copy" :size="16" />
+            </Button>
           </div>
         </section>
       </div>
@@ -96,6 +79,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useApiBaseUrlDisplay } from '@/composables/useApiBaseUrlDisplay'
 import { copyWithToast } from '@/utils/clipboard'

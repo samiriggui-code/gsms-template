@@ -1,5 +1,5 @@
 <template>
-  <div class="integration-landing" :class="`integration-landing--${variant}`">
+  <div class="integration-landing gs-ui" :class="`integration-landing--${variant}`">
     <header class="landing-hero">
       <div class="landing-hero__top">
         <h2 class="landing-hero__title">{{ title }}</h2>

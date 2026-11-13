@@ -1,16 +1,25 @@
 <template>
-  <t-dropdown :options="options" trigger="click" placement="bottom-left" attach="body" :max-column-width="240"
-    :max-height="280" @click="onSelect">
-    <button type="button" class="integrations-agent-filter" :class="{ 'integrations-agent-filter--active': modelValue }"
+  <DropdownMenu>
+    <DropdownMenuTrigger as-child>
+    <button type="button" class="integrations-agent-filter gs-ui" :class="{ 'integrations-agent-filter--active': modelValue }"
       :aria-label="ariaLabel">
-      <t-icon name="filter" size="14px" class="integrations-agent-filter__icon" />
+      <AppIcon name="filter" :size="14" class="integrations-agent-filter__icon" />
       <span v-if="selectedAgentName" class="integrations-agent-filter__name">{{ selectedAgentName }}</span>
-      <t-icon name="chevron-down" size="12px" class="integrations-agent-filter__chevron" />
+      <AppIcon name="chevron-down" :size="12" class="integrations-agent-filter__chevron" />
     </button>
-  </t-dropdown>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="start" class="gs-ui max-h-[280px] max-w-[240px] overflow-y-auto">
+      <DropdownMenuItem v-for="opt in options" :key="opt.value || '__all'"
+        :class="{ 'text-primary': opt.value === modelValue }" @select="onSelect({ value: opt.value })">
+        <span class="truncate">{{ opt.content }}</span>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  </DropdownMenu>
 </template>
 
 <script setup lang="ts">
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CustomAgent } from '@/api/agent'
