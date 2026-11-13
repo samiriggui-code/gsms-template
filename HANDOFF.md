@@ -1,5 +1,7 @@
 # Handoff — GsKnora (2 nov. 2026)
 
+> **À lire en premier (13 nov. 2026, soir) :** suite de la migration du front vers shadcn-vue, état de `main` et du VPS, prochain lot (Pilotage) : [docs/handoff/2026-11-13-suite-shadcn-vue.md](docs/handoff/2026-11-13-suite-shadcn-vue.md).
+
 > **Chantier en cours (9 nov.) :** brancher GsKnora sur des apps et combler les manques. Voir [docs/handoff/2026-11-09-manques-a-combler.md](docs/handoff/2026-11-09-manques-a-combler.md), branche `feat/chantier-manques-template`.
 
 Dépôt de travail : **samiriggui-code/gsms-template** (fork WeKnora), **privé depuis le 1er nov.** (médias sous licence Metronic). Forks sources (lecture seule) : `samiriggui-code/WeKnora`, `samiriggui-code/TencentDB-Agent-Memory` (branche `feat/server_team@ecc01a5`).
