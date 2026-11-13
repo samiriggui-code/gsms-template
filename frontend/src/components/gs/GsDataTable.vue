@@ -5,7 +5,7 @@
  * `hover`, `stripe`, `size`, une case par colonne (`<template #colKey="{ row, rowIndex }">`) et `@row-click`.
  * Construit avec le Table de shadcn-vue ; défile horizontalement sur téléphone.
  */
-import { computed, h, useSlots, type VNode } from 'vue'
+import { computed, h, useSlots, type HTMLAttributes, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<{
   hover?: boolean
   stripe?: boolean
   size?: 'small' | 'medium' | 'large'
-  class?: string
+  class?: HTMLAttributes['class']
 }>(), { data: () => [], rowKey: 'id', loading: false, hover: false, stripe: false, size: 'medium' })
 
 const emit = defineEmits<{ 'row-click': [ctx: { row: T; index: number; e: MouseEvent }] }>()

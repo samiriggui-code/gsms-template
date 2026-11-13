@@ -3,6 +3,7 @@
  * Liste déroulante avec recherche (remplace le t-select « filterable » de TDesign).
  * Options { label, value } ; la valeur choisie est émise par v-model (chaîne).
  */
+import type { HTMLAttributes } from 'vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CheckIcon, ChevronsUpDownIcon } from '@lucide/vue'
@@ -26,7 +27,7 @@ const props = defineProps<{
   options: Option[]
   placeholder?: string
   emptyText?: string
-  class?: string
+  class?: HTMLAttributes['class']
   ariaLabel?: string
 }>()
 const model = defineModel<string>({ default: '' })

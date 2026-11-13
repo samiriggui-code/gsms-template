@@ -2273,7 +2273,7 @@ onBeforeUnmount(stopPlayground)
     }
   }
 
-  :deep([data-slot=button]) {
+  :deep(button[data-variant]) {
     flex: 0 0 auto;
   }
 }

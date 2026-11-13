@@ -512,7 +512,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import GsDataTable from '@/components/gs/GsDataTable.vue'
+import GsDataTable, { type GsColumn } from '@/components/gs/GsDataTable.vue'
 import GsPagination from '@/components/gs/GsPagination.vue'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { validateForm, type FieldRule } from '@/lib/formRules'
@@ -751,7 +751,7 @@ function roleMatrixIcon(role: TenantRole): string {
   }
 }
 
-const columns = computed(() => [
+const columns = computed<GsColumn[]>(() => [
   { colKey: 'member', title: t('tenantMember.columns.member'), ellipsis: true, minWidth: 230 },
   { colKey: 'role', title: t('tenantMember.columns.role'), width: 168 },
   { colKey: 'joined_at', title: t('tenantMember.columns.joinedAt'), width: 154 },
@@ -771,10 +771,10 @@ function memberSecondary(row: { username?: string; email?: string }) {
 
 const addFormRules: Record<string, FieldRule[]> = {
   email: [
-    { required: true, message: t('tenantMember.errors.emailRequired'), trigger: 'blur' },
-    { email: true, message: t('tenantMember.errors.emailFormat'), trigger: 'blur' },
+    { required: true, message: t('tenantMember.errors.emailRequired') },
+    { email: true, message: t('tenantMember.errors.emailFormat') },
   ],
-  role: [{ required: true, message: t('tenantMember.errors.roleRequired'), trigger: 'change' }],
+  role: [{ required: true, message: t('tenantMember.errors.roleRequired') }],
 }
 
 // Pretty role tag colour: Owner stands out, Admin is warning, the rest
@@ -934,7 +934,7 @@ onBeforeUnmount(() => {
 
 // ---- Pending invitations ------------------------------------------------
 
-const invitationColumns = computed(() => [
+const invitationColumns = computed<GsColumn[]>(() => [
   { colKey: 'invitee', title: t('tenantInvitation.columns.invitee'), ellipsis: true, minWidth: 160 },
   { colKey: 'role', title: t('tenantInvitation.columns.role'), width: 110 },
   { colKey: 'inviter', title: t('tenantInvitation.columns.inviter'), ellipsis: true, minWidth: 140 },

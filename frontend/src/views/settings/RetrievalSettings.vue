@@ -257,7 +257,7 @@ const debouncedSave = () => {
 }
 
 const handleParamChange = () => debouncedSave()
-const handleRrfChange = (field: RrfField, value: number | string) => {
+const handleRrfChange = (field: RrfField, value: number | string | undefined) => {
   // Ignore cleared inputs; zero explicitly selects the server default.
   if (!canEdit.value || typeof value !== 'number' || !Number.isFinite(value) || value < 0) return
   if (field === 'rrf_k' && !Number.isSafeInteger(value)) return

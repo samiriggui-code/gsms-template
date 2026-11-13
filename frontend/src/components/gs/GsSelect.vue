@@ -5,6 +5,7 @@
  * shadcn n'accepte pas la chaîne vide, on passe donc par la position de l'option.
  * `clearable` : petite croix pour effacer (valeur vide si une option vide existe, sinon undefined).
  */
+import type { HTMLAttributes } from 'vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { XIcon } from '@lucide/vue'
@@ -21,7 +22,7 @@ const props = withDefaults(defineProps<{
   clearable?: boolean
   disabled?: boolean
   size?: 'sm' | 'default'
-  class?: string
+  class?: HTMLAttributes['class']
   ariaLabel?: string
   id?: string
 }>(), { clearable: false, disabled: false, size: 'default' })

@@ -88,7 +88,7 @@
         <section class="setting-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('modelSettings.debug.groupInput') }}</h4>
           <div v-if="hasImageMode || isEmbedding" class="form-item">
-            <ToggleGroup type="single" variant="outline" size="sm" :model-value="inputMode" @update:model-value="(v) => { if (v === undefined || v === null || v === '') return; inputMode = v as any; clearFile(v) }">
+            <ToggleGroup type="single" variant="outline" size="sm" :model-value="inputMode" @update:model-value="(v) => { if (v === undefined || v === null || v === '') return; inputMode = v as typeof inputMode; clearFile() }">
               <ToggleGroupItem value="text" class="px-3">{{ isEmbedding ? $t('modelSettings.debug.embeddingInput') : $t('modelSettings.debug.documents') }}</ToggleGroupItem>
               <ToggleGroupItem value="image" v-if="hasImageMode" class="px-3">{{ $t('modelSettings.debug.imageFile') }}</ToggleGroupItem>
               <ToggleGroupItem value="similarity" v-if="isEmbedding" class="px-3">{{ $t('modelSettings.debug.similarityMode') }}</ToggleGroupItem>

@@ -21,7 +21,7 @@ function onOpenChange(open: boolean) {
     <AlertDialogContent class="z-[3000]">
       <AlertDialogHeader>
         <AlertDialogTitle>{{ confirmState.title }}</AlertDialogTitle>
-        <AlertDialogDescription v-if="confirmState.body">{{ confirmState.body }}</AlertDialogDescription>
+        <AlertDialogDescription v-if="confirmState.body" class="whitespace-pre-line">{{ confirmState.body }}</AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <Button variant="outline" :disabled="confirmState.loading" @click="settleConfirm(false)">

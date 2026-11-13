@@ -2938,7 +2938,7 @@ const onAgentTypeChange = (val: AgentType) => {
   if (incompatibleSelectedKbCount.value > 0) {
     toast.warning(
       t('agentEditor.agentType.kbIncompatibleWarn', { count: incompatibleSelectedKbCount.value }),
-      4000,
+      { duration: 4000 },
     );
   }
 };

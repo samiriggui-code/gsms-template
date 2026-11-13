@@ -231,7 +231,7 @@ const ALL = '__all'
 const { t, locale } = useI18n()
 
 const agents = ref<{ id: string; name: string }[]>([])
-const agentName = (id: string) => (id ? agents.value.find((a) => a.id === id)?.name || id : '')
+const agentName = (id?: string) => (id ? agents.value.find((a) => a.id === id)?.name || id : '')
 const sets = ref<{ id: string; name: string }[]>([])
 const bases = ref<{ id: string; name: string }[]>([])
 

@@ -29,7 +29,8 @@ async function ask() {
     cancelText: props.cancelText,
     destructive: props.destructive,
   })
-  emit(ok ? 'confirm' : 'cancel')
+  if (ok) emit('confirm')
+  else emit('cancel')
 }
 </script>
 
