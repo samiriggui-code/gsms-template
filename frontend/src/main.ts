@@ -6,6 +6,8 @@ import TDesign from "tdesign-vue-next";
 // 引入组件库的少量全局样式变量
 import "tdesign-vue-next/dist/tdesign.css";
 import "@/assets/theme/theme.css";
+// Composants shadcn-vue (Tailwind v4, sans remise à zéro globale) : voir docs/frontend-shadcn-vue.md
+import "@/assets/theme/shadcn.css";
 import "@/assets/theme/tdesign-overrides.less";
 import "@/assets/dropdown-menu.less";
 import "@/components/css/chat-hljs-dark.less";

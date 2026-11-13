@@ -24,9 +24,9 @@
     </div>
 
     <div class="filters">
-      <t-select v-model="filter.rating" :options="ratingOptions" class="filter" @change="reload" />
-      <t-select v-model="filter.status" :options="statusOptions" class="filter" @change="reload" />
-      <t-select v-model="filter.agent_id" :options="agentFilterOptions" class="filter" filterable @change="reload" />
+      <t-select v-model="filter.rating" :options="ratingOptions" class="rating-filter" @change="reload" />
+      <t-select v-model="filter.status" :options="statusOptions" class="rating-filter" @change="reload" />
+      <t-select v-model="filter.agent_id" :options="agentFilterOptions" class="rating-filter" filterable @change="reload" />
     </div>
 
     <t-table row-key="id" :data="items" :columns="columns" :loading="loading" size="small" table-layout="auto" hover
@@ -64,20 +64,20 @@
         </div>
 
         <h4>{{ t('answerFeedback.review.question') }}</h4>
-        <p class="block">{{ current.question || t('answerFeedback.review.noQuestion') }}</p>
+        <p class="review-block">{{ current.question || t('answerFeedback.review.noQuestion') }}</p>
         <h4>{{ t('answerFeedback.review.answer') }}</h4>
-        <p class="block">{{ current.answer }}</p>
+        <p class="review-block">{{ current.answer }}</p>
         <template v-if="current.sources?.length">
           <h4>{{ t('answerFeedback.review.sources') }}</h4>
-          <p class="block">{{ current.sources.join(' · ') }}</p>
+          <p class="review-block">{{ current.sources.join(' · ') }}</p>
         </template>
         <template v-if="current.comment">
           <h4>{{ t('answerFeedback.review.comment') }}</h4>
-          <p class="block">{{ current.comment }}</p>
+          <p class="review-block">{{ current.comment }}</p>
         </template>
         <template v-if="current.corrected_answer">
           <h4>{{ t('answerFeedback.review.correctedAnswer') }}</h4>
-          <p class="block">{{ current.corrected_answer }}</p>
+          <p class="review-block">{{ current.corrected_answer }}</p>
         </template>
 
         <template v-if="current.question">
@@ -356,7 +356,7 @@ onMounted(() => {
   margin-bottom: 12px;
 }
 
-.filter {
+.rating-filter {
   width: 200px;
 }
 
@@ -393,7 +393,7 @@ onMounted(() => {
   gap: 8px;
 }
 
-.block {
+.review-block {
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;

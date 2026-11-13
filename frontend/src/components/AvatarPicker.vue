@@ -32,7 +32,7 @@
       <t-icon :name="showGallery ? 'chevron-up' : 'chevron-down'" />
       {{ $t('avatarPicker.gallery') }}
     </button>
-    <div v-if="showGallery" class="grid">
+    <div v-if="showGallery" class="avatar-grid">
       <button
         v-for="path in LIBRARY"
         :key="path"
@@ -226,7 +226,7 @@ async function onFile(event: Event) {
   font-size: var(--app-text-sm);
 }
 
-.grid {
+.avatar-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   gap: 8px;
