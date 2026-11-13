@@ -576,7 +576,7 @@ export default {
     automationTask: 'Automatisation',
     automationOpen: 'Ouvrir l\'automatisation « {name} »',
     moreActions: 'Autres actions sur la conversation',
-    toggleSandboxPanel: 'Terminal du bac à sable',
+    toggleSandboxPanel: 'Fichiers produits',
     copySessionId: 'Copier l\'ID de session',
     copyLink: 'Copier le lien de la conversation',
     copyMarkdown: 'Copier en Markdown',

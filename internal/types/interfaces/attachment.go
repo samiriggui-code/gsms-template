@@ -32,12 +32,10 @@ type AttachmentImageRead struct {
 	Err    error
 }
 
-// AttachmentDocument contains a durable result and any successfully materialized text path.
+// AttachmentDocument contains a durable attachment and its parsed document.
 type AttachmentDocument struct {
 	Attachment types.MessageAttachment
 	Document   *types.TemporaryDocument
-	ParsedPath string
-	Warning    string
 }
 
 // AttachmentImage is prepared visual evidence with an optional scoped observation.
@@ -46,6 +44,5 @@ type AttachmentImage struct {
 	// Non-nil means description was attempted; an empty value must not trigger
 	// another VLM call in the engine. Native vision keeps this nil.
 	Description *string
-	Files       map[string]string
 	Warning     string
 }

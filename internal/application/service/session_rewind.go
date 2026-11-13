@@ -1,16 +1,8 @@
 // Package service - in-place session rewind.
 //
-// Rewind truncates the current session at a chosen user or assistant message
-// and, when the live sandbox still holds that turn's git checkpoint, rolls
-// /workspace back to it. Unlike fork it does not snapshot, does not create a
-// session, and refuses the whole operation if git reset fails — a half-applied
-// rewind (conversation gone, files still ahead) is harder to recover from
-// than a 500 the user can retry.
-//
-// Unopened forks are the exception to "no sandbox means conversation only":
-// they still carry ForkBootstrap for the first provision. Rewind retargets
-// that SHA to the kept history, or drops the bootstrap when nothing remains
-// to reset to, so the lazy sandbox cannot boot ahead of the transcript.
+// Rewind truncates the current session at a chosen user or assistant message.
+// It does not create a session; it only deletes the messages after the cut
+// and the data hanging off them.
 package service
 
 import (
@@ -22,26 +14,14 @@ import (
 
 	apperrors "github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/logger"
-	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"gorm.io/gorm"
 )
 
-// RewindSkipReason explains why rewind left the workspace alone. The
-// conversation is still truncated; the code is so the client can say so.
-// These are not shared with ForkDegradeReason: the two operations skip for
-// overlapping-but-not-identical reasons and the UI copy is different.
+// RewindSkipReason is kept in the API response for compatibility. Rewind no
+// longer touches any workspace, so it is always empty.
 type RewindSkipReason string
-
-const (
-	// RewindSkipNoSandbox means the session has no bound sandbox to reset.
-	RewindSkipNoSandbox RewindSkipReason = "NO_SANDBOX"
-
-	// RewindSkipNoCheckpoint means the history being kept has no git
-	// checkpoint (the image has no git, or every kept turn failed to commit).
-	RewindSkipNoCheckpoint RewindSkipReason = "NO_CHECKPOINT"
-)
 
 var (
 	// ErrRewindSourceBusy reports that the session has an agent turn in
@@ -59,16 +39,6 @@ var (
 	// ErrRewindMessageRole is returned when the rewind point exists but is
 	// neither a user nor an assistant message. HTTP 400.
 	ErrRewindMessageRole = errors.New("session rewind: rewind point must be a user or assistant message")
-
-	// ErrRewindNoCheckpoint is returned when the session has a live sandbox
-	// and kept history includes an assistant turn, but no reachable git SHA.
-	// Truncating would leave files ahead of the conversation. HTTP 409.
-	ErrRewindNoCheckpoint = errors.New("session rewind: no reachable workspace checkpoint")
-
-	// ErrRewindSandboxReplaced is returned when the kept checkpoint belongs
-	// to a sandbox the session no longer uses. Truncating would leave the
-	// live workspace ahead of the conversation. HTTP 409.
-	ErrRewindSandboxReplaced = errors.New("session rewind: sandbox was replaced")
 )
 
 const (
@@ -81,31 +51,16 @@ func isRewindNotFound(err error) bool {
 	return errors.Is(err, apperrors.ErrSessionNotFound) || errors.Is(err, gorm.ErrRecordNotFound)
 }
 
-// RewindResult is what the HTTP layer renders.
-// WorkspaceReset is true when the live sandbox was git-reset, or when an
-// unopened fork's ForkBootstrap was retargeted so the first provision lands
-// on the rewind SHA.
+// RewindResult is what the HTTP layer renders. WorkspaceReset is always
+// false and stays only so existing clients keep parsing the response.
 type RewindResult struct {
 	DeletedMessages int              `json:"deleted_messages"`
 	WorkspaceReset  bool             `json:"workspace_reset"`
 	Reason          RewindSkipReason `json:"reason"`
 }
 
-// SessionRewindSandboxPort is the narrow sandbox surface rewind needs.
-type SessionRewindSandboxPort interface {
-	BoundSandboxID(ctx context.Context, sessionID string) (string, bool)
-	HasActiveTurn(ctx context.Context, sessionID string) (bool, error)
-	// TryLockRewind locks the session for rewind. Run the workspace reset
-	// with the returned context: on a shared machine it carries the
-	// session's exclusive window.
-	TryLockRewind(ctx context.Context, sessionID string) (context.Context, func(), error)
-	SandboxShellRunner
-}
-
 type rewindSessionStore interface {
 	GetByID(ctx context.Context, tenantID uint64, id string) (*types.Session, error)
-	UpdateForkBootstrap(ctx context.Context, sessionID string, b *types.ForkBootstrap) error
-	forkSnapshotReleaseStore
 }
 
 type rewindMessageStore interface {
@@ -121,16 +76,6 @@ type rewindMessageStore interface {
 
 type rewindIncompleteFinder interface {
 	SessionHasIncompleteAssistant(ctx context.Context, sessionID string) (bool, error)
-}
-
-// rewindCheckpointLister is the cheap path for "which checkpoint does kept
-// history still reach". Rewind never reads message bodies, so a store that
-// can return the assistant turns alone — no content, no artifact join —
-// answers it without dragging the whole conversation into memory.
-type rewindCheckpointLister interface {
-	ListAssistantCheckpointsUpTo(
-		ctx context.Context, sessionID string, boundary time.Time, boundaryID string,
-	) ([]*types.Message, error)
 }
 
 type rewindArtifactJanitor interface {
@@ -167,10 +112,8 @@ type rewindSuggestionBatchCleaner interface {
 type SessionRewindService struct {
 	sessions    rewindSessionStore
 	messages    rewindMessageStore
-	sandbox     SessionRewindSandboxPort
 	knowledge   rewindKnowledgeCleaner
 	suggestions rewindSuggestionCleaner
-	snapshots   ForkSnapshotDeleter
 	liveRuns    rewindLiveRunReader
 	busyGate    *SessionBusyGate
 	// suspendedRuns closes runs suspended on prompts before the cut.
@@ -181,20 +124,16 @@ type SessionRewindService struct {
 // SetSuspendedRuns lets rewind close the session's suspended runs.
 func (s *SessionRewindService) SetSuspendedRuns(runs *SuspendedRunService) { s.suspendedRuns = runs }
 
-// NewSessionRewindService wires the service. A nil sandbox port skips the
-// workspace reset with NO_SANDBOX, which is the correct behaviour for a
-// deployment without sandboxes.
+// NewSessionRewindService wires the service.
 func NewSessionRewindService(
 	sessions rewindSessionStore,
 	messages rewindMessageStore,
-	sandboxPort SessionRewindSandboxPort,
 	knowledge rewindKnowledgeCleaner,
 	suggestions rewindSuggestionCleaner,
 ) *SessionRewindService {
 	return &SessionRewindService{
 		sessions:    sessions,
 		messages:    messages,
-		sandbox:     sandboxPort,
 		knowledge:   knowledge,
 		suggestions: suggestions,
 		busyGate:    NewSessionBusyGate(),
@@ -205,17 +144,13 @@ func NewSessionRewindService(
 func NewSessionRewindServiceFromRepos(
 	sessions interfaces.SessionRepository,
 	messages interfaces.MessageRepository,
-	sandboxPort SessionRewindSandboxPort,
 	knowledge interfaces.MessageService,
 	suggestions interfaces.MessageSuggestionRepository,
-	resolver sandbox.TenantSandboxResolver,
-	fallback sandbox.Manager,
 	streams interfaces.StreamManager,
 	busyGate *SessionBusyGate,
 	activity interfaces.ActivityRegistry,
 ) *SessionRewindService {
-	s := NewSessionRewindService(sessions, messages, sandboxPort, knowledge, suggestions)
-	s.snapshots = NewResolverForkSnapshotDeleter(resolver, fallback)
+	s := NewSessionRewindService(sessions, messages, knowledge, suggestions)
 	s.liveRuns = streams
 	if busyGate != nil {
 		s.busyGate = busyGate
@@ -224,13 +159,10 @@ func NewSessionRewindServiceFromRepos(
 	return s
 }
 
-// Rewind truncates sessionID at messageID and resets the live workspace when
-// a reachable checkpoint exists.
+// Rewind truncates sessionID at messageID.
 //
 // Errors are reserved for conditions the user must act on: a bad request, a
-// session they do not own, a busy source, or a git reset that failed. Missing
-// sandbox state degrades to a conversation-only rewind and is reported
-// through RewindResult.Reason.
+// session they do not own, or a busy source.
 func (s *SessionRewindService) Rewind(
 	ctx context.Context,
 	tenantID uint64,
@@ -286,48 +218,20 @@ func (s *SessionRewindService) Rewind(
 		return nil, err
 	}
 
-	history, err := s.keptCheckpointHistory(ctx, sessionID, rewindPoint)
-	if err != nil {
-		return nil, err
-	}
-
-	// Client abort must not leave git reset applied and messages intact.
-	// Once we are past the cheap busy reject, finish reset+truncate even if
-	// the HTTP request is gone.
+	// Once past the cheap busy reject, finish the truncate even if the HTTP
+	// request is gone.
 	persistCtx := context.WithoutCancel(ctx)
-	workCtx, unlock, err := s.lockRewind(persistCtx, sessionID)
+	unlock, err := s.busyGate.TryLockRewind(sessionID)
 	if err != nil {
-		return nil, err
+		return nil, ErrRewindSourceBusy
 	}
 	defer unlock()
-	// Re-check under the lock. The busy gate now holds off new turns, so no
-	// new background work can start before the truncate lands.
+	// Re-check under the lock. The busy gate now holds off new turns.
 	if err := s.rejectIfBackgroundActive(persistCtx, source); err != nil {
 		return nil, err
 	}
-
-	var abandonedBootstrap *types.ForkBootstrap
-	workspaceReset, reason, resetErr := s.resetWorkspaceIfPossible(workCtx, sessionID, history)
-	if resetErr != nil {
-		return nil, resetErr
-	}
-	if !workspaceReset {
-		if err := s.rejectIfBusy(persistCtx, sessionID); err != nil {
-			return nil, err
-		}
-		if reason == RewindSkipNoSandbox {
-			aligned, abandoned, err := s.syncPendingForkBootstrap(persistCtx, source, history)
-			if err != nil {
-				return nil, err
-			}
-			if aligned {
-				workspaceReset = true
-				reason = ""
-			} else if abandoned != nil {
-				reason = RewindSkipNoCheckpoint
-				abandonedBootstrap = abandoned
-			}
-		}
+	if err := s.rejectIfBusy(persistCtx, sessionID); err != nil {
+		return nil, err
 	}
 
 	inclusive := rewindPoint.Role == "user"
@@ -335,111 +239,15 @@ func (s *SessionRewindService) Rewind(
 		persistCtx, sessionID, rewindPoint.CreatedAt, rewindPoint.ID, inclusive,
 	)
 	if err != nil {
-		if workspaceReset {
-			return nil, fmt.Errorf("session rewind: delete messages after workspace reset: %w", err)
-		}
 		return nil, fmt.Errorf("session rewind: delete messages: %w", err)
 	}
 
-	// Deleting the snapshot is the one step of the bootstrap handover that
-	// cannot be undone, so it waits until the truncate has actually landed.
-	// Everything above it is a DB write the next rewind attempt can redo.
-	s.releaseAbandonedForkSnapshot(persistCtx, source, abandonedBootstrap)
-
 	s.cleanupDeleted(persistCtx, source.TenantID, sessionID, deleted)
 
-	logger.Infof(ctx,
-		"[SessionRewind] session=%s rewind_point=%s deleted=%d workspace_reset=%v reason=%s",
-		sessionID, rewindPoint.ID, len(deleted), workspaceReset, reason)
+	logger.Infof(ctx, "[SessionRewind] session=%s rewind_point=%s deleted=%d",
+		sessionID, rewindPoint.ID, len(deleted))
 
-	return &RewindResult{
-		DeletedMessages: len(deleted),
-		WorkspaceReset:  workspaceReset,
-		Reason:          reason,
-	}, nil
-}
-
-// keptCheckpointHistory returns the messages that survive the cut, in the
-// shape latestReachableCheckpoint and hasAssistantMessage read them.
-//
-// Only assistant turns carry a SandboxCheckpoint and only assistant turns
-// decide between "reset to a SHA", "empty-reset" and ErrRewindNoCheckpoint,
-// so a store that can list just those is asked for just those. The fallback
-// reads the full prefix, which is correct but loads every message body and
-// artifact row in the session to answer a question about a handful of rows.
-func (s *SessionRewindService) keptCheckpointHistory(
-	ctx context.Context, sessionID string, rewindPoint *types.Message,
-) ([]*types.Message, error) {
-	var (
-		kept []*types.Message
-		err  error
-	)
-	if lister, ok := s.messages.(rewindCheckpointLister); ok {
-		kept, err = lister.ListAssistantCheckpointsUpTo(
-			ctx, sessionID, rewindPoint.CreatedAt, rewindPoint.ID,
-		)
-	} else {
-		kept, err = s.messages.ListMessagesBySessionUpTo(
-			ctx, sessionID, rewindPoint.CreatedAt, rewindPoint.ID,
-		)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("session rewind: load history: %w", err)
-	}
-	return historyThroughForkPoint(kept, rewindPoint), nil
-}
-
-func (s *SessionRewindService) resetWorkspaceIfPossible(
-	ctx context.Context, sessionID string, history []*types.Message,
-) (bool, RewindSkipReason, error) {
-	if s.sandbox == nil {
-		return false, RewindSkipNoSandbox, nil
-	}
-	currentID, ok := s.sandbox.BoundSandboxID(ctx, sessionID)
-	if !ok || strings.TrimSpace(currentID) == "" {
-		return false, RewindSkipNoSandbox, nil
-	}
-	checkpoint := latestReachableCheckpoint(history)
-	if checkpoint == nil {
-		if hasAssistantMessage(history) {
-			return false, "", ErrRewindNoCheckpoint
-		}
-		if err := s.rejectIfBusy(ctx, sessionID); err != nil {
-			return false, "", err
-		}
-		workCtx, cancel := context.WithTimeout(ctx, workspaceResetTimeout)
-		defer cancel()
-		if err := resetWorkspaceToEmpty(workCtx, s.sandbox, sessionID, currentID); err != nil {
-			if errors.Is(err, errWorkspaceCommitMissing) {
-				// Checked before git touched any file: nothing changed.
-				return false, "", ErrRewindNoCheckpoint
-			}
-			return false, "", fmt.Errorf("session rewind: reset workspace: %w", err)
-		}
-		return true, "", nil
-	}
-	if currentID != checkpoint.SandboxID {
-		return false, "", ErrRewindSandboxReplaced
-	}
-
-	// Re-check immediately before git reset --hard. The entry check is a
-	// cheap reject; a turn can start while we look up the checkpoint.
-	if err := s.rejectIfBusy(ctx, sessionID); err != nil {
-		return false, "", err
-	}
-
-	workCtx, cancel := context.WithTimeout(ctx, workspaceResetTimeout)
-	defer cancel()
-	if err := resetWorkspaceToCommit(
-		workCtx, s.sandbox, sessionID, checkpoint.CommitSHA, checkpoint.SandboxID,
-	); err != nil {
-		if errors.Is(err, errWorkspaceCommitMissing) {
-			// Checked before git touched any file: nothing changed.
-			return false, "", ErrRewindNoCheckpoint
-		}
-		return false, "", fmt.Errorf("session rewind: reset workspace: %w", err)
-	}
-	return true, "", nil
+	return &RewindResult{DeletedMessages: len(deleted)}, nil
 }
 
 func (s *SessionRewindService) deleteMessagesFrom(
@@ -473,43 +281,9 @@ func (s *SessionRewindService) deleteMessagesFrom(
 	return nil, lastErr
 }
 
-func (s *SessionRewindService) lockRewind(ctx context.Context, sessionID string) (context.Context, func(), error) {
-	unlockGate, err := s.busyGate.TryLockRewind(sessionID)
-	if err != nil {
-		return nil, nil, ErrRewindSourceBusy
-	}
-	workCtx := ctx
-	unlockPort := func() {}
-	if s.sandbox != nil {
-		locked, unlock, err := s.sandbox.TryLockRewind(ctx, sessionID)
-		if err != nil {
-			unlockGate()
-			if errors.Is(err, sandbox.ErrSessionRewindLocked) ||
-				errors.Is(err, sandbox.ErrSessionTurnActive) ||
-				errors.Is(err, sandbox.ErrSessionWorkspaceBusy) ||
-				errors.Is(err, sandbox.ErrSessionWorkActive) ||
-				errors.Is(err, ErrRewindSourceBusy) {
-				return nil, nil, ErrRewindSourceBusy
-			}
-			return nil, nil, fmt.Errorf("session rewind: lock session: %w", err)
-		}
-		if unlock != nil {
-			unlockPort = unlock
-		}
-		if locked != nil {
-			workCtx = locked
-		}
-	}
-	return workCtx, func() {
-		unlockPort()
-		unlockGate()
-	}, nil
-}
-
 // rejectIfBackgroundActive refuses while background work is live in the
-// session. On Web the rewind lock refuses as well (tryLockRewindScript); this
-// check is what covers Lite, which has no turn leases, and where rewind would
-// truncate the conversation a pending completion notice still refers to.
+// session: rewind would truncate the conversation a pending completion
+// notice still refers to.
 func (s *SessionRewindService) rejectIfBackgroundActive(ctx context.Context, source *types.Session) error {
 	if s.activity == nil {
 		return nil
@@ -534,20 +308,7 @@ func (s *SessionRewindService) rejectIfBusy(ctx context.Context, sessionID strin
 			return ErrRewindSourceBusy
 		}
 	}
-	if err := s.rejectIfIncompleteTurn(ctx, sessionID); err != nil {
-		return err
-	}
-	if s.sandbox == nil {
-		return nil
-	}
-	busy, turnErr := s.sandbox.HasActiveTurn(ctx, sessionID)
-	if turnErr != nil {
-		return fmt.Errorf("session rewind: check turn state: %w", turnErr)
-	}
-	if busy {
-		return ErrRewindSourceBusy
-	}
-	return nil
+	return s.rejectIfIncompleteTurn(ctx, sessionID)
 }
 
 func (s *SessionRewindService) rejectIfIncompleteTurn(ctx context.Context, sessionID string) error {
@@ -574,61 +335,6 @@ func (s *SessionRewindService) rejectIfIncompleteTurn(ctx context.Context, sessi
 		}
 	}
 	return nil
-}
-
-// syncPendingForkBootstrap keeps an unopened fork's lazy sandbox in line with
-// the conversation just truncated. ForkBootstrap.CommitSHA is applied the
-// first time the session provisions a sandbox; leaving the fork-point SHA
-// after an earlier rewind would boot the workspace ahead of the remaining
-// messages. No remaining checkpoint means the next sandbox should be ordinary,
-// same as forking at the first user message.
-//
-// A non-nil abandoned return is the bootstrap that was just cleared; its
-// snapshot is still alive and the caller releases it once the truncate has
-// landed. Clearing the column here and freeing the snapshot later keeps the
-// whole handover redoable while the conversation can still fail to delete.
-func (s *SessionRewindService) syncPendingForkBootstrap(
-	ctx context.Context, session *types.Session, kept []*types.Message,
-) (aligned bool, abandoned *types.ForkBootstrap, err error) {
-	if s == nil || session == nil || session.ForkBootstrap == nil || session.ForkBootstrap.Consumed() {
-		return false, nil, nil
-	}
-	pending := *session.ForkBootstrap
-	checkpoint := latestReachableCheckpoint(kept)
-	if checkpoint == nil || strings.TrimSpace(checkpoint.CommitSHA) == "" {
-		if err := s.sessions.UpdateForkBootstrap(ctx, session.ID, nil); err != nil {
-			return false, nil, fmt.Errorf("session rewind: clear fork bootstrap: %w", err)
-		}
-		return false, &pending, nil
-	}
-	sha := strings.TrimSpace(checkpoint.CommitSHA)
-	if !gitSHAPattern.MatchString(sha) {
-		return false, nil, fmt.Errorf("session rewind: invalid checkpoint sha %q", truncateForLog(sha))
-	}
-	if sha == strings.TrimSpace(pending.CommitSHA) {
-		return true, nil, nil
-	}
-	pending.CommitSHA = sha
-	if err := s.sessions.UpdateForkBootstrap(ctx, session.ID, &pending); err != nil {
-		return false, nil, fmt.Errorf("session rewind: retarget fork bootstrap: %w", err)
-	}
-	return true, nil, nil
-}
-
-// releaseAbandonedForkSnapshot frees the snapshot behind a bootstrap that
-// syncPendingForkBootstrap cleared. It runs after the messages are gone
-// because the delete is irreversible: dropping the snapshot first and then
-// failing to truncate would leave the fork with no workspace to boot from
-// while its whole transcript is still there.
-func (s *SessionRewindService) releaseAbandonedForkSnapshot(
-	ctx context.Context, session *types.Session, pending *types.ForkBootstrap,
-) {
-	if s == nil || session == nil || pending == nil {
-		return
-	}
-	view := *session
-	view.ForkBootstrap = pending
-	releaseForkSnapshotOnDelete(ctx, s.sessions, s.snapshots, &view)
 }
 
 // deleteSuggestions drops the follow-up questions hanging off the deleted

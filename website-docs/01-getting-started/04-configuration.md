@@ -317,7 +317,6 @@ Base de connaissances : prétraitement `off` / `auto` / `always`. Retour image o
 | Nom | Défaut | Description |
 | --- | --- | --- |
 | Config sandbox | Page paramètres par espace | Backend, identifiants, modèles, timeouts, accès réseau privé |
-| `WEKNORA_SANDBOX_USER_ALLOCATION` | non activé | `enabled` pour réutilisation sandbox par utilisateur, Redis requis — voir [Allocation](../03-features/22-skills-sandbox.md#user-sandbox) |
 | `WEKNORA_SANDBOX_DOCKER_ENABLED` | false | Fallback backend Docker sandbox ; admin peut activer en UI (DB prioritaire). Désactivé par défaut (`docker.sock` ≈ root hôte) |
 | `WEKNORA_AGENT_LLM_TIMEOUT` | 120s | Timeout appel LLM Agent |
 | `WEKNORA_WEB_FETCH_TIMEOUT` | 3m | Budget `web_fetch` par page (HTTP et chromedp partagent ce budget). Vide/invalide → défaut ; couche outil +5s. Pipeline quick-answer reste 15s |
@@ -331,7 +330,7 @@ Base de connaissances : prétraitement `off` / `auto` / `always`. Retour image o
 | `WEKNORA_PADDLEOCR_VL_CLOUD_TIMEOUT` | 600s | Polling PaddleOCR-VL cloud (AI Studio) |
 | `WEKNORA_WEKNORACLOUD_TIMEOUT` | 20m | Polling docreader managé WeKnoraCloud ; < `WEKNORA_DOCREADER_CALL_TIMEOUT` |
 
-Sandbox : config par espace/API — [Skills et sandbox](../03-features/22-skills-sandbox.md). Mémoire long terme et auto-tags désactivés par défaut (`memory_config`, `auto_tag_config`), pas de variables globales à la place.
+Mémoire long terme et auto-tags désactivés par défaut (`memory_config`, `auto_tag_config`), pas de variables globales à la place.
 
 ### Navigateur local (BrowserSkill, optionnel)
 

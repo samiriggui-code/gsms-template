@@ -3,7 +3,6 @@ package repository
 import (
 	"context"
 	stderrors "errors"
-	"fmt"
 	"strings"
 	"time"
 
@@ -445,24 +444,10 @@ func (r *sessionRepository) DeleteAllByTenantID(ctx context.Context, tenantID ui
 
 // CreateForked persists a forked session and its copied history atomically.
 // A partially written fork would show up in the sidebar with a truncated or
-// empty conversation, so both halves must land together.
+// empty conversation, so both halves must land together. The canonical web
+// user is locked before the session row.
 func (r *sessionRepository) CreateForked(
 	ctx context.Context, session *types.Session, messages []*types.Message,
-) error {
-	return r.CreateForkedWithAssignment(ctx, session, messages, nil, nil)
-}
-
-// CreateForkedWithAssignment additionally records the fork's inherited
-// sandbox assignment in the same transaction, so a user-mode branch can never
-// exist without its placement. A nil assignment is CreateForked.
-//
-// The canonical web user is locked before the session row, and the machine
-// row is locked inside InsertSandboxAssignmentTx after that insert. If this
-// session already has an assignment, the insert fails and this transaction's
-// session row is rolled back.
-func (r *sessionRepository) CreateForkedWithAssignment(
-	ctx context.Context, session *types.Session, messages []*types.Message,
-	assignment *types.SessionSandboxAssignment, machine *types.SandboxUserMachine,
 ) error {
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := lockLiveWebUser(tx, session.UserID); err != nil {
@@ -477,173 +462,13 @@ func (r *sessionRepository) CreateForkedWithAssignment(
 		if err := tx.Session(&gorm.Session{SkipHooks: true}).Create(session).Error; err != nil {
 			return err
 		}
-		if len(messages) > 0 {
-			if err := tx.Session(&gorm.Session{SkipHooks: true}).
-				CreateInBatches(messages, 100).Error; err != nil {
-				return err
-			}
-			if err := insertMessageArtifacts(tx, messages); err != nil {
-				return err
-			}
-		}
-		if assignment == nil {
+		if len(messages) == 0 {
 			return nil
 		}
-		created, err := InsertSandboxAssignmentTx(tx, assignment, machine)
-		if err != nil {
+		if err := tx.Session(&gorm.Session{SkipHooks: true}).
+			CreateInBatches(messages, 100).Error; err != nil {
 			return err
 		}
-		if !created {
-			return fmt.Errorf("fork %s already has a sandbox assignment", session.ID)
-		}
-		return nil
+		return insertMessageArtifacts(tx, messages)
 	})
-}
-
-// UpdateForkBootstrap overwrites a session's fork bootstrap. Passing nil clears
-// it, which is how a failed or abandoned bootstrap is retired.
-func (r *sessionRepository) UpdateForkBootstrap(
-	ctx context.Context, sessionID string, b *types.ForkBootstrap,
-) error {
-	return r.db.WithContext(ctx).Unscoped().Model(&types.Session{}).
-		Where("id = ?", sessionID).
-		Update("fork_bootstrap", b).Error
-}
-
-// ListUnconsumedForks returns fork bootstraps the snapshot reaper should
-// try to retire: unopened forks older than olderThan, plus consumed forks
-// that still name a snapshot (Cube keeps runtime refs until both sandboxes
-// exit, so AfterCreate often cannot delete immediately).
-//
-// Soft-deleted sessions are included: deleting an unopened fork hides the
-// row from the default GORM scope, and this listing is the reaper's fallback
-// when delete-path snapshot cleanup did not run.
-func (r *sessionRepository) ListUnconsumedForks(
-	ctx context.Context, olderThan time.Time,
-) ([]*types.Session, error) {
-	var sessions []*types.Session
-	// Only the columns the reaper needs. The full session row includes large
-	// JSONB (last_request_state) that this listing never reads.
-	if err := r.db.WithContext(ctx).Unscoped().
-		Model(&types.Session{}).
-		Select("id", "tenant_id", "sandbox_config_id", "fork_bootstrap", "deleted_at").
-		Where("fork_bootstrap IS NOT NULL").
-		Find(&sessions).Error; err != nil {
-		return nil, err
-	}
-	pending := make([]*types.Session, 0, len(sessions))
-	for _, s := range sessions {
-		if s == nil || s.ForkBootstrap == nil {
-			continue
-		}
-		if strings.TrimSpace(s.ForkBootstrap.SnapshotID) == "" {
-			continue
-		}
-		if s.ForkBootstrap.Consumed() {
-			pending = append(pending, s)
-			continue
-		}
-		if s.ForkBootstrap.CreatedAt.After(olderThan) {
-			continue
-		}
-		pending = append(pending, s)
-	}
-	return pending, nil
-}
-
-func forkBootstrapJSONText(db *gorm.DB, key string) string {
-	if db.Name() == "postgres" {
-		return "fork_bootstrap ->> '" + key + "'"
-	}
-	return "json_extract(fork_bootstrap, '$." + key + "')"
-}
-
-func (r *sessionRepository) unconsumedForkSnapshotQuery(ctx context.Context, snapshotID string) *gorm.DB {
-	snapExpr := forkBootstrapJSONText(r.db, "snapshot_id")
-	consumedExpr := forkBootstrapJSONText(r.db, "consumed_at")
-	// Matches idx_sessions_unconsumed_fork on Postgres: snapshot_id equality
-	// under (fork_bootstrap IS NOT NULL AND consumed_at IS NULL).
-	return r.db.WithContext(ctx).
-		Model(&types.Session{}).
-		Where("fork_bootstrap IS NOT NULL").
-		Where(snapExpr+" = ?", snapshotID).
-		Where(consumedExpr + " IS NULL")
-}
-
-func (r *sessionRepository) unconsumedForkSnapshotHolders(
-	ctx context.Context, snapshotID string,
-) ([]string, error) {
-	snapshotID = strings.TrimSpace(snapshotID)
-	if snapshotID == "" {
-		return nil, nil
-	}
-	var ids []string
-	if err := r.unconsumedForkSnapshotQuery(ctx, snapshotID).
-		Pluck("id", &ids).Error; err != nil {
-		return nil, err
-	}
-	return ids, nil
-}
-
-// HasOtherUnconsumedForkSnapshot reports whether another session still needs
-// snapshotID to provision. Nested unused forks share one snapshot; deleting it
-// when the first sibling boots would strand the rest.
-func (r *sessionRepository) HasOtherUnconsumedForkSnapshot(
-	ctx context.Context, snapshotID, excludeSessionID string,
-) (bool, error) {
-	snapshotID = strings.TrimSpace(snapshotID)
-	if snapshotID == "" {
-		return false, nil
-	}
-	q := r.unconsumedForkSnapshotQuery(ctx, snapshotID)
-	if excludeSessionID != "" {
-		q = q.Where("id <> ?", excludeSessionID)
-	}
-	var ids []string
-	if err := q.Limit(1).Pluck("id", &ids).Error; err != nil {
-		return false, err
-	}
-	return len(ids) > 0, nil
-}
-
-// UnconsumedForkSnapshotHolders returns session IDs that still need snapshotID
-// to boot.
-func (r *sessionRepository) UnconsumedForkSnapshotHolders(
-	ctx context.Context, snapshotID string,
-) ([]string, error) {
-	return r.unconsumedForkSnapshotHolders(ctx, snapshotID)
-}
-
-func (r *sessionRepository) CreateForkSnapshotLease(
-	ctx context.Context, lease *types.ForkSnapshotLease,
-) error {
-	if lease == nil || strings.TrimSpace(lease.SnapshotID) == "" {
-		return nil
-	}
-	if lease.CreatedAt.IsZero() {
-		lease.CreatedAt = time.Now().UTC()
-	}
-	return r.db.WithContext(ctx).Create(lease).Error
-}
-
-func (r *sessionRepository) DeleteForkSnapshotLease(ctx context.Context, snapshotID string) error {
-	snapshotID = strings.TrimSpace(snapshotID)
-	if snapshotID == "" {
-		return nil
-	}
-	return r.db.WithContext(ctx).
-		Where("snapshot_id = ?", snapshotID).
-		Delete(&types.ForkSnapshotLease{}).Error
-}
-
-func (r *sessionRepository) ListStaleForkSnapshotLeases(
-	ctx context.Context, olderThan time.Time,
-) ([]*types.ForkSnapshotLease, error) {
-	var leases []*types.ForkSnapshotLease
-	if err := r.db.WithContext(ctx).
-		Where("created_at <= ?", olderThan).
-		Find(&leases).Error; err != nil {
-		return nil, err
-	}
-	return leases, nil
 }

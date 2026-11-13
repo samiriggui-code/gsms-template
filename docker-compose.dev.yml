@@ -224,20 +224,6 @@ services:
       - neo4j
       - full
 
-  # Sandbox 镜像：仅用于 build/pull，非常驻服务；本地 app 执行 Skills 时按需 docker run 该镜像，用毕即释
-  sandbox:
-    image: gsms-weknora-sandbox:${WEKNORA_VERSION:-latest}
-    # Built from this repo (GSMS changes); never pulled from Docker Hub.
-    pull_policy: build
-    container_name: WeKnora-sandbox-dev
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.sandbox
-    profiles:
-      - full
-    command: ["true"]
-    restart: "no"
-
   docreader:
     build:
       context: .

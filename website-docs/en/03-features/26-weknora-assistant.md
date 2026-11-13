@@ -52,7 +52,7 @@ For research or organization that can be split, the assistant can assign multipl
 - Up to 16 collaboration instances per task, 3 running in parallel; instances waiting for approval do not count toward the quota. A collaboration agent cannot recursively spawn another layer.
 - Stopping the main task cancels still-running tasks in the group; completed writes are not automatically rolled back.
 
-Collaboration does not expand resource permissions. With [per-user shared sandbox](22-skills-sandbox.md#user-sandbox), session working directories stay separate but may share one machine—directory separation is not OS-level isolation between directories.
+Collaboration does not expand resource permissions. With per-user shared sandbox, session working directories stay separate but may share one machine—directory separation is not OS-level isolation between directories.
 
 ## Name and permission ceiling {#name-and-permission-ceiling}
 

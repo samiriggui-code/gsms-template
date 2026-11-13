@@ -4,14 +4,6 @@
       <t-icon name="error-circle" size="16px" aria-hidden="true" />
       <span>{{ t('espaceIa.productions.reviewBanner') }}</span>
     </p>
-    <p v-if="readiness.sandbox === false" class="eia-nosandbox" role="note">
-      <t-icon name="info-circle" size="16px" aria-hidden="true" />
-      <span>{{ t('espaceIa.productions.noSandbox') }}</span>
-      <t-button v-if="isAdmin" class="eia-nosandbox__action" theme="primary" variant="text" size="small"
-        @click="uiStore.openSettings('sandbox')">
-        {{ t('espaceIa.setupLinks.sandbox') }}
-      </t-button>
-    </p>
     <EspaceIaGuide :title="t('espaceIa.productions.examplesTitle')"
       :intro="t('espaceIa.productions.examplesIntro')" icon="lightbulb" storage-key="productions">
       <ul class="eia-examples">
@@ -37,25 +29,17 @@
 
 <script setup lang="ts">
 /**
- * Productions : rappel « à relire par une personne », environnement d'exécution
- * absent (GET /sandbox-configs vide : aucun fichier ne peut être produit) et exemples de demandes à copier.
+ * Productions : rappel « à relire par une personne » et exemples de demandes à copier.
+ * Le bac à sable est retiré : les agents répondent dans la conversation ; les fichiers déjà produits restent ici.
  */
-import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
-import { useAuthStore } from '@/stores/auth'
-import { useUIStore } from '@/stores/ui'
 import EspaceIaGuide from './EspaceIaGuide.vue'
 import { PRODUCTION_EXAMPLES, examplePrompt, type ProductionExample } from './productionExamples'
-import { useWorkspaceReadiness } from './useWorkspaceReadiness'
 
 const { t, locale } = useI18n()
 const router = useRouter()
-const uiStore = useUIStore()
-const authStore = useAuthStore()
-const isAdmin = computed(() => authStore.canAccessAllTenants || authStore.hasRole('admin'))
-const { readiness } = useWorkspaceReadiness(['sandbox'])
 
 async function copy(example: ProductionExample) {
   try {
@@ -70,8 +54,7 @@ async function copy(example: ProductionExample) {
 <style scoped lang="less">
 .eia-productions { display: flex; flex-direction: column; min-width: 0; }
 
-.eia-review,
-.eia-nosandbox {
+.eia-review {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -93,14 +76,6 @@ async function copy(example: ProductionExample) {
 
   > .t-icon { color: var(--td-brand-color); }
 }
-
-.eia-nosandbox {
-  border: 1px solid var(--td-component-stroke);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-}
-
-.eia-nosandbox__action { min-height: 32px; margin-left: auto; }
 
 .eia-examples {
   display: grid;

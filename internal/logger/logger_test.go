@@ -303,20 +303,20 @@ func TestCloneContextPreservesTenantAPIKeyScope(t *testing.T) {
 }
 
 // setupSSEStream builds its async context through CloneContext, so dropping
-// this key here would silently re-key every session→sandbox binding onto the
-// tenant a shared agent borrowed — stranding the MicroVM at session deletion.
-func TestCloneContextPreservesSandboxTenantID(t *testing.T) {
+// this key here would key session-owned data onto the tenant a shared agent
+// borrowed.
+func TestCloneContextPreservesSessionOwnerTenantID(t *testing.T) {
 	t.Parallel()
 
 	const sessionOwner, agentOwner = uint64(7), uint64(99)
 
 	ctx := context.WithValue(context.Background(), types.TenantIDContextKey, agentOwner)
-	ctx = types.WithSandboxTenantID(ctx, sessionOwner)
+	ctx = types.WithSessionOwnerTenantID(ctx, sessionOwner)
 	cloned := CloneContext(ctx)
 
-	got, ok := types.SandboxTenantIDFromContext(cloned)
+	got, ok := types.SessionOwnerTenantIDFromContext(cloned)
 	if !ok || got != sessionOwner {
-		t.Fatalf("SandboxTenantIDFromContext(cloned) = (%d, %v), want (%d, true)",
+		t.Fatalf("SessionOwnerTenantIDFromContext(cloned) = (%d, %v), want (%d, true)",
 			got, ok, sessionOwner)
 	}
 }

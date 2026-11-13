@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"testing"
-	"time"
 
 	"github.com/Tencent/WeKnora/internal/agent"
 	"github.com/Tencent/WeKnora/internal/agent/tools"
@@ -38,7 +37,7 @@ func TestAttachBackgroundWorkRegistersNoWorkToolsWithoutASubmitter(t *testing.T)
 	s := &agentService{background: work}
 	registry := tools.NewToolRegistry()
 	engine := newBackgroundTestEngine(t, registry)
-	ctx := types.WithSandboxTenantID(context.Background(), 7)
+	ctx := types.WithSessionOwnerTenantID(context.Background(), 7)
 
 	s.attachBackgroundWork(ctx, engine, registry, "s", "m")
 
@@ -46,61 +45,6 @@ func TestAttachBackgroundWorkRegistersNoWorkToolsWithoutASubmitter(t *testing.T)
 	require.Error(t, err, "no submission tool is registered, so the run cannot start background work")
 	_, err = registry.GetTool(tools.ToolWorkCancel)
 	require.Error(t, err)
-}
-
-var (
-	stubAsyncToolBound bool
-	stubAsyncBoundRef  interfaces.SessionRef
-	stubAsyncBoundRun  string
-	stubAsyncMarks     interface{ MarkStarted(string) }
-)
-
-// stubAsyncTool wraps a real async shell tool. attachBackgroundWork binds by
-// the BindBackgroundRun method, which this wrapper records.
-type stubAsyncTool struct {
-	*tools.ShellExecAsyncTool
-}
-
-func (s *stubAsyncTool) BindBackgroundRun(
-	ref interfaces.SessionRef, runID string, marks interface{ MarkStarted(string) },
-) {
-	stubAsyncToolBound = true
-	stubAsyncBoundRef = ref
-	stubAsyncBoundRun = runID
-	stubAsyncMarks = marks
-	s.ShellExecAsyncTool.BindBackgroundRun(ref, runID, marks)
-}
-
-func TestAttachBackgroundWorkBindsAsyncSubmitter(t *testing.T) {
-	stubAsyncToolBound = false
-	stubAsyncBoundRef = interfaces.SessionRef{}
-	stubAsyncBoundRun = ""
-	stubAsyncMarks = nil
-
-	work := NewBackgroundWork(background.NewMemoryActivityRegistry(nil), background.NewMemoryNoticeInbox(nil))
-	work.Handler = stubWorkHandler{}
-	s := &agentService{background: work}
-	registry := tools.NewToolRegistry()
-	engine := newBackgroundTestEngine(t, registry)
-	registry.RegisterTool(&stubAsyncTool{ShellExecAsyncTool: tools.NewShellExecAsyncTool(nil, nil, nil)})
-	ctx := types.WithSandboxTenantID(context.Background(), 7)
-
-	s.attachBackgroundWork(ctx, engine, registry, "s", "m")
-
-	_, err := registry.GetTool(tools.ToolWorkWait)
-	require.NoError(t, err, "有提交工具时 work_* 必须注册（D10 静态）")
-	require.True(t, stubAsyncToolBound, "BindBackgroundRun 被调用（D11）")
-	require.Equal(t, interfaces.SessionRef{TenantID: 7, SessionID: "s"}, stubAsyncBoundRef)
-	require.Equal(t, "m", stubAsyncBoundRun)
-	notices, ok := stubAsyncMarks.(*background.RunNotices)
-	require.True(t, ok, "BindBackgroundRun receives the run's RunNotices")
-	require.NoError(t, work.Registry.Add(ctx, stubAsyncBoundRef, interfaces.BackgroundActivity{
-		ID: "sj_probe", Kind: "shell", Title: "probe", StartedAt: time.Now(),
-	}, time.Minute, 0))
-	notices.MarkStarted("sj_probe")
-	delivery, err := notices.BeforeFinal(ctx)
-	require.NoError(t, err)
-	require.Contains(t, delivery.Text, "sj_probe")
 }
 
 func TestAttachBackgroundWorkIsANoOpWhenDisabled(t *testing.T) {

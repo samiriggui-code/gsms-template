@@ -51,7 +51,7 @@ const authStore = useAuthStore()
 const capabilities = computed(() => agentCapabilities(props.readiness))
 
 type Setup = NonNullable<AgentCapability['setup']>
-// Les réglages de la recherche web et de l'environnement d'exécution sont réservés aux administrateurs.
+// Les réglages de la recherche web sont réservés aux administrateurs.
 const canSetup = (setup: Setup) => setup === 'knowledgeBases'
   || authStore.canAccessAllTenants || authStore.hasRole('admin')
 

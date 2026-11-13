@@ -21,7 +21,6 @@ services:
       - "${FRONTEND_PORT:-80}:80"
     environment:
       - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-50}
-      - MAX_SKILL_BUNDLE_SIZE_MB=${MAX_SKILL_BUNDLE_SIZE_MB:-256}
       - DEFAULT_LOCALE=${DEFAULT_LOCALE:-}
       - PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL:-https://www.global-it-ss.com}
       - DOCS_BASE_URL=${DOCS_BASE_URL:-https://www.global-it-ss.com/docs/}
@@ -85,10 +84,6 @@ services:
       - data-files:/data/files
       - docreader-tmp:/tmp/docreader:ro
       - ./config/config.yaml:/app/config/config.yaml
-      # Docker 沙箱默认关闭（见 WEKNORA_SANDBOX_DOCKER_ENABLED）。需要本机 daemon 时
-      # 同时设 true 并挂载实际 socket——这等同宿主机 root，仅私有化单机。
-      # 入口脚本会按 socket GID 把 appuser 加入对应组（compose group_add 在 gosu 后无效）。
-      # - /var/run/docker.sock:/var/run/docker.sock
       # Optional: declarative built-in models. Copy config/builtin_models.yaml.example
       # to config/builtin_models.yaml, edit it for your deployment, then
       # uncomment the line below. See website-docs/03-features/06-models.md.
@@ -133,9 +128,6 @@ services:
       # 文档处理语言（问题/摘要生成）。优先级：此环境变量（部署级覆盖，非空即生效）
       # > Accept-Language 请求头 > 内置默认值 (fr-FR)。留空则跟随请求方 Accept-Language。
       - WEKNORA_LANGUAGE=${WEKNORA_LANGUAGE:-}
-      # Docker 沙箱默认关闭：本机 docker.sock 等同宿主机 root。
-      # 系统管理员也可在「设置 → 系统设置」打开（立即生效）。未落库时读本变量。
-      - WEKNORA_SANDBOX_DOCKER_ENABLED=${WEKNORA_SANDBOX_DOCKER_ENABLED:-false}
       # 出站拨号超时（Go duration，默认 5s）：模型、连接器等外部端点在此时间内连不上即失败。留空使用默认值。
       - WEKNORA_OUTBOUND_DIAL_TIMEOUT=${WEKNORA_OUTBOUND_DIAL_TIMEOUT:-}
       # gin 信任的代理 CIDR（逗号分隔）；显式设为空字符串则禁用代理信任。
@@ -366,8 +358,6 @@ services:
       - JWT_SECRET=${JWT_SECRET:-}
       # File size limit (in MB)
       - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-50}
-      # Skill zip / GitHub source download cap (in MB); the GitHub zipball is the whole repo, not the skill subtree
-      - MAX_SKILL_BUNDLE_SIZE_MB=${MAX_SKILL_BUNDLE_SIZE_MB:-256}
       # 文档处理任务总超时（Go duration，默认 2h）
       - WEKNORA_DOCUMENT_PROCESS_TIMEOUT=${WEKNORA_DOCUMENT_PROCESS_TIMEOUT:-}
       # 单次 DocReader RPC 超时（默认 30m，须小于上一项）
@@ -444,22 +434,6 @@ services:
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"
-
-  # Sandbox 镜像：仅用于 build/pull，非常驻。Docker 沙箱默认关闭，需
-  # WEKNORA_SANDBOX_DOCKER_ENABLED=true 并挂载 docker.sock 后，app 才会按会话创建容器。
-  sandbox:
-    image: gsms-weknora-sandbox:${WEKNORA_VERSION:-latest}
-    # Built from this repo (GSMS changes); never pulled from Docker Hub.
-    pull_policy: build
-    container_name: WeKnora-sandbox
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.sandbox
-      target: sandbox
-    profiles:
-      - full
-    command: ["true"]
-    restart: "no"
 
   docreader:
     image: gsms-weknora-docreader:${WEKNORA_VERSION:-latest}

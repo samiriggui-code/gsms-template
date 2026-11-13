@@ -74,7 +74,7 @@ func TestSavedWebPagesPersistAcrossRunsAndEnforceMessageScope(t *testing.T) {
 	// A new tool/source instance in a later turn can read without any old in-memory cache.
 	later := *pages
 	later.messageID = "later-message"
-	reader := tools.NewReadFileTool(nil).WithWebPages(&later)
+	reader := tools.NewReadFileTool().WithWebPages(&later)
 	result, err := reader.Execute(t.Context(), []byte(fmt.Sprintf(`{"path":%q,"offset":2,"limit":1}`, path)))
 	require.NoError(t, err)
 	require.True(t, result.Success, result.Error)
@@ -119,7 +119,7 @@ func TestWebPageReaderRegistrationPreservesExistingReader(t *testing.T) {
 	registry := tools.NewToolRegistry()
 	registry.RegisterTool(tools.NewWebFetchTool(nil))
 	registry.RegisterTool(tools.NewWebSearchTool(nil, 5))
-	existing := tools.NewReadFileTool(nil)
+	existing := tools.NewReadFileTool()
 	registry.RegisterTool(existing)
 	svc.registerWebPageFiles(ctx, registry, &types.AgentConfig{WebSearchEnabled: true}, "session", "message")
 	actual, err := registry.GetTool(tools.ToolReadFile)
@@ -142,7 +142,7 @@ func TestSharedAgentWebPagesUseSessionOwnerStorageScope(t *testing.T) {
 	_, db := newResourceCatalogForTest(t)
 	ctx := context.WithValue(t.Context(), types.TenantIDContextKey, uint64(99))
 	ctx = context.WithValue(ctx, types.UserIDContextKey, "alice")
-	ctx = types.WithSandboxTenantID(ctx, 7)
+	ctx = types.WithSessionOwnerTenantID(ctx, 7)
 	registry := tools.NewToolRegistry()
 	registry.RegisterTool(tools.NewWebFetchTool(nil))
 	var storageTenant uint64

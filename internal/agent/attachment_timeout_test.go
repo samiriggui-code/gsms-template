@@ -39,7 +39,7 @@ func TestAttachmentToolExecutionHonorsParseWaitAndParentDeadline(t *testing.T) {
 			engine.toolRegistry = tools.NewToolRegistry()
 			store := &attachmentDeadlineStore{}
 			engine.toolRegistry.RegisterTool(
-				tools.NewReadFileTool(nil).WithAttachments(attachment.NewReader(store, tc.wait, nil)))
+				tools.NewReadFileTool().WithAttachments(attachment.NewReader(store, tc.wait, nil)))
 			ctx := context.Background()
 			if tc.parent > 0 {
 				var cancel context.CancelFunc

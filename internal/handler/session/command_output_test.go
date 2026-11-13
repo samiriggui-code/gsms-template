@@ -16,7 +16,7 @@ func TestCommandOutputReachesChatStreamWithoutCompletingTool(t *testing.T) {
 	streams := &completionEventRecorder{}
 	message := &types.Message{ID: "message"}
 	h := NewAgentStreamHandler(
-		ctx, "session", "message", "request", 1, time.Now(), message, streams, bus, nil, nil, nil,
+		ctx, "session", "message", "request", 1, time.Now(), message, streams, bus, nil,
 	)
 	h.Subscribe()
 	for _, done := range []bool{false, true} {

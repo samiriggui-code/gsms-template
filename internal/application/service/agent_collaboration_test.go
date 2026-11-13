@@ -190,8 +190,6 @@ func TestCollaborationRejectsForeignInternalAndQuickAnswerAgents(t *testing.T) {
 	agents.agent.Config.AgentMode = types.AgentModeSmartReasoning
 	_, err = s.resolve(ctx, types.BuiltinWikiFixerID, types.AssistantAccessReadOnly)
 	require.Error(t, err)
-	_, err = s.resolve(ctx, types.BuiltinSkillInstallerID, types.AssistantAccessReadOnly)
-	require.Error(t, err)
 }
 
 func TestCollaborationWorkerRevalidatesAuthority(t *testing.T) {

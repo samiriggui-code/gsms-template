@@ -497,7 +497,7 @@ const docTemplate = `{
                     "label_param": "name",
                     "risk": "write"
                 },
-                "x-agent-hint": "Creates a smart-reasoning agent with default settings, owned by the user. It can call MCP services and skills. Configure it afterwards with agent.update."
+                "x-agent-hint": "Creates a smart-reasoning agent with default settings, owned by the user. It can call MCP services. Configure it afterwards with agent.update."
             }
         },
         "/agents/placeholders": {
@@ -699,7 +699,7 @@ const docTemplate = `{
                     "id": "agent.get",
                     "risk": "read"
                 },
-                "x-agent-hint": "Returns an agent's settings, including its full system prompt, tools and MCP and skill scope."
+                "x-agent-hint": "Returns an agent's settings, including its full system prompt, tools and MCP scope."
             },
             "put": {
                 "security": [
@@ -833,7 +833,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "只修改请求中出现的字段，其余配置保持不变。\n支持名称、描述、运行模式、系统提示词、对话模型、知识库、MCP、技能范围、联网搜索、多轮对话。\nagent_mode 取 quick-answer 或 smart-reasoning。MCP 与技能只在 smart-reasoning 下运行，切到该模式会打开多轮对话。\n传 knowledge_bases、mcp_services 或 selected_skills 而不传对应模式时，切换为 selected。\n技能模式 all/none 清空技能列表；启用技能须先在编辑器选择沙箱，selected 名称须可用，否则返回 400。",
+                "description": "只修改请求中出现的字段，其余配置保持不变。\n支持名称、描述、运行模式、系统提示词、对话模型、知识库、MCP、联网搜索、多轮对话。\nagent_mode 取 quick-answer 或 smart-reasoning。MCP 只在 smart-reasoning 下运行，切到该模式会打开多轮对话。\n传 knowledge_bases 或 mcp_services 而不传对应模式时，切换为 selected。",
                 "consumes": [
                     "application/json"
                 ],
@@ -896,7 +896,7 @@ const docTemplate = `{
                     "risk": "write",
                     "target": "agent.get"
                 },
-                "x-agent-hint": "Changes the listed settings of an agent; a field left out is kept. agent_mode is quick-answer or smart-reasoning; MCP services and skills only run in smart-reasoning, and switching to it turns multi-turn on. system_prompt replaces the whole prompt, so start from the full prompt agent.get returns. Take model_id from model.list (a KnowledgeQA model), knowledge base ids from knowledge_base.list and MCP service ids from mcp_service.list. Take web_search_provider_id from web_search_provider.list; an empty value follows the workspace default, and selecting a provider does not change web_search_enabled. Take skill names exactly from skill.list with the agent's sandbox_config_id. knowledge_base_ids, mcp_service_ids or selected_skills alone also switch that scope to selected."
+                "x-agent-hint": "Changes the listed settings of an agent; a field left out is kept. agent_mode is quick-answer or smart-reasoning; MCP services only run in smart-reasoning, and switching to it turns multi-turn on. system_prompt replaces the whole prompt, so start from the full prompt agent.get returns. Take model_id from model.list (a KnowledgeQA model), knowledge base ids from knowledge_base.list and MCP service ids from mcp_service.list. Take web_search_provider_id from web_search_provider.list; an empty value follows the workspace default, and selecting a provider does not change web_search_enabled. knowledge_base_ids or mcp_service_ids alone also switch that scope to selected."
             }
         },
         "/agents/{id}/copy": {
@@ -5482,6 +5482,54 @@ const docTemplate = `{
                 }
             }
         },
+        "/initialization/tts/check": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "初始化"
+                ],
+                "summary": "Check a TTS model",
+                "parameters": [
+                    {
+                        "description": "TTS check request",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.ModelTestRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "check result",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": true
+                        }
+                    },
+                    "400": {
+                        "description": "invalid request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
+                        }
+                    }
+                }
+            }
+        },
         "/knowledge-bases": {
             "get": {
                 "security": [
@@ -8627,6 +8675,67 @@ const docTemplate = `{
                     "target": "knowledge_base.get"
                 },
                 "x-agent-hint": "Regenerates the AI summary of what the knowledge base covers, with one model call. A description the user wrote is kept."
+            }
+        },
+        "/knowledge-bases/{id}/rebuild-index": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    },
+                    {
+                        "ApiKeyAuth": []
+                    }
+                ],
+                "description": "索引策略变更后，把知识库下全部文档提交重新解析。前端知识库设置弹窗\n(KnowledgeBaseEditorModal) 在保存新策略后调用此接口，此前该路由在后端缺失，调用返回 404。",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "知识管理"
+                ],
+                "summary": "重建整个知识库的索引",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "知识库ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "任务已提交",
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.DataResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "请求参数错误",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
+                        }
+                    },
+                    "403": {
+                        "description": "权限不足",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
+                        }
+                    },
+                    "404": {
+                        "description": "知识库不存在",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
+                        }
+                    },
+                    "409": {
+                        "description": "有文档正在迁移中",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
+                        }
+                    }
+                }
             }
         },
         "/knowledge-bases/{id}/shares": {
@@ -13160,229 +13269,6 @@ const docTemplate = `{
                 "x-agent-hint": "Lists the tools an MCP service offers, asking the service itself without saving a directory. Prefer mcp_service.get_metadata for ordinary directory queries; use this live query only when a current upstream check without saving is needed; to synchronize it use mcp_service.refresh_metadata. Use it to check that a service can do what an agent needs before binding it. An error means the service is unreachable; mcp_service.test says why."
             }
         },
-        "/me/env-vars": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "List every sandbox config of this workspace with the caller's own config-wide variables and the credentials its skills declared, each reporting whether it is unset, filled in workspace-wide, or filled in by the caller. Values are never returned.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Me"
-                ],
-                "summary": "List my environment variables",
-                "responses": {
-                    "200": {
-                        "description": "One group per sandbox config",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.ConfigEnvGroup"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/me/env-vars/sandbox": {
-            "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Store the caller's own value for one variable on a sandbox config. It is injected into every skill script and shell command this caller's turns run on that config.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Me"
-                ],
-                "summary": "Set one of my sandbox environment variables",
-                "parameters": [
-                    {
-                        "description": "Sandbox config, variable name and value",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.meEnvVarRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Stored",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SuccessResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Remove the caller's own value for one variable on a sandbox config.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Me"
-                ],
-                "summary": "Delete one of my sandbox environment variables",
-                "parameters": [
-                    {
-                        "description": "Sandbox config and variable name",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.meEnvVarRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Deleted",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SuccessResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Not set",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
-        "/me/env-vars/skill": {
-            "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Store the caller's own value for one variable the skill declared. It overrides the workspace-wide value for this caller only, and is injected only into executions that name this skill.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Me"
-                ],
-                "summary": "Set one of my skill credentials",
-                "parameters": [
-                    {
-                        "description": "Skill, variable name and value",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.meEnvVarRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Stored",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SuccessResponse"
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "security": [
-                    {
-                        "Bearer": []
-                    }
-                ],
-                "description": "Remove the caller's own value. The workspace-wide value, if there is one, applies again afterwards.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Me"
-                ],
-                "summary": "Delete one of my skill credentials",
-                "parameters": [
-                    {
-                        "description": "Skill and variable name",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.meEnvVarRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Deleted",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SuccessResponse"
-                        }
-                    },
-                    "404": {
-                        "description": "Not set",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
         "/me/invitations": {
             "get": {
                 "security": [
@@ -16422,1304 +16308,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/sandbox-configs": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "List workspace sandbox backend configs with credentials masked.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "List sandbox configs",
-                "responses": {
-                    "200": {
-                        "description": "Sandbox configs and defaults",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            },
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Create a named workspace sandbox backend config. Credentials are masked in the response.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Create sandbox config",
-                "parameters": [
-                    {
-                        "description": "Sandbox backend config",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.sandboxConfigRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "201": {
-                        "description": "Created sandbox config",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.sandboxConfigResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request or validation failure",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Retrieve a workspace sandbox backend config with credentials masked.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Get sandbox config",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Sandbox config",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.sandboxConfigResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Sandbox config not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            },
-            "put": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Update a sandbox backend config. Identity-field changes are refused while the config owns live or paused sandboxes.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Update sandbox config",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Updated sandbox config",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.sandboxConfigRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Updated sandbox config",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.sandboxConfigResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request or validation failure",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Sandbox config not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "409": {
-                        "description": "Live sandboxes or unverifiable inventory",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "423": {
-                        "description": "Sandbox config is being modified by another request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            },
-            "delete": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Soft-delete a sandbox backend config. force=true only overrides unverifiable provider inventory, never confirmed live sandboxes.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Delete sandbox config",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Force delete when inventory is unverifiable",
-                        "name": "force",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Deletion success",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SuccessResponse"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "409": {
-                        "description": "Live sandboxes or unverifiable inventory",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/sandboxes": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Return live/paused sandbox inventory and affected agent names for one config.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Inspect sandbox config inventory",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Sandbox inventory",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SandboxInventory"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/skills": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "List the agent skills installed onto one sandbox config's image.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "List installed skills",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": "sandbox_config_id",
-                        "description": "Sandbox config ID: the agent's sandbox_config_id, or host on WeKnora Lite",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Installed skills",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/internal_handler.skillResponse"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Sandbox config not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "id": "skill.list_installed",
-                    "max_items": 200,
-                    "risk": "read",
-                    "role": "admin"
-                },
-                "x-agent-hint": "Lists every skill installed on a sandbox, including disabled, failed and still-installing ones, with the ids that skill.set_enabled and skill.uninstall take. status ready means it can run; missing_envs names values the user must set in the skill settings before it works. Use skill.list for what an agent can pick."
-            },
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Install a skill onto this sandbox config's image. Send a zip\nas multipart form field \"file\", or JSON {\"source\":\"...\"} to\npull a public skill. source is one of: \"@owner/slug\" or a\nslash-free slug (ClawHub), a github.com / gitlab.com /\nskills.sh / clawhub / skillhub URL, a ClawHub skills-sh\ncatalog page (https://clawhub.ai/skills-sh/owner/repo/slug),\na skills-sh:owner/repo/slug locator, or a direct zip/SKILL.md\nURL. Bare \"owner/slug\" is rejected as ambiguous. The source\nmust be readable anonymously. The install boots a sandbox and\nruns for minutes, so the request is only accepted; follow it\nvia the install-events stream.",
-                "consumes": [
-                    "application/json",
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Install a skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": "sandbox_config_id",
-                        "description": "Sandbox config ID: the agent's sandbox_config_id, or host on WeKnora Lite",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "file",
-                        "description": "Skill bundle (zip)",
-                        "name": "file",
-                        "in": "formData"
-                    },
-                    {
-                        "description": "Install from a registry, git host, or archive URL",
-                        "name": "request",
-                        "in": "body",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.skillSourceRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "202": {
-                        "description": "Install accepted",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.skillAccepted"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Missing, oversized or invalid bundle or source",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Sandbox config not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "always_confirm": true,
-                    "id": "skill.install",
-                    "label_param": "source",
-                    "risk": "write",
-                    "role": "admin"
-                },
-                "x-agent-hint": "Installs a public skill onto a sandbox from its source. When the user pastes install instructions from a skill hub (a command such as npx skills add owner/repo --skill name, a clawhub install line, or a page link), turn them into one source: a github.com / gitlab.com / skills.sh / clawhub / skillhub page URL, @owner/slug or a bare slug for ClawHub, skills-sh:owner/repo/slug, or a direct zip or SKILL.md URL. Bare owner/slug is ambiguous and rejected; ask which hub it is from. Never run their commands or ask for keys. The install runs fetched code as root in the sandbox image, so it always asks the user. It takes minutes: tell the user it started, then check it with skill.get_installed. Enable it for an agent with agent.update selected_skills once it is ready."
-            }
-        },
-        "/sandbox-configs/{id}/skills/{skillId}": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Retrieve one installed skill of a sandbox config.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Get an installed skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": "sandbox_config_id",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "x-agent": "skill_id",
-                        "description": "Skill ID from skill.list_installed",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Installed skill",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.skillResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "id": "skill.get_installed",
-                    "risk": "read",
-                    "role": "admin"
-                },
-                "x-agent-hint": "Returns one installed skill. After skill.install, read it to follow the install: status moves from installing to ready or failed, and error says why it failed."
-            },
-            "delete": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Remove a skill from the config's image. The removal rebuilds\nthe image and runs for minutes, so it is only accepted; follow\nit via the install-events stream.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Remove an installed skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": "sandbox_config_id",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "x-agent": "skill_id",
-                        "description": "Skill ID from skill.list_installed",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "202": {
-                        "description": "Removal accepted",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.skillAccepted"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "id": "skill.uninstall",
-                    "label": "name",
-                    "risk": "destructive",
-                    "role": "admin",
-                    "target": "skill.get_installed"
-                },
-                "x-agent-hint": "Removes a skill from a sandbox image; agents on that sandbox can no longer use it. The rebuild takes minutes. To only hide it, use skill.set_enabled instead."
-            },
-            "patch": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Show or hide an installed skill and set the workspace-wide values of the environment variables it declared. Either field may be sent, or both. The files stay in the image either way; removal is a separate flow.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Update an installed skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": "sandbox_config_id",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "x-agent": "skill_id",
-                        "description": "Skill ID from skill.list_installed",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Fields to update",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.skillPatchRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Updated skill",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.skillResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid request",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "id": "skill.set_enabled",
-                    "label": "name",
-                    "risk": "write",
-                    "role": "admin",
-                    "target": "skill.get_installed"
-                },
-                "x-agent-hint": "Shows or hides an installed skill for every agent on that sandbox; the files stay installed. Environment values are not set here: the user enters them in the skill settings."
-            }
-        },
-        "/sandbox-configs/{id}/skills/{skillId}/files": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "List files in the stored skill bundle without starting a sandbox.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "List files of an installed skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill ID",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Skill files",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileEntry"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill or files not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/skills/{skillId}/files/content": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Read one skill file as UTF-8, a small base64 image, or binary.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Read one file of an installed skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill ID",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill-root-relative file path",
-                        "name": "path",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Skill file",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileContent"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Invalid path",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill or file not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/skills/{skillId}/install-events": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Server-sent progress for one install or removal. The stream\nalways terminates: with the run's own terminal event, with one\nderived from the durable status, or with a \"detached\" frame\nwhen it stops following a run that is still going.",
-                "produces": [
-                    "text/event-stream"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Follow an install or removal",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill ID",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "SSE stream of progress events",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/skills/{skillId}/reinstall": {
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Retry a failed install from the stored archive; does not re-upload.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Retry a skill install",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill ID",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "202": {
-                        "description": "Reinstall accepted",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "400": {
-                        "description": "The stored archive is gone",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/skills/{skillId}/stop": {
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Abort an in-flight install so the operator can retry or uninstall. After a process restart the row may still say installing with no live process; this rewrites it immediately instead of waiting for the stuck-run reaper. Removal is not stopped.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Stop a skill install",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill ID",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Stopped skill",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/internal_handler.skillResponse"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "400": {
-                        "description": "Skill is not installing",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/skills/{skillId}/transcript": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Server-sent replay of everything the installer agent did — the\nprompt it was given, its thinking, the commands it ran and\ntheir output — followed live while the install is still\nrunning. Frames are the same shape the chat stream uses, so a\nconsole renders an install with the components it renders a\nchat turn with. 404 once the event log has expired; the\ndurable message history is the fallback.",
-                "produces": [
-                    "text/event-stream"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Follow an install's agent transcript",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill ID",
-                        "name": "skillId",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "SSE stream of transcript events",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "204": {
-                        "description": "Install is still preparing; retry once locators exist",
-                        "schema": {
-                            "type": "string"
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "404": {
-                        "description": "Skill or transcript not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/user-sandboxes": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "List the config's shared user machines with live session counts and the empty-retention clock.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "List shared user sandboxes",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Shared user sandboxes",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/sandbox-configs/{id}/user-sandboxes/{digest}/release": {
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Delete one shared user machine now; each session gets a fresh machine on next use. Refused while busy.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "SandboxConfig"
-                ],
-                "summary": "Release a shared user sandbox",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Sandbox config ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "User machine digest",
-                        "name": "digest",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Released",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "401": {
-                        "description": "Unauthorized",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    },
-                    "409": {
-                        "description": "User sandbox is busy",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
         "/sessions": {
             "get": {
                 "security": [
@@ -17788,6 +16376,30 @@ const docTemplate = `{
                         "type": "string",
                         "description": "按 Agent 过滤（仅对 IM 会话生效）",
                         "name": "agent_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "按会话最后一次请求使用的 Agent 过滤（last_request_state.agent_id）",
+                        "name": "assistant_id",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "true 时仅返回至少有一条消息的会话",
+                        "name": "has_messages",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "最后活动时间下限（RFC3339）",
+                        "name": "active_from",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "最后活动时间上限（RFC3339）",
+                        "name": "active_to",
                         "in": "query"
                     }
                 ],
@@ -19119,377 +17731,6 @@ const docTemplate = `{
                     "risk": "read"
                 },
                 "x-agent-hint": "Knowledge bases other workspaces share with the user, up to 200, with the organization and the user's permission on each."
-            }
-        },
-        "/skills": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "返回指定沙箱配置镜像内、智能体实际能调用的已安装技能（ready 且启用）。\n不传 sandbox_config_id 时列表为空。",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "获取当前沙箱配置上可执行的 Skills",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": true,
-                        "x-agent-required": true,
-                        "description": "Sandbox config ID from agent.get; ignored for a shared agent",
-                        "name": "sandbox_config_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "string",
-                        "description": "Agent ID; needs agent_source_tenant_id",
-                        "name": "agent_id",
-                        "in": "query"
-                    },
-                    {
-                        "type": "integer",
-                        "description": "Shared agent source workspace",
-                        "name": "agent_source_tenant_id",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Skills列表",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.ListSkillsResponse"
-                        }
-                    },
-                    "403": {
-                        "description": "无权使用该共享智能体",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "id": "skill.list",
-                    "risk": "read"
-                },
-                "x-agent-hint": "Lists usable skills, chosen by name. Pass sandbox_config_id from agent.get; when the agent has none, pass host (WeKnora Lite runs skills locally). An empty list means there are no usable skills there; if the agent has no sandbox, tell the user to choose one in the agent editor."
-            }
-        },
-        "/skills/catalog": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Returns every skill definition in this workspace and which sandbox configs it is installed on.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "List workspace skills",
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillCatalogView"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                },
-                "x-agent": {
-                    "id": "skill.list_catalog",
-                    "max_items": 200,
-                    "risk": "read"
-                },
-                "x-agent-hint": "Lists the skills already added to this workspace, with the sandbox config ids each is installed_on. skill.install_catalog puts one onto more sandboxes without fetching it again; for a skill not listed here, use skill.install with its source."
-            },
-            "post": {
-                "description": "Records a skill without installing it. Send a zip as multipart field \"file\", or JSON {\"source\":\"...\"}.",
-                "consumes": [
-                    "application/json",
-                    "multipart/form-data"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "Add a skill to the workspace catalog",
-                "responses": {
-                    "201": {
-                        "description": "Created",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": true
-                        }
-                    }
-                }
-            }
-        },
-        "/skills/catalog/{id}": {
-            "get": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Returns one skill definition of this workspace and which sandbox configs it is installed on.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "Get a workspace skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": "catalog_skill_id",
-                        "description": "Catalog skill ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillCatalogView"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    },
-                    "404": {
-                        "description": "Skill not found",
-                        "schema": {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "id": "skill.get_catalog",
-                    "risk": "read"
-                }
-            },
-            "delete": {
-                "description": "Refused while any sandbox still has an installation of this skill.",
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "Delete a catalog skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Catalog skill ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SuccessResponse"
-                        }
-                    }
-                }
-            }
-        },
-        "/skills/catalog/{id}/files": {
-            "get": {
-                "description": "Lists the stored catalog bundle. Files belong to the skill definition, not a sandbox install.",
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "List files of a catalog skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Catalog skill ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileEntry"
-                                            }
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/skills/catalog/{id}/files/content": {
-            "get": {
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "Read one file of a catalog skill",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Catalog skill ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "type": "string",
-                        "description": "Skill-root-relative file path",
-                        "name": "path",
-                        "in": "query",
-                        "required": true
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "allOf": [
-                                {
-                                    "$ref": "#/definitions/internal_handler.DataResponse"
-                                },
-                                {
-                                    "type": "object",
-                                    "properties": {
-                                        "data": {
-                                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileContent"
-                                        }
-                                    }
-                                }
-                            ]
-                        }
-                    }
-                }
-            }
-        },
-        "/skills/catalog/{id}/install": {
-            "post": {
-                "security": [
-                    {
-                        "Bearer": []
-                    },
-                    {
-                        "ApiKeyAuth": []
-                    }
-                ],
-                "description": "Runs the existing snapshot install onto each named sandbox config.",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "Skills"
-                ],
-                "summary": "Install a catalog skill onto sandboxes",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "x-agent": "catalog_skill_id",
-                        "description": "Catalog skill ID",
-                        "name": "id",
-                        "in": "path",
-                        "required": true
-                    },
-                    {
-                        "description": "Target sandboxes",
-                        "name": "request",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.catalogInstallRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "202": {
-                        "description": "Accepted",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.catalogInstallResponse"
-                        }
-                    }
-                },
-                "x-agent": {
-                    "always_confirm": true,
-                    "id": "skill.install_catalog",
-                    "label": "name",
-                    "risk": "write",
-                    "role": "admin",
-                    "root": "",
-                    "target": "skill.get_catalog"
-                },
-                "x-agent-hint": "Installs a workspace skill from skill.list_catalog onto sandboxes, reusing its stored bundle. Like skill.install it runs as root in each image and always asks the user, and each install takes minutes; check them with skill.list_installed."
             }
         },
         "/storage-backends": {
@@ -21293,40 +19534,6 @@ const docTemplate = `{
                 }
             }
         },
-        "/system/sandbox-check": {
-            "post": {
-                "description": "使用当前填写的参数测试沙箱后端，不保存配置；deep=true 会执行临时脚本，远端后端还会创建并销毁一个沙箱",
-                "consumes": [
-                    "application/json"
-                ],
-                "produces": [
-                    "application/json"
-                ],
-                "tags": [
-                    "系统"
-                ],
-                "summary": "测试沙箱连通性",
-                "parameters": [
-                    {
-                        "description": "沙箱配置",
-                        "name": "body",
-                        "in": "body",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SandboxCheckRequest"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "$ref": "#/definitions/internal_handler.SandboxCheckResponse"
-                        }
-                    }
-                }
-            }
-        },
         "/system/storage-engine-check": {
             "post": {
                 "description": "使用当前填写的参数测试 MinIO/COS 连通性，不保存配置",
@@ -21771,7 +19978,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "获取空间级别的KV配置（支持web-search-config、prompt-templates、parser-engine-config、storage-engine-config、chat-history-config、retrieval-config）",
+                "description": "获取空间级别的KV配置。支持 web-search-config、prompt-templates、parser-engine-config、\nstorage-engine-config、chat-history-config、retrieval-config、memory-config、\nassistant-config、guardrails-config、cost-config、default-settings。",
                 "consumes": [
                     "application/json"
                 ],
@@ -21816,7 +20023,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "更新空间级别的KV配置（支持web-search-config、parser-engine-config、storage-engine-config、chat-history-config、retrieval-config）",
+                "description": "更新空间级别的KV配置。支持 web-search-config、parser-engine-config、storage-engine-config、\nchat-history-config、retrieval-config、memory-config、assistant-config、guardrails-config、\ndefault-settings。",
                 "consumes": [
                     "application/json"
                 ],
@@ -24260,233 +22467,6 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Tencent_WeKnora_internal_application_service.ConfigEnvGroup": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "sandbox_config_id": {
-                    "type": "string"
-                },
-                "sandbox_config_name": {
-                    "type": "string"
-                },
-                "skills": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillEnvGroup"
-                    }
-                },
-                "vars": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.EnvVarView"
-                    }
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.EnvVarView": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "required": {
-                    "type": "boolean"
-                },
-                "source": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "description": "UpdatedAt is set only for the caller's own value; a workspace value has\nno per-variable timestamp to report.",
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.SandboxInventory": {
-            "type": "object",
-            "properties": {
-                "agent_names": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "sandbox_count": {
-                    "type": "integer"
-                },
-                "session_ids": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "unverifiable": {
-                    "description": "Unverifiable reports that SandboxCount is unknown rather than zero\nbecause the provider could not be reached. The management page must say\nso instead of rendering a reassuring \"0 sandboxes\".",
-                    "type": "boolean"
-                },
-                "user_sandbox_count": {
-                    "description": "UserSandboxCount is how many of SandboxCount are shared user machines.\nThey carry no session id, so SessionIDs alone under-reports what a\ncredential change would affect.",
-                    "type": "integer"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.SkillCatalogInstallView": {
-            "type": "object",
-            "properties": {
-                "bundle_sha256": {
-                    "type": "string"
-                },
-                "enabled": {
-                    "type": "boolean"
-                },
-                "error": {
-                    "type": "string"
-                },
-                "sandbox_config_id": {
-                    "type": "string"
-                },
-                "sandbox_config_name": {
-                    "type": "string"
-                },
-                "sandbox_type": {
-                    "type": "string"
-                },
-                "served": {
-                    "description": "Served is set while a newer install of this skill is in flight or has\nfailed and the image still runs the previous version.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillServedInfo"
-                        }
-                    ]
-                },
-                "skill_id": {
-                    "type": "string"
-                },
-                "status": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "version": {
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.SkillCatalogView": {
-            "type": "object",
-            "properties": {
-                "bundle_sha256": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string",
-                    "x-agent": true
-                },
-                "id": {
-                    "type": "string",
-                    "x-agent": "catalog_skill_id"
-                },
-                "installations": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillCatalogInstallView"
-                    }
-                },
-                "installed_on": {
-                    "description": "InstalledOn lists the sandbox config ids of Installations.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "x-agent": true
-                },
-                "name": {
-                    "type": "string",
-                    "x-agent": true
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "version": {
-                    "type": "string",
-                    "x-agent": true
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.SkillEnvGroup": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "skill_id": {
-                    "type": "string"
-                },
-                "skill_name": {
-                    "type": "string"
-                },
-                "vars": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.EnvVarView"
-                    }
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.SkillFileContent": {
-            "type": "object",
-            "properties": {
-                "binary": {
-                    "type": "boolean"
-                },
-                "content": {
-                    "type": "string"
-                },
-                "encoding": {
-                    "type": "string"
-                },
-                "media_type": {
-                    "type": "string"
-                },
-                "path": {
-                    "type": "string"
-                },
-                "size": {
-                    "type": "integer"
-                },
-                "truncated": {
-                    "type": "boolean"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.SkillFileEntry": {
-            "type": "object",
-            "properties": {
-                "path": {
-                    "type": "string"
-                },
-                "size": {
-                    "type": "integer"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_application_service.SkillServedInfo": {
-            "type": "object",
-            "properties": {
-                "version": {
-                    "type": "string"
-                }
-            }
-        },
         "github_com_Tencent_WeKnora_internal_application_service.WikiLintIssue": {
             "type": "object",
             "properties": {
@@ -25131,6 +23111,13 @@ const docTemplate = `{
                         "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.CredentialFieldMetadata"
                     }
                 },
+                "default_for": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "x-agent": true
+                },
                 "description": {
                     "type": "string",
                     "x-agent": true
@@ -25677,6 +23664,7 @@ const docTemplate = `{
                 "api-key",
                 "x-api-key",
                 "x-goog-api-key",
+                "xi-api-key",
                 "none",
                 "signed"
             ],
@@ -25685,6 +23673,7 @@ const docTemplate = `{
                 "AuthAPIKeyHeader",
                 "AuthXAPIKey",
                 "AuthGoogleAPIKey",
+                "AuthXIAPIKey",
                 "AuthNone",
                 "AuthSigned"
             ]
@@ -25923,6 +23912,13 @@ const docTemplate = `{
         "github_com_Tencent_WeKnora_internal_types.AgentStep": {
             "type": "object",
             "properties": {
+                "approvals": {
+                    "description": "Approvals is the user decision for tools in this step. It is stored with\nthe step so a reloaded transcript can show what was allowed or refused.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.ToolApprovalRecord"
+                    }
+                },
                 "background_injections": {
                     "description": "BackgroundInjections are background-work messages delivered before this\nmodel response, after the step's steered messages, in delivery order.",
                     "type": "array",
@@ -26334,7 +24330,8 @@ const docTemplate = `{
                 "wiki.content_changed",
                 "faq.import_started",
                 "faq.import_completed",
-                "faq.import_failed"
+                "faq.import_failed",
+                "guardrails.triggered"
             ],
             "x-enum-varnames": [
                 "AuditActionMemberAdded",
@@ -26398,7 +24395,8 @@ const docTemplate = `{
                 "AuditActionWikiContentChanged",
                 "AuditActionFAQImportStarted",
                 "AuditActionFAQImportCompleted",
-                "AuditActionFAQImportFailed"
+                "AuditActionFAQImportFailed",
+                "AuditActionGuardrailsTriggered"
             ]
         },
         "github_com_Tencent_WeKnora_internal_types.AuditLog": {
@@ -26530,6 +24528,11 @@ const docTemplate = `{
                     "type": "string",
                     "x-agent": true,
                     "x-agent-response": true
+                },
+                "announce_by_voice": {
+                    "description": "AnnounceByVoice: when a run succeeds while the owner has the app open,\nthe assistant opens its conversation and reads the answer aloud.\nRead-only: it never approves nor triggers anything.",
+                    "type": "boolean",
+                    "x-agent": true
                 },
                 "approval_timeout_minutes": {
                     "description": "ApprovalTimeoutMinutes is how long a run waits for an approval before\nit fails.",
@@ -26669,6 +24672,11 @@ const docTemplate = `{
                             "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.AssistantAccessLevel"
                         }
                     ],
+                    "x-agent": true
+                },
+                "announce_by_voice": {
+                    "description": "Whether the assistant reads a successful run's answer aloud to the\nowner when it lands (a morning brief, for instance)",
+                    "type": "boolean",
                     "x-agent": true
                 },
                 "approval_timeout_minutes": {
@@ -27521,96 +25529,6 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Tencent_WeKnora_internal_types.CubeEgressRule": {
-            "type": "object",
-            "properties": {
-                "audit": {
-                    "description": "Audit is none | metadata | full. Empty uses the server default.",
-                    "type": "string"
-                },
-                "deny": {
-                    "description": "Deny inverts the action, which defaults to allow. A deny rule still\nneeds Host or SNI: the target has to reach CubeEgress for it to answer\nwith a request-level 403 instead of the network layer dropping it.",
-                    "type": "boolean"
-                },
-                "host": {
-                    "type": "string"
-                },
-                "inject": {
-                    "description": "Inject adds credential headers on allowed HTTPS requests.",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.CubeHeaderInject"
-                    }
-                },
-                "methods": {
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "name": {
-                    "type": "string"
-                },
-                "path": {
-                    "type": "string"
-                },
-                "scheme": {
-                    "type": "string"
-                },
-                "sni": {
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.CubeHeaderInject": {
-            "type": "object",
-            "properties": {
-                "format": {
-                    "type": "string"
-                },
-                "header": {
-                    "type": "string"
-                },
-                "secret": {
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.CubeSandboxConfig": {
-            "type": "object",
-            "properties": {
-                "api_key": {
-                    "description": "加密",
-                    "type": "string"
-                },
-                "api_url": {
-                    "type": "string"
-                },
-                "cube_sandbox_ttl_seconds": {
-                    "type": "integer"
-                },
-                "dns_servers": {
-                    "description": "DNSServers are Cube template nameserver IPs. Empty uses Cubelet's default.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "http_timeout_sec": {
-                    "description": "HTTPTimeoutSec bounds each HTTP call to the sandbox control plane.\n0 means use the built-in default (30s), never the deployment's value.",
-                    "type": "integer"
-                },
-                "proxy_url": {
-                    "type": "string"
-                },
-                "sandbox_domain": {
-                    "type": "string"
-                },
-                "template_id": {
-                    "type": "string"
-                }
-            }
-        },
         "github_com_Tencent_WeKnora_internal_types.CustomAgent": {
             "type": "object",
             "properties": {
@@ -27908,27 +25826,6 @@ const docTemplate = `{
                     "description": "Rewrite prompt user message template",
                     "type": "string"
                 },
-                "sandbox_config_id": {
-                    "description": "===== Sandbox Settings =====\nSandboxConfigID selects which workspace sandbox config this agent's\nskill scripts run on. Empty means sandbox execution is disabled.\n\nThis references the LOGICAL config, never a specific revision: keeping\nthe indirection here is what would let credential rotation happen\nwithout re-pointing every agent (see the spec's §4.8).",
-                    "type": "string",
-                    "x-agent": true,
-                    "x-agent-detail": true
-                },
-                "selected_skills": {
-                    "description": "Selected skill names (only used when SkillsSelectionMode is \"selected\")",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "x-agent": true,
-                    "x-agent-detail": true
-                },
-                "skills_selection_mode": {
-                    "description": "===== Skills Settings (only for smart-reasoning mode) =====\nSkills selection mode: \"all\" = all installed skills, \"selected\" = specific skills, \"none\" = no skills",
-                    "type": "string",
-                    "x-agent": true,
-                    "x-agent-detail": true
-                },
                 "supported_file_types": {
                     "description": "===== File Type Restriction Settings =====\nSupported file types for this agent (e.g., [\"csv\", \"xlsx\", \"xls\"])\nEmpty means all file types are supported\nWhen set, only files with matching extensions can be used with this agent",
                     "type": "array",
@@ -28087,91 +25984,44 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Tencent_WeKnora_internal_types.DockerSandboxConfig": {
+        "github_com_Tencent_WeKnora_internal_types.DefaultSettings": {
             "type": "object",
             "properties": {
-                "cpu_limit": {
-                    "description": "CPULimit is the number of CPU cores one sandbox may use. 0 uses the\nbuilt-in default.",
-                    "type": "number"
-                },
-                "host": {
-                    "description": "Host is the daemon endpoint in DOCKER_HOST form. Empty means the local\nunix socket.",
+                "asr_model_id": {
+                    "description": "ASRModelID is the default ASR model.",
                     "type": "string"
                 },
-                "http_timeout_sec": {
-                    "description": "HTTPTimeoutSec bounds each Engine API call. 0 uses the built-in default.",
-                    "type": "integer"
-                },
-                "idle_ttl_seconds": {
-                    "description": "IdleTTLSeconds is how long a session container may go unused before it\nis reclaimed. The daemon has no idle timeout of its own, so this is what\nstops an abandoned session from pinning host memory indefinitely.",
-                    "type": "integer"
-                },
-                "image": {
+                "chat_model_id": {
+                    "description": "ChatModelID is the default KnowledgeQA model.",
                     "type": "string"
                 },
-                "memory_limit_mb": {
-                    "description": "MemoryLimitMB caps one sandbox's memory. 0 uses the built-in default.",
-                    "type": "integer"
-                },
-                "network_mode": {
-                    "description": "NetworkMode is the Docker network sandboxes join: \"bridge\" (default) or\n\"none\" for no egress. Nothing else is accepted — host and container:\nmodes share another namespace outright, and a named network is usually\nthe deployment's own compose network, which would put the sandbox next\nto Postgres and Redis.",
+                "embedding_model_id": {
+                    "description": "EmbeddingModelID is the default Embedding model.",
                     "type": "string"
                 },
-                "pids_limit": {
-                    "description": "PidsLimit caps how many processes one sandbox may run. 0 uses the\nbuilt-in default.",
-                    "type": "integer"
-                },
-                "runtime": {
-                    "description": "Runtime selects an alternative OCI runtime such as \"runsc\" (gVisor).\nEmpty uses the daemon default.",
+                "rerank_model_id": {
+                    "description": "RerankModelID is the default Rerank model.",
                     "type": "string"
                 },
-                "tls_cert_path": {
-                    "description": "TLSCertPath is a directory on the WeKnora host containing ca.pem,\ncert.pem and key.pem. Required when Host is a TCP endpoint.",
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.E2BHostRule": {
-            "type": "object",
-            "properties": {
-                "headers": {
-                    "description": "Headers values are credentials and are encrypted at rest; names stay\nreadable so operators can see which headers are injected.",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "host": {
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.E2BSandboxConfig": {
-            "type": "object",
-            "properties": {
-                "api_key": {
-                    "description": "加密",
+                "tts_model_id": {
+                    "description": "TTSModelID is the default TTS model, used to read answers aloud.",
                     "type": "string"
                 },
-                "api_url": {
+                "utility_model_id": {
+                    "description": "UtilityModelID is the KnowledgeQA model for short generation tasks\nsuch as writing MCP usage instructions. Empty follows the chat default.",
                     "type": "string"
                 },
-                "e2b_sandbox_ttl_seconds": {
-                    "type": "integer"
-                },
-                "http_timeout_sec": {
-                    "description": "HTTPTimeoutSec bounds each HTTP call to the sandbox control plane.\n0 means use the built-in default (30s), never the deployment's value.",
-                    "type": "integer"
-                },
-                "proxy_url": {
-                    "description": "ProxyURL is the data-plane gateway that fronts envd. E2B Cloud resolves\n\"\u003cport\u003e-\u003csandboxID\u003e.\u003csandbox_domain\u003e\" through public DNS and TLS, so it\nneeds no value here. Self-hosted E2B-compatible control planes usually\nserve every sandbox from one gateway address and expect the sandbox\nauthority in the Host header; setting this makes WeKnora dial the\ngateway directly instead of requiring wildcard DNS and a certificate\nfor the sandbox domain. An \"http://\" gateway also downgrades the\ndata-plane scheme, which the E2B SDK otherwise pins to https.",
+                "vlm_model_id": {
+                    "description": "VLMModelID is the default VLLM or vision-capable KnowledgeQA model.",
                     "type": "string"
                 },
-                "sandbox_domain": {
-                    "type": "string"
-                },
-                "template_id": {
-                    "type": "string"
+                "voice": {
+                    "description": "Voice configures dictation and reading aloud in the chat. Nil keeps\nboth off.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.VoiceSettings"
+                        }
+                    ]
                 }
             }
         },
@@ -29266,6 +27116,41 @@ const docTemplate = `{
                 "query": {
                     "description": "User query text",
                     "type": "string"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_types.HostApprovalSnapshot": {
+            "type": "object",
+            "properties": {
+                "allow_session": {
+                    "type": "boolean"
+                },
+                "command": {
+                    "type": "string"
+                },
+                "cwd": {
+                    "type": "string"
+                },
+                "denial_snippet": {
+                    "type": "string"
+                },
+                "first_attempt_ran": {
+                    "type": "boolean"
+                },
+                "grant_access": {
+                    "type": "string"
+                },
+                "grant_path": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "session_rules": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 }
             }
         },
@@ -31336,9 +29221,39 @@ const docTemplate = `{
                     "description": "MaxItems caps active items per subject. 0 means DefaultMemoryMaxItems.",
                     "type": "integer"
                 },
+                "persona": {
+                    "description": "Persona configures layer 3: each person's long-term profile and the\nteam's operating doctrine. Off when unset.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.MemoryPersonaPolicy"
+                        }
+                    ]
+                },
+                "projects": {
+                    "description": "Projects and Themes configure layer 2: hand-made project briefs and\nautomatic themes. Both are off when unset.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.MemoryProjectsPolicy"
+                        }
+                    ]
+                },
                 "retrieval_conditioning": {
                     "description": "RetrievalConditioning lets memory shape retrieval — query rewriting and\nper-document ranking — rather than only being appended to the answer\nprompt. This is where memory earns its keep in a knowledge-base product.",
                     "type": "boolean"
+                },
+                "scene_model_id": {
+                    "description": "SceneModelID writes project briefs and themes. Empty falls back to the\nextraction model, then to the workspace model.",
+                    "type": "string"
+                },
+                "scopes": {
+                    "description": "Scopes configures the shared memory scopes (workspace, agent). Missing\nscopes are off, so existing workspaces keep personal memory only.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.MemoryScopePolicy"
+                    }
+                },
+                "themes": {
+                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.MemoryThemesPolicy"
                 },
                 "vector_recall": {
                     "description": "VectorRecall adds semantic similarity to memory recall. Nil means on\nwhen an embedding model is reachable.\n\nLexical matching alone cannot find a memory the user has re-worded, which\nis most of them: \"回答直接给结论\" and \"别铺垫那么多\" share no tokens. The\ncost is one embedding call per turn, bounded and degraded to lexical on\nfailure, so the feature never becomes a reason a chat is slow.",
@@ -31470,6 +29385,63 @@ const docTemplate = `{
                 }
             }
         },
+        "github_com_Tencent_WeKnora_internal_types.MemoryPersonaPolicy": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "description": "Enabled builds a profile for each person's memory.",
+                    "type": "boolean"
+                },
+                "min_new_notes": {
+                    "description": "MinNewNotes is how many notes a memory space gains before its profile\nis reconsidered.",
+                    "type": "integer"
+                },
+                "team": {
+                    "description": "Team builds the team's operating doctrine from the team scope; it\nneeds the team scope to be on.",
+                    "type": "boolean"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_types.MemoryProjectsPolicy": {
+            "type": "object",
+            "properties": {
+                "auto_update": {
+                    "description": "AutoUpdate refreshes a project's brief after its conversations; off means\nbriefs only change when someone edits or regenerates them.",
+                    "type": "boolean"
+                },
+                "brief_rune_budget": {
+                    "description": "BriefRuneBudget bounds the brief injected into a turn.",
+                    "type": "integer"
+                },
+                "enabled": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_types.MemoryScopePolicy": {
+            "type": "object",
+            "properties": {
+                "max_items": {
+                    "description": "MaxItems caps active notes in the scope.",
+                    "type": "integer"
+                },
+                "mode": {
+                    "description": "Mode is off, explicit_only or auto.",
+                    "type": "string"
+                },
+                "recall_max_items": {
+                    "description": "RecallMaxItems and RecallRuneBudget bound what one turn injects from the scope.",
+                    "type": "integer"
+                },
+                "recall_rune_budget": {
+                    "type": "integer"
+                },
+                "require_approval": {
+                    "description": "RequireApproval keeps every proposed note pending until an admin\nconfirms it. Notes an admin writes in the manager are never held back.",
+                    "type": "boolean"
+                }
+            }
+        },
         "github_com_Tencent_WeKnora_internal_types.MemorySettings": {
             "type": "object",
             "properties": {
@@ -31496,6 +29468,26 @@ const docTemplate = `{
                 "write_mode": {
                     "description": "WriteMode is the workspace write mode.",
                     "type": "string"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_types.MemoryThemesPolicy": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "max_themes": {
+                    "description": "MaxThemes caps the themes kept per memory space.",
+                    "type": "integer"
+                },
+                "rebuild_hours": {
+                    "description": "RebuildHours is the minimum time between two automatic regroupings.",
+                    "type": "integer"
+                },
+                "recall_max_themes": {
+                    "description": "RecallMaxThemes bounds how many theme summaries one turn injects.",
+                    "type": "integer"
                 }
             }
         },
@@ -31695,14 +29687,6 @@ const docTemplate = `{
                 "run_state": {
                     "description": "RunState refines an incomplete message: MessageRunStateAwaitingInput\nmeans the run ended suspended on a prompt instead of still generating.\nEmpty means IsCompleted alone describes the message.",
                     "type": "string"
-                },
-                "sandbox_checkpoint": {
-                    "description": "SandboxCheckpoint is the git commit this assistant turn produced in the\nsession sandbox's /workspace. Nil for user messages, for turns that ran\nwithout a sandbox, and for turns whose commit failed (best-effort — a\nfailed checkpoint must never block the reply). A message without a\ncheckpoint cannot serve as a fork point with sandbox state.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.SandboxCheckpoint"
-                        }
-                    ]
                 },
                 "session_id": {
                     "description": "ID of the session this message belongs to",
@@ -32229,13 +30213,15 @@ const docTemplate = `{
                 "Rerank",
                 "KnowledgeQA",
                 "VLLM",
-                "ASR"
+                "ASR",
+                "TTS"
             ],
             "x-enum-comments": {
                 "ModelTypeASR": "ASR (Automatic Speech Recognition) model",
                 "ModelTypeEmbedding": "Embedding model",
                 "ModelTypeKnowledgeQA": "KnowledgeQA model",
                 "ModelTypeRerank": "Rerank model",
+                "ModelTypeTTS": "TTS (text-to-speech) model",
                 "ModelTypeVLLM": "VLLM model"
             },
             "x-enum-descriptions": [
@@ -32243,14 +30229,16 @@ const docTemplate = `{
                 "Rerank model",
                 "KnowledgeQA model",
                 "VLLM model",
-                "ASR (Automatic Speech Recognition) model"
+                "ASR (Automatic Speech Recognition) model",
+                "TTS (text-to-speech) model"
             ],
             "x-enum-varnames": [
                 "ModelTypeEmbedding",
                 "ModelTypeRerank",
                 "ModelTypeKnowledgeQA",
                 "ModelTypeVLLM",
-                "ModelTypeASR"
+                "ModelTypeASR",
+                "ModelTypeTTS"
             ]
         },
         "github_com_Tencent_WeKnora_internal_types.NamedCount": {
@@ -32824,6 +30812,18 @@ const docTemplate = `{
                         "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.ParserEngineRule"
                     }
                 },
+                "docling_api_key": {
+                    "description": "DOCLING_SERVE_API_KEY, when the server sets one",
+                    "type": "string"
+                },
+                "docling_endpoint": {
+                    "description": "Docling self-hosted service (docling-serve).",
+                    "type": "string"
+                },
+                "docling_ocr_mode": {
+                    "description": "french (default when empty) or fast",
+                    "type": "string"
+                },
                 "mineru_api_key": {
                     "description": "MinerU 云 API Key",
                     "type": "string"
@@ -32878,6 +30878,14 @@ const docTemplate = `{
                 },
                 "mineru_vlm_server_url": {
                     "description": "vLLM 服务器地址 (vlm-http-client / hybrid-http-client)",
+                    "type": "string"
+                },
+                "mistral_ocr_api_key": {
+                    "description": "Mistral OCR API.",
+                    "type": "string"
+                },
+                "mistral_ocr_model": {
+                    "description": "e.g. mistral-ocr-latest",
                     "type": "string"
                 },
                 "odl_hybrid": {
@@ -33776,65 +31784,6 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Tencent_WeKnora_internal_types.SandboxCheckpoint": {
-            "type": "object",
-            "properties": {
-                "background_active": {
-                    "description": "BackgroundActive marks a commit taken while background work was live in\nthe session. The work may have been mid-write, so fork and rewind never\nroll a workspace back to it.",
-                    "type": "boolean"
-                },
-                "commit_sha": {
-                    "type": "string"
-                },
-                "committed_at": {
-                    "type": "string"
-                },
-                "sandbox_id": {
-                    "type": "string"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.SandboxNetworkPolicy": {
-            "type": "object",
-            "properties": {
-                "allow_out": {
-                    "description": "AllowOut accepts IPv4, IPv4 CIDR, a DNS name, or a single-label\nwildcard such as \"*.example.com\". Domain entries are only meaningful\ntogether with a deny-all; see ValidateSandboxNetworkPolicy.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "allow_public_inbound": {
-                    "description": "AllowPublicInbound is accepted on the wire for old payloads and then\ncleared. Inbound is always credential-required; a true value has no\nruntime effect.",
-                    "type": "boolean"
-                },
-                "cube_rules": {
-                    "description": "CubeRules are validated whenever present and consumed only by the Cube\nprovider adapter.",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.CubeEgressRule"
-                    }
-                },
-                "deny_egress_by_default": {
-                    "description": "DenyEgressByDefault installs a 0.0.0.0/0 deny-all, after which only\nAllowOut (and L7 rule targets) can reach the network. false allows\npublic egress, which is what skill installs need.",
-                    "type": "boolean"
-                },
-                "deny_out": {
-                    "description": "DenyOut accepts IPv4 and IPv4 CIDR only. Neither provider can deny a\ndomain: denial is a pure longest-prefix match on the destination IP.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    }
-                },
-                "e2b_host_rules": {
-                    "description": "E2BHostRules are validated whenever present and consumed only by the E2B\nprovider adapter.",
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.E2BHostRule"
-                    }
-                }
-            }
-        },
         "github_com_Tencent_WeKnora_internal_types.SearchParams": {
             "type": "object",
             "properties": {
@@ -34108,10 +32057,6 @@ const docTemplate = `{
                     "description": "ForkedFromMessageID is the user or assistant message, IN THE PARENT\nSESSION, that the fork branched at. For a user point, messages strictly\nbefore it were copied here. For an assistant point, that answer is\nincluded so the branch continues after it.",
                     "type": "string"
                 },
-                "host_workspace_dir": {
-                    "description": "HostWorkspaceDir is the user-selected project directory this session\noperates in, for the WeKnora Lite host sandbox only. Empty means the session\ngets an auto-allocated workspace instead.\n\nWritten once at creation and never updated: re-pointing a live session\nat a different directory would leave its transcript describing files\nthat are no longer there. Standard edition never writes it.",
-                    "type": "string"
-                },
                 "id": {
                     "description": "ID",
                     "type": "string",
@@ -34150,10 +32095,6 @@ const docTemplate = `{
                 },
                 "pinned_at": {
                     "description": "PinnedAt records when the session was pinned; nil when not pinned.",
-                    "type": "string"
-                },
-                "sandbox_config_id": {
-                    "description": "SandboxConfigID pins which sandbox config this session's CURRENT live\nsandbox was created on. Empty means no live sandbox;\nSandboxConfigIDGlobalDefault means the deployment-wide default config.\n\nThis is an ephemeral pin that dies with the sandbox, not a permanent\nowner: sessions outlive sandboxes by months, so treating it as\npermanent would make \"no session references this config\" never true.",
                     "type": "string"
                 },
                 "tenant_id": {
@@ -34255,10 +32196,6 @@ const docTemplate = `{
                     "description": "ForkedFromMessageID is the user or assistant message, IN THE PARENT\nSESSION, that the fork branched at. For a user point, messages strictly\nbefore it were copied here. For an assistant point, that answer is\nincluded so the branch continues after it.",
                     "type": "string"
                 },
-                "host_workspace_dir": {
-                    "description": "HostWorkspaceDir is the user-selected project directory this session\noperates in, for the WeKnora Lite host sandbox only. Empty means the session\ngets an auto-allocated workspace instead.\n\nWritten once at creation and never updated: re-pointing a live session\nat a different directory would leave its transcript describing files\nthat are no longer there. Standard edition never writes it.",
-                    "type": "string"
-                },
                 "id": {
                     "description": "ID",
                     "type": "string",
@@ -34311,10 +32248,6 @@ const docTemplate = `{
                 },
                 "pinned_at": {
                     "description": "PinnedAt records when the session was pinned; nil when not pinned.",
-                    "type": "string"
-                },
-                "sandbox_config_id": {
-                    "description": "SandboxConfigID pins which sandbox config this session's CURRENT live\nsandbox was created on. Empty means no live sandbox;\nSandboxConfigIDGlobalDefault means the deployment-wide default config.\n\nThis is an ephemeral pin that dies with the sandbox, not a permanent\nowner: sessions outlive sandboxes by months, so treating it as\npermanent would make \"no session references this config\" never true.",
                     "type": "string"
                 },
                 "tenant_id": {
@@ -34390,31 +32323,6 @@ const docTemplate = `{
                 "web_search_ready": {
                     "description": "WebSearchReady is resolved against the source workspace without exposing\nits provider list or credentials. Receivers must not compare the agent's\nprovider ID with their own workspace resources.",
                     "type": "boolean"
-                }
-            }
-        },
-        "github_com_Tencent_WeKnora_internal_types.SkillImageConfig": {
-            "type": "object",
-            "properties": {
-                "base_template_id": {
-                    "description": "BaseTemplateID is the template this chain was originally built from;\nthe rebuild path starts over from it.",
-                    "type": "string"
-                },
-                "built_at": {
-                    "description": "BuiltAt records when this generation was produced.",
-                    "type": "string"
-                },
-                "generation": {
-                    "description": "Generation increments on every successful install/remove, for naming\nand troubleshooting.",
-                    "type": "integer"
-                },
-                "owner_fingerprint": {
-                    "description": "OwnerFingerprint identifies the provider account that owns the snapshot.\nSnapshots are invisible across accounts, so a mismatch means \"fall back\nto the base template\" rather than \"fail\".",
-                    "type": "string"
-                },
-                "snapshot_id": {
-                    "description": "SnapshotID is the currently effective snapshot; empty = base template.",
-                    "type": "string"
                 }
             }
         },
@@ -35135,6 +33043,14 @@ const docTemplate = `{
                         }
                     ]
                 },
+                "default_settings": {
+                    "description": "Default settings: the workspace's default model for each type and purpose",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.DefaultSettings"
+                        }
+                    ]
+                },
                 "default_storage_backend_id": {
                     "description": "DefaultStorageBackendID is the workspace default concrete storage instance.",
                     "type": "string"
@@ -35398,83 +33314,6 @@ const docTemplate = `{
                 "TenantRoleViewer"
             ]
         },
-        "github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig": {
-            "type": "object",
-            "properties": {
-                "allocation_mode": {
-                    "description": "AllocationMode decides how a session that has not yet used a sandbox\nof this config is placed: \"session\" (default) gives it a machine of its\nown, \"user\" lets one verified owner's sessions share a machine. A\nsession never changes mode after its first use; see\ninternal/sandbox/allocation.",
-                    "type": "string"
-                },
-                "allow_private_endpoints": {
-                    "description": "AllowPrivateEndpoints permits this workspace config to reach RFC1918 or\nloopback cluster endpoints. Link-local/cloud-metadata addresses remain\nblocked. It is explicit in the UI instead of hidden in process env.",
-                    "type": "boolean"
-                },
-                "cube": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.CubeSandboxConfig"
-                },
-                "default_timeout_sec": {
-                    "description": "DefaultTimeoutSec is the per-execution timeout in seconds. 0 uses the\nprogram's built-in default.",
-                    "type": "integer"
-                },
-                "desktop_enabled": {
-                    "description": "DesktopEnabled declares that this config's base template is a desktop\nimage (XFCE + x11vnc + websockify). It is NOT a second template: a\nconfig has exactly one boot target, and skill snapshots stack on top of\nthis base generation after generation. Flipping it changes the base, so\nany installed skills must be rebuilt from the new one.",
-                    "type": "boolean"
-                },
-                "docker": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.DockerSandboxConfig"
-                },
-                "e2b": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.E2BSandboxConfig"
-                },
-                "env_vars": {
-                    "description": "EnvVars are additional environment variables injected into every\nsandbox created for this tenant. 🔒 Values are encrypted at rest.\nThese become visible to all scripts running in the tenant's\nsandboxes — do not place secrets here that scripts must not access.",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "network": {
-                    "description": "Network is the outbound/inbound network policy applied to every sandbox\ncreated from this config — chat sessions, skill installs and deep\nconnectivity probes alike. nil and the zero value mean the same thing:\noutbound egress allowed, inbound public access closed.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.SandboxNetworkPolicy"
-                        }
-                    ]
-                },
-                "sandbox_type": {
-                    "description": "SandboxType is cube, e2b, or docker; disabled is the hidden policy row.",
-                    "type": "string"
-                },
-                "skill_image": {
-                    "description": "SkillImage points at the snapshot that carries this config's installed\nskills. Empty means \"use the base template\". Written only by the skill\ninstall/remove path: MergeSandboxConfigForUpdate ignores client values\nso a settings-form save cannot wipe or plant the pointer.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.SkillImageConfig"
-                        }
-                    ]
-                },
-                "skill_rollout": {
-                    "description": "SkillRollout decides whether sessions that already hold a sandbox of\nthis config rebuild after a skill install or removal. Empty and\nSkillRolloutNextTurn rebuild on the next chat turn. SkillRolloutNewSession\nleaves those sandboxes on the previous image; only sessions that start\nafterwards boot the new snapshot.\nUser allocation always keeps existing shared machines, regardless of this setting.",
-                    "type": "string"
-                },
-                "terminal_idle_disconnect_sec": {
-                    "description": "TerminalIdleDisconnectSec is how long an interactive terminal or\ndesktop may go without user activity before WeKnora closes the\nconnection so the sandbox can pause on its provider TTL. Terminal\ncounts keystrokes and PTY output; desktop counts mouse and keyboard.\n0 uses the built-in default (15 minutes). Not an identity field.",
-                    "type": "integer"
-                },
-                "user_sandbox_empty_retention_days": {
-                    "description": "UserSandboxEmptyRetentionDays is how long a user machine with no live\nsession is kept before the reclaim job deletes it. 0 means the default\n(7); values above 90 are rejected.",
-                    "type": "integer"
-                },
-                "volume_mount": {
-                    "description": "VolumeMount configures an optional shared volume mounted into every\nsandbox created for this tenant. Currently used for tenant-installed\nskills, but the configuration itself is skill-agnostic and can serve\nany volume-mount use case (shared datasets, pre-installed toolchains,\netc.).",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.VolumeMountConfig"
-                        }
-                    ]
-                }
-            }
-        },
         "github_com_Tencent_WeKnora_internal_types.TokenUsage": {
             "type": "object",
             "properties": {
@@ -35509,6 +33348,59 @@ const docTemplate = `{
                 },
                 "total_tokens": {
                     "type": "integer"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_types.ToolApprovalRecord": {
+            "type": "object",
+            "properties": {
+                "approved": {
+                    "type": "boolean"
+                },
+                "args_json": {
+                    "type": "string"
+                },
+                "canceled": {
+                    "type": "boolean"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "host": {
+                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.HostApprovalSnapshot"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "mcp_tool_name": {
+                    "type": "string"
+                },
+                "pending_id": {
+                    "type": "string"
+                },
+                "reason": {
+                    "type": "string"
+                },
+                "requested_at": {
+                    "type": "integer"
+                },
+                "resolved": {
+                    "type": "boolean"
+                },
+                "scope": {
+                    "type": "string"
+                },
+                "service_name": {
+                    "type": "string"
+                },
+                "timed_out": {
+                    "type": "boolean"
+                },
+                "timeout_seconds": {
+                    "type": "integer"
+                },
+                "tool_call_id": {
+                    "type": "string"
                 }
             }
         },
@@ -35681,6 +33573,10 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "kind": {
+                    "type": "string"
+                },
+                "scope": {
+                    "description": "Scope is \"workspace\" or \"agent\" for shared notes; empty for personal memory.",
                     "type": "string"
                 }
             }
@@ -36009,31 +33905,27 @@ const docTemplate = `{
                 }
             }
         },
-        "github_com_Tencent_WeKnora_internal_types.VolumeMountConfig": {
+        "github_com_Tencent_WeKnora_internal_types.VoiceSettings": {
             "type": "object",
             "properties": {
-                "enabled": {
-                    "description": "Enabled toggles the volume mount for this tenant.",
+                "auto_read": {
+                    "description": "AutoRead reads each new answer aloud without a click.",
                     "type": "boolean"
                 },
-                "mount_path": {
-                    "description": "MountPath is the sandbox-internal path where the volume is mounted.\nDefault: /weknora/tenant/skills (customizable per use case).",
+                "dictation": {
+                    "description": "Dictation shows the microphone button in the chat input.",
+                    "type": "boolean"
+                },
+                "language": {
+                    "description": "Language is the dictation hint (ISO-639-1, \"fr\"); empty detects it.",
                     "type": "string"
                 },
-                "provider": {
-                    "description": "Provider identifies the volume backend. Currently \"e2b\" or \"cube\".",
-                    "type": "string"
+                "read_aloud": {
+                    "description": "ReadAloud shows the read-aloud button on answers.",
+                    "type": "boolean"
                 },
-                "volume_id": {
-                    "description": "VolumeID is the provider-specific volume identifier, populated after\nEnsureVolume / CreateVolume succeeds.",
-                    "type": "string"
-                },
-                "volume_name": {
-                    "description": "VolumeName is the human-readable volume name, e.g.\n\"weknora-tenant-\u003cid\u003e-skills\".",
-                    "type": "string"
-                },
-                "volume_owner_fingerprint": {
-                    "description": "VolumeOwnerFingerprint = sha256(provider + APIKey + APIURL).\nUsed to detect when the tenant switched to a different backend or\nAPI key, at which point the volume is no longer reachable and must\nbe recreated.",
+                "voice_name": {
+                    "description": "VoiceName is the vendor's voice: an OpenAI voice name (\"alloy\") or\nan ElevenLabs voice id. Empty uses the vendor default.",
                     "type": "string"
                 }
             }
@@ -36062,6 +33954,19 @@ const docTemplate = `{
                 },
                 "reason": {
                     "description": "需要重新初始化的原因",
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_Tencent_WeKnora_internal_types.WebSearchClients": {
+            "type": "object",
+            "properties": {
+                "fetch": {
+                    "description": "Fetch is the provider type whose API reads pages, or \"local\" for WeKnora's own reader.",
+                    "type": "string"
+                },
+                "search": {
+                    "description": "Search is the provider type whose API runs searches.",
                     "type": "string"
                 }
             }
@@ -36286,6 +34191,14 @@ const docTemplate = `{
         "github_com_Tencent_WeKnora_internal_types.WebSearchProviderTypeInfo": {
             "type": "object",
             "properties": {
+                "clients": {
+                    "description": "Search and fetch readers registered for this type; nil when the type is not registered.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.WebSearchClients"
+                        }
+                    ]
+                },
                 "config_fields": {
                     "description": "Provider-specific non-secret configuration rendered dynamically by the frontend.",
                     "type": "array",
@@ -37649,6 +35562,11 @@ const docTemplate = `{
                             "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.AssistantAccessLevel"
                         }
                     ],
+                    "x-agent": true
+                },
+                "announce_by_voice": {
+                    "description": "Whether the assistant reads a successful run's answer aloud to the owner\nwhen it lands (a morning brief, for instance); default false",
+                    "type": "boolean",
                     "x-agent": true
                 },
                 "approval_timeout_minutes": {
@@ -39340,25 +37258,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_handler.ListSkillsResponse": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_handler.SkillInfoResponse"
-                    }
-                },
-                "skills_available": {
-                    "type": "boolean",
-                    "x-agent": true
-                },
-                "success": {
-                    "type": "boolean",
-                    "example": true
-                }
-            }
-        },
         "internal_handler.ListSystemAdminsResponse": {
             "type": "object",
             "properties": {
@@ -39875,25 +37774,6 @@ const docTemplate = `{
                 "name": {
                     "description": "Agent name",
                     "type": "string",
-                    "x-agent": true
-                },
-                "selected_skills": {
-                    "description": "Selected skill names, replacing the current ones; without\nskills_selection_mode it also switches the mode to selected",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "x-agent": true,
-                    "x-agent-maximum": "50"
-                },
-                "skills_selection_mode": {
-                    "description": "Skills used: all, selected (selected_skills) or none",
-                    "type": "string",
-                    "enum": [
-                        "all",
-                        "selected",
-                        "none"
-                    ],
                     "x-agent": true
                 },
                 "system_prompt": {
@@ -40650,67 +38530,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_handler.SandboxCheckItem": {
-            "type": "object",
-            "properties": {
-                "latency_ms": {
-                    "type": "integer"
-                },
-                "message": {
-                    "description": "Message carries free-form provider detail for an executed probe.",
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "ok": {
-                    "type": "boolean"
-                },
-                "reason": {
-                    "description": "Reason is a stable code explaining why a probe was skipped. It exists so\nthe UI can phrase the skip in the operator's language instead of echoing\na server-side sentence.",
-                    "type": "string"
-                }
-            }
-        },
-        "internal_handler.SandboxCheckRequest": {
-            "type": "object",
-            "properties": {
-                "config": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig"
-                },
-                "config_id": {
-                    "description": "ConfigID lets an edit form test stored credentials while overriding only\nthe fields the admin changed in the drawer.",
-                    "type": "string"
-                },
-                "deep": {
-                    "description": "Deep additionally runs a throwaway script. For remote backends this also\ncreates and destroys one sandbox, which is the only way to validate the\ntemplate ID, data plane, in-sandbox execution, and outbound egress. It may\nconsume real sandbox time, so it is opt-in.",
-                    "type": "boolean"
-                }
-            }
-        },
-        "internal_handler.SandboxCheckResponse": {
-            "type": "object",
-            "properties": {
-                "capabilities": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "boolean"
-                    }
-                },
-                "checks": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_handler.SandboxCheckItem"
-                    }
-                },
-                "ok": {
-                    "type": "boolean"
-                },
-                "provider": {
-                    "type": "string"
-                }
-            }
-        },
         "internal_handler.SearchMessagesRequest": {
             "type": "object",
             "required": [
@@ -40846,19 +38665,6 @@ const docTemplate = `{
                 },
                 "source_tenant_id": {
                     "type": "integer"
-                }
-            }
-        },
-        "internal_handler.SkillInfoResponse": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string",
-                    "x-agent": true
-                },
-                "name": {
-                    "type": "string",
-                    "x-agent": true
                 }
             }
         },
@@ -41719,74 +39525,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_handler.catalogInstallData": {
-            "type": "object",
-            "properties": {
-                "errors": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "failed": {
-                    "description": "\"sandbox config id: reason\" for each sandbox that was not started",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "x-agent": true
-                },
-                "installs": {
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                },
-                "started": {
-                    "description": "Sandbox config ids whose install started",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "x-agent": true
-                }
-            }
-        },
-        "internal_handler.catalogInstallRequest": {
-            "type": "object",
-            "required": [
-                "sandbox_config_ids"
-            ],
-            "properties": {
-                "sandbox_config_ids": {
-                    "description": "Sandbox config ids to install onto: an agent's sandbox_config_id, or host on WeKnora Lite",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "x-agent": true,
-                    "x-agent-maximum": "20"
-                }
-            }
-        },
-        "internal_handler.catalogInstallResponse": {
-            "type": "object",
-            "properties": {
-                "data": {
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/internal_handler.catalogInstallData"
-                        }
-                    ],
-                    "x-agent": true
-                },
-                "success": {
-                    "description": "false when any sandbox failed to start",
-                    "type": "boolean",
-                    "x-agent": true
-                }
-            }
-        },
         "internal_handler.createInvitationRequest": {
             "type": "object",
             "required": [
@@ -41940,24 +39678,6 @@ const docTemplate = `{
                 }
             }
         },
-        "internal_handler.meEnvVarRequest": {
-            "type": "object",
-            "properties": {
-                "name": {
-                    "type": "string"
-                },
-                "sandbox_config_id": {
-                    "type": "string"
-                },
-                "skill_id": {
-                    "type": "string"
-                },
-                "value": {
-                    "description": "Value is unused by the delete endpoints. Clearing a value is a delete\nrather than a write of \"\", so a member always has one unambiguous way to\nrevoke.",
-                    "type": "string"
-                }
-            }
-        },
         "internal_handler.platformAPIKeyCreateRequest": {
             "type": "object",
             "properties": {
@@ -42007,181 +39727,6 @@ const docTemplate = `{
                     "items": {
                         "type": "string"
                     }
-                }
-            }
-        },
-        "internal_handler.sandboxConfigRequest": {
-            "type": "object",
-            "required": [
-                "name"
-            ],
-            "properties": {
-                "config": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_handler.sandboxConfigResponse": {
-            "type": "object",
-            "properties": {
-                "config": {
-                    "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string"
-                },
-                "id": {
-                    "type": "string"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "sandbox_type": {
-                    "type": "string"
-                },
-                "updated_at": {
-                    "type": "string"
-                }
-            }
-        },
-        "internal_handler.skillAccepted": {
-            "type": "object",
-            "properties": {
-                "skill_id": {
-                    "type": "string",
-                    "x-agent": true
-                }
-            }
-        },
-        "internal_handler.skillEnvResponse": {
-            "type": "object",
-            "properties": {
-                "description": {
-                    "type": "string"
-                },
-                "is_set": {
-                    "type": "boolean"
-                },
-                "name": {
-                    "type": "string"
-                },
-                "required": {
-                    "type": "boolean"
-                }
-            }
-        },
-        "internal_handler.skillPatchRequest": {
-            "type": "object",
-            "properties": {
-                "enabled": {
-                    "description": "Enabled shows (true) or hides (false) the skill. Its absence leaves the\nskill as it is, since a body may carry envs instead.",
-                    "type": "boolean",
-                    "x-agent": true,
-                    "x-agent-required": true
-                },
-                "envs": {
-                    "description": "Envs is a pointer to a map because \"sent an empty object\" and \"did not\nmention envs\" are different requests: the first clears what it names,\nthe second must leave every stored value alone.",
-                    "type": "object",
-                    "additionalProperties": {
-                        "type": "string"
-                    }
-                }
-            }
-        },
-        "internal_handler.skillResponse": {
-            "type": "object",
-            "properties": {
-                "bundle_sha256": {
-                    "type": "string"
-                },
-                "created_at": {
-                    "type": "string"
-                },
-                "description": {
-                    "type": "string",
-                    "x-agent": true
-                },
-                "enabled": {
-                    "type": "boolean",
-                    "x-agent": true
-                },
-                "envs": {
-                    "type": "array",
-                    "items": {
-                        "$ref": "#/definitions/internal_handler.skillEnvResponse"
-                    }
-                },
-                "error": {
-                    "type": "string",
-                    "x-agent": true
-                },
-                "id": {
-                    "type": "string",
-                    "x-agent": "skill_id"
-                },
-                "install_message_id": {
-                    "type": "string"
-                },
-                "install_session_id": {
-                    "type": "string"
-                },
-                "installed_snapshot_id": {
-                    "type": "string"
-                },
-                "missing_envs": {
-                    "description": "MissingEnvs names the required environment variables with no\nworkspace value yet; the skill cannot run until they are set.",
-                    "type": "array",
-                    "items": {
-                        "type": "string"
-                    },
-                    "x-agent": true
-                },
-                "name": {
-                    "type": "string",
-                    "x-agent": true
-                },
-                "served": {
-                    "description": "Served is the previous version that keeps running while this install\nis in flight or after it failed.",
-                    "allOf": [
-                        {
-                            "$ref": "#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillServedInfo"
-                        }
-                    ]
-                },
-                "status": {
-                    "type": "string",
-                    "x-agent": true
-                },
-                "updated_at": {
-                    "type": "string"
-                },
-                "version": {
-                    "type": "string",
-                    "x-agent": true
-                }
-            }
-        },
-        "internal_handler.skillSourceRequest": {
-            "type": "object",
-            "required": [
-                "source"
-            ],
-            "properties": {
-                "source": {
-                    "description": "Source is exactly one of: \"@owner/slug\" or a slash-free slug (ClawHub),\na github.com / gitlab.com / skills.sh / clawhub / skillhub page URL, a\nClawHub skills-sh catalog page or \"skills-sh:owner/repo/slug\" locator, or\na direct zip/SKILL.md URL. Bare \"owner/slug\" is rejected: it is both a\nClawHub id and a GitHub repo. The fetch carries no credential.",
-                    "type": "string",
-                    "x-agent": true,
-                    "x-agent-max-bytes": "2048",
-                    "x-agent-required": true
                 }
             }
         },
@@ -42513,10 +40058,6 @@ const docTemplate = `{
                         "",
                         "assistant"
                     ]
-                },
-                "project_dir": {
-                    "description": "ProjectDir is an optional Lite host-sandbox binding. When set it must\nbe an absolute path already present in the user-approved ProjectDirs\nlist. Empty means the session gets an auto-allocated workspace.",
-                    "type": "string"
                 },
                 "title": {
                     "description": "Title for the session (optional)",

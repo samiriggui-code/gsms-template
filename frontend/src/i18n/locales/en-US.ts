@@ -582,7 +582,7 @@ export default {
     automationTask: 'Automation',
     automationOpen: 'Open automation "{name}"',
     moreActions: 'More conversation actions',
-    toggleSandboxPanel: 'Sandbox terminal',
+    toggleSandboxPanel: 'Generated files',
     copySessionId: 'Copy Session ID',
     copyLink: 'Copy Conversation Link',
     copyMarkdown: 'Copy as Markdown',

@@ -28,8 +28,6 @@ const (
 	BuiltinWikiResearcherID = "builtin-wiki-researcher"
 	// BuiltinWikiFixerID is the ID for the built-in wiki fixer agent
 	BuiltinWikiFixerID = "builtin-wiki-fixer"
-	// BuiltinSkillInstallerID is the ID for the built-in skill installer agent
-	BuiltinSkillInstallerID = "builtin-skill-installer"
 	// BuiltinWeKnoraAssistantID is the built-in assistant that manages
 	// WeKnora itself (documents, parsing, Wiki health) for the signed-in user.
 	BuiltinWeKnoraAssistantID = "builtin-weknora-assistant"
@@ -217,21 +215,6 @@ type CustomAgentConfig struct {
 	// means auto_write. The WeKnora assistant uses the workspace's assistant
 	// ceiling instead.
 	AccessLevel AssistantAccessLevel `yaml:"access_level,omitempty" json:"access_level,omitempty"`
-
-	// ===== Skills Settings (only for smart-reasoning mode) =====
-	// Skills selection mode: "all" = all installed skills, "selected" = specific skills, "none" = no skills
-	SkillsSelectionMode string `yaml:"skills_selection_mode" json:"skills_selection_mode" extensions:"x-agent,x-agent-detail"`
-	// Selected skill names (only used when SkillsSelectionMode is "selected")
-	SelectedSkills []string `yaml:"selected_skills" json:"selected_skills" extensions:"x-agent,x-agent-detail"`
-
-	// ===== Sandbox Settings =====
-	// SandboxConfigID selects which workspace sandbox config this agent's
-	// skill scripts run on. Empty means sandbox execution is disabled.
-	//
-	// This references the LOGICAL config, never a specific revision: keeping
-	// the indirection here is what would let credential rotation happen
-	// without re-pointing every agent (see the spec's §4.8).
-	SandboxConfigID string `yaml:"sandbox_config_id" json:"sandbox_config_id,omitempty" extensions:"x-agent,x-agent-detail"`
 
 	// ===== Knowledge Base Settings =====
 	// Knowledge base selection mode: "all" = all KBs, "selected" = specific KBs, "none" = no KB
@@ -699,11 +682,10 @@ var BuiltinAgentRegistry = map[string]func(uint64) *CustomAgent{}
 // builtinAgentIDsOrdered defines the fixed display order of built-in agents
 // that are exposed in the user-facing agent list (ListAgents).
 //
-// NOTE: BuiltinWikiFixerID, BuiltinSkillInstallerID and
-// BuiltinWeKnoraAssistantID are intentionally excluded here. They are internal
-// agents opened from a specific surface — the wiki fixer from the Wiki editor,
-// the skill installer from the sandbox-config skill upload flow, the assistant
-// from its global drawer — and should not clutter the tenant's agent picker. They remain
+// NOTE: BuiltinWikiFixerID and BuiltinWeKnoraAssistantID are intentionally
+// excluded here. They are internal agents opened from a specific surface — the
+// wiki fixer from the Wiki editor, the assistant from its global drawer — and
+// should not clutter the tenant's agent picker. They remain
 // fully usable via GetAgentByID because the YAML entries still register them in
 // BuiltinAgentRegistry.
 var builtinAgentIDsOrdered = []string{

@@ -75,7 +75,7 @@ func TestAssistantListWithoutOwnerReturnsNothing(t *testing.T) {
 }
 
 func TestForkPreservesAssistantKind(t *testing.T) {
-	svc, sessions, _ := newForkFixture(t, &fakeForkSandboxPort{}, []*types.Message{
+	svc, sessions := newForkFixture(t, []*types.Message{
 		{ID: "first", SessionID: "src", Role: "user"},
 	})
 	sessions.source.Kind = types.SessionKindAssistant
@@ -85,7 +85,7 @@ func TestForkPreservesAssistantKind(t *testing.T) {
 }
 
 func TestDeleteAllSessionsKeepsAssistantAndItsCleanupState(t *testing.T) {
-	svc, db, _ := newSessionServiceForForkDeleteTest(t)
+	svc, db := newSessionServiceForDeleteTest(t)
 	cleanup := &sessionManagementCleanupState{}
 	svc.webSearchStateRepo = cleanup
 	normal := &types.Session{TenantID: 1, UserID: "alice"}

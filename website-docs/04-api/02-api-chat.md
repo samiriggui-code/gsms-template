@@ -257,31 +257,6 @@ Réponse : 200 SSE (`text/event-stream`, format des événements : voir [vue d�
 curl -N "$BASE/api/v1/sessions/continue-stream/s-1?message_id=m-1" -H "Authorization: Bearer $TOKEN"
 ```
 
-## Bureau graphique sandbox {#sandbox-desktop}
-
-Ces routes sont enregistrées dans `internal/router/routes_chat.go` et ne sont pas encore dans Swagger. Supportées uniquement avec les modèles de bureau Cube/E2B ; déploiement et proxy : voir [Déploiement sandbox](../06-development/04-sandbox-deployment.md).
-
-### POST /api/v1/sessions/:session_id/sandbox/desktop-ticket
-
-Émet un ticket WebSocket à usage unique, valide deux minutes. Requiert un Bearer access token de connexion valide du propriétaire de la session ; une clé API seule ne suffit pas. Le JWT ne va que dans l’en-tête d’authentification de ce POST.
-
-```bash
-curl -X POST "$BASE/api/v1/sessions/$SESSION_ID/sandbox/desktop-ticket" \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-Réponse : 200 `{"success":true,"data":{"ticket":"<opaque-ticket>","expires_in":120}}`.
-
-### GET /api/v1/sessions/:id/sandbox/desktop
-
-Poignée de main WebSocket avec `?ticket=<opaque-ticket>`, sans le middleware JWT habituel. Le ticket est lié à l’utilisateur, l’espace, la session et l’access token d’origine ; usage unique puis invalidation ; ticket utilisé, expiré ou inconnu → refus. Les logs proxy ne doivent pas enregistrer le query `ticket`.
-
-Une seule relais par session à la fois. Sandbox non lié, en pause, bureau non supporté ou échec de démarrage, etc. : l’upgrade WebSocket peut se terminer puis la connexion se ferme avec une raison du type `SANDBOX_NOT_BOUND`, `SANDBOX_PAUSED`, `DESKTOP_UNSUPPORTED`, `DESKTOP_START_FAILED` ; le client doit lire la raison de fermeture.
-
-### POST /api/v1/sessions/:session_id/sandbox/desktop/activity
-
-Le propriétaire signale activité clavier/souris ; réponse 200 `{"success":true}`. Sert au renouvellement uniquement si le parseur RFB côté serveur est en mode dégradé ; ignoré si le parseur est normal — ne pas prolonger la durée de vie du sandbox par polling.
-
 ## Pièces jointes de session (documents temporaires)
 
 Handler : `internal/handler/session/temporary_document.go`

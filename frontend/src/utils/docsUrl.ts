@@ -13,7 +13,6 @@ export const DOC_PAGES = {
   imIntegration: '03-features/12-im-integration',
   apiOverview: '04-api/01-api-overview',
   troubleshootingMigrations: '01-getting-started/05-troubleshooting#database-migrations',
-  sandboxDeployment: '06-development/04-sandbox-deployment',
   cli: '05-clients/02-cli',
 } as const
 

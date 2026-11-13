@@ -1,7 +1,6 @@
 import { onMounted, reactive } from 'vue'
 import { listKnowledgeBases } from '@/api/knowledge-base'
 import { listWebSearchProviders } from '@/api/web-search-provider'
-import { listSandboxConfigs } from '@/api/system'
 import { useBrowserConnectionStore } from '@/stores/browserConnection'
 import {
   UNKNOWN_READINESS,
@@ -31,7 +30,6 @@ export function useWorkspaceReadiness(parts: Part[] = Object.keys(UNKNOWN_READIN
   const refresh = () => Promise.all([
     read('knowledge', async () => listPresence(await listKnowledgeBases())),
     read('webSearch', async () => listPresence(await listWebSearchProviders())),
-    read('sandbox', async () => listPresence(await listSandboxConfigs())),
     read('browser', async () => {
       if (!browser.loaded) await browser.refresh()
       return browser.loaded ? browser.enabled : null

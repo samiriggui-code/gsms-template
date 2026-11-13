@@ -12,7 +12,7 @@ func TestReadArtifactPagesLongLinesWithoutSandboxOrContentLoss(t *testing.T) {
 	ref := "resource://" + strings.Repeat("a", 22)
 	body := strings.Repeat("章节正文", 4000)
 	source := &memoryWebPages{pages: map[string]string{ref: body}}
-	reader := NewReadFileTool(nil).WithArtifacts(source)
+	reader := NewReadFileTool().WithArtifacts(source)
 	input := ReadFileInput{Path: ref, MaxBytes: 2048}
 	var previous int
 	var collected strings.Builder
@@ -44,7 +44,7 @@ func TestReadArtifactPagesLongLinesWithoutSandboxOrContentLoss(t *testing.T) {
 	found, err := reader.Execute(t.Context(), args)
 	require.NoError(t, err)
 	require.True(t, found.Success, found.Error)
-	missing, err := NewReadFileTool(nil).Execute(t.Context(), args)
+	missing, err := NewReadFileTool().Execute(t.Context(), args)
 	require.NoError(t, err)
 	require.False(t, missing.Success)
 	require.Contains(t, missing.Error, "generated file access")

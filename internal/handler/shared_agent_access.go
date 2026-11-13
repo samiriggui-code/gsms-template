@@ -77,36 +77,6 @@ func sharedAgentPickerScope(
 	return resolveSharedAgentForRequest(c, agentID, agents)
 }
 
-// sharedAgentSkillScope reports which installed skills an already-authorized
-// shared agent may invoke. It mirrors sessionService.configureSkillsFromAgent:
-// an unknown or empty mode disables skills, so an agent whose owner turned them
-// off never exposes the workspace's skill inventory to a borrower.
-//
-// A nil allowed set means "every installed skill"; enabled is false when no
-// skill can be offered at all, which is not the same thing.
-func sharedAgentSkillScope(agent *types.CustomAgent) (allowed map[string]bool, enabled bool) {
-	if agent == nil {
-		return nil, false
-	}
-	switch agent.Config.SkillsSelectionMode {
-	case "all":
-		return nil, true
-	case "selected":
-		if len(agent.Config.SelectedSkills) == 0 {
-			return nil, false
-		}
-		allowed = make(map[string]bool, len(agent.Config.SelectedSkills))
-		for _, name := range agent.Config.SelectedSkills {
-			if name != "" {
-				allowed[name] = true
-			}
-		}
-		return allowed, len(allowed) > 0
-	default:
-		return nil, false
-	}
-}
-
 // sharedAgentMCPScope returns the MCP services a borrower may @mention on an
 // already-authorized shared agent.
 //

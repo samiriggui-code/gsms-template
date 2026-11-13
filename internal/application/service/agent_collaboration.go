@@ -243,8 +243,7 @@ func (s *AgentCollaboration) resolveDelegated(
 	}
 	tenant, _ := types.TenantIDFromContext(ctx)
 	if a == nil || a.TenantID != tenant || !a.IsAgentMode() || types.GrantsOperationCatalog(a) ||
-		id == types.BuiltinWikiFixerID ||
-		id == types.BuiltinSkillInstallerID {
+		id == types.BuiltinWikiFixerID {
 		return "", errors.New("only same-workspace reasoning agents without management privileges may be delegated")
 	}
 	saved := delegatedConfig{Agent: *a, Access: level, AssistantParent: assistantParent}
@@ -262,7 +261,7 @@ func (s *AgentCollaboration) attach(
 ) error {
 	b := collaboration.FromContext(ctx)
 	if b == nil {
-		if cfg.SharedAgentReadOnly || cfg.SkillInstallMode() {
+		if cfg.SharedAgentReadOnly {
 			return nil
 		}
 		if _, ok := tools.OperationIdentityFromContext(ctx); !ok {
@@ -289,7 +288,7 @@ func (s *AgentCollaboration) attach(
 					reader.WithArtifacts(source)
 				}
 			} else {
-				registry.RegisterTool(tools.NewReadFileTool(nil).WithArtifacts(source))
+				registry.RegisterTool(tools.NewReadFileTool().WithArtifacts(source))
 			}
 		}
 	}

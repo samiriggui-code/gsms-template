@@ -52,7 +52,7 @@ Pour recherche ou organisation décomposable, l’assistant peut assigner plusie
 - Maximum 16 instances collaboratives par tâche, 3 en parallèle ; instances en attente d’approbation ne comptent pas dans le quota. Un agent collaboratif ne crée pas récursivement une couche suivante.
 - Arrêter la tâche principale annule les tâches encore en cours du groupe ; les écritures déjà terminées ne sont pas annulées automatiquement.
 
-La collaboration n’élargit pas les droits ressources. Avec [sandbox partagée par utilisateur](22-skills-sandbox.md#user-sandbox), répertoires de session restent séparés mais peuvent cohabiter sur la même machine : ce n’est pas une isolation OS entre répertoires.
+La collaboration n’élargit pas les droits ressources.
 
 ## Nom et plafond de permissions {#settings}
 

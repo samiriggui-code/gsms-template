@@ -20,7 +20,7 @@ func TestReadFileQueryShowsMatchInLongLine(t *testing.T) {
 		{name: "regex", prefix: strings.Repeat("x", 500), query: `ERR-[0-9]+`, match: "ERR-123", regex: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			reader := NewReadFileTool(nil).WithArtifacts(queryLimitFileSource(tc.prefix + tc.match + " tail\n"))
+			reader := NewReadFileTool().WithArtifacts(queryLimitFileSource(tc.prefix + tc.match + " tail\n"))
 			args, err := json.Marshal(ReadFileInput{Path: "resource://example", Query: tc.query, Regex: tc.regex})
 			require.NoError(t, err)
 			result, err := reader.Execute(t.Context(), args)

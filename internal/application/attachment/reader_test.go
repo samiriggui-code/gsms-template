@@ -164,34 +164,17 @@ func TestFailedDescriptionsAreRetriedAndCacheFailureDoesNotLoseResult(t *testing
 	require.Contains(t, third.Warning, "save description")
 }
 
-type failedProjection struct{ images int }
-
-func (*failedProjection) Document(context.Context, *types.TemporaryDocument) (string, error) {
-	return "", errors.New("sandbox offline")
-}
-
-func (p *failedProjection) Image(
-	context.Context, *types.TemporaryDocument, int, []byte, string, string, *Description,
-) (map[string]string, error) {
-	p.images++
-	return nil, errors.New("sandbox offline")
-}
-
-func TestNativeVisionAndUnavailableSandboxDoNotRequireDescription(t *testing.T) {
+func TestNativeVisionDoesNotRequireDescription(t *testing.T) {
 	store, data := imageFixture(t)
 	reader := NewReader(store, 0, func(context.Context, string) ([]byte, error) { return data, nil })
-	projection := &failedProjection{}
-	reader.Projection = projection
 	document, err := reader.Resolve(context.Background(), "document", true)
 	require.NoError(t, err)
 	require.NotNil(t, document.Document)
-	require.Contains(t, document.Warning, "sandbox offline")
 	view, err := readOne(context.Background(), reader, 1, "brief", "")
 	require.NoError(t, err)
 	require.NotEmpty(t, view.DataURI)
 	require.Nil(t, view.Description)
-	require.Equal(t, 1, projection.images)
-	require.Contains(t, view.Warning, "sandbox offline")
+	require.Empty(t, view.Warning)
 }
 
 func TestConcurrentDescriptionRequestsShareOneCall(t *testing.T) {

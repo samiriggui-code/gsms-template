@@ -41,15 +41,12 @@ test('clicking another message folder switches focus without closing', () => {
   assert.equal(panel.artifactFocus.value.messageId, 'b')
 })
 
-test('folder entry switches from terminal or an unfocused header entry to its files', () => {
+test('folder entry switches from an unfocused header entry to its files', () => {
   const panel = createPanel()
   panel.open()
   panel.toggleArtifacts('a')
   assert.equal(panel.visible.value, true)
   assert.equal(panel.artifactFocus.value.messageId, 'a')
-  panel.open('terminal')
-  panel.toggleArtifacts('a')
-  assert.equal(panel.visible.value, true)
   assert.equal(panel.activeTab.value, 'artifacts')
 })
 

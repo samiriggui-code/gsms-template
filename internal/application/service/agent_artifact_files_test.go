@@ -67,7 +67,7 @@ func TestParentReadsOnlyDeliveredArtifactsWithOriginalStorage(t *testing.T) {
 			return fs, nil
 		},
 	}
-	tool := tools.NewReadFileTool(nil).WithArtifacts(source)
+	tool := tools.NewReadFileTool().WithArtifacts(source)
 	read := func(path string) *types.ToolResult {
 		result, err := tool.Execute(t.Context(), []byte(`{"path":"`+path+`","offset":2,"limit":1}`))
 		require.NoError(t, err)
@@ -80,15 +80,10 @@ func TestParentReadsOnlyDeliveredArtifactsWithOriginalStorage(t *testing.T) {
 	require.Equal(t, 3, got.Data["next_offset"])
 	require.True(t, read(refs["parent"]).Success)
 	reads := memory.reads
-	for _, ref := range []string{refs["unrelated"], refs["foreign"], refs["deleted"], "sandbox:../report.md"} {
+	for _, ref := range []string{refs["unrelated"], refs["foreign"], refs["deleted"], "sandbox:report.md"} {
 		require.False(t, read(ref).Success, ref)
 	}
 	require.Equal(t, reads, memory.reads, "unauthorized references must not reach file storage")
-	ambiguous := read("sandbox:report.md")
-	require.False(t, ambiguous.Success)
-	require.Contains(t, ambiguous.Error, "multiple generated files")
-	require.NoError(t, db.Exec("UPDATE message_artifacts SET file_name='chapter.md' WHERE session_id='child'").Error)
-	require.True(t, read("sandbox:chapter.md").Success)
 	// A recovered engine binds a new reader, using persisted rows rather than a byte cache.
 	later := *source
 	content, err := later.Read(t.Context(), refs["child"])

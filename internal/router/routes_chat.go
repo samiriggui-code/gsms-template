@@ -66,9 +66,6 @@ func RegisterSessionRoutes(
 		sessions.POST("/:session_id/stop", handler.StopSession)
 		sessions.POST("/:session_id/fork", handler.ForkSession)
 		sessions.POST("/:session_id/rewind", handler.RewindSession)
-		sessions.POST("/:session_id/sandbox/terminal-ticket", handler.IssueSandboxTerminalTicket)
-		sessions.POST("/:session_id/sandbox/desktop-ticket", handler.IssueSandboxDesktopTicket)
-		sessions.POST("/:session_id/sandbox/desktop/activity", handler.ReportSandboxDesktopActivity)
 		sessions.GET("/:id/local-browser", handler.BrowserSkillConnection)
 		sessions.POST("/:session_id/local-browser", handler.BrowserSkillConnection)
 		// Mid-run message injection: append a user message to the turn that is
@@ -156,34 +153,4 @@ func RegisterChatRoutes(r *gin.RouterGroup, handler *session.Handler, g *rbacGua
 	{
 		knowledgeSearch.POST("", handler.SearchKnowledge)
 	}
-}
-
-// RegisterSandboxTerminalRoutes registers the interactive-terminal WebSocket.
-//
-// Like the IM callback routes this is registered BEFORE the global auth
-// middleware: a browser WebSocket handshake cannot carry the
-// Authorization / X-API-Key headers, so a short-lived session-bound ticket
-// travels in the ticket query parameter. The handler authenticates itself
-// via service.ParseSandboxTerminalTicket + CheckSandboxTerminalAuth +
-// middleware.AttachAuthenticatedUser (not the 24h access JWT). The ticket
-// is bound to the minting access-token id; the open PTY rechecks that
-// token, user, membership, and session ownership about once a minute.
-//
-// The wildcard is :id because this GET joins the same radix tree as
-// /sessions/:id (gin requires identical wildcard names per tree).
-func RegisterSandboxTerminalRoutes(r *gin.Engine, sessionHandler *session.Handler) {
-	r.GET("/api/v1/sessions/:id/sandbox/terminal", sessionHandler.SandboxTerminalWS)
-}
-
-// RegisterSandboxDesktopRoutes registers the desktop relay WebSocket.
-//
-// Registered BEFORE the global auth middleware for the same reason as the
-// terminal: a browser WebSocket handshake cannot carry Authorization, so a
-// one-shot session-bound ticket travels in the query string. Unlike the
-// terminal's JWT the desktop ticket is an opaque random string consumed with
-// GETDEL, so a leaked URL is worth one handshake at most.
-//
-// The wildcard is :id to match /sessions/:id in the same radix tree.
-func RegisterSandboxDesktopRoutes(r *gin.Engine, sessionHandler *session.Handler) {
-	r.GET("/api/v1/sessions/:id/sandbox/desktop", sessionHandler.SandboxDesktopWS)
 }
