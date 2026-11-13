@@ -1,0 +1,31 @@
+# Raccorde une instance GsKnora au docreader partagé (deploy/docreader/docker-compose.yml)
+# au lieu de son propre docreader.
+#
+# À ajouter après les autres fichiers compose de l'instance :
+#   docker compose -f docker-compose.yml [overlays…] -f deploy/docker-compose.docreader-partage.yml up -d
+# deploy-global-it-ss.sh l'ajoute tout seul quand le .env contient DOCREADER_PARTAGE=1.
+#
+# Prérequis : le docreader partagé tourne (il crée le réseau gsknora-docreader), et le .env de
+# l'instance porte le même GRPC_AUTH_TOKEN que le sien.
+#
+# Le docreader de l'instance passe derrière le profil docreader-local : il ne démarre plus,
+# sauf avec COMPOSE_PROFILES=docreader-local (développement, ou retour en arrière rapide).
+services:
+  docreader:
+    profiles:
+      - docreader-local
+
+  app:
+    environment:
+      # DOCREADER_ADDR du .env (souvent docreader:50051) est volontairement ignoré ici.
+      - DOCREADER_ADDR=${DOCREADER_ADDR_PARTAGE:-gsknora-docreader:50051}
+    depends_on:
+      docreader:
+        condition: service_healthy
+        required: false
+    networks:
+      - gsknora-docreader
+
+networks:
+  gsknora-docreader:
+    external: true

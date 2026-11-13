@@ -79,7 +79,8 @@ RUN chmod +x docreader/scripts/generate_proto.sh && \
 # =========================
 # 运行阶段（轻量化）
 # =========================
-FROM python:3.10.18-bookworm AS runner
+# Base slim : les compilateurs ne servent qu'à l'étape de build (lot docreader allégé).
+FROM python:3.10.18-slim-bookworm AS runner
 
 ARG APT_MIRROR=""
 RUN if [ -n "$APT_MIRROR" ]; then \
@@ -89,25 +90,21 @@ RUN if [ -n "$APT_MIRROR" ]; then \
 
 WORKDIR /app
 
-# 安装运行时依赖（已移除 OCR/PaddleOCR 相关依赖）
-RUN apt-get update && apt-get install -y \
+# Dépendances d'exécution. LibreOffice et Java (OpenJDK) ne sont plus installés :
+# avec WITH_ANYDOC, le moteur Go lit déjà Word, Excel, PowerPoint, ODT, RTF et EPUB,
+# et le docreader ne reçoit presque plus que des PDF, des pages web et des images.
+# Sans LibreOffice, la conversion des vieux .ppt/.xls et la conversion .doc → .docx
+# renvoient un message clair ; antiword reste pour le texte des vieux .doc. Sans Java,
+# le moteur OpenDataLoader apparaît « indisponible » dans les réglages (les autres
+# moteurs PDF ne s'en servent pas).
+RUN apt-get update && apt-get install -y --no-install-recommends \
     libjpeg62-turbo \
     wget \
-    gnupg \
-    openjdk-17-jre-headless \
+    ca-certificates \
     libgl1 \
     libglib2.0-0 \
+    libgomp1 \
     antiword \
-    tar \
-    dpkg \
-    libxinerama1 \
-    libfontconfig1 \
-    libdbus-glib-1-2 \
-    libcairo2 \
-    libcups2 \
-    libglu1-mesa \
-    libsm6 \
-    libreoffice \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
