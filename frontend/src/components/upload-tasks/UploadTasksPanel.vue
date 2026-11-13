@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { confirmDialog } from '@/lib/confirm'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
@@ -23,6 +26,22 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useUploadTasksStore()
+
+// Fermer pendant un envoi : confirmation (les transferts en cours sont abandonnés).
+function onDismiss() {
+  if (!isUploading.value) {
+    store.dismiss()
+    return
+  }
+  void confirmDialog({
+    title: t('uploadTasks.close'),
+    body: t('uploadTasks.closeConfirm', { count: pendingTransfers.value }),
+    confirmText: t('uploadTasks.closeConfirmOk'),
+    cancelText: t('uploadTasks.closeConfirmKeep'),
+    destructive: true,
+    onConfirm: () => store.dismiss(),
+  })
+}
 const { items, batches, summary, visible, collapsed } = storeToRefs(store)
 
 const hovering = ref(false)
@@ -236,47 +255,21 @@ onBeforeUnmount(() => {
       <header class="panel-header">
         <span class="panel-badge" :class="`is-${badge.tone}`" aria-hidden="true">
           <ProgressRing v-if="badge.ring !== null" class="panel-badge-ring" :value="badge.ring" :size="36" :stroke="2.5" />
-          <t-icon :name="badge.icon" />
+          <AppIcon :name="badge.icon" />
         </span>
         <div class="panel-heading">
           <div class="panel-title" aria-live="polite">{{ headline }}</div>
           <div class="panel-subtitle" :title="subline">{{ subline }}</div>
         </div>
         <div class="panel-header-actions">
-          <t-button
-            variant="text"
-            shape="square"
-            size="small"
+          <Button variant="ghost" size="icon-sm"
             :aria-label="collapsed ? t('uploadTasks.expand') : t('uploadTasks.collapse')"
-            :aria-expanded="!collapsed"
-            @click="store.toggleCollapsed()"
-          >
-            <template #icon><t-icon :name="collapsed ? 'chevron-up' : 'chevron-down'" /></template>
-          </t-button>
-          <t-popconfirm
-            v-if="isUploading"
-            theme="warning"
-            attach="body"
-            placement="top-right"
-            :content="t('uploadTasks.closeConfirm', { count: pendingTransfers })"
-            :confirm-btn="{ content: t('uploadTasks.closeConfirmOk'), theme: 'danger' }"
-            :cancel-btn="{ content: t('uploadTasks.closeConfirmKeep') }"
-            @confirm="store.dismiss()"
-          >
-            <t-button variant="text" shape="square" size="small" :aria-label="t('uploadTasks.close')">
-              <template #icon><t-icon name="close" /></template>
-            </t-button>
-          </t-popconfirm>
-          <t-button
-            v-else
-            variant="text"
-            shape="square"
-            size="small"
-            :aria-label="t('uploadTasks.close')"
-            @click="store.dismiss()"
-          >
-            <template #icon><t-icon name="close" /></template>
-          </t-button>
+            :aria-expanded="!collapsed" @click="store.toggleCollapsed()">
+            <AppIcon :name="collapsed ? 'chevron-up' : 'chevron-down'" />
+          </Button>
+          <Button variant="ghost" size="icon-sm" :aria-label="t('uploadTasks.close')" @click="onDismiss">
+            <AppIcon name="close" />
+          </Button>
         </div>
       </header>
 
@@ -302,7 +295,7 @@ onBeforeUnmount(() => {
 
       <div v-if="!collapsed" class="panel-body">
         <p v-if="hint" class="panel-hint" :class="`is-${summary.stage}`">
-          <t-icon :name="hint.icon" />
+          <AppIcon :name="hint.icon" />
           <span>{{ hint.text }}</span>
         </p>
 
@@ -345,20 +338,14 @@ onBeforeUnmount(() => {
         </div>
 
         <footer v-if="isUploading || summary.retryable > 0" class="panel-footer">
-          <t-button v-if="isUploading" variant="text" size="small" @click="store.cancelAll()">
+          <Button v-if="isUploading" variant="ghost" size="sm" @click="store.cancelAll()">
             {{ t('uploadTasks.cancelAll') }}
-          </t-button>
-          <t-button
-            v-if="summary.retryable > 0"
-            class="panel-footer-retry"
-            theme="primary"
-            variant="text"
-            size="small"
-            @click="store.retryFailed()"
-          >
-            <template #icon><t-icon name="refresh" /></template>
+          </Button>
+          <Button v-if="summary.retryable > 0" class="panel-footer-retry text-primary" variant="ghost" size="sm"
+            @click="store.retryFailed()">
+            <AppIcon name="refresh" />
             {{ t('uploadTasks.retryFailed', { count: summary.retryable }) }}
-          </t-button>
+          </Button>
         </footer>
       </div>
     </section>

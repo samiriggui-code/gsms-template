@@ -3,7 +3,7 @@
     <Transition name="brief-bar">
       <section v-if="state !== 'idle'" class="brief-bar" role="region" :aria-label="t('espaceIa.briefs.barLabel')">
         <span class="brief-bar__icon" :class="`is-${state}`" aria-hidden="true">
-          <t-icon :name="state === 'loading' ? 'loading' : state === 'error' ? 'error-circle' : 'sound'" size="18px" />
+          <AppIcon :name="state === 'loading' ? 'loading' : state === 'error' ? 'error-circle' : 'sound'" :size="18" />
         </span>
         <span class="brief-bar__text">
           <span class="brief-bar__status" aria-live="polite">{{ statusText }}</span>
@@ -11,19 +11,19 @@
         </span>
         <span class="brief-bar__actions">
           <button v-if="state === 'blocked'" type="button" class="brief-bar__primary" @click="resumeBrief">
-            <t-icon name="play-circle" size="16px" aria-hidden="true" />{{ t('espaceIa.briefs.listenNow') }}
+            <AppIcon name="play-circle" :size="16" aria-hidden="true" />{{ t('espaceIa.briefs.listenNow') }}
           </button>
           <button v-else-if="state === 'playing'" type="button" class="brief-bar__btn"
             :aria-label="t('espaceIa.briefs.pause')" :title="t('espaceIa.briefs.pause')" @click="pauseBrief">
-            <t-icon name="pause-circle" size="20px" />
+            <AppIcon name="pause-circle" :size="20" />
           </button>
           <button v-else-if="state === 'paused'" type="button" class="brief-bar__btn"
             :aria-label="t('espaceIa.briefs.resume')" :title="t('espaceIa.briefs.resume')" @click="resumeBrief">
-            <t-icon name="play-circle" size="20px" />
+            <AppIcon name="play-circle" :size="20" />
           </button>
           <button type="button" class="brief-bar__btn"
             :aria-label="t('espaceIa.briefs.stop')" :title="t('espaceIa.briefs.stop')" @click="stopBrief">
-            <t-icon :name="state === 'error' ? 'close' : 'stop-circle'" size="20px" />
+            <AppIcon :name="state === 'error' ? 'close' : 'stop-circle'" :size="20" />
           </button>
         </span>
       </section>
@@ -32,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'

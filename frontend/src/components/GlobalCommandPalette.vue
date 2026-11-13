@@ -1,44 +1,50 @@
 <template>
-  <t-dialog v-model:visible="dialogVisible" :footer="false" :header="false" :close-btn="false" width="640px" top="10vh"
-    :close-on-esc="!settingsVisible" destroy-on-close class="cmdk-dialog" @close="handleClose" @opened="onDialogOpened">
+  <Dialog v-model:open="dialogVisible">
+    <DialogContent :show-close-button="false"
+      class="cmdk-dialog top-[10vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[640px]"
+      @open-auto-focus.prevent="onDialogOpened" @interact-outside="keepTdesignOverlays"
+      @escape-key-down="settingsVisible && $event.preventDefault()">
+    <DialogTitle class="sr-only">{{ t('commandPalette.placeholder') }}</DialogTitle>
     <div class="cmdk" @keydown="onKeyDown">
       <!-- Input row -->
       <div class="cmdk__input-row">
-        <t-icon name="search" class="cmdk__input-icon" />
+        <AppIcon name="search" class="cmdk__input-icon" />
         <span v-if="activeKbScope" class="cmdk__scope-chip" :title="activeKbScope.name">
-          <t-icon name="folder" size="12px" />
+          <AppIcon name="folder" :size="12" />
           <span class="cmdk__scope-chip-name">{{ activeKbScope.name }}</span>
           <button type="button" class="cmdk__scope-chip-x" :title="t('commandPalette.scope.remove')"
             :aria-label="t('commandPalette.scope.remove')" @click="clearKbScope">
-            <t-icon name="close" size="12px" />
+            <AppIcon name="close" :size="12" />
           </button>
         </span>
         <input ref="inputRef" v-model="query" type="text" class="cmdk__input"
           :placeholder="activeKbScope ? t('commandPalette.scope.placeholder') : t('commandPalette.placeholder')"
           autofocus spellcheck="false" @keydown="onInputKeyDown" />
         <span v-if="loading" class="cmdk__input-spinner">
-          <t-loading size="small" />
+          <Spinner />
         </span>
-        <t-popup v-model:visible="settingsVisible" trigger="click" placement="bottom-right"
-          overlay-class-name="cmdk-settings-popup" :overlay-inner-style="{ padding: '0' }" :z-index="3100">
+        <Popover v-model:open="settingsVisible">
+          <PopoverTrigger as-child>
           <button type="button" class="cmdk__icon-btn" :class="{ active: settingsVisible }"
             :title="t('commandPalette.retrieval')" :aria-label="t('retrievalSettings.title')"
             aria-haspopup="dialog" :aria-expanded="settingsVisible">
-            <t-icon name="setting" size="16px" />
+            <AppIcon name="setting" :size="16" />
           </button>
-          <template #content>
+          </PopoverTrigger>
+          <PopoverContent side="bottom" align="end" class="cmdk-settings-popup z-[3100] w-auto rounded-xl p-0"
+            @interact-outside="keepTdesignOverlays">
             <div class="cmdk-settings-popover" role="dialog" :aria-label="t('retrievalSettings.title')"
               @keydown.stop @keydown.esc.prevent="settingsVisible = false">
               <button type="button" class="cmdk__icon-btn cmdk-settings-popover__close"
                 :aria-label="t('commandPalette.hotkey.esc')" @click="settingsVisible = false">
-                <t-icon name="close" size="16px" />
+                <AppIcon name="close" :size="16" />
               </button>
               <RetrievalSettings />
             </div>
-          </template>
-        </t-popup>
+          </PopoverContent>
+        </Popover>
         <button type="button" class="cmdk__icon-btn" :aria-label="t('commandPalette.hotkey.esc')" @click="handleClose">
-          <t-icon name="close" size="16px" />
+          <AppIcon name="close" :size="16" />
         </button>
       </div>
 
@@ -139,14 +145,14 @@
           <div v-if="!loading && !hasAnyResults && hasSearched" class="cmdk__empty">
             <p>{{ t('commandPalette.empty.noResults') }}</p>
             <div class="cmdk__empty-actions">
-              <t-button theme="primary" variant="outline" size="small" @click="askAi">
-                <template #icon><t-icon name="chat" size="14px" /></template>
+              <Button variant="outline" size="sm" class="text-primary" @click="askAi">
+                <AppIcon name="chat" :size="14" />
                 {{ t('commandPalette.empty.askAi') }}
-              </t-button>
-              <t-button variant="outline" size="small" @click="settingsVisible = true">
-                <template #icon><t-icon name="setting" size="14px" /></template>
+              </Button>
+              <Button variant="outline" size="sm" @click="settingsVisible = true">
+                <AppIcon name="setting" :size="14" />
                 {{ t('commandPalette.empty.adjustRetrieval') }}
-              </t-button>
+              </Button>
             </div>
           </div>
         </template>
@@ -163,10 +169,13 @@
       </div>
     </div>
 
-  </t-dialog>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Spinner } from '@/components/ui/spinner'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -181,6 +190,10 @@ import { buildCommands, filterCommands } from './GlobalCommandPalette/commands'
 import ResultGroup from './GlobalCommandPalette/ResultGroup.vue'
 import ResultItem from './GlobalCommandPalette/ResultItem.vue'
 import RetrievalSettings from '@/views/settings/RetrievalSettings.vue'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { keepTdesignOverlays } from '@/lib/overlay'
 import type { MessageSearchGroupItem } from '@/api/chat-history'
 
 const { t } = useI18n()
@@ -224,7 +237,7 @@ const scrollRef = ref<HTMLElement | null>(null)
 // the selected item is gone.
 const selectedKey = ref<string | null>(null)
 
-// Proxy the store's `open` to t-dialog v-model.
+// Proxy the store's `open` to the Dialog v-model.
 const dialogVisible = computed<boolean>({
   get: () => open.value,
   set: (v) => {
@@ -702,7 +715,7 @@ onUnmounted(() => {
   font-weight: 500;
   flex-shrink: 0;
 
-  :deep(.t-icon:first-child) {
+  :deep(svg:first-child) {
     color: var(--td-text-color-secondary);
   }
 }
@@ -861,17 +874,6 @@ onUnmounted(() => {
 </style>
 
 <style lang="less">
-/* Unscoped overrides — dialog renders in teleport. */
-.cmdk-dialog {
-  .t-dialog__body {
-    padding: 0;
-  }
-
-  .t-dialog {
-    padding: 0;
-    overflow: hidden;
-  }
-}
 
 .cmdk-settings-popover {
   position: relative;
@@ -885,12 +887,4 @@ onUnmounted(() => {
 }
 </style>
 
-<style lang="less">
-.cmdk-settings-popup .t-popup__content {
-  border-radius: var(--app-radius-xl);
-  background: var(--td-bg-color-container);
-  border: 0.5px solid var(--td-component-stroke);
-  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.03), 0 2px 4px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
-}
-</style>
+

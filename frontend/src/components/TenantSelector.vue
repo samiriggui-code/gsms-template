@@ -5,7 +5,7 @@
         <div class="tenant-label">{{ $t('tenant.currentTenant') }}</div>
         <div class="tenant-name-row">
           <span class="tenant-name">{{ currentTenantName }}</span>
-          <t-icon name="swap" class="tenant-switch-icon" />
+          <AppIcon name="swap" class="tenant-switch-icon" />
         </div>
       </div>
     </div>
@@ -15,16 +15,16 @@
         <div class="dropdown-header">
           <span class="dropdown-title">{{ $t('tenant.switchTenant') }}</span>
           <div class="search-box">
-            <t-icon name="search" class="search-icon" />
+            <AppIcon name="search" class="search-icon" />
             <input ref="searchInput" v-model="searchQuery" type="text" :placeholder="$t('tenant.searchPlaceholder')"
               class="search-input" @keydown.esc="closeDropdown" @input="handleSearchInput" />
-            <t-icon v-if="searchQuery" name="close-circle-filled" class="clear-icon" @click="clearSearch" />
+            <AppIcon v-if="searchQuery" name="close-circle-filled" class="clear-icon" @click="clearSearch" />
           </div>
         </div>
 
         <div class="tenant-list" ref="tenantListRef" @scroll="handleScroll">
           <div v-if="loading && tenants.length === 0" class="tenant-loading">
-            <t-loading size="small" />
+            <Spinner />
             <span>{{ $t('tenant.loading') }}</span>
           </div>
 
@@ -40,7 +40,7 @@
                   <span class="tenant-item-id">ID: {{ tenant.id }}</span>
                 </div>
               </div>
-              <t-icon v-if="isSelected(tenant.id)" name="check" size="16px" class="check-icon" />
+              <AppIcon v-if="isSelected(tenant.id)" name="check" :size="16" class="check-icon" />
             </div>
           </template>
 
@@ -49,13 +49,13 @@
           </div>
 
           <div v-if="loading && tenants.length > 0" class="tenant-loading-more">
-            <t-loading size="small" />
+            <Spinner />
           </div>
         </div>
 
         <!-- 自助创建入口与 /auth/me 返回的后端能力保持一致。 -->
         <div v-if="authStore.canCreateTenant" class="tenant-create-action" @click="openCreateDialog">
-          <t-icon name="add" class="tenant-create-icon" />
+          <AppIcon name="add" class="tenant-create-icon" />
           <span class="tenant-create-label">{{ $t('tenant.create.action') }}</span>
         </div>
       </div>
@@ -70,11 +70,13 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Spinner } from '@/components/ui/spinner'
 import { ref, computed, onMounted, watch, onUnmounted, nextTick } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { searchTenants, type TenantInfo } from '@/api/tenant'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import {
   navigateAfterTenantSwitch,
   persistLastActiveTenantPreference,
@@ -234,11 +236,11 @@ const loadTenants = async (append = false) => {
       total.value = response.data.total
       authStore.setAllTenants(tenants.value)
     } else {
-      MessagePlugin.error(response.message || t('tenant.loadTenantsFailed'))
+      toast.error(response.message || t('tenant.loadTenantsFailed'))
     }
   } catch (error) {
     console.error('Failed to load tenants:', error)
-    MessagePlugin.error(t('tenant.loadTenantsFailed'))
+    toast.error(t('tenant.loadTenantsFailed'))
   } finally {
     loading.value = false
   }
@@ -276,7 +278,7 @@ const createDialogVisible = ref(false)
 const openCreateDialog = () => {
   closeDropdown()
   if (!authStore.canCreateTenant) {
-    MessagePlugin.info(t('tenant.create.disabled'))
+    toast.info(t('tenant.create.disabled'))
     return
   }
   createDialogVisible.value = true

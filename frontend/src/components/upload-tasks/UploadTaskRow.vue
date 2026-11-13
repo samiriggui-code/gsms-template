@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatFileSize, getFileIcon } from '@/utils/files'
@@ -94,7 +95,7 @@ const handleRowClick = () => {
     @click="handleRowClick"
   >
     <span class="row-file-icon" aria-hidden="true">
-      <t-icon :name="getFileIcon(item.name)" />
+      <AppIcon :name="getFileIcon(item.name)" />
     </span>
     <span class="row-main">
       <span class="row-name" :title="item.relativePath || item.name">
@@ -106,12 +107,12 @@ const handleRowClick = () => {
     <span class="row-end">
       <span class="row-status" :class="{ 'has-action': !!action }" aria-hidden="true">
         <ProgressRing v-if="phase === 'uploading'" :value="ratio" :size="20" :stroke="2.5" />
-        <t-icon v-else-if="phase === 'waiting'" name="time" />
-        <t-icon v-else-if="phase === 'saving' || phase === 'parsing'" name="loading" class="row-spin" />
-        <t-icon v-else-if="phase === 'ready'" name="check-circle-filled" />
-        <t-icon v-else-if="phase === 'failed'" name="error-circle-filled" />
-        <t-icon v-else-if="phase === 'duplicate'" name="info-circle-filled" />
-        <t-icon v-else name="minus-circle" />
+        <AppIcon v-else-if="phase === 'waiting'" name="time" />
+        <AppIcon v-else-if="phase === 'saving' || phase === 'parsing'" name="loading" class="row-spin" />
+        <AppIcon v-else-if="phase === 'ready'" name="check-circle-filled" />
+        <AppIcon v-else-if="phase === 'failed'" name="error-circle-filled" />
+        <AppIcon v-else-if="phase === 'duplicate'" name="info-circle-filled" />
+        <AppIcon v-else name="minus-circle" />
       </span>
       <button
         v-if="action"
@@ -121,7 +122,7 @@ const handleRowClick = () => {
         :title="t(actionMeta[action].label)"
         @click.stop="runAction"
       >
-        <t-icon :name="actionMeta[action].icon" />
+        <AppIcon :name="actionMeta[action].icon" />
       </button>
     </span>
   </div>

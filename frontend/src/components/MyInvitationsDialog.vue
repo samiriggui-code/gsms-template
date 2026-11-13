@@ -5,25 +5,29 @@
        keeps the user in whatever context the bell icon was clicked
        from rather than yanking them to a separate page. The trigger
        lives in UserMenu's avatar-row bell. -->
-  <t-dialog v-model:visible="visibleModel" :header="$t('tenantInvitation.myInbox.title')" :footer="false" width="540px"
-    :close-on-overlay-click="true">
-    <p class="my-invitations-desc">{{ $t('tenantInvitation.myInbox.description') }}</p>
+  <Dialog v-model:open="visibleModel">
+    <DialogContent class="max-h-[85vh] overflow-y-auto sm:max-w-[540px]">
+    <DialogHeader>
+      <DialogTitle>{{ $t('tenantInvitation.myInbox.title') }}</DialogTitle>
+      <DialogDescription class="my-invitations-desc">{{ $t('tenantInvitation.myInbox.description') }}</DialogDescription>
+    </DialogHeader>
 
     <div v-if="loading" class="loading-inline">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('tenantMember.loading') }}</span>
     </div>
 
     <div v-else-if="error" class="error-inline">
-      <t-alert theme="error" :message="error">
-        <template #operation>
-          <t-button size="small" @click="reload">{{ $t('tenantMember.retry') }}</t-button>
-        </template>
-      </t-alert>
+      <Alert variant="destructive">
+        <AlertDescription class="flex items-center justify-between gap-3">
+          <span>{{ error }}</span>
+          <Button size="sm" variant="outline" @click="reload">{{ $t('tenantMember.retry') }}</Button>
+        </AlertDescription>
+      </Alert>
     </div>
 
     <div v-else-if="invitations.length === 0" class="empty-state">
-      <t-empty :description="$t('tenantInvitation.myInbox.empty')" />
+      <p class="py-8 text-center text-sm text-muted-foreground">{{ $t('tenantInvitation.myInbox.empty') }}</p>
     </div>
 
     <ul v-else class="invitation-list">
@@ -33,46 +37,55 @@
             <span class="tenant-name">
               {{ row.tenant_name || $t('tenantInvitation.myInbox.tenantLabel') + ' #' + row.tenant_id }}
             </span>
-            <t-tag :theme="roleTagTheme(row.role)" size="small">
+            <Badge :variant="tagVariant(roleTagTheme(row.role))">
               {{ $t('tenantMember.role.' + row.role) }}
-            </t-tag>
+            </Badge>
           </div>
           <div class="invitation-card-meta">
             <span class="meta-row">
-              <t-icon name="user" size="14px" class="meta-icon" />
+              <AppIcon name="user" :size="14" class="meta-icon" />
               <span class="meta-label">{{ $t('tenantInvitation.myInbox.from') }}：</span>
               <span class="meta-value">{{ inviterDisplay(row) }}</span>
             </span>
             <span class="meta-row">
-              <t-icon name="time" size="14px" class="meta-icon" />
+              <AppIcon name="time" :size="14" class="meta-icon" />
               <span class="meta-value">
                 {{ $t('tenantInvitation.myInbox.expiresIn', { date: formatDate(row.expires_at) }) }}
               </span>
             </span>
             <span v-if="row.message" class="meta-row meta-row--message">
-              <t-icon name="chat" size="14px" class="meta-icon" />
+              <AppIcon name="chat" :size="14" class="meta-icon" />
               <span class="meta-label">{{ $t('tenantInvitation.myInbox.messageLabel') }}：</span>
               <span class="meta-value">{{ row.message }}</span>
             </span>
           </div>
         </div>
         <div class="invitation-card-actions">
-          <t-button theme="primary" size="small" :loading="acting === row.id" @click="onAccept(row)">
+          <Button size="sm" :disabled="acting === row.id" @click="onAccept(row)">
+            <Spinner v-if="acting === row.id" />
             {{ $t('tenantInvitation.myInbox.acceptButton') }}
-          </t-button>
-          <t-button theme="default" variant="outline" size="small" :loading="acting === row.id" @click="onDecline(row)">
+          </Button>
+          <Button variant="outline" size="sm" :disabled="acting === row.id" @click="onDecline(row)">
             {{ $t('tenantInvitation.myInbox.declineButton') }}
-          </t-button>
+          </Button>
         </div>
       </li>
     </ul>
-  </t-dialog>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Spinner } from '@/components/ui/spinner'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { tagVariant } from '@/lib/tagVariant'
 import { useAuthStore } from '@/stores/auth'
 import {
   listMyInvitations,
@@ -161,20 +174,20 @@ async function onAccept(row: TenantInvitation) {
       invitations.value = invitations.value.filter((x) => x.id !== row.id)
       authStore.setPendingInvitationCount(Math.max(0, authStore.pendingInvitationCount - 1))
       await authStore.refreshFromAuthMe()
-      MessagePlugin.success(
+      toast.success(
         t('tenantInvitation.myInbox.acceptSuccess', {
           tenant: row.tenant_name || `#${row.tenant_id}`,
         }),
       )
     } else {
-      MessagePlugin.error(resp.message || t('tenantInvitation.errors.generic'))
+      toast.error(resp.message || t('tenantInvitation.errors.generic'))
     }
   } catch (err: any) {
     const status = err?.status
-    if (status === 404) MessagePlugin.error(t('tenantInvitation.errors.notFound'))
-    else if (status === 403) MessagePlugin.error(t('tenantInvitation.errors.forbidden'))
-    else if (status === 409) MessagePlugin.error(err?.message || t('tenantInvitation.errors.notPending'))
-    else MessagePlugin.error(err?.message || t('tenantInvitation.errors.generic'))
+    if (status === 404) toast.error(t('tenantInvitation.errors.notFound'))
+    else if (status === 403) toast.error(t('tenantInvitation.errors.forbidden'))
+    else if (status === 409) toast.error(err?.message || t('tenantInvitation.errors.notPending'))
+    else toast.error(err?.message || t('tenantInvitation.errors.generic'))
   } finally {
     acting.value = null
   }
@@ -187,16 +200,16 @@ async function onDecline(row: TenantInvitation) {
     if (resp.success) {
       invitations.value = invitations.value.filter((x) => x.id !== row.id)
       authStore.setPendingInvitationCount(Math.max(0, authStore.pendingInvitationCount - 1))
-      MessagePlugin.success(t('tenantInvitation.myInbox.declineSuccess'))
+      toast.success(t('tenantInvitation.myInbox.declineSuccess'))
     } else {
-      MessagePlugin.error(resp.message || t('tenantInvitation.errors.generic'))
+      toast.error(resp.message || t('tenantInvitation.errors.generic'))
     }
   } catch (err: any) {
     const status = err?.status
-    if (status === 404) MessagePlugin.error(t('tenantInvitation.errors.notFound'))
-    else if (status === 403) MessagePlugin.error(t('tenantInvitation.errors.forbidden'))
-    else if (status === 409) MessagePlugin.error(err?.message || t('tenantInvitation.errors.notPending'))
-    else MessagePlugin.error(err?.message || t('tenantInvitation.errors.generic'))
+    if (status === 404) toast.error(t('tenantInvitation.errors.notFound'))
+    else if (status === 403) toast.error(t('tenantInvitation.errors.forbidden'))
+    else if (status === 409) toast.error(err?.message || t('tenantInvitation.errors.notPending'))
+    else toast.error(err?.message || t('tenantInvitation.errors.generic'))
   } finally {
     acting.value = null
   }

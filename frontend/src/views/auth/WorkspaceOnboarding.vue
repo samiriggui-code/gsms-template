@@ -1,66 +1,56 @@
 <template>
-  <main class="workspace-onboarding">
-    <section class="workspace-card">
-      <div class="workspace-mark" aria-hidden="true">
-        <img src="@/assets/brand/logo-grayscale.svg" alt="" class="workspace-logo" />
-      </div>
-      <h1 v-if="authStore.canCreateTenant">{{ $t('auth.workspaceOnboarding.title') }}</h1>
-      <h1 v-else>{{ $t('auth.workspaceOnboarding.inviteOnlyTitle') }}</h1>
-      <p v-if="authStore.canCreateTenant" class="workspace-description">
-        {{ $t('auth.workspaceOnboarding.description') }}
-      </p>
-      <p v-else class="workspace-description">
-        {{ $t('auth.workspaceOnboarding.inviteOnlyDescription') }}
-      </p>
-
-      <div v-if="policyLoading" class="policy-loading">
-        <t-loading size="small" />
-        <span>{{ $t('auth.workspaceOnboarding.loadingPolicy') }}</span>
-      </div>
-      <div v-else-if="policyLoadFailed" class="policy-error" role="alert">
-        <t-icon name="error-circle" size="20px" aria-hidden="true" />
-        <span>{{ $t('auth.workspaceOnboarding.policyLoadFailed') }}</span>
-        <t-button size="small" variant="text" @click="loadPolicy">
-          {{ $t('auth.workspaceOnboarding.retry') }}
-        </t-button>
-      </div>
-
-      <template v-else>
-        <div v-if="!authStore.canCreateTenant" class="invite-only-notice">
-          <t-icon name="lock-on" size="20px" aria-hidden="true" />
-          <span>{{ $t('auth.workspaceOnboarding.inviteOnlyNotice') }}</span>
+  <!-- Choix de l'espace de travail après la première connexion (shadcn-vue). -->
+  <main class="workspace-onboarding gs-ui bg-muted/40 grid place-items-center px-4 py-8">
+    <Card class="workspace-card w-full max-w-lg text-center">
+      <CardHeader class="items-center gap-3">
+        <div class="bg-primary/10 ring-primary/20 mx-auto grid size-18 place-items-center rounded-2xl ring-1" aria-hidden="true">
+          <img src="@/assets/brand/logo-grayscale.svg" alt="" class="h-auto w-13" />
         </div>
+        <CardTitle class="text-2xl text-balance">
+          {{ authStore.canCreateTenant ? $t('auth.workspaceOnboarding.title') : $t('auth.workspaceOnboarding.inviteOnlyTitle') }}
+        </CardTitle>
+        <CardDescription class="text-base leading-relaxed">
+          {{ authStore.canCreateTenant ? $t('auth.workspaceOnboarding.description') : $t('auth.workspaceOnboarding.inviteOnlyDescription') }}
+        </CardDescription>
+      </CardHeader>
 
-        <div class="workspace-actions" :class="{ 'workspace-actions--single': !authStore.canCreateTenant }">
-          <t-button v-if="authStore.canCreateTenant" theme="primary" size="large" @click="createVisible = true">
-            <template #icon><t-icon name="add" /></template>
-            {{ $t('auth.workspaceOnboarding.create') }}
-          </t-button>
-          <t-button
-            :theme="authStore.canCreateTenant ? 'default' : 'primary'"
-            :variant="authStore.canCreateTenant ? 'outline' : 'base'"
-            size="large"
-            @click="invitationsVisible = true"
-          >
-            <template #icon><t-icon name="mail" /></template>
-            {{ $t('auth.workspaceOnboarding.invitations') }}
-            <template v-if="authStore.pendingInvitationCount > 0">
-              ({{ authStore.pendingInvitationCount }})
-            </template>
-          </t-button>
+      <CardContent class="flex flex-col gap-4">
+        <div v-if="policyLoading" class="text-muted-foreground flex min-h-12 items-center justify-center gap-2 text-sm">
+          <Loader2Icon class="size-4 animate-spin" />
+          <span>{{ $t('auth.workspaceOnboarding.loadingPolicy') }}</span>
         </div>
-      </template>
+        <Alert v-else-if="policyLoadFailed" variant="destructive" role="alert" class="text-left">
+          <CircleAlertIcon />
+          <AlertDescription class="flex flex-wrap items-center gap-2">
+            {{ $t('auth.workspaceOnboarding.policyLoadFailed') }}
+            <Button size="sm" variant="link" class="h-auto p-0" @click="loadPolicy">{{ $t('auth.workspaceOnboarding.retry') }}</Button>
+          </AlertDescription>
+        </Alert>
 
-      <p v-if="!policyLoading && !policyLoadFailed && authStore.canCreateTenant" class="workspace-help">
-        {{ $t('auth.workspaceOnboarding.help') }}
-      </p>
-      <p v-else-if="!policyLoading && !policyLoadFailed" class="workspace-help">
-        {{ $t('auth.workspaceOnboarding.inviteOnlyHelp') }}
-      </p>
-      <button class="logout-link" type="button" @click="handleLogout">
-        {{ $t('auth.logout') }}
-      </button>
-    </section>
+        <template v-else>
+          <Alert v-if="!authStore.canCreateTenant" class="text-left">
+            <LockIcon />
+            <AlertDescription>{{ $t('auth.workspaceOnboarding.inviteOnlyNotice') }}</AlertDescription>
+          </Alert>
+          <div class="grid gap-3" :class="authStore.canCreateTenant ? 'sm:grid-cols-2' : ''">
+            <Button v-if="authStore.canCreateTenant" size="lg" @click="createVisible = true">
+              <PlusIcon />{{ $t('auth.workspaceOnboarding.create') }}
+            </Button>
+            <Button size="lg" :variant="authStore.canCreateTenant ? 'outline' : 'default'" @click="invitationsVisible = true">
+              <MailIcon />{{ $t('auth.workspaceOnboarding.invitations') }}
+              <Badge v-if="authStore.pendingInvitationCount > 0" variant="info">{{ authStore.pendingInvitationCount }}</Badge>
+            </Button>
+          </div>
+        </template>
+
+        <p v-if="!policyLoading && !policyLoadFailed" class="text-muted-foreground text-sm leading-relaxed">
+          {{ authStore.canCreateTenant ? $t('auth.workspaceOnboarding.help') : $t('auth.workspaceOnboarding.inviteOnlyHelp') }}
+        </p>
+      </CardContent>
+      <CardFooter class="justify-center">
+        <Button variant="ghost" class="text-muted-foreground min-h-11" @click="handleLogout">{{ $t('auth.logout') }}</Button>
+      </CardFooter>
+    </Card>
 
     <CreateTenantDialog v-model:visible="createVisible" @created="onTenantCreated" />
     <MyInvitationsDialog v-model:visible="invitationsVisible" />
@@ -70,6 +60,11 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { CircleAlertIcon, Loader2Icon, LockIcon, MailIcon, PlusIcon } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import CreateTenantDialog from '@/components/CreateTenantDialog.vue'
 import MyInvitationsDialog from '@/components/MyInvitationsDialog.vue'
 import { logout as logoutApi } from '@/api/auth'
@@ -122,140 +117,11 @@ async function handleLogout() {
 }
 </script>
 
-<style scoped lang="less">
+<style scoped>
 .workspace-onboarding {
   min-height: 100vh;
   min-height: calc(100dvh / var(--app-zoom, 1));
-  display: grid;
-  place-items: center;
-  padding:
-    max(32px, env(safe-area-inset-top))
-    max(20px, env(safe-area-inset-right))
-    max(32px, env(safe-area-inset-bottom))
-    max(20px, env(safe-area-inset-left));
-  background:
-    radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--td-brand-color) 12%, transparent), transparent 38%),
-    var(--td-bg-color-page);
-}
-
-.workspace-card {
-  width: min(520px, 100%);
-  padding: 44px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: 20px;
-  background: var(--td-bg-color-container);
-  box-shadow: var(--td-shadow-2);
-  text-align: center;
-}
-
-.workspace-mark {
-  width: 72px;
-  height: 72px;
-  margin: 0 auto 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 18px;
-  background: var(--td-brand-color-light);
-  border: 1px solid color-mix(in srgb, var(--td-brand-color) 18%, transparent);
-}
-
-.workspace-logo {
-  width: 52px;
-  height: auto;
-  display: block;
-}
-
-h1 {
-  margin: 0;
-  color: var(--td-text-color-primary);
-  font-size: 26px;
-  line-height: 1.3;
-}
-
-.workspace-description,
-.workspace-help {
-  color: var(--td-text-color-secondary);
-  line-height: 1.7;
-}
-
-.workspace-description {
-  margin: 14px 0 28px;
-}
-
-.workspace-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-
-.workspace-actions--single {
-  grid-template-columns: minmax(220px, 1fr);
-}
-
-.policy-loading,
-.invite-only-notice,
-.policy-error {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 52px;
-  margin-bottom: 18px;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-base);
-}
-
-.policy-error {
-  flex-wrap: wrap;
-  padding: 12px 16px;
-  border-radius: var(--app-radius-lg);
-  color: var(--td-error-color);
-  background: var(--td-error-color-light);
-}
-
-.invite-only-notice {
-  padding: 12px 16px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-lg);
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-secondarycontainer);
-  line-height: 1.5;
-}
-
-.invite-only-notice :deep(.t-icon) {
-  flex: 0 0 auto;
-  color: var(--td-text-color-secondary);
-}
-
-.workspace-help {
-  margin: 24px 0 8px;
-  font-size: var(--app-text-md);
-}
-
-.logout-link {
-  border: 0;
-  padding: 6px 10px;
-  color: var(--td-text-color-secondary);
-  background: transparent;
-  cursor: pointer;
-}
-
-.logout-link:hover {
-  color: var(--td-brand-color);
-}
-
-@media (max-width: 560px) {
-  .workspace-card {
-    padding: 32px 22px;
-  }
-
-  .workspace-actions {
-    grid-template-columns: 1fr;
-  }
-
-  .logout-link {
-    min-height: 44px;
-    padding: 10px 12px;
-  }
+  padding-top: max(32px, env(safe-area-inset-top));
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
 }
 </style>

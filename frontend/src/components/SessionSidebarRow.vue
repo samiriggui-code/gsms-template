@@ -8,14 +8,14 @@
     showUnread ? 'submenu_item--unread' : '',
   ]" @mouseenter="emit('hover-in')" @mouseleave="emit('hover-out')"
     @click="batchMode ? emit('toggle-select') : emit('navigate')">
-    <t-checkbox v-if="batchMode" class="batch-checkbox" :checked="selectedIds.includes(item.id)" @click.stop
-      @change="emit('toggle-select')" />
+    <Checkbox v-if="batchMode" class="batch-checkbox" :model-value="selectedIds.includes(item.id)" @click.stop
+      @update:model-value="emit('toggle-select')" />
     <form v-if="titleEditing" class="session-title-edit" @submit.prevent="submitTitleEdit" @click.stop>
       <input ref="titleInputRef" v-model="titleDraft" class="session-title-edit__input"
         :maxlength="SESSION_TITLE_MAX_LENGTH" @keydown.esc.prevent="cancelTitleEdit" @blur="submitTitleEdit" />
     </form>
     <span v-else class="submenu_title" :class="batchMode ? 'submenu_title--batch' : ''" :title="item.title">
-      <t-icon v-if="item.is_pinned" name="pin" class="submenu_pin_icon" />
+      <AppIcon v-if="item.is_pinned" name="pin" class="submenu_pin_icon" />
       <span ref="titleTextRef" class="submenu_title-text">{{ item.title }}</span>
       <span v-if="apiOwnerTag" class="session-owner-tag" :class="`session-owner-tag--${apiOwnerTag.kind}`"
         :title="apiOwnerTag.full">{{ apiOwnerTag.label }}</span>
@@ -31,14 +31,15 @@
         <span class="session-unread-indicator__dot" aria-hidden="true" />
       </span>
       <span v-else-if="item.parent_session_id" class="session-row-badge session-fork-indicator" role="img" :aria-label="t('chat.forkedFrom')">
-        <t-icon name="git-branch" class="submenu_fork_icon" />
+        <AppIcon name="git-branch" class="submenu_fork_icon" />
       </span>
-      <t-popup v-if="!batchMode" v-model:visible="menuOpen" :overlay-class-name="menuOverlayClass" trigger="click" destroy-on-close
-        placement="bottom-right" @visible-change="onMenuVisibleChange">
+      <Popover v-if="!batchMode" v-model:open="menuOpen" @update:open="onMenuVisibleChange">
+        <PopoverTrigger as-child>
         <button type="button" class="menu-more-wrap" :aria-label="t('chatHeader.moreActions')" aria-haspopup="menu" :aria-expanded="menuOpen" @click.stop>
-          <t-icon name="ellipsis" class="menu-more" />
+          <AppIcon name="ellipsis" class="menu-more" />
         </button>
-        <template #content>
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="end" :class="menuOverlayClass">
           <div class="card-menu" @click.stop>
             <template v-if="menuMode === 'menu'">
               <template v-for="(option, index) in menuOptions" :key="option.value">
@@ -68,13 +69,16 @@
               </div>
             </div>
           </div>
-        </template>
-      </t-popup>
+        </PopoverContent>
+      </Popover>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { normalizeSessionTitleDraft, SESSION_TITLE_MAX_LENGTH } from './sessionTitleEdit'
@@ -125,8 +129,8 @@ const hasBadge = computed(() => Boolean(props.running || showUnread.value || pro
 
 const menuOverlayClass = computed(() => (
   menuMode.value === 'menu'
-    ? 'card-more session-action-menu-popup'
-    : 'card-more session-action-menu-popup is-confirm'
+    ? 'card-more session-action-menu-popup w-auto min-w-[148px] rounded-lg p-1'
+    : 'card-more session-action-menu-popup is-confirm w-[260px] rounded-lg p-3'
 ))
 
 /**

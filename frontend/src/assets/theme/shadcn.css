@@ -17,6 +17,21 @@
 @source "../../components/ui";
 @source "../../components/gs";
 @source "../../views/gs";
+@source "../../views/auth";
+@source "../../App.vue";
+/* Coque du back office (lot 3) */
+@source "../../views/platform";
+@source "../../components/menu.vue";
+@source "../../components/UserMenu.vue";
+@source "../../components/TenantSelector.vue";
+@source "../../components/GlobalInvitationBell.vue";
+@source "../../components/SessionSidebarRow.vue";
+@source "../../components/SessionSourceFilter.vue";
+@source "../../components/CreateTenantDialog.vue";
+@source "../../components/MyInvitationsDialog.vue";
+@source "../../components/GlobalCommandPalette.vue";
+@source "../../components/upload-tasks";
+@source "../../views/espace-ia/BriefReaderBar.vue";
 
 @custom-variant dark (&:where([theme-mode="dark"], [theme-mode="dark"] *));
 
@@ -94,41 +109,73 @@
   --sidebar-ring: var(--td-brand-color-3);
 }
 
-/* Remise à zéro limitée aux composants shadcn (ils portent tous data-slot). */
+/*
+ * Remise à zéro limitée (équivalent du preflight Tailwind) :
+ * - à l'intérieur d'un écran migré, marqué par la classe `gs-ui` sur sa racine ;
+ * - sur les composants shadcn eux-mêmes (ils portent tous data-slot), y compris
+ *   ceux rendus dans un portail (menus, dialogues) hors de l'écran.
+ * Les écrans TDesign, sans `gs-ui`, ne sont pas touchés.
+ */
 @layer base {
-  [data-slot],
-  [data-slot] *,
-  [data-slot]::before,
-  [data-slot]::after {
+  :where(.gs-ui, .gs-ui *, [data-slot], [data-slot] *),
+  :where(.gs-ui, [data-slot], [data-slot] *, .gs-ui *)::before,
+  :where(.gs-ui, [data-slot], [data-slot] *, .gs-ui *)::after {
     box-sizing: border-box;
     border-width: 0;
     border-style: solid;
     border-color: var(--color-border);
     outline-color: color-mix(in oklab, var(--color-ring) 50%, transparent);
   }
-  button[data-slot],
-  [data-slot] button,
-  input[data-slot],
-  textarea[data-slot] {
-    font: inherit;
-    color: inherit;
-    background-color: transparent;
+  :where(.gs-ui) {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  :where(.gs-ui, [data-slot]) :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd) {
     margin: 0;
   }
-  [data-slot] :where(h1, h2, h3, h4, p) {
-    margin: 0;
+  :where(.gs-ui, [data-slot]) :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
   }
-  [data-slot] :where(ul, ol) {
+  :where(.gs-ui, [data-slot]) :where(ul, ol, menu) {
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  [data-slot] :where(a) {
+  :where(.gs-ui a, a[data-slot], [data-slot] a) {
     color: inherit;
     text-decoration: inherit;
   }
-  [data-slot] :where(svg) {
+  :where(.gs-ui button, .gs-ui input, .gs-ui select, .gs-ui textarea,
+    button[data-slot], input[data-slot], select[data-slot], textarea[data-slot],
+    [data-slot] button, [data-slot] input, [data-slot] textarea) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+    margin: 0;
+    padding: 0;
+  }
+  :where(.gs-ui button, button[data-slot], [data-slot] button) {
+    cursor: pointer;
+    appearance: button;
+  }
+  :where(.gs-ui, [data-slot]) :where(img, svg, video, canvas) {
     display: block;
     vertical-align: middle;
+  }
+  :where(.gs-ui, [data-slot]) :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+  /* Menus TDesign ouverts depuis un dialogue shadcn : reka met body en pointer-events: none. */
+  .t-popup {
+    pointer-events: auto;
+  }
+  :where(.gs-ui, [data-slot]) ::placeholder {
+    color: var(--color-muted-foreground);
+    opacity: 1;
   }
 }

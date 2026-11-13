@@ -1,7 +1,7 @@
 <template>
     <div
         ref="mobileDrawerRoot"
-        class="aside_box"
+        class="aside_box gs-ui"
         :class="{
             'aside_box--collapsed': uiStore.sidebarCollapsed,
             'aside_box--resizing': uiStore.sidebarResizing && !uiStore.platformMobile,
@@ -19,11 +19,11 @@
                 <sup v-if="isLiteEdition" class="lite-badge">Lite</sup>
             </div>
             <div class="logo_actions">
-                <t-tooltip v-if="assistantStore.entry === 'sidebar'" :content="assistantName" placement="bottom">
+                <GsTooltip v-if="assistantStore.entry === 'sidebar'" :content="assistantName" side="bottom">
                     <AssistantButton data-guide="assistant-entry" icon-only :icon-size="18" :label="assistantName"
                         :active="assistantStore.visible" @click="assistantStore.toggle()" />
-                </t-tooltip>
-                <t-tooltip placement="bottom">
+                </GsTooltip>
+                <GsTooltip side="bottom">
                     <template #content>
                         <span class="cmdk-tip">
                             <span class="cmdk-tip-label">{{ t('menu.search') }}</span>
@@ -34,7 +34,7 @@
                         :aria-label="t('menu.search')">
                         <img class="header-icon-img" :src="getImgSrc('search.svg')" alt="">
                     </div>
-                </t-tooltip>
+                </GsTooltip>
                 <button
                     ref="mobileDrawerCloseBtn"
                     type="button"
@@ -53,7 +53,7 @@
             </div>
         </div>
         <!-- 折叠时：展开按钮 -->
-        <t-tooltip v-else :content="t('menu.expandSidebar')" placement="right">
+        <GsTooltip v-else :content="t('menu.expandSidebar')" side="right">
             <div class="menu_item sidebar-toggle-item" @click="uiStore.toggleSidebar">
                 <div class="menu_item-box">
                     <div class="menu_icon">
@@ -70,7 +70,7 @@
                     </div>
                 </div>
             </div>
-        </t-tooltip>
+        </GsTooltip>
 
         <!-- 空间选择器：仅在用户可切换空间时显示 -->
         <TenantSelector v-if="canAccessAllTenants && !uiStore.sidebarCollapsed" />
@@ -93,7 +93,7 @@
             <!-- 全局搜索入口：点击打开命令面板（⌘K）。展开态移至顶部 logo_row 的图标按钮；
                  折叠态在此处保留为图标项 + 深色 tooltip。 -->
             <div class="menu_box menu_box--cmdk" v-if="uiStore.sidebarCollapsed">
-                <t-tooltip placement="right">
+                <GsTooltip side="right">
                     <template #content>
                         <span class="cmdk-tip">
                             <span class="cmdk-tip-label">{{ t('menu.search') }}</span>
@@ -107,15 +107,15 @@
                             </div>
                         </div>
                     </div>
-                </t-tooltip>
-                <t-tooltip v-if="assistantStore.entry === 'sidebar'" :content="assistantName" placement="right">
+                </GsTooltip>
+                <GsTooltip v-if="assistantStore.entry === 'sidebar'" :content="assistantName" side="right">
                     <AssistantButton data-guide="assistant-entry" class="assistant-sidebar-entry" icon-only :icon-size="18"
                         :label="assistantName" :active="assistantStore.visible" @click="assistantStore.toggle()" />
-                </t-tooltip>
+                </GsTooltip>
             </div>
             <div class="menu_box" :class="{ 'menu_box--sticky': item.children && !uiStore.sidebarCollapsed }"
                 v-for="(item, index) in topMenuItems" :key="index">
-                <t-tooltip :content="item.title" placement="right" :disabled="!uiStore.sidebarCollapsed">
+                <GsTooltip :content="item.title" side="right" :disabled="!uiStore.sidebarCollapsed">
                     <div @click="handleMenuClick(item.path)" @mouseenter="mouseenteMenu(item.path)"
                         @mouseleave="mouseleaveMenu(item.path)" :data-guide="`nav-${item.path}`"
                         :class="['menu_item', item.childrenPath && item.childrenPath == currentpath ? 'menu_item_c_active' : isMenuItemActive(item.path) ? 'menu_item_active' : '']">
@@ -140,13 +140,13 @@
                                             <i v-if="browserStackStatus" class="menu-toolbox-stack__status"
                                                 :class="`is-${browserStackStatus}`" aria-hidden="true" />
                                         </template>
-                                        <t-icon v-else :name="tool.icon" size="12px" />
+                                        <AppIcon v-else :name="tool.icon" :size="12" />
                                     </span>
                                 </span>
                             </template>
                         </div>
                     </div>
-                </t-tooltip>
+                </GsTooltip>
             </div>
 
             <!-- 历史会话：按来源筛选后统一按日期分组展示 -->
@@ -162,8 +162,7 @@
                 <template v-if="sessionListBooting && !hasAnySession">
                     <div v-for="n in 4" :key="'skel-' + n" class="submenu_item_p session-chat-row">
                         <div class="session-list-row session-list-row--flat">
-                            <t-skeleton animation="gradient" class="session-list-row__body"
-                                :row-col="[{ width: '100%', height: '14px' }]" />
+                            <Skeleton class="session-list-row__body h-3.5 w-full" />
                         </div>
                     </div>
                 </template>
@@ -173,8 +172,7 @@
                         v-if="activeBucket?.loading && !activeBucket.loaded && filteredGroupedSessions.length === 0">
                         <div v-for="n in 4" :key="'bucket-skel-' + n" class="submenu_item_p session-chat-row">
                             <div class="session-list-row session-list-row--flat">
-                                <t-skeleton animation="gradient" class="session-list-row__body"
-                                    :row-col="[{ width: '100%', height: '14px' }]" />
+                                <Skeleton class="session-list-row__body h-3.5 w-full" />
                             </div>
                         </div>
                     </template>
@@ -213,7 +211,7 @@
                         <div v-if="activeBucket?.loading && filteredGroupedSessions.length > 0"
                             class="session-list-loading session-list-row session-list-row--flat">
                             <span class="session-list-row__body">
-                                <t-loading size="small" />
+                                <Spinner class="text-muted-foreground" />
                             </span>
                         </div>
                     </template>
@@ -225,19 +223,21 @@
         <!-- 批量管理底部操作条：固定在侧栏底部、用户头像上方 -->
         <div v-if="batchMode && !uiStore.sidebarCollapsed" class="batch-inline-footer">
             <div class="batch-footer-left">
-                <t-checkbox :checked="isAllBatchSelected" :indeterminate="isBatchIndeterminate"
-                    @change="toggleBatchSelectAll">
+                <label class="flex cursor-pointer items-center gap-2 text-sm">
+                    <Checkbox :model-value="isBatchIndeterminate ? 'indeterminate' : isAllBatchSelected"
+                        @update:model-value="(v) => toggleBatchSelectAll(v === true)" />
                     {{ t('batchManage.selectAll') }}
-                </t-checkbox>
+                </label>
             </div>
             <div class="batch-footer-right">
-                <t-button size="small" variant="text" @click="exitBatchMode">
+                <Button size="sm" variant="ghost" @click="exitBatchMode">
                     {{ t('batchManage.cancel') }}
-                </t-button>
-                <t-button size="small" theme="danger" variant="base" :disabled="batchSelectedIds.length === 0"
-                    :loading="batchDeleting" @click="handleInlineBatchDelete">
+                </Button>
+                <Button size="sm" variant="destructive" :disabled="batchSelectedIds.length === 0 || batchDeleting"
+                    @click="handleInlineBatchDelete">
+                    <Spinner v-if="batchDeleting" />
                     {{ t('batchManage.delete') }}{{ batchSelectedIds.length > 0 ? `(${batchDisplayCount})` : '' }}
-                </t-button>
+                </Button>
             </div>
         </div>
 
@@ -313,7 +313,14 @@ import { useUIStore } from '@/stores/ui';
 import { useCommandPaletteStore } from '@/stores/commandPalette';
 import { useAssistantStore } from '@/stores/assistant';
 import AssistantButton from '@/components/assistant/AssistantButton.vue';
-import { MessagePlugin, DialogPlugin, Icon as TIcon } from "tdesign-vue-next";
+import { toast } from 'vue-sonner';
+import { confirmDialog } from '@/lib/confirm';
+import GsTooltip from '@/components/gs/GsTooltip.vue';
+import AppIcon from '@/components/gs/AppIcon.vue';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import UserMenu from '@/components/UserMenu.vue';
 import TenantSelector from '@/components/TenantSelector.vue';
 import AllConversationsLink from '@/views/conversations/AllConversationsLink.vue';
@@ -718,12 +725,12 @@ const toggleBatchSelectAll = (checked: boolean) => {
 const handleInlineBatchDelete = () => {
     if (batchSelectedIds.value.length === 0) return
     const displayCount = batchDisplayCount.value
-    const confirmDialog = DialogPlugin.confirm({
-        header: t('batchManage.deleteConfirmTitle'),
+    void confirmDialog({
+        title: t('batchManage.deleteConfirmTitle'),
         body: t('batchManage.deleteConfirmBody', { count: displayCount }),
-        confirmBtn: { content: t('batchManage.delete'), theme: 'danger' as const },
-        cancelBtn: t('batchManage.cancel'),
-        theme: 'warning',
+        confirmText: t('batchManage.delete'),
+        cancelText: t('batchManage.cancel'),
+        destructive: true,
         onConfirm: async () => {
             batchDeleting.value = true
             try {
@@ -740,16 +747,15 @@ const handleInlineBatchDelete = () => {
                         router.push('/platform/creatChat');
                     }
                     batchSelectedIds.value = []
-                    MessagePlugin.success(t('batchManage.deleteSuccess'))
+                    toast.success(t('batchManage.deleteSuccess'))
                     exitBatchMode()
                 } else {
-                    MessagePlugin.error(t('batchManage.deleteFailed'))
+                    toast.error(t('batchManage.deleteFailed'))
                 }
             } catch {
-                MessagePlugin.error(t('batchManage.deleteFailed'))
+                toast.error(t('batchManage.deleteFailed'))
             }
             batchDeleting.value = false
-            confirmDialog.destroy()
         },
     })
 }
@@ -774,20 +780,20 @@ const buildSessionMenuOptions = (item: any) => {
         options.push({
             content: t('menu.unpin'),
             value: 'unpin',
-            prefixIcon: () => h(TIcon, { name: 'pin-filled' }),
+            prefixIcon: () => h(AppIcon, { name: 'pin-filled' }),
         });
     } else {
         options.push({
             content: t('menu.pin'),
             value: 'pin',
-            prefixIcon: () => h(TIcon, { name: 'pin' }),
+            prefixIcon: () => h(AppIcon, { name: 'pin' }),
         });
     }
     options.push(
-        { content: t('menu.renameSession'), value: 'rename', prefixIcon: () => h(TIcon, { name: 'edit-1' }) },
-        { content: t('menu.clearMessages'), value: 'clearMessages', prefixIcon: () => h(TIcon, { name: 'clear' }) },
-        { content: t('menu.batchManage'), value: 'batchManage', prefixIcon: () => h(TIcon, { name: 'queue' }) },
-        { content: t('upload.deleteRecord'), value: 'delete', theme: 'error', prefixIcon: () => h(TIcon, { name: 'delete' }) },
+        { content: t('menu.renameSession'), value: 'rename', prefixIcon: () => h(AppIcon, { name: 'edit-1' }) },
+        { content: t('menu.clearMessages'), value: 'clearMessages', prefixIcon: () => h(AppIcon, { name: 'clear' }) },
+        { content: t('menu.batchManage'), value: 'batchManage', prefixIcon: () => h(AppIcon, { name: 'queue' }) },
+        { content: t('upload.deleteRecord'), value: 'delete', theme: 'error', prefixIcon: () => h(AppIcon, { name: 'delete' }) },
     );
     return options;
 };
@@ -810,9 +816,9 @@ const updateSessionInBuckets = (
 const renameSessionTitle = async (item: any, title: string) => {
     try {
         await renameSession(item.id, title, item.description || '');
-        MessagePlugin.success(t('menu.renameSessionSuccess'));
+        toast.success(t('menu.renameSessionSuccess'));
     } catch {
-        MessagePlugin.error(t('menu.renameSessionFailed'));
+        toast.error(t('menu.renameSessionFailed'));
     }
 };
 
@@ -821,7 +827,7 @@ const togglePin = (item: any, pin: boolean) => {
     pinningIds.value.add(item.id);
 
     setSessionPinned(item.id, pin).catch(() => {
-        MessagePlugin.error(pin ? t('menu.pinFailed') : t('menu.unpinFailed'));
+        toast.error(pin ? t('menu.pinFailed') : t('menu.unpinFailed'));
     }).finally(() => {
         pinningIds.value.delete(item.id);
     });
@@ -829,14 +835,14 @@ const togglePin = (item: any, pin: boolean) => {
 
 const clearMessages = (item: any) => {
     clearSession(item.id).then(() => {
-        MessagePlugin.success(t('menu.clearMessagesSuccess'));
+        toast.success(t('menu.clearMessagesSuccess'));
     }).catch(() => {
-        MessagePlugin.error(t('menu.clearMessagesFailed'));
+        toast.error(t('menu.clearMessagesFailed'));
     });
 };
 
 const delCard = (item: any) => {
-    removeSession(item.id).catch(() => MessagePlugin.error(t('chat.deleteSessionFailed')))
+    removeSession(item.id).catch(() => toast.error(t('chat.deleteSessionFailed')))
 }
 
 
@@ -1345,7 +1351,7 @@ const gotopage = async (path: string) => {
         }
         // 清理所有状态和本地存储
         authStore.logout();
-        MessagePlugin.success(t('menu.logoutSuccess'));
+        toast.success(t('menu.logoutSuccess'));
         router.push('/login');
         return;
     } else {
