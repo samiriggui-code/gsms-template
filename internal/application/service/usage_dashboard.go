@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/types"
@@ -40,6 +41,10 @@ type UsageDashboard struct {
 	ByModel        []UsageBucket `json:"by_model"`
 	ByAgent        []UsageBucket `json:"by_agent"`
 	ByChannel      []UsageBucket `json:"by_channel"`
+	// MonthlyBudget and MonthSpent are set when the workspace has a monthly
+	// budget: the cap and what the current calendar month cost so far.
+	MonthlyBudget float64 `json:"monthly_budget,omitempty"`
+	MonthSpent    float64 `json:"month_spent,omitempty"`
 }
 
 // UsageRow is one assistant answer as the dashboard reads it.
@@ -58,6 +63,8 @@ type UsageRow struct {
 type UsageDashboardService struct {
 	db  *gorm.DB
 	now func() time.Time
+	// spendCache holds the last monthly spend per workspace (monthSpendEntry).
+	spendCache sync.Map
 }
 
 // NewUsageDashboardService builds the service.
@@ -92,6 +99,24 @@ func (s *UsageDashboardService) Dashboard(
 	now := s.now().In(loc)
 	from := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, -(days - 1))
 
+	rows, err := s.loadRows(ctx, tenantID, from)
+	if err != nil {
+		return nil, err
+	}
+
+	dash := BuildUsageDashboard(rows, cfg, from, now, days, loc)
+	s.label(ctx, dash)
+	if cfg != nil && cfg.MonthlyBudget > 0 {
+		dash.MonthlyBudget = cfg.MonthlyBudget
+		if spent, err := s.MonthSpend(ctx, tenantID, cfg); err == nil {
+			dash.MonthSpent = spent
+		}
+	}
+	return dash, nil
+}
+
+// loadRows reads the assistant answers of a workspace since from.
+func (s *UsageDashboardService) loadRows(ctx context.Context, tenantID uint64, from time.Time) ([]UsageRow, error) {
 	var dbRows []usageDBRow
 	err := s.db.WithContext(ctx).Unscoped().Table("messages AS m").
 		Select("m.created_at, m.usage, m.agent_duration_ms, m.agent_id, m.model_id, m.channel, s.kind").
@@ -115,10 +140,63 @@ func (s *UsageDashboardService) Dashboard(
 		}
 		rows = append(rows, row)
 	}
+	return rows, nil
+}
 
-	dash := BuildUsageDashboard(rows, cfg, from, now, days, loc)
-	s.label(ctx, dash)
-	return dash, nil
+// MonthStart is the start of the calendar month of now, in the server's
+// time zone: the period the monthly budget covers.
+func MonthStart(now time.Time) time.Time {
+	return time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location())
+}
+
+// SumCost estimates what rows cost under cfg's prices. Answers of models
+// without a price count for nothing.
+func SumCost(rows []UsageRow, cfg *types.CostConfig) float64 {
+	total := 0.0
+	for _, r := range rows {
+		if r.Usage == nil {
+			continue
+		}
+		cost, _ := cfg.Cost(r.ModelID, r.Usage.PromptTokens, r.Usage.CompletionTokens)
+		total += cost
+	}
+	return total
+}
+
+// monthSpendTTL is how long a computed monthly spend is reused before the
+// messages are read again: the budget check runs on every question.
+const monthSpendTTL = time.Minute
+
+type monthSpendEntry struct {
+	spent float64
+	at    time.Time
+	month time.Time
+	key   string
+}
+
+// MonthSpend estimates what the workspace spent since the start of the
+// current month under cfg's prices. The result is cached for a minute per
+// workspace and price list.
+func (s *UsageDashboardService) MonthSpend(ctx context.Context, tenantID uint64, cfg *types.CostConfig) (float64, error) {
+	now := s.now()
+	month := MonthStart(now)
+	key := ""
+	if b, err := json.Marshal(cfg.Prices); err == nil {
+		key = string(b)
+	}
+	if v, ok := s.spendCache.Load(tenantID); ok {
+		e := v.(monthSpendEntry)
+		if e.month.Equal(month) && e.key == key && now.Sub(e.at) < monthSpendTTL {
+			return e.spent, nil
+		}
+	}
+	rows, err := s.loadRows(ctx, tenantID, month)
+	if err != nil {
+		return 0, err
+	}
+	spent := SumCost(rows, cfg)
+	s.spendCache.Store(tenantID, monthSpendEntry{spent: spent, at: now, month: month, key: key})
+	return spent, nil
 }
 
 // label fills the model and agent names.

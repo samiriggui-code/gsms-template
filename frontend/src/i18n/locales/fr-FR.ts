@@ -3115,6 +3115,15 @@ export default {
     noModels: 'Aucun modèle de chat configuré',
     savePrices: 'Enregistrer les prix',
     pricesSaved: 'Prix enregistrés',
+    budget: {
+      title: 'Plafond mensuel',
+      description: 'Coût estimé avec les prix ci-dessus, du 1er du mois à aujourd\'hui. Vide ou 0 = pas de plafond.',
+      amount: 'Plafond par mois ({currency})',
+      none: 'Aucun',
+      log: 'Journaliser seulement quand il est dépassé',
+      block: 'Refuser les nouvelles questions quand il est dépassé',
+      progress: 'Ce mois-ci : {spent} sur {budget}',
+    },
     tiles: {
       cost: 'Coût estimé',
       tokens: 'Jetons',

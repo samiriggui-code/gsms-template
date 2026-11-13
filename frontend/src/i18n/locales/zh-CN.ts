@@ -7529,6 +7529,15 @@ export default {
     noModels: 'No chat model configured',
     savePrices: 'Save prices',
     pricesSaved: 'Prices saved',
+    budget: {
+      title: 'Monthly budget',
+      description: 'Cost estimated with the prices above, from the 1st of the month to today. Empty or 0 = no cap.',
+      amount: 'Budget per month ({currency})',
+      none: 'None',
+      log: 'Only record it when exceeded',
+      block: 'Refuse new questions when exceeded',
+      progress: 'This month: {spent} of {budget}',
+    },
     tiles: {
       cost: 'Estimated cost',
       tokens: 'Tokens',

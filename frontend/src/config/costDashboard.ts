@@ -8,9 +8,15 @@ export interface ModelPrice {
   output_per_million: number
 }
 
+export type BudgetAction = 'log' | 'block'
+
 export interface CostConfig {
   currency: string
   prices: Record<string, ModelPrice>
+  /** Most the workspace means to spend per calendar month; 0 = no cap. */
+  monthly_budget?: number
+  /** What happens once the budget is spent: record only, or refuse questions. */
+  budget_action?: BudgetAction
 }
 
 export interface UsageBucket {
@@ -38,9 +44,20 @@ export interface UsageDashboard {
   by_model: UsageBucket[]
   by_agent: UsageBucket[]
   by_channel: UsageBucket[]
+  /** Set when the workspace has a monthly budget. */
+  monthly_budget?: number
+  month_spent?: number
 }
 
-export const defaultCostConfig = (): CostConfig => ({ currency: 'EUR', prices: {} })
+export const defaultCostConfig = (): CostConfig => ({
+  currency: 'EUR', prices: {}, monthly_budget: 0, budget_action: 'log',
+})
+
+/** Share of the monthly budget spent, 0 to 100, or null without a budget. */
+export function budgetPercent(spent: number | undefined, budget: number | undefined): number | null {
+  if (!budget || budget <= 0) return null
+  return Math.min(100, Math.round(((spent || 0) / budget) * 100))
+}
 
 /** Keeps only the models with a price, as the server stores them. */
 export function cleanPrices(prices: Record<string, Partial<ModelPrice>>): Record<string, ModelPrice> {
