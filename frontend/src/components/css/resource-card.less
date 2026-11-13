@@ -297,6 +297,15 @@
     .header-title { width: 100%; gap: 4px; }
     .title-row { flex-wrap: wrap; gap: 12px; }
     h2 { margin-right: auto; }
+    // 390 px : les actions passent sous le titre et se replient au lieu d'être coupées à droite.
+    @media (max-width: 720px) {
+      .header-actions {
+        flex-wrap: wrap;
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
+      }
+    }
     .header-actions-lite {
       max-width: 100%;
       flex-wrap: wrap;

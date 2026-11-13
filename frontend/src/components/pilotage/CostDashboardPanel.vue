@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <t-alert v-if="dash.unpriced_models.length" theme="warning" class="block">
+      <t-alert v-if="dash.unpriced_models?.length" theme="warning" class="block">
         <template #message>
           {{ t('costDashboard.unpriced', { models: dash.unpriced_models.map((m) => m.label).join(', ') }) }}
           <t-link theme="primary" @click="openPrices">{{ t('costDashboard.setPrices') }}</t-link>

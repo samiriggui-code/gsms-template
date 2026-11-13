@@ -94,13 +94,6 @@ watch(
   },
 )
 
-watch(
-  () => props.visible,
-  (open) => {
-    if (!open) settingsMobileNavOpen.value = false
-  },
-)
-
 function onSettingsNavClick(event: MouseEvent) {
   if (!uiStore.platformMobile) return
   const target = event.target as HTMLElement | null
@@ -164,6 +157,14 @@ const emit = defineEmits<{
   (e: 'update:modelValue', key: string): void
   (e: 'close'): void
 }>()
+
+// Déclaré après `props` : un watch placé avant lisait `props` trop tôt (ReferenceError au montage).
+watch(
+  () => props.visible,
+  (open) => {
+    if (!open) settingsMobileNavOpen.value = false
+  },
+)
 
 function showBadge(item: SettingsModalNavItem): boolean {
   if (item.badge == null || item.badge === '') return false
@@ -462,11 +463,13 @@ function showBadge(item: SettingsModalNavItem): boolean {
     border-radius: 0;
   }
 
+  // 390 px : la croix est centrée dans la barre du haut (52 px) au lieu de chevaucher le contenu.
   .close-btn {
-    top: max(12px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
+    top: max(4px, env(safe-area-inset-top));
+    right: max(4px, env(safe-area-inset-right));
     width: 44px;
     height: 44px;
+    z-index: 16;
   }
 
   .settings-container {
@@ -499,15 +502,25 @@ function showBadge(item: SettingsModalNavItem): boolean {
     width: 100%;
   }
 
+  // Barre du haut collée en haut pendant le défilement : bouton des sections à gauche, place pour la croix à droite.
   .settings-mobile-sections-toggle {
-    display: inline-flex;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    flex-shrink: 0;
+    display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 12px;
-    padding: 8px 12px;
-    border: 1px solid var(--td-component-stroke);
-    border-radius: var(--app-radius-md);
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 0 56px 0 16px;
+    padding-top: env(safe-area-inset-top);
+    border: 0;
+    border-bottom: 1px solid var(--td-component-stroke);
+    border-radius: 0;
     background: var(--td-bg-color-container);
+    text-align: left;
     color: var(--td-text-color-primary);
     font-size: var(--app-text-base);
     font-weight: 500;
