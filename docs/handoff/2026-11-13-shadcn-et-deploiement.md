@@ -39,6 +39,10 @@ Ordre prévu dans [frontend-shadcn-vue.md](../frontend-shadcn-vue.md) : les lots
 | 8 | Chat et bulle intégrée (`embed`) : s'appuyer sur `components/ai-elements/` (message, sources, inline-citation, reasoning, tool, prompt-input…) |
 | 9 | Retrait de TDesign (`tdesign-vue-next`, `tdesign-icons-vue-next`, `tdesign.css`, `tdesign-overrides.less`) |
 
+Au 13 nov. : 197 fichiers `.vue` contiennent encore `<t-…>` (3 248 balises), dont 65 dans `frontend/src/components/` partagés entre écrans. Un composant partagé est migré dans le lot du premier écran qui l'utilise.
+
+**Pilotage (lot 4)** : `views/pilotage/PilotagePage.vue` et `components/pilotage/` (`CostDashboardPanel`, `EvalSuitePanel`, `FeedbackReviewPanel`). Trois onglets : **Coûts et usage**, **Évaluations**, **Retours** (👍/👎 des utilisateurs). Pas de garde-fous dans cette page. Sur un espace neuf, tout est à zéro : prévoir un état vide qui explique quoi faire.
+
 Aujourd'hui, la coque est en shadcn mais le contenu des pages (onglets, filtres, cartes) est encore en TDesign : le mélange se voit, surtout à côté de la nouvelle landing. samir l'a remarqué (« problème avec le layout et les pages backoffice »).
 
 Règles de la migration :
@@ -59,6 +63,9 @@ Règles de la migration :
 - **Pas de compte de test en prod** : on n'a pas pu parcourir les pages connectées d'app.global-it-ss.com. On les vérifie sur la copie locale (voir §3.2). Demander un compte à samir si besoin.
 - **`vue-tsc` est plus lent** depuis #76 (plus de 600 fichiers copiés) : environ 100 s en incrémental sur le ProDesk, plusieurs minutes sans cache. Penser à lancer les vérifications en arrière-plan.
 - `npm install` signale 23 vulnérabilités (`npm audit`), non traitées.
+- `website-docs/package-lock.json` pointe vers `mirrors.tencent.com` (403 hors Chine) : pour `npm ci`, réécrire temporairement vers `registry.npmjs.org`, puis remettre le fichier tel quel (ne pas le committer modifié).
+- La landing (`website-docs/landing/`) lit encore `NEXT_PUBLIC_APP_URL` / `NEXT_PUBLIC_API_URL` (via `envPrefix`), pour ne toucher ni au `.env` du VPS ni au docker-compose. Ses assets sont sous `/docs/_home/assets`, parce que le routeur amont ne transmet que `/` et `/docs/`.
+- Règles mobiles du back office : `frontend/src/assets/theme/platform-viewport-mobile.less` (≤ 768 px, `.platform-route-outlet`).
 - Sur le ProDesk, `website-docs/homepage/` subsiste en fichiers non suivis (restes de Next.js). On peut le supprimer.
 
 ## 3. Comment travailler
