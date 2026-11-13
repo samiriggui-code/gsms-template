@@ -331,6 +331,13 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
   overflow-y: auto;
   overflow-x: hidden;
   padding: var(--app-space-4) 0 var(--app-space-8);
+
+  // 390 px : la page entière défile (voir .resource-list-content()).
+  @media (max-width: 720px) {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
 }
 
 .toolbox-panel {

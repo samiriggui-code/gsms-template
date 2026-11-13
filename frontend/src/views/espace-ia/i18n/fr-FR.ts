@@ -17,6 +17,10 @@ export default {
     knowledge: 'bases de connaissances',
     webSearch: 'recherche web',
   },
+  missingNeeds: {
+    knowledge: 'au moins une base de connaissances',
+    webSearch: 'un fournisseur de recherche web',
+  },
   automations: {
     title: 'Modèles prêts à l\'emploi',
     intro: 'Des tâches en lecture seule : l\'assistant lit vos données et rédige une note à relire, sans rien ' +
@@ -25,6 +29,7 @@ export default {
     readOnly: 'Lecture seule',
     uses: 'S\'appuie sur : {needs}',
     missing: 'Indisponible pour l\'instant : ce modèle demande un élément qui n\'est pas encore en place dans cet espace.',
+    missingNeeds: 'Indisponible pour l\'instant : ajoutez d\'abord {needs} à cet espace.',
     limited: 'Fonctionne, mais sans {needs} : la note sera plus courte.',
     result: 'Le résultat s\'affiche dans l\'historique de l\'automatisation. Il est aussi rangé dans Productions ' +
       'quand un environnement d\'exécution est configuré.',

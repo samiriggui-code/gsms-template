@@ -25,3 +25,20 @@ test('pilotage page tightens its padding on mobile and the cost panel tolerates 
   assert.match(pilotage, /@media \(max-width: 720px\)[\s\S]*?padding: 16px 16px 24px;/)
   assert.match(costPanel, /dash\.unpriced_models\?\.length/)
 })
+
+const automationTemplates = readFileSync(new URL('../views/espace-ia/AutomationTemplates.vue', import.meta.url), 'utf8')
+const espaceIaFr = readFileSync(new URL('../views/espace-ia/i18n/fr-FR.ts', import.meta.url), 'utf8')
+const artifactLibrary = readFileSync(new URL('../views/artifacts/ArtifactLibrary.vue', import.meta.url), 'utf8')
+
+test('list pages scroll as a whole on mobile instead of freezing the header', () => {
+  assert.match(resourceCard, /\.resource-list-content\(\) \{[\s\S]*?@media \(max-width: 720px\) \{[\s\S]*?overflow-y: auto;/)
+  assert.match(resourceCard, /\.resource-list-main\(\) \{[\s\S]*?@media \(max-width: 720px\) \{[\s\S]*?overflow: visible;/)
+  // Infinite scroll of Productions must observe the viewport once .library-main stops scrolling.
+  assert.match(artifactLibrary, /matchMedia\?\.\('\(max-width: 720px\)'\)\?\.matches \? null : scrollRoot\.value/)
+})
+
+test('an unavailable automation template names what is missing and links to it', () => {
+  assert.match(automationTemplates, /espaceIa\.automations\.missingNeeds/)
+  assert.match(automationTemplates, /@click="openSetup\(need\)"/)
+  assert.match(espaceIaFr, /knowledge: 'au moins une base de connaissances'/)
+})

@@ -459,7 +459,8 @@ onMounted(() => {
       (entries) => {
         if (entries.some((e) => e.isIntersecting) && !loadError.value) loadMore()
       },
-      { root: scrollRoot.value, rootMargin: '200px' },
+      // Sur mobile (≤ 720 px) toute la page défile, plus .library-main : on observe alors par rapport à l'écran.
+      { root: window.matchMedia?.('(max-width: 720px)')?.matches ? null : scrollRoot.value, rootMargin: '200px' },
     )
     if (sentinel.value) observer.observe(sentinel.value)
   }
@@ -543,6 +544,13 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   padding: var(--app-space-3) 0 var(--app-space-6);
+
+  // 390 px : la page entière défile (voir .resource-list-content()).
+  @media (max-width: 720px) {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
 }
 
 .result-count {
