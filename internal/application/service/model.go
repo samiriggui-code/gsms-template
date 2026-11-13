@@ -738,7 +738,33 @@ func (s *modelService) GetChatModel(ctx context.Context, modelId string) (chat.C
 		return nil, err
 	}
 
-	return chatModel, nil
+	return chat.WithFallback(chatModel, s.fallbackChatModel(ctx, tenantID, model)), nil
+}
+
+// fallbackChatModel builds the model named as model's fallback, or returns
+// nil when there is none or it cannot be built: a broken fallback must never
+// stop the primary model from answering.
+func (s *modelService) fallbackChatModel(ctx context.Context, tenantID uint64, model *types.Model) chat.Chat {
+	fallbackID := strings.TrimSpace(model.Parameters.FallbackModelID)
+	if fallbackID == "" || fallbackID == model.ID {
+		return nil
+	}
+	fallback, err := s.repo.GetByID(ctx, tenantID, fallbackID)
+	if err != nil || fallback == nil {
+		logger.Warnf(ctx, "Fallback model %s of %s not found, ignored: %v", fallbackID, model.ID, err)
+		return nil
+	}
+	if fallback.Type != types.ModelTypeKnowledgeQA {
+		logger.Warnf(ctx, "Fallback model %s of %s is not a chat model, ignored", fallbackID, model.ID)
+		return nil
+	}
+	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &fallback.Parameters)
+	fallbackChat, err := chat.NewChat(chat.ConfigFromModel(fallback, appID, appSecret), s.ollamaService)
+	if err != nil {
+		logger.Warnf(ctx, "Fallback model %s of %s not usable, ignored: %v", fallbackID, model.ID, err)
+		return nil
+	}
+	return fallbackChat
 }
 
 // GetVLMModel retrieves and initializes a vision language model instance.

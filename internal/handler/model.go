@@ -849,6 +849,12 @@ func (h *ModelHandler) UpdateModel(c *gin.Context) {
 		dto.VendorRef{Provider: model.Parameters.Provider, BaseURL: model.Parameters.BaseURL},
 		dto.VendorRef{Provider: newParams.Provider, BaseURL: newParams.BaseURL},
 	)
+	// A model cannot be its own fallback; the fallback is read again and
+	// checked at call time (internal/application/service/model.go).
+	newParams.FallbackModelID = strings.TrimSpace(newParams.FallbackModelID)
+	if newParams.FallbackModelID == id {
+		newParams.FallbackModelID = ""
+	}
 	model.Parameters = newParams
 
 	model.Source = req.Source

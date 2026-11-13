@@ -588,6 +588,16 @@
           <p class="form-desc">{{ $t('model.editor.maxConcurrencyDesc') }}</p>
         </div>
 
+        <!-- Chat: model that answers when this one fails (out of credit, key refused, provider down). -->
+        <div v-if="activeModelType === 'chat'" class="form-item">
+          <label class="form-label">{{ $t('model.editor.fallbackModelLabel') }}</label>
+          <t-select v-model="formData.fallbackModelId" clearable filterable
+            :placeholder="$t('model.editor.fallbackModelPlaceholder')">
+            <t-option v-for="m in fallbackChoices" :key="m.id" :value="m.id" :label="m.name" />
+          </t-select>
+          <p class="form-desc">{{ $t('model.editor.fallbackModelDesc') }}</p>
+        </div>
+
         <!--
           高级：协议覆盖 / 远端模型名 / 目录 compat 覆盖，以及仅旧数据才显示的
           thinking_control 兼容选择。默认折叠，绝大多数用户无需触碰。
@@ -725,6 +735,8 @@ interface ModelFormData {
   maxConcurrency?: number
   /** 对话/VLM 单次输出上限（token）。空/0 表示使用目录默认。 */
   maxOutputTokens?: number
+  /** Chat only: id of the chat model that answers when this one fails. Empty = none. */
+  fallbackModelId?: string
   /**
    * Legacy extra_config.thinking_control (none | enable_thinking | thinking_type
    * | chat_template_kwargs). Only rows saved by older UIs carry it; the catalog
@@ -773,6 +785,8 @@ interface Props {
   /** Create mode only: fields to start the new model's form with. */
   draft?: Partial<ModelFormData> | null
   saveModel: (data: ModelFormData & { modelType?: EditorModelType }) => Promise<void>
+  /** Chat models of the workspace, offered as fallback. */
+  chatModels?: Array<{ id: string; name: string }>
 }
 
 const { t, locale } = useI18n()
@@ -782,7 +796,8 @@ const providersStore = useModelProvidersStore()
 const props = withDefaults(defineProps<Props>(), {
   visible: false,
   modelData: null,
-  draft: null
+  draft: null,
+  chatModels: () => [],
 })
 
 const emit = defineEmits<{
@@ -792,6 +807,11 @@ const emit = defineEmits<{
 const draftModelType = ref<EditorModelType>(props.modelType)
 
 const isEdit = computed(() => !!props.modelData)
+
+// A model cannot be its own fallback.
+const fallbackChoices = computed(() =>
+  (props.chatModels || []).filter(m => m.id !== props.modelData?.id),
+)
 
 const activeModelType = computed(() => (
   isEdit.value ? props.modelType : draftModelType.value
@@ -1387,6 +1407,7 @@ const formData = ref<ModelFormData>({
   contextWindow: undefined,
   maxConcurrency: undefined,
   maxOutputTokens: undefined,
+  fallbackModelId: '',
   thinkingControl: '',
   extraConfig: {},
   specCompat: '',
@@ -1678,6 +1699,7 @@ const resetForm = () => {
     contextWindow: undefined,
     maxConcurrency: undefined,
     maxOutputTokens: undefined,
+    fallbackModelId: '',
     thinkingControl: '',
     extraConfig: {},
     specCompat: '',
