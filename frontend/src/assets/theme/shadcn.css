@@ -16,6 +16,9 @@
 
 @source "../../components/ui";
 @source "../../components/gs";
+@source "../../components/ai-elements";
+@source "../../components/elevenlabs";
+@source "../../components/blocks";
 @source "../../views/gs";
 @source "../../views/auth";
 @source "../../App.vue";

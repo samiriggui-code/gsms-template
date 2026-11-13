@@ -4,6 +4,9 @@
 !.env.example
 !.gitignore
 !.github/
+!.claude/
+.claude/*
+!.claude/skills/
 
 # 敏感文件
 *.pem
