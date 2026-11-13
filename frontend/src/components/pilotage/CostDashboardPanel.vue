@@ -41,6 +41,21 @@
         </Card>
       </div>
 
+      <!-- Plafond mensuel de l'espace (réglé dans Paramètres → Coûts) -->
+      <div v-if="monthBudget !== null" class="mb-3">
+        <div class="mb-1 text-sm">
+          {{ t('costDashboard.budget.progress', {
+            spent: money(dash.month_spent || 0, dash.currency, locale),
+            budget: money(dash.monthly_budget || 0, dash.currency, locale),
+          }) }}
+        </div>
+        <Progress :model-value="Math.min(monthBudget, 100)" :class="budgetTone"
+          :aria-label="t('costDashboard.budget.progress', {
+            spent: money(dash.month_spent || 0, dash.currency, locale),
+            budget: money(dash.monthly_budget || 0, dash.currency, locale),
+          })" />
+      </div>
+
       <Alert v-if="dash.unpriced_models?.length" class="mb-3">
         <CircleAlertIcon />
         <AlertDescription class="block">
@@ -112,6 +127,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -123,6 +139,7 @@ import { useUIStore } from '@/stores/ui'
 import {
   COST_PERIODS,
   barRatios,
+  budgetPercent,
   cleanPrices,
   compactNumber,
   defaultCostConfig,
@@ -146,6 +163,14 @@ const error = ref('')
 
 const hasPrices = computed(() => Object.keys(savedConfig.value.prices).length > 0)
 const ratios = computed(() => (dash.value ? barRatios(dash.value.by_day, hasPrices.value) : []))
+const monthBudget = computed(() => budgetPercent(dash.value?.month_spent, dash.value?.monthly_budget))
+// Same thresholds as before: red from 100 %, orange from 80 %.
+const budgetTone = computed(() => {
+  const v = monthBudget.value ?? 0
+  if (v >= 100) return 'bg-destructive/20 [&_[data-slot=progress-indicator]]:bg-destructive'
+  if (v >= 80) return 'bg-warning/20 [&_[data-slot=progress-indicator]]:bg-warning'
+  return ''
+})
 
 const onPeriod = (value: unknown) => {
   // A toggle group can be emptied by clicking the active item: keep the current period then.

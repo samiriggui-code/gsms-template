@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clone veille Tencent sous research/ (non versionné — voir research/README.md).
+# Clone veille (Tencent, Bifrost, Wanwu) sous research/ (non versionné — voir research/README.md).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,6 +11,8 @@ declare -A REPOS=(
   [timsdk]="https://github.com/TencentCloud/TIMSDK.git|00fb559"
   [tencentmeeting-cli]="https://github.com/TencentCloud/tencentmeeting-cli.git|bd9ab53"
   [tencentcloud-speech-sdk-go]="https://github.com/TencentCloud/tencentcloud-speech-sdk-go.git|257f9f5"
+  [bifrost]="https://github.com/maximhq/bifrost.git|d044492"
+  [wanwu]="https://github.com/UnicomAI/wanwu.git|b0f7098"
 )
 
 clone_or_checkout() {

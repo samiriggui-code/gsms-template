@@ -161,6 +161,8 @@ type sessionService struct {
 	background          *BackgroundWork
 	// auditLog records the guardrails that fire on questions and answers.
 	auditLog interfaces.AuditLogService
+	// usage reads what the workspace spent this month, for its budget.
+	usage *UsageDashboardService
 }
 
 // NewSessionService creates a new session service instance with all required dependencies
@@ -182,6 +184,7 @@ func NewSessionService(cfg *config.Config,
 	busyGate *SessionBusyGate,
 	backgroundWork *BackgroundWork,
 	auditLog interfaces.AuditLogService,
+	usage *UsageDashboardService,
 ) interfaces.SessionService {
 	return &sessionService{
 		cfg:                   cfg,
@@ -202,6 +205,7 @@ func NewSessionService(cfg *config.Config,
 		busyGate:              busyGate,
 		background:            backgroundWork,
 		auditLog:              auditLog,
+		usage:                 usage,
 	}
 }
 

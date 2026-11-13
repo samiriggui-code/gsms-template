@@ -13,6 +13,8 @@ Clones et notes de veille pour l’adaptation du template — **sans impact sur 
 | [`timsdk/`](./timsdk/) | [TencentCloud/TIMSDK](https://github.com/TencentCloud/TIMSDK) | Hub **Tencent Cloud Chat / IM** (UIKit + Core SDK multi-plateformes) — veille pour messagerie temps réel, push, canaux ; liens vers repos Web (React/Vue), mobile, etc. |
 | [`tencentmeeting-cli/`](./tencentmeeting-cli/) | [TencentCloud/tencentmeeting-cli](https://github.com/TencentCloud/tencentmeeting-cli) | CLI **腾讯会议** (`tmeet`) : OAuth2, réunions, enregistrements, transcripts, comptes-rendus — référence pour intégrations visio / calendrier côté GIS. |
 | [`tencentcloud-speech-sdk-go/`](./tencentcloud-speech-sdk-go/) | [TencentCloud/tencentcloud-speech-sdk-go](https://github.com/TencentCloud/tencentcloud-speech-sdk-go) | SDK Go **ASR + TTS** Tencent ; focus veille **synthèse vocale** dans [`tts/`](./tencentcloud-speech-sdk-go/tts/) (`speechsynthesizer.go`, WebSocket). |
+| [`bifrost/`](./bifrost/) | [maximhq/bifrost](https://github.com/maximhq/bifrost) | Passerelle LLM en Go : bascule entre fournisseurs, budgets, cache. **Porté** : le classement des erreurs des fournisseurs (`core/failureclass.go`) dans `internal/models/failover/` (modèle de secours). L'idée du budget est reprise dans le plafond mensuel des coûts, réécrite sur notre usage. |
+| [`wanwu/`](./wanwu/) | [UnicomAI/wanwu](https://github.com/UnicomAI/wanwu) | Plateforme d'agents multi-tenant en Go (China Unicom). **Porté** : la vérification des mots sensibles dans le flux de la réponse (`internal/bff-service/service/sensitive_check.go`) dans `internal/guardrails/stream.go`. |
 
 ## Licences (vérifiées le 31 oct. 2026, aux commits épinglés)
 
@@ -22,6 +24,8 @@ Clones et notes de veille pour l’adaptation du template — **sans impact sur 
 | `tencentmeeting-cli` @ `bd9ab53` | **MIT** (même format que ci-dessus) | Oui, mêmes conditions. |
 | `tencentcloud-sdk-go` @ `779c9a6` | **Apache-2.0** (pas de fichier `NOTICE`) | Oui, comme dépendance Go (`go get`) de préférence. Si on copie du code : garder l’en-tête de licence et signaler les modifications. |
 | `tencentcloud-speech-sdk-go` @ `257f9f5` | **Apache-2.0** (pas de fichier `NOTICE`) | Oui, mêmes conditions. |
+| `bifrost` @ `d044492` | **Apache-2.0** (© 2025 H3 Labs Inc., pas de fichier `NOTICE`) | Oui. Code adapté avec en-tête d'origine et mention des modifications ; licence dans `licenses/bifrost-Apache-2.0.txt`, entrée dans `THIRD_PARTY_NOTICES.md`. |
+| `wanwu` @ `b0f7098` | **Apache-2.0** (© 2025 China Unicom Data Intelligence, fichier `NOTICE` à reprendre) | Oui, mêmes conditions ; `NOTICE` reproduit dans `licenses/wanwu-NOTICE.txt`. |
 | `timsdk` @ `00fb559` | **Aucune licence à la racine** → tous droits réservés par défaut. Seul `iOS/TUIKit/TUIRoomKit/` porte une licence MIT ; les `Pods/` iOS sont des tiers avec leurs propres licences. | **Non.** Lecture seule. Pour un canal TIM dans `internal/im/`, écrire le client à partir de la documentation de l’API REST Tencent Cloud Chat, sans copier de code du dépôt. |
 
 ## Récupérer les clones (PC portable ou nouvelle machine)
@@ -42,6 +46,8 @@ git -C research/tencentcloud-sdk-go pull --ff-only
 git -C research/timsdk pull --ff-only
 git -C research/tencentmeeting-cli pull --ff-only
 git -C research/tencentcloud-speech-sdk-go pull --ff-only
+git -C research/bifrost pull --ff-only
+git -C research/wanwu pull --ff-only
 ```
 
 ## Code déjà dans le repo (pas dans `research/`)

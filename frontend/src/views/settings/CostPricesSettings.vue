@@ -26,6 +26,20 @@
           theme="normal" size="small" class="price-input" />
       </template>
     </t-table>
+    <!-- Monthly budget -->
+    <div class="budget">
+      <h3>{{ t('costDashboard.budget.title') }}</h3>
+      <p class="section-description">{{ t('costDashboard.budget.description') }}</p>
+      <div class="budget-row">
+        <span>{{ t('costDashboard.budget.amount', { currency: config.currency }) }}</span>
+        <t-input-number v-model="config.monthly_budget" :min="0" :max="10000000" :decimal-places="2"
+          theme="normal" size="small" class="price-input" :placeholder="t('costDashboard.budget.none')" />
+      </div>
+      <t-radio-group v-model="config.budget_action" class="budget-actions">
+        <t-radio value="log">{{ t('costDashboard.budget.log') }}</t-radio>
+        <t-radio value="block">{{ t('costDashboard.budget.block') }}</t-radio>
+      </t-radio-group>
+    </div>
     <div class="actions">
       <t-button theme="primary" :loading="saving" :disabled="!dirty" @click="savePrices">
         {{ t('costDashboard.savePrices') }}
@@ -81,12 +95,24 @@ const priceRows = computed(() => {
   return rows.sort((a, b) => Number(b.used) - Number(a.used) || a.name.localeCompare(b.name))
 })
 
-const nextConfig = (): CostConfig => ({ currency: config.currency, prices: cleanPrices(prices) })
+const nextConfig = (): CostConfig => ({
+  currency: config.currency,
+  prices: cleanPrices(prices),
+  monthly_budget: Math.max(0, Number(config.monthly_budget) || 0),
+  budget_action: config.budget_action === 'block' ? 'block' : 'log',
+})
 const dirty = computed(() => JSON.stringify(nextConfig()) !== JSON.stringify(savedConfig.value))
 
 const applyConfig = (cfg: CostConfig) => {
-  savedConfig.value = { currency: cfg.currency || 'EUR', prices: cleanPrices(cfg.prices || {}) }
+  savedConfig.value = {
+    currency: cfg.currency || 'EUR',
+    prices: cleanPrices(cfg.prices || {}),
+    monthly_budget: Math.max(0, Number(cfg.monthly_budget) || 0),
+    budget_action: cfg.budget_action === 'block' ? 'block' : 'log',
+  }
   config.currency = savedConfig.value.currency
+  config.monthly_budget = savedConfig.value.monthly_budget
+  config.budget_action = savedConfig.value.budget_action
   for (const key of Object.keys(prices)) prices[key] = { input_per_million: 0, output_per_million: 0 }
   for (const [id, p] of Object.entries(savedConfig.value.prices)) prices[id] = { ...p }
 }
@@ -155,6 +181,28 @@ onMounted(() => void load())
 
 .price-input {
   width: 130px;
+}
+
+.budget {
+  margin-top: 24px;
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: var(--app-text-lg);
+  }
+}
+
+.budget-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
 }
 
 .used-tag {

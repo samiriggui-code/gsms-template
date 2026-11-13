@@ -358,6 +358,17 @@ Modifier les paramètres par défaut de l'espace ne remplacera pas en masse la c
 
 Sur la même page, vous pouvez également choisir le service de recherche en ligne par défaut, à condition que le déploiement prenne en charge la recherche en ligne et que le service soit configuré. Il utilise les étiquettes par défaut du service de recherche, et l'adresse de connexion ainsi que les identifiants sont toujours gérés dans [Paramètres de recherche en ligne](11-web-search.md). L'interface et les champs complets sont disponibles dans [API des paramètres par défaut de l'espace](../04-api/02-api-tenant.md#default-settings).
 
+## Modèle de secours {#modele-de-secours}
+
+Un modèle de chat peut nommer un **modèle de secours** (fenêtre d'édition du modèle → « Modèle de secours »), choisi parmi les modèles de chat de l'espace. Quand le modèle échoue **avant** de répondre, le modèle de secours répond à sa place : crédit épuisé, clé refusée, limite de débit, modèle retiré, fournisseur en panne ou injoignable. Seule une question abandonnée par l'utilisateur ne bascule pas.
+
+- Une réponse déjà commencée n'est jamais reprise : on ne colle pas deux réponses de deux modèles.
+- Un seul niveau : le modèle de secours de votre modèle de secours n'est pas suivi.
+- Un modèle de secours supprimé ou mal configuré est ignoré : il n'empêche jamais le modèle principal de répondre.
+- Le journal du serveur indique la bascule et sa raison (`[Fallback] ... failed (quota), switching to ...`). Dans le tableau des coûts, la réponse reste comptée au modèle principal.
+
+La reconnaissance des erreurs (crédit, clé, limite de débit, modèle introuvable…) reprend les règles de la passerelle open source Bifrost (Apache 2.0).
+
 ## Voir les citations et ajuster la configuration
 
 Les bases de connaissances et les agents conservent des références au modèle. Il est nécessaire de vérifier les détails des dépendances avant de supprimer un modèle ; les modèles intégrés sont gérés par la configuration YAML et doivent être maintenus dans le fichier de configuration.

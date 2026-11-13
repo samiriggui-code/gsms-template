@@ -30,11 +30,16 @@ func (s *sessionService) guardQuestion(
 		return false, logQuery
 	}
 	cfg := s.workspaceGuardrails(ctx, req.Session.TenantID)
+	if cfg.Mode != types.GuardrailsModeOff && cfg.MaskPersonalData {
+		logQuery, _ = guardrails.MaskPersonalData(req.Query)
+	}
+	// The monthly budget is checked first and whatever the guardrails mode:
+	// a refused question costs nothing.
+	if s.guardBudget(ctx, req, eventBus, agentMode) {
+		return true, logQuery
+	}
 	if cfg.Mode == types.GuardrailsModeOff {
 		return false, logQuery
-	}
-	if cfg.MaskPersonalData {
-		logQuery, _ = guardrails.MaskPersonalData(req.Query)
 	}
 	if cfg.DetectPromptLeak && eventBus != nil && req.CustomAgent != nil {
 		s.watchPromptLeak(ctx, req, eventBus, req.CustomAgent.Config.SystemPrompt)
@@ -42,6 +47,7 @@ func (s *sessionService) guardQuestion(
 
 	result := guardrails.CheckInput(cfg, req.Query)
 	if len(result.Findings) == 0 {
+		s.watchAnswerTerms(ctx, req, eventBus, cfg)
 		return false, logQuery
 	}
 	refused = cfg.Mode == types.GuardrailsModeBlock && result.Blocking()
@@ -51,6 +57,9 @@ func (s *sessionService) guardQuestion(
 
 	if cfg.Mode == types.GuardrailsModeBlock {
 		req.Query = result.Masked
+	}
+	if !refused {
+		s.watchAnswerTerms(ctx, req, eventBus, cfg)
 	}
 	if refused {
 		message := cfg.BlockedMessage

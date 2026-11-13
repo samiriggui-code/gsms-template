@@ -110,11 +110,46 @@ type Event struct {
 // EventHandler is a function that handles events
 type EventHandler func(ctx context.Context, event Event) error
 
+// Interceptor sees an event before any handler does and returns the events
+// to deliver in its place: none drops the event, one passes it on, changed
+// or not, and more deliver each in turn. It runs synchronously in the
+// emitter's goroutine, in both modes, so the order of a stream is kept.
+type Interceptor func(ctx context.Context, event Event) []Event
+
 // EventBus manages event publishing and subscription
 type EventBus struct {
-	mu        sync.RWMutex
-	handlers  map[EventType][]EventHandler
-	asyncMode bool // 是否异步处理事件
+	mu           sync.RWMutex
+	handlers     map[EventType][]EventHandler
+	interceptors map[EventType][]Interceptor
+	asyncMode    bool // 是否异步处理事件
+}
+
+// Intercept registers an interceptor for an event type. Interceptors run in
+// the order they were registered, each on what the previous one returned.
+func (eb *EventBus) Intercept(eventType EventType, fn Interceptor) {
+	eb.mu.Lock()
+	defer eb.mu.Unlock()
+	if eb.interceptors == nil {
+		eb.interceptors = make(map[EventType][]Interceptor)
+	}
+	eb.interceptors[eventType] = append(eb.interceptors[eventType], fn)
+}
+
+// intercept runs the interceptors of the event's type and returns what to
+// deliver. Without interceptors it is the event itself.
+func (eb *EventBus) intercept(ctx context.Context, event Event) []Event {
+	eb.mu.RLock()
+	fns := eb.interceptors[event.Type]
+	eb.mu.RUnlock()
+	events := []Event{event}
+	for _, fn := range fns {
+		var next []Event
+		for _, evt := range events {
+			next = append(next, fn(ctx, evt)...)
+		}
+		events = next
+	}
+	return events
 }
 
 // NewEventBus creates a new EventBus instance
@@ -158,7 +193,16 @@ func (eb *EventBus) Emit(ctx context.Context, event Event) error {
 	if event.ID == "" {
 		event.ID = uuid.New().String()
 	}
+	for _, evt := range eb.intercept(ctx, event) {
+		if err := eb.deliver(ctx, evt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
+// deliver hands one event to the handlers of its type.
+func (eb *EventBus) deliver(ctx context.Context, event Event) error {
 	eb.mu.RLock()
 	handlers, exists := eb.handlers[event.Type]
 	eb.mu.RUnlock()
@@ -202,7 +246,16 @@ func (eb *EventBus) EmitAndWait(ctx context.Context, event Event) error {
 	if event.ID == "" {
 		event.ID = uuid.New().String()
 	}
+	for _, evt := range eb.intercept(ctx, event) {
+		if err := eb.deliverAndWait(ctx, evt); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
+// deliverAndWait hands one event to the handlers of its type and waits.
+func (eb *EventBus) deliverAndWait(ctx context.Context, event Event) error {
 	eb.mu.RLock()
 	handlers, exists := eb.handlers[event.Type]
 	eb.mu.RUnlock()
@@ -270,4 +323,5 @@ func (eb *EventBus) Clear() {
 	defer eb.mu.Unlock()
 
 	eb.handlers = make(map[EventType][]EventHandler)
+	eb.interceptors = nil
 }

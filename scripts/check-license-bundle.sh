@@ -38,6 +38,7 @@ done < licenses/sources/modules.tsv
 
 for file in LICENSE THIRD_PARTY_NOTICES.md licenses/OpenCC-Apache-2.0.txt \
     licenses/go-sql-driver-mysql-MPL-2.0.txt licenses/go-m1cpu-MPL-2.0.txt \
-    licenses/Wails-MIT.txt; do
+    licenses/Wails-MIT.txt licenses/bifrost-Apache-2.0.txt \
+    licenses/wanwu-Apache-2.0.txt licenses/wanwu-NOTICE.txt; do
     test -s "${file}"
 done

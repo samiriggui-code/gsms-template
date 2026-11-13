@@ -303,7 +303,7 @@
 
     <!-- 模型编辑器抽屉 -->
     <ModelEditorDialog v-model:visible="showDialog" :model-type="currentModelType" :model-data="editingModel"
-      :draft="modelDraft" :save-model="handleModelSave" />
+      :draft="modelDraft" :save-model="handleModelSave" :chat-models="fallbackChatModels" />
     <ModelDebugDrawer v-model:visible="showDebugDrawer" :models="allModels" />
 
   </div>
@@ -427,6 +427,7 @@ function convertToLegacyFormat(model: ModelConfig) {
     supportsVision: model.parameters.supports_vision || false,
     contextWindow: model.parameters.context_window || undefined,
     maxConcurrency: model.parameters.max_concurrency,
+    fallbackModelId: model.parameters.fallback_model_id || '',
     maxOutputTokens: model.parameters.max_output_tokens || undefined,
     customHeaders: model.parameters.custom_headers
       ? Object.entries(model.parameters.custom_headers).map(([key, value]) => ({ key, value: String(value) }))
@@ -447,6 +448,11 @@ function convertToLegacyFormat(model: ModelConfig) {
 
 // 平铺 + 过滤
 const allLegacyModels = computed(() => allModels.value.map(convertToLegacyFormat))
+
+// Chat models a chat model may fall back to (see ModelEditorDialog).
+const fallbackChatModels = computed(() => allModels.value
+  .filter(m => m.type === 'KnowledgeQA' && m.id)
+  .map(m => ({ id: m.id as string, name: m.display_name || m.name })))
 const filteredModels = computed(() => allLegacyModels.value.filter(model =>
   (activeTypeFilter.value === 'all' || model._modelType === activeTypeFilter.value)
   && matchesResourceQuery({ name: modelDisplayName(model), description: vendorLabel(model) }, modelQuery.value),
@@ -759,6 +765,9 @@ const handleModelSave = async (modelData: any) => {
         ...(['chat', 'embedding', 'vllm'].includes(saveType)
           && Number(modelData.maxConcurrency) > 0
           ? { max_concurrency: Number(modelData.maxConcurrency) }
+          : {}),
+        ...(saveType === 'chat' && modelData.fallbackModelId
+          ? { fallback_model_id: modelData.fallbackModelId }
           : {})
       }
     }

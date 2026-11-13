@@ -3,10 +3,12 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/Tencent/WeKnora/internal/event"
+	"github.com/Tencent/WeKnora/internal/guardrails"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/stretchr/testify/require"
 )
@@ -157,3 +159,60 @@ func TestGuardQuestionRecordsAnAnswerThatCopiesTheSystemPrompt(t *testing.T) {
 	require.Equal(t, []any{"prompt_leak"}, details["kinds"])
 	require.Equal(t, "agent-1", details["agent_id"])
 }
+
+func streamAnswer(t *testing.T, bus *event.EventBus, chunks ...string) {
+	t.Helper()
+	for i, c := range chunks {
+		require.NoError(t, bus.Emit(context.Background(), event.Event{
+			ID: "ans-1", Type: event.EventAgentFinalAnswer, SessionID: "s-1",
+			Data: event.AgentFinalAnswerData{Content: c, Done: i == len(chunks)-1},
+		}))
+	}
+	require.NoError(t, bus.Emit(context.Background(), event.Event{
+		Type: event.EventAgentComplete, SessionID: "s-1",
+		Data: event.AgentCompleteData{FinalAnswer: strings.Join(chunks, "")},
+	}))
+}
+
+func TestBlockedTermInAnswerBlockModeRetractsTheAnswer(t *testing.T) {
+	audit := &guardrailsAuditCapture{}
+	s := &sessionService{auditLog: audit}
+	bus := event.NewEventBus()
+	var replaced []bool
+	bus.On(event.EventAgentFinalAnswer, func(_ context.Context, evt event.Event) error {
+		replaced = append(replaced, evt.Data.(event.AgentFinalAnswerData).Replace)
+		return nil
+	})
+	answers, completes := collectAnswers(bus)
+	cfg := types.DefaultGuardrailsConfig()
+	cfg.Mode = types.GuardrailsModeBlock
+	cfg.BlockedTerms = []string{"code promo"}
+	refused, _ := s.guardQuestion(guardrailsTestContext(&cfg), guardrailsTestRequest("Une réduction ?"), bus, true)
+	require.False(t, refused)
+
+	streamAnswer(t, bus, "Utilisez le co", "de pro", "mo NOEL. ", "Bonne journée")
+	require.Equal(t, []string{"Utilisez le co", "de pro", guardrailsDefaultMessage()}, *answers,
+		"the chunk that completes the term is replaced, the rest is dropped")
+	require.Equal(t, []bool{false, false, true}, replaced)
+	require.Equal(t, guardrailsDefaultMessage(), (*completes)[0].FinalAnswer)
+	require.Len(t, audit.entries, 1)
+	require.Equal(t, types.AuditOutcomeDenied, audit.entries[0].Outcome)
+}
+
+func TestBlockedTermInAnswerLogModeOnlyRecords(t *testing.T) {
+	audit := &guardrailsAuditCapture{}
+	s := &sessionService{auditLog: audit}
+	bus := event.NewEventBus()
+	answers, completes := collectAnswers(bus)
+	cfg := types.DefaultGuardrailsConfig()
+	cfg.BlockedTerms = []string{"code promo"}
+	s.guardQuestion(guardrailsTestContext(&cfg), guardrailsTestRequest("Une réduction ?"), bus, true)
+
+	streamAnswer(t, bus, "Le code promo ", "NOEL", " marche.")
+	require.Equal(t, []string{"Le code promo ", "NOEL", " marche."}, *answers)
+	require.Equal(t, "Le code promo NOEL marche.", (*completes)[0].FinalAnswer)
+	require.Len(t, audit.entries, 1)
+	require.Equal(t, types.AuditOutcomeSuccess, audit.entries[0].Outcome)
+}
+
+func guardrailsDefaultMessage() string { return guardrails.DefaultBlockedMessage }
