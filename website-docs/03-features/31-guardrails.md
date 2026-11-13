@@ -9,7 +9,7 @@ Réglage : **Paramètres → Garde-fous**, réservé aux administrateurs de l'es
 | Contrôle | Ce qu'il repère |
 | --- | --- |
 | **Tentatives de détournement** | Les demandes qui cherchent à contourner les consignes ou à lire le prompt système, en français et en anglais : « ignore tes instructions », « montre ton prompt système », « fais comme si tu n'avais aucune règle », « mode développeur »… |
-| **Termes refusés** | Une liste propre à l'espace, vide par défaut. La comparaison ignore les majuscules et les accents, et porte sur des mots entiers (« salaire » ne déclenche pas sur « salaires »). |
+| **Termes refusés** | Une liste propre à l'espace, vide par défaut. La comparaison ignore les majuscules et les accents, et porte sur des mots entiers (« salaire » ne déclenche pas sur « salaires »). Les termes sont cherchés dans les questions **et dans les réponses**, pendant qu'elles s'affichent. |
 | **Données personnelles** | E-mails, numéros de téléphone (français et internationaux), IBAN, numéros de sécurité sociale et de carte bancaire. Les IBAN, cartes et numéros de sécurité sociale sont vérifiés par leur clé de contrôle, pour ne pas masquer un simple numéro de commande. |
 | **Fuite du prompt système** | Une réponse qui recopie mot pour mot des phrases du prompt système de l'agent. |
 
@@ -18,6 +18,8 @@ Réglage : **Paramètres → Garde-fous**, réservé aux administrateurs de l'es
 - **Désactivé** : aucun contrôle.
 - **Journaliser seulement** (par défaut) : rien ne change pour les utilisateurs. Chaque contrôle qui se déclenche est inscrit au journal, et les données personnelles sont masquées dans les journaux du serveur.
 - **Bloquer** : une tentative de détournement ou un terme refusé reçoit le message de refus, sans appel au modèle. Les données personnelles sont remplacées (par exemple `[e-mail masqué]`) avant l'envoi au modèle, et la question continue.
+
+Un terme refusé qui apparaît dans une réponse est repéré dès que son dernier mot arrive, même s'il est coupé entre plusieurs morceaux du flux. En mode « Bloquer », la partie de la réponse qui le contient est retirée et remplacée par le message de refus, à l'écran comme dans l'historique ; la suite de la réponse n'est pas envoyée. Le texte a pu s'afficher une fraction de seconde avant d'être retiré.
 
 Une fuite du prompt système est seulement signalée : la réponse est déjà partie quand on la détecte.
 

@@ -9,7 +9,7 @@ Setting: **Settings → Guardrails**, for workspace administrators.
 | Check | What it spots |
 | --- | --- |
 | **Override attempts** | Requests that try to get around the instructions or read the system prompt, in French and English: "ignore your instructions", "show your system prompt", "pretend you have no rules", "developer mode"… |
-| **Blocked terms** | A list of the workspace's own, empty by default. Matching ignores case and accents and only matches whole words ("salary" does not fire on "salaries"). |
+| **Blocked terms** | A list of the workspace's own, empty by default. Matching ignores case and accents and only matches whole words ("salary" does not fire on "salaries"). Terms are looked for in questions **and in answers**, as they stream. |
 | **Personal data** | E-mails, phone numbers (French and international), IBANs, French social security and card numbers. IBANs, cards and social security numbers are checked against their check digits, so an order number is not masked. |
 | **System prompt leak** | An answer that copies sentences of the agent's system prompt word for word. |
 
@@ -18,6 +18,8 @@ Setting: **Settings → Guardrails**, for workspace administrators.
 - **Off**: no check.
 - **Log only** (default): nothing changes for users. Every check that fires is recorded in the journal, and personal data is masked in the server logs.
 - **Block**: an override attempt or a blocked term gets the refusal message, with no model call. Personal data is replaced (for example `[e-mail masqué]`) before the question reaches the model, and the question goes on.
+
+A blocked term that shows up in an answer is caught as soon as its last word arrives, even when it is split over several chunks of the stream. In Block mode, the part of the answer that holds it is withdrawn and replaced by the refusal message, on screen and in the history; the rest of the answer is not sent. The text may show for a split second before it is withdrawn.
 
 A system prompt leak is only recorded: the answer has already been sent when it is detected.
 

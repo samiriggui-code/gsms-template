@@ -47,6 +47,7 @@ func (s *sessionService) guardQuestion(
 
 	result := guardrails.CheckInput(cfg, req.Query)
 	if len(result.Findings) == 0 {
+		s.watchAnswerTerms(ctx, req, eventBus, cfg)
 		return false, logQuery
 	}
 	refused = cfg.Mode == types.GuardrailsModeBlock && result.Blocking()
@@ -56,6 +57,9 @@ func (s *sessionService) guardQuestion(
 
 	if cfg.Mode == types.GuardrailsModeBlock {
 		req.Query = result.Masked
+	}
+	if !refused {
+		s.watchAnswerTerms(ctx, req, eventBus, cfg)
 	}
 	if refused {
 		message := cfg.BlockedMessage
