@@ -2850,7 +2850,7 @@ const drawerConfirmText = computed(() => {
 .resource-picker__list {
   .ds-inset-panel();
   min-height: 360px;
-  max-height: min(calc(100vh - 260px), 600px);
+  max-height: min(calc(100vh / var(--app-zoom, 1) - 260px), 600px);
   overflow-y: auto;
   padding: 4px 6px;
   overscroll-behavior: contain;

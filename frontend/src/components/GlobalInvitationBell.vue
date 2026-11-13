@@ -421,7 +421,7 @@ async function clearRead() {
   flex-direction: column;
   gap: 10px;
   width: min(352px, calc(100vw - 32px));
-  max-height: calc(100dvh - 40px);
+  max-height: calc(100dvh / var(--app-zoom, 1) - 40px);
   overflow-y: auto;
   padding: 12px;
   margin: -12px;
@@ -514,7 +514,7 @@ async function clearRead() {
   width: min(380px, calc(100vw - 32px));
   display: flex;
   flex-direction: column;
-  max-height: min(560px, calc(100vh - 48px));
+  max-height: min(560px, calc(100vh / var(--app-zoom, 1) - 48px));
   color: var(--td-text-color-primary);
   font-family: var(--app-font-family);
   font-size: var(--app-text-md);

@@ -324,7 +324,7 @@ async function submit() {
 <style lang="less">
 // Dialogue (téléporté sous <body>) : corps qui défile, pied toujours visible ; plein écran sur téléphone.
 .pk-action-dialog {
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh / var(--app-zoom, 1) - 48px);
   display: flex;
   flex-direction: column;
   .t-dialog__header { flex-shrink: 0; }

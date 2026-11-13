@@ -10,7 +10,8 @@ const styles = overlay.slice(overlay.indexOf('<style'))
 
 test('the voice screen fills a phone and keeps clear of the notch and the home bar', () => {
   assert.match(styles, /\.voice-overlay\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?inset:\s*0;/)
-  assert.match(styles, /min-height:\s*100dvh;/)
+  // 100dvh divisé par le zoom de la taille de police (useFont), sinon « Petite » raccourcit l'écran.
+  assert.match(styles, /min-height:\s*calc\(100dvh \/ var\(--app-zoom, 1\)\);/)
   for (const side of ['top', 'right', 'bottom', 'left']) {
     assert.match(styles, new RegExp(`env\\(safe-area-inset-${side}\\)`), side)
   }

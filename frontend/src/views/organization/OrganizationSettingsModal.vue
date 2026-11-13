@@ -2934,7 +2934,7 @@ watch(addMemberPopupVisible, (visible) => {
 
   @media (max-width: 640px) {
     padding: 12px;
-    .settings-modal { height: 680px; max-height: calc(100dvh - 24px); }
+    .settings-modal { height: 680px; max-height: calc(100dvh / var(--app-zoom, 1) - 24px); }
     .settings-container { flex-direction: column; }
     .settings-sidebar { width: 100%; border-right: 0; border-bottom: 1px solid var(--td-component-stroke); }
     .sidebar-header { padding-right: 52px; border-bottom: 0; }

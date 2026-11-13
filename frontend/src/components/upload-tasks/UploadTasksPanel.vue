@@ -376,7 +376,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   width: 380px;
   max-width: calc(100vw - var(--app-space-8));
-  max-height: calc(100vh - var(--app-space-10) * 2);
+  max-height: calc(100vh / var(--app-zoom, 1) - var(--app-space-10) * 2);
   overflow: hidden;
   border: 1px solid var(--td-component-stroke);
   border-radius: var(--app-radius-xl);

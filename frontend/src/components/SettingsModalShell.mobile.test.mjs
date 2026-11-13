@@ -13,7 +13,7 @@ test('settings shell reads props only after defineProps (no ReferenceError on mo
 })
 
 test('settings shell shows a sticky top bar on mobile with room for the close button', () => {
-  assert.match(shell, /\.settings-mobile-sections-toggle \{[\s\S]*?position: sticky;[\s\S]*?padding: 0 56px 0 16px;/)
+  assert.match(shell, /.settings-mobile-sections-toggle \{[\s\S]*?position: relative;[\s\S]*?padding: 0 56px 0 16px;/)
   assert.match(shell, /\.close-btn \{\s*top: max\(4px, env\(safe-area-inset-top\)\);/)
 })
 
@@ -41,4 +41,14 @@ test('an unavailable automation template names what is missing and links to it',
   assert.match(automationTemplates, /espaceIa\.automations\.missingNeeds/)
   assert.match(automationTemplates, /@click="openSetup\(need\)"/)
   assert.match(espaceIaFr, /knowledge: 'au moins une base de connaissances'/)
+})
+
+const useFont = readFileSync(new URL('../composables/useFont.ts', import.meta.url), 'utf8')
+const settingsView = readFileSync(new URL('../views/settings/Settings.vue', import.meta.url), 'utf8')
+
+test('font size zoom does not shrink full-height panels (Petite cut the settings at 87 %)', () => {
+  assert.match(useFont, /setProperty\('--app-zoom', scale\)/)
+  assert.match(shell, /align-self: stretch;/)
+  assert.match(shell, /max-height: calc\(100vh \/ var\(--app-zoom, 1\) - 40px\)/)
+  assert.doesNotMatch(settingsView, /settings-modal-shell--platform-mobile > \.settings-modal \{[^}]*height: 100dvh/)
 })

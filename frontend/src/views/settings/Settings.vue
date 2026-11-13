@@ -639,7 +639,8 @@ onUnmounted(() => {
 
 .settings-modal-shell.all-settings-overlay.settings-modal-shell--platform-mobile > .settings-modal {
   max-width: none;
-  height: 100dvh;
+  // Pas de 100dvh : multiplié par le zoom de la taille de police (voir SettingsModalShell).
+  height: auto;
 }
 
 </style>

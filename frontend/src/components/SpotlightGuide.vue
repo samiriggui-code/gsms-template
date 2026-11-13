@@ -464,7 +464,7 @@ defineExpose({ open, close })
   border: 1px solid var(--td-component-stroke);
   box-shadow: 0 20px 48px rgba(0, 0, 0, 0.18);
   color: var(--td-text-color-primary);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100vh / var(--app-zoom, 1) - 32px);
   overflow-y: auto;
   transition:
     top 0.28s cubic-bezier(0.4, 0, 0.2, 1),

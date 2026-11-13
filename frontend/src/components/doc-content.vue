@@ -2845,7 +2845,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 
 .chunk-history-popup {
   width: min(560px, calc(100vw - 32px));
-  max-height: min(620px, calc(100vh - 96px));
+  max-height: min(620px, calc(100vh / var(--app-zoom, 1) - 96px));
   overflow: hidden;
   border-radius: var(--app-radius-sm);
   background: var(--td-bg-color-container);
@@ -2886,7 +2886,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 }
 
 .chunk-history-popup-list {
-  max-height: min(520px, calc(100vh - 180px));
+  max-height: min(520px, calc(100vh / var(--app-zoom, 1) - 180px));
   overflow-y: auto;
 }
 
@@ -3046,7 +3046,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 .chunk-context-popup,
 .chunk-questions-popup {
   width: min(520px, calc(100vw - 32px));
-  max-height: min(560px, calc(100vh - 96px));
+  max-height: min(560px, calc(100vh / var(--app-zoom, 1) - 96px));
   overflow: hidden;
   border-radius: var(--app-radius-sm);
   background: var(--td-bg-color-container);
@@ -3099,7 +3099,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 }
 
 .chunk-context-popup-body {
-  max-height: min(480px, calc(100vh - 170px));
+  max-height: min(480px, calc(100vh / var(--app-zoom, 1) - 170px));
   padding: 14px 16px;
   overflow: auto;
   color: var(--td-text-color-secondary);
@@ -3107,7 +3107,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 }
 
 .chunk-questions-popup-body {
-  max-height: min(480px, calc(100vh - 170px));
+  max-height: min(480px, calc(100vh / var(--app-zoom, 1) - 170px));
   padding: 0 10px 8px;
   overflow-y: auto;
 }

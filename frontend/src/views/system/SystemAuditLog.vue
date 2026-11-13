@@ -709,7 +709,7 @@ onUnmounted(() => {
 .audit-scroll-area {
   flex: 1 1 auto;
   min-height: 0;
-  max-height: calc(100vh - 260px);
+  max-height: calc(100vh / var(--app-zoom, 1) - 260px);
   overflow-x: hidden;
   overflow-y: auto;
 }

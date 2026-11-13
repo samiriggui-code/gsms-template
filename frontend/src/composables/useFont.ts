@@ -236,6 +236,9 @@ function applyFont() {
     // setProperty is used instead of root.style.zoom because `zoom` is not
     // in the standard CSSStyleDeclaration type.
     root.style.setProperty('zoom', scale)
+    // Exposé aux feuilles de style : 100vh / 100dvh sont eux aussi multipliés par ce zoom, donc une hauteur
+    // « plein écran » s'écrit calc(100dvh / var(--app-zoom, 1)).
+    root.style.setProperty('--app-zoom', scale)
     lastApplied.scale = scale
   }
 }
