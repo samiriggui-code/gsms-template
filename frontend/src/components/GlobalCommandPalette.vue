@@ -876,7 +876,7 @@ onUnmounted(() => {
 .cmdk-settings-popover {
   position: relative;
   width: min(420px, calc(100vw - 32px));
-  max-height: min(680px, calc(100dvh - 140px));
+  max-height: min(680px, calc(100dvh / var(--app-zoom, 1) - 140px));
   overflow-y: auto;
   overscroll-behavior: contain;
   box-sizing: border-box;

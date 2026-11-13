@@ -2552,7 +2552,7 @@ watch(
   display: flex;
   flex-direction: column;
   max-width: 100vw;
-  max-height: 100vh;
+  max-height: calc(100vh / var(--app-zoom, 1));
   height: 100%;
 }
 

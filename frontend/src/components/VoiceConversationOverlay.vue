@@ -184,7 +184,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   flex-direction: column;
   box-sizing: border-box;
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100dvh / var(--app-zoom, 1));
   padding:
     max(var(--app-space-3), env(safe-area-inset-top))
     max(var(--app-space-4), env(safe-area-inset-right))

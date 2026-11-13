@@ -17,9 +17,16 @@
         </div>
         <p class="eia-template__desc">{{ item.draft.description }}</p>
         <p v-if="item.needs" class="eia-template__meta">{{ t('espaceIa.automations.uses', { needs: item.needs }) }}</p>
-        <p v-if="!item.availability.usable" class="eia-template__warn" role="note">
-          <t-icon name="error-circle" size="14px" aria-hidden="true" />{{ t('espaceIa.automations.missing') }}
-        </p>
+        <div v-if="!item.availability.usable" class="eia-template__warn" role="note">
+          <t-icon name="error-circle" size="14px" aria-hidden="true" />
+          <span>
+            {{ t('espaceIa.automations.missingNeeds', { needs: item.missing }) }}
+            <button v-for="need in item.availability.missing.filter(canSetup)" :key="need" type="button" class="eia-template__setup"
+              @click="openSetup(need)">
+              {{ t(`espaceIa.setupLinks.${SETUP_BY_NEED[need]}`) }}
+            </button>
+          </span>
+        </div>
         <p v-else-if="item.limited" class="eia-template__hint" role="note">
           <t-icon name="info-circle" size="14px" aria-hidden="true" />
           {{ t('espaceIa.automations.limited', { needs: item.limited }) }}
@@ -37,7 +44,10 @@
 <script setup lang="ts">
 /** Modèles d'automatisations (automationTemplates.ts) : préremplissent l'éditeur. */
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useUIStore } from '@/stores/ui'
+import { useAuthStore } from '@/stores/auth'
 import type { AutomationInput } from '@/api/automation'
 import EspaceIaGuide from './EspaceIaGuide.vue'
 import { AUTOMATION_TEMPLATES, templateAvailability, templateDraft, type TemplateNeed } from './automationTemplates'
@@ -48,6 +58,19 @@ const { t, locale } = useI18n()
 const { readiness } = useWorkspaceReadiness(['knowledge', 'webSearch'])
 
 const needList = (needs: TemplateNeed[]) => needs.map((need) => t(`espaceIa.needs.${need}`)).join(', ')
+// Ce qui manque, dit avec un article (« au moins une base de connaissances ») pour que le message nomme l'étape.
+const missingList = (needs: TemplateNeed[]) => needs.map((need) => t(`espaceIa.missingNeeds.${need}`)).join(', ')
+
+const router = useRouter()
+const uiStore = useUIStore()
+const authStore = useAuthStore()
+// Comme dans ToolboxGuide : les réglages de la recherche web sont réservés aux administrateurs.
+const canSetup = (need: TemplateNeed) => need === 'knowledge' || authStore.canAccessAllTenants || authStore.hasRole('admin')
+const SETUP_BY_NEED = { knowledge: 'knowledgeBases', webSearch: 'websearch' } as const
+function openSetup(need: TemplateNeed) {
+  if (need === 'knowledge') void router.push('/platform/knowledge-bases')
+  else uiStore.openSettings('websearch')
+}
 
 const cards = computed(() => AUTOMATION_TEMPLATES.map((template) => {
   const availability = templateAvailability(template, readiness)
@@ -57,6 +80,7 @@ const cards = computed(() => AUTOMATION_TEMPLATES.map((template) => {
     draft: templateDraft(template, locale.value),
     needs: needList([...template.requires, ...template.optional]),
     limited: needList(availability.limited),
+    missing: missingList(availability.missing),
   }
 }))
 </script>
@@ -146,6 +170,20 @@ const cards = computed(() => AUTOMATION_TEMPLATES.map((template) => {
 }
 
 .eia-template__warn { color: var(--td-warning-color); }
+
+.eia-template__setup {
+  display: inline;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--td-brand-color);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; }
+}
 .eia-template__hint { color: var(--td-text-color-secondary); }
 
 .eia-template__use { align-self: flex-start; min-height: 32px; margin-top: 4px; }

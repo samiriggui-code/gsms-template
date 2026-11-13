@@ -39,7 +39,7 @@
   padding: 14px 16px;
   min-width: 300px;
   max-width: min(392px, calc(100vw - 24px));
-  max-height: min(480px, calc(100vh - 96px));
+  max-height: min(480px, calc(100vh / var(--app-zoom, 1) - 96px));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

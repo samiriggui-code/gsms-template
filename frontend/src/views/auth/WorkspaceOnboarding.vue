@@ -125,7 +125,7 @@ async function handleLogout() {
 <style scoped lang="less">
 .workspace-onboarding {
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: calc(100dvh / var(--app-zoom, 1));
   display: grid;
   place-items: center;
   padding:

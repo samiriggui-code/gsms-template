@@ -95,6 +95,11 @@ defineExpose({ reload: load })
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 10px;
+  // 390 px : le bouton « Regrouper maintenant » passe sous le titre au lieu d'être coupé.
+  flex-wrap: wrap;
+
+  > :first-child { flex: 1 1 220px; min-width: 0; }
+  > .t-button { flex-shrink: 0; }
 
   h3 {
     margin: 0 0 4px;

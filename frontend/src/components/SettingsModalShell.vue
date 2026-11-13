@@ -48,20 +48,21 @@
             </aside>
 
             <div class="settings-content">
+              <!-- Hors de la zone qui défile : la barre reste visible sans position: sticky (capricieux sous zoom sur iOS). -->
+              <button
+                v-if="uiStore.platformMobile && !settingsMobileNavOpen"
+                type="button"
+                class="settings-mobile-sections-toggle"
+                @click="settingsMobileNavOpen = true"
+              >
+                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+                  <line x1="3" y1="5.5" x2="17" y2="5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                  <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                  <line x1="3" y1="14.5" x2="17" y2="14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+                </svg>
+                <span>{{ $t('general.settings') }}</span>
+              </button>
               <div class="settings-body">
-                <button
-                  v-if="uiStore.platformMobile && !settingsMobileNavOpen"
-                  type="button"
-                  class="settings-mobile-sections-toggle"
-                  @click="settingsMobileNavOpen = true"
-                >
-                  <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
-                    <line x1="3" y1="5.5" x2="17" y2="5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                    <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                    <line x1="3" y1="14.5" x2="17" y2="14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                  </svg>
-                  <span>{{ $t('general.settings') }}</span>
-                </button>
                 <slot />
               </div>
               <div v-if="$slots.footer || $slots['footer-note']" class="settings-footer">
@@ -91,13 +92,6 @@ watch(
   () => uiStore.platformMobile,
   () => {
     settingsMobileNavOpen.value = false
-  },
-)
-
-watch(
-  () => props.visible,
-  (open) => {
-    if (!open) settingsMobileNavOpen.value = false
   },
 )
 
@@ -165,6 +159,14 @@ const emit = defineEmits<{
   (e: 'close'): void
 }>()
 
+// Déclaré après `props` : un watch placé avant lisait `props` trop tôt (ReferenceError au montage).
+watch(
+  () => props.visible,
+  (open) => {
+    if (!open) settingsMobileNavOpen.value = false
+  },
+)
+
 function showBadge(item: SettingsModalNavItem): boolean {
   if (item.badge == null || item.badge === '') return false
   if (typeof item.badge === 'number' && item.badge <= 0) return !!item.showZeroBadge
@@ -194,7 +196,8 @@ function showBadge(item: SettingsModalNavItem): boolean {
     // 1280+ 的笔记本都放得下；更窄的视口由 width: 100% 收缩。
     max-width: 1080px;
     height: 780px;
-    max-height: calc(100vh - 40px);
+    // Divisé par le zoom de la taille de police (useFont) pour rester dans la fenêtre en « Grande ».
+    max-height: calc(100vh / var(--app-zoom, 1) - 40px);
     background: var(--td-bg-color-container);
     border-radius: var(--app-radius-xl);
     box-shadow: var(--td-shadow-3);
@@ -454,19 +457,24 @@ function showBadge(item: SettingsModalNavItem): boolean {
     align-items: stretch;
   }
 
+  // Hauteur prise sur le voile (fixé sur tout l'écran) et non sur 100dvh : la taille de police passe par
+  // un `zoom` sur <html>, qui multiplie aussi 100dvh (« Petite » coupait la fenêtre à 87 % de l'écran).
   .settings-modal {
     max-width: none;
     width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: auto;
+    max-height: none;
+    align-self: stretch;
     border-radius: 0;
   }
 
+  // 390 px : la croix est centrée dans la barre du haut (52 px) au lieu de chevaucher le contenu.
   .close-btn {
-    top: max(12px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
+    top: max(4px, env(safe-area-inset-top));
+    right: max(4px, env(safe-area-inset-right));
     width: 44px;
     height: 44px;
+    z-index: 16;
   }
 
   .settings-container {
@@ -499,15 +507,24 @@ function showBadge(item: SettingsModalNavItem): boolean {
     width: 100%;
   }
 
+  // Barre du haut, hors de la zone qui défile : bouton des sections à gauche, place pour la croix à droite.
   .settings-mobile-sections-toggle {
-    display: inline-flex;
+    position: relative;
+    z-index: 5;
+    flex-shrink: 0;
+    display: flex;
     align-items: center;
     gap: 8px;
-    margin: 0 0 12px;
-    padding: 8px 12px;
-    border: 1px solid var(--td-component-stroke);
-    border-radius: var(--app-radius-md);
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    padding: 0 56px 0 16px;
+    padding-top: env(safe-area-inset-top);
+    border: 0;
+    border-bottom: 1px solid var(--td-component-stroke);
+    border-radius: 0;
     background: var(--td-bg-color-container);
+    text-align: left;
     color: var(--td-text-color-primary);
     font-size: var(--app-text-base);
     font-weight: 500;

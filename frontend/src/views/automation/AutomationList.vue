@@ -398,6 +398,13 @@ onMounted(async () => {
   overflow-y: auto;
   overflow-x: hidden;
   padding-bottom: var(--app-space-8);
+
+  // 390 px : la page entière défile (voir .resource-list-content()).
+  @media (max-width: 720px) {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
 }
 
 .loading-container {
