@@ -32,6 +32,14 @@ Rebuild complet (site + UI) :
 
 Wrapper local : `./scripts/deploy-vps.sh` (SSH alias `vps`, branche `main` par défaut, `GIT_REF=…` pour une autre).
 
+**On ne compile pas sur le VPS.** Par défaut, `deploy-vps.sh` construit les quatre images (site, frontend, app,
+docreader) sur le PC, sur le commit exact de `origin/<GIT_REF>`, avec les réglages de build lus dans le `.env` du
+VPS (liste fermée, aucune clé secrète). Il envoie ensuite au VPS les seules images qui ont changé
+(`docker save | ssh | docker load`). Le VPS récupère le code, sauvegarde les données et redémarre avec
+`deploy-global-it-ss.sh --images-pretes`, c'est-à-dire `up -d --no-build`. Conditions : le dépôt local est
+propre et sur `origin/<GIT_REF>`, et le PC a la même architecture que le VPS (le script le vérifie).
+`--build-sur-vps` garde l'ancien mode, à éviter : la compilation charge le serveur de production.
+
 ## Fichiers Compose
 
 Trois fichiers fusionnés :

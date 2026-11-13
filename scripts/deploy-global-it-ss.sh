@@ -23,7 +23,7 @@ COMPOSE_FILES=(
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/deploy-global-it-ss.sh [--no-cache] [--sans-sauvegarde]
+Usage: ./scripts/deploy-global-it-ss.sh [--no-cache] [--sans-sauvegarde] [--images-pretes]
 
   Validates the three-file Compose stack (includes deploy/docker-compose.traefik.gsms.yml:
   project-prefixed container names, no published app port), builds site,
@@ -34,6 +34,9 @@ Usage: ./scripts/deploy-global-it-ss.sh [--no-cache] [--sans-sauvegarde]
   stops if the backup fails. --sans-sauvegarde skips it (emergencies only). Afterwards, makes sure the
   nightly backup is scheduled (./scripts/installer-sauvegardes.sh). See deploy/sauvegardes.md.
 
+  --images-pretes skips the build: the four gsms-* images were built elsewhere (the PC, through
+  ./scripts/deploy-vps.sh) and loaded with `docker load`. The script stops if one is missing.
+
   GIT_DEPLOY_REF (default: main) selects the branch fast-forwarded before the build.
 
   COMPOSE_PROJECT_NAME (typically globalitss) must be set in .env — not passed on the CLI.
@@ -42,6 +45,7 @@ EOF
 
 NO_CACHE=()
 SANS_SAUVEGARDE=0
+IMAGES_PRETES=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --no-cache)
@@ -50,6 +54,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --sans-sauvegarde)
       SANS_SAUVEGARDE=1
+      shift
+      ;;
+    --images-pretes)
+      IMAGES_PRETES=1
       shift
       ;;
     -h | --help)
@@ -128,8 +136,25 @@ export BUILD_TIME_ARG="${BUILD_TIME:-}" VITE_FRONTEND_COMMIT="${COMMIT_ID:-unkno
 [[ "${GO_VERSION:-unknown}" != unknown ]] && export GO_VERSION_ARG="${GO_VERSION}"
 echo "Build info: version=${VERSION_ARG} commit=${COMMIT_ID_ARG} time=${BUILD_TIME_ARG}"
 
-echo "Building site, frontend, app and docreader (local gsms-* images)…"
-docker compose "${COMPOSE_FILES[@]}" build "${NO_CACHE[@]}" site frontend app docreader
+if [[ "${IMAGES_PRETES}" == 1 ]]; then
+  echo "Images prêtes : pas de build sur ce serveur. Vérification des images chargées…"
+  # config --images also lists dependencies (postgres, redis): keep only the gsms-* images built here.
+  mapfile -t GSMS_IMAGES < <(docker compose "${COMPOSE_FILES[@]}" config --images site frontend app docreader | grep -E '^gsms-' | sort -u)
+  if [[ ${#GSMS_IMAGES[@]} -ne 4 ]]; then
+    echo "Attendu 4 images gsms-*, trouvé ${#GSMS_IMAGES[@]} : ${GSMS_IMAGES[*]:-aucune}" >&2
+    exit 1
+  fi
+  for img in "${GSMS_IMAGES[@]}"; do
+    if ! docker image inspect "${img}" >/dev/null 2>&1; then
+      echo "Image ${img} absente : chargez-la d'abord (./scripts/deploy-vps.sh depuis le PC)." >&2
+      exit 1
+    fi
+    echo "  ${img} présente"
+  done
+else
+  echo "Building site, frontend, app and docreader (local gsms-* images)…"
+  docker compose "${COMPOSE_FILES[@]}" build "${NO_CACHE[@]}" site frontend app docreader
+fi
 
 # Sauvegarde des données des clients juste avant le redémarrage (les migrations passent au démarrage).
 if [[ "${SANS_SAUVEGARDE}" == 1 ]]; then
