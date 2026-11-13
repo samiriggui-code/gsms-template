@@ -1838,7 +1838,7 @@ onUnmounted(() => {
   .rq-state {
     grid-template-columns: auto minmax(0, 1fr);
 
-    [data-slot='button'] {
+    button[data-variant] {
       grid-column: 2;
       justify-self: start;
     }

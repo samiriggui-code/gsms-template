@@ -1,7 +1,7 @@
 <template>
-  <div class="host-approval" :class="{ 'is-dangerous': host.reason === 'dangerous', 'is-resolved': resolved }">
+  <div class="host-approval gs-ui" :class="{ 'is-dangerous': host.reason === 'dangerous', 'is-resolved': resolved }">
     <div class="host-approval__header">
-      <t-icon class="host-approval__icon" :name="headerIcon" />
+      <AppIcon class="host-approval__icon" :name="headerIcon" />
       <span class="host-approval__title">{{ $t(titleKey) }}</span>
       <span v-if="!resolved && secondsLeft >= 0" class="host-approval__timer" :class="timerClass">
         {{ formatCountdown(secondsLeft) }}
@@ -19,14 +19,14 @@
       <template v-if="host.grant_path">
         <div class="host-approval__label">{{ $t('agentStream.hostApproval.grantPath') }}</div>
         <pre class="host-approval__code">{{ host.grant_path }}</pre>
-        <t-radio-group v-if="!resolved && canNarrowAccess(host)" v-model="access" variant="default-filled" size="small">
-          <t-radio-button value="write">{{ $t('agentStream.hostApproval.accessWrite') }}</t-radio-button>
-          <t-radio-button value="read">{{ $t('agentStream.hostApproval.accessRead') }}</t-radio-button>
-        </t-radio-group>
+        <ToggleGroup type="single" variant="outline" size="sm" :model-value="access" v-if="!resolved && canNarrowAccess(host)" @update:model-value="(v) => { if (v) { access = v as typeof access; } }">
+          <ToggleGroupItem value="write" class="px-3">{{ $t('agentStream.hostApproval.accessWrite') }}</ToggleGroupItem>
+          <ToggleGroupItem value="read" class="px-3">{{ $t('agentStream.hostApproval.accessRead') }}</ToggleGroupItem>
+        </ToggleGroup>
       </template>
 
       <div v-if="host.first_attempt_ran && !resolved" class="host-approval__notice">
-        <t-icon name="info-circle" />
+        <AppIcon name="info-circle" />
         <span>{{ $t('agentStream.hostApproval.firstAttemptRan') }}</span>
       </div>
 
@@ -37,7 +37,7 @@
 
       <template v-if="host.denial_snippet">
         <button type="button" class="host-approval__toggle" @click="snippetExpanded = !snippetExpanded">
-          <t-icon :name="snippetExpanded ? 'chevron-down' : 'chevron-right'" />
+          <AppIcon :name="snippetExpanded ? 'chevron-down' : 'chevron-right'" />
           {{ $t('agentStream.hostApproval.snippet') }}
         </button>
         <pre v-if="snippetExpanded" class="host-approval__code is-muted">{{ host.denial_snippet }}</pre>
@@ -45,24 +45,29 @@
     </div>
 
     <div v-if="!resolved" class="host-approval__actions">
-      <t-button variant="outline" :disabled="submitting" @click="submit('reject', 'once')">
+      <Button variant="outline" size="sm" :disabled="submitting" @click="submit('reject', 'once')">
         {{ $t('agentStream.hostApproval.reject') }}
-      </t-button>
-      <t-button v-if="host.allow_session" variant="outline" theme="primary" :disabled="submitting"
-        @click="submit('approve', 'session')">
+      </Button>
+      <Button v-if="host.allow_session" variant="outline" size="sm" class="border-primary text-primary hover:text-primary"
+        :disabled="submitting" @click="submit('approve', 'session')">
         {{ $t('agentStream.hostApproval.approveSession') }}
-      </t-button>
-      <t-button :theme="host.reason === 'dangerous' ? 'danger' : 'primary'" :loading="submitting"
+      </Button>
+      <Button :variant="host.reason === 'dangerous' ? 'destructive' : 'default'" size="sm" :disabled="submitting"
         @click="submit('approve', 'once')">
+        <Spinner v-if="submitting" />
         {{ $t('agentStream.hostApproval.approveOnce') }}
-      </t-button>
+      </Button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { toast } from 'vue-sonner'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { resolveToolApproval } from '@/api/mcp-service'
 import {
@@ -152,10 +157,10 @@ const submit = async (decision: 'approve' | 'reject', scope: HostApprovalScope) 
     )
     // The resolved SSE event may be held back like the prompt was.
     clearComposerApproval(props.pendingId)
-    MessagePlugin.success(t('agentStream.hostApproval.submitted'))
+    toast.success(t('agentStream.hostApproval.submitted'))
   } catch (e: any) {
     const msg = e?.response?.data?.error?.message || e?.message || t('agentStream.hostApproval.submitFailed')
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     submitting.value = false
   }

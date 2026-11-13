@@ -30,7 +30,7 @@
               :aria-label="t('chat.referenceSourceBack')"
               @click="backToList"
             >
-              <t-icon name="chevron-left" size="16px" />
+              <AppIcon name="chevron-left" :size="16" />
               <span>{{ t('chat.referenceSourceBack') }}</span>
               <span v-if="totalCount" class="chat-references-panel__count"> · {{ totalCount }}</span>
             </button>
@@ -44,7 +44,7 @@
             :aria-label="t('common.close')"
             @click="close"
           >
-            <t-icon name="close" size="16px" />
+            <AppIcon name="close" :size="16" />
           </button>
         </header>
 
@@ -111,7 +111,7 @@
                           :aria-label="t('chat.referenceSourceView')"
                           @click.stop="openItemSource(item)"
                         >
-                          <t-icon name="file-search" size="14px" />
+                          <AppIcon name="file-search" :size="14" />
                         </button>
                         <a
                           v-if="item.knowledgeBaseId && !embeddedMode"
@@ -122,7 +122,7 @@
                           :aria-label="t('chat.navigateToDocument')"
                           @click.stop
                         >
-                          <t-icon name="jump" size="14px" />
+                          <AppIcon name="jump" :size="14" />
                         </a>
                       </div>
                       <p v-if="item.snippet && !expandedKeys.has(item.key)" class="reference-item__snippet">
@@ -147,7 +147,7 @@
                     <span class="reference-item__domain">{{ item.domain }}</span>
                   </div>
                   <div v-else-if="item.kind === 'tool' && item.domain" class="reference-item__source">
-                    <t-icon name="tools" class="reference-item__source-mark" />
+                    <AppIcon name="tools" class="reference-item__source-mark" />
                     <span class="reference-item__domain">{{ item.domain }}</span>
                   </div>
 
@@ -178,6 +178,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'

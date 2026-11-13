@@ -140,9 +140,8 @@
                       <Button variant="ghost" size="sm" class="content-bar-icon-btn"><AppIcon name="add" :size="16" /></Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
-                      <DropdownMenuItem v-for="o in faqCreateOptions" :key="String(o.value)" :disabled="o.disabled"
-                        :class="o.theme === 'error' ? 'text-destructive' : undefined" @select="handleFaqAction(o)">
-                        <AppIcon v-if="o.icon" :name="o.icon" />{{ o.content }}
+                      <DropdownMenuItem v-for="o in faqCreateOptions" :key="o.value" @select="handleFaqAction(o)">
+                        <AppIcon :name="o.icon" />{{ o.content }}
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
@@ -156,9 +155,8 @@
                   </GsTooltip>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem v-for="o in faqExportOptions" :key="String(o.value)" :disabled="o.disabled"
-                    :class="o.theme === 'error' ? 'text-destructive' : undefined" @select="handleFaqAction(o)">
-                    <AppIcon v-if="o.icon" :name="o.icon" />{{ o.content }}
+                  <DropdownMenuItem v-for="o in faqExportOptions" :key="o.value" @select="handleFaqAction(o)">
+                    {{ o.content }}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -305,9 +303,8 @@
                             </Badge>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent>
-                            <DropdownMenuItem v-for="o in tagDropdownOptions" :key="String(o.value)" :disabled="o.disabled"
-                              :class="o.theme === 'error' ? 'text-destructive' : undefined" @select="((data: any) => handleEntryTagChange(entry.id, data.value as string))(o)">
-                              <AppIcon v-if="o.icon" :name="o.icon" />{{ o.content }}
+                            <DropdownMenuItem v-for="o in tagDropdownOptions" :key="o.value" @select="handleEntryTagChange(entry.id, o.value)">
+                              {{ o.content }}
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -354,9 +351,8 @@
                           </Badge>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
-                          <DropdownMenuItem v-for="o in tagDropdownOptions" :key="String(o.value)" :disabled="o.disabled"
-                            :class="o.theme === 'error' ? 'text-destructive' : undefined" @select="((data: any) => handleEntryTagChange(entry.id, data.value as string))(o)">
-                            <AppIcon v-if="o.icon" :name="o.icon" />{{ o.content }}
+                          <DropdownMenuItem v-for="o in tagDropdownOptions" :key="o.value" @select="handleEntryTagChange(entry.id, o.value)">
+                            {{ o.content }}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -640,9 +636,8 @@
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem v-for="o in downloadExampleOptions" :key="String(o.value)" :disabled="o.disabled"
-                          :class="o.theme === 'error' ? 'text-destructive' : undefined" @select="handleDownloadExample(o)">
-                          <AppIcon v-if="o.icon" :name="o.icon" />{{ o.content }}
+                        <DropdownMenuItem v-for="o in downloadExampleOptions" :key="o.value" @select="handleDownloadExample(o)">
+                          {{ o.content }}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

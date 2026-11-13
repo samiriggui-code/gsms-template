@@ -1,5 +1,5 @@
 <template>
-  <div class="web-search-results">
+  <div class="web-search-results gs-ui">
     <!-- Grouped Results List -->
     <div v-if="groupedResults && groupedResults.length > 0" class="results-groups">
       <div 
@@ -36,7 +36,7 @@
             
             <div v-if="result.published_at || result.age" class="result-meta">
               <span class="meta-item">
-                <t-icon name="time" class="meta-icon" />
+                <AppIcon name="time" class="meta-icon" />
                 {{ result.published_at ? formatDate(result.published_at) : result.age }}
               </span>
             </div>
@@ -53,6 +53,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue';
 import { computed } from 'vue';
 import type { WebSearchResultsData, WebSearchResultItem } from '@/types/tool-results';
 import { useI18n } from 'vue-i18n';

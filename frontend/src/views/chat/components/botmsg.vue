@@ -2,14 +2,14 @@
     <div class="bot_msg" :class="{ 'is-embedded': embeddedMode }">
         <div style="display: flex;flex-direction: column; gap:8px">
             <!-- 显示@的知识库和文件（非 Agent 模式下显示） -->
-            <div v-if="!session.isAgentMode && mentionedItems && mentionedItems.length > 0" class="mentioned_items">
+            <div v-if="!session.isAgentMode && mentionedItems && mentionedItems.length > 0" class="mentioned_items gs-ui">
                 <span v-for="item in mentionedItems" :key="item.id" class="mentioned_tag" :class="[
                     mentionTagClass(item)
                 ]">
                     <span class="tag_icon">
-                        <t-icon v-if="item.type === 'kb'"
+                        <AppIcon v-if="item.type === 'kb'"
                             :name="item.kb_type === 'faq' ? 'chat-bubble-help' : 'folder'" />
-                        <t-icon v-else :name="mentionTagIcon(item)" />
+                        <AppIcon v-else :name="mentionTagIcon(item)" />
                     </span>
                     <span class="tag_name">{{ item.name }}</span>
                 </span>
@@ -53,46 +53,39 @@
                 </div>
             </div>
             <!-- 复制和添加到知识库按钮 - 非 Agent 模式下显示 -->
-            <div v-if="answerFullyRendered && (content || session.content)" class="answer-toolbar"
+            <div v-if="answerFullyRendered && (content || session.content)" class="answer-toolbar gs-ui"
                 :class="{ 'answer-toolbar--persistent': hasArtifacts || artifactsCollecting }">
-                <t-tooltip v-if="canFork" :content="forkTooltip">
-                    <t-button size="small" variant="outline" shape="round" @click.stop="emitFork">
+                <GsTooltip v-if="canFork" :content="forkTooltip">
+                    <Button variant="ghost" size="icon-sm" @click.stop="emitFork">
                         <ChatActionIcon name="git-branch" />
-                    </t-button>
-                </t-tooltip>
-                <t-popconfirm
+                    </Button>
+                </GsTooltip>
+                <GsConfirm
                     v-if="canRewind"
-                    :confirm-btn="{ content: t('chat.rewind.confirmButton'), theme: 'danger', size: 'small' }"
-                    :cancel-btn="{ content: t('chat.rewind.cancelButton'), size: 'small' }"
-                    theme="warning"
-                    placement="top"
-                    :show-arrow="false"
-                    overlay-class-name="wk-popover chat-rewind-popconfirm"
+                    :content="t('chat.rewind.confirmTitle')"
+                    :body="t('chat.rewind.confirmBody')"
+                    :confirm-text="t('chat.rewind.confirmButton')"
+                    :cancel-text="t('chat.rewind.cancelButton')"
+                    destructive
                     @confirm="emitRewind"
                 >
-                    <template #content>
-                        <div class="chat-rewind-confirm__title">{{ t('chat.rewind.confirmTitle') }}</div>
-                        <div class="chat-rewind-confirm__body">{{ t('chat.rewind.confirmBody') }}</div>
-                    </template>
-                    <t-tooltip :content="rewindTooltip">
-                        <t-button size="small" variant="outline" shape="round" @click.stop>
+                    <GsTooltip :content="rewindTooltip">
+                        <Button variant="ghost" size="icon-sm" :aria-label="rewindTooltip" @click.stop>
                             <ChatActionIcon name="rollback" />
-                        </t-button>
-                    </t-tooltip>
-                </t-popconfirm>
+                        </Button>
+                    </GsTooltip>
+                </GsConfirm>
                 <AssistantActionsButton v-if="canAskAssistant" icon-only :label="askAssistantTitle"
                     :actions="answerAssistantActions" @before-open="emitAskAssistant" />
-                <t-button size="small" variant="outline" shape="round" @click.stop="handleCopyAnswer"
-                    :title="$t('agent.copy')">
+                <Button variant="ghost" size="icon-sm" @click.stop="handleCopyAnswer" :title="$t('agent.copy')">
                     <ChatActionIcon name="copy" />
-                </t-button>
+                </Button>
                 <ReadAloudButton v-if="!embeddedMode" :message-key="voiceKey" :text="getActualContent()" :live="sawLive" />
                 <AnswerFeedbackButtons v-if="!embeddedMode" :session-id="sessionId"
                     :message-id="persistedAssistantId(session)" />
-                <t-button size="small" variant="outline" shape="round" @click.stop="handleAddToKnowledge"
-                    :title="$t('agent.addToKnowledgeBase')">
+                <Button variant="ghost" size="icon-sm" @click.stop="handleAddToKnowledge" :title="$t('agent.addToKnowledgeBase')">
                     <ChatActionIcon name="bookmark-add" />
-                </t-button>
+                </Button>
                 <!-- Skill artifact download: only shown when this reply's
                      assistant message actually recorded any generated files.
                      Emptiness is the default: the button stays hidden for
@@ -100,37 +93,34 @@
                 <span v-if="hasArtifacts || artifactsCollecting" class="answer-toolbar__artifact"
                     :class="{ 'is-collecting': artifactButtonCollecting, 'is-arrived': artifactArrived }"
                     @animationend="onArtifactArriveEnd">
-                    <t-button size="small" variant="outline" shape="round"
-                        :disabled="artifactButtonCollecting"
-                        :title="hasArtifacts ? $t('agent.artifactDrawer.buttonTitle') : $t('agent.artifactDrawer.collecting')"
-                        @click.stop="openArtifactDrawer()">
-                        <t-icon v-if="artifactButtonCollecting" name="loading" class="answer-toolbar__artifact-spinner" />
+                    <Button variant="ghost" size="icon-sm" :disabled="artifactButtonCollecting" :title="hasArtifacts ? $t('agent.artifactDrawer.buttonTitle') : $t('agent.artifactDrawer.collecting')" @click.stop="openArtifactDrawer()">
+                        <AppIcon v-if="artifactButtonCollecting" name="loading" class="answer-toolbar__artifact-spinner" />
                         <ChatActionIcon v-else name="folder" />
-                    </t-button>
+                    </Button>
                     <span v-if="hasArtifacts" class="answer-toolbar__artifact-count" aria-hidden="true">{{ artifactCount }}</span>
                 </span>
                 <!-- Fallback 提示图标 -->
-                <t-tooltip v-if="session.is_fallback" :content="$t('chat.fallbackHint')" placement="top">
-                    <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
+                <GsTooltip v-if="session.is_fallback" :content="$t('chat.fallbackHint')" side="top">
+                    <Button variant="ghost" size="icon-sm" class="fallback-icon-btn">
                         <ChatActionIcon name="info-circle" />
-                    </t-button>
-                </t-tooltip>
+                    </Button>
+                </GsTooltip>
                 <!-- 输出被单次上限截断的提示 -->
-                <t-tooltip v-if="session.truncated" :content="$t('chat.truncatedHint')" placement="top">
-                    <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
+                <GsTooltip v-if="session.truncated" :content="$t('chat.truncatedHint')" side="top">
+                    <Button variant="ghost" size="icon-sm" class="fallback-icon-btn">
                         <ChatActionIcon name="info-circle" />
-                    </t-button>
-                </t-tooltip>
+                    </Button>
+                </GsTooltip>
                 <ChatRequestInfoButton v-if="showRequestInfo" :session="session" :session-id="sessionId" />
                 <transition name="follow-up-toolbar-loading">
                     <span v-if="followUpLoading" class="answer-toolbar__follow-up-loading" role="status"
                         aria-live="polite">
-                        <t-icon name="lightbulb" />
+                        <AppIcon name="lightbulb" :size="14" />
                         <span class="answer-toolbar__follow-up-label">{{ t('chat.followUpQuestionsLoading') }}</span>
                     </span>
                 </transition>
             </div>
-            <div v-if="isImgLoading" class="img_loading"><t-loading size="small"></t-loading><span>{{
+            <div v-if="isImgLoading" class="img_loading gs-ui"><Spinner /><span>{{
                 $t('common.loading') }}</span></div>
         </div>
         <picturePreview :reviewImg="reviewImg" :reviewUrl="reviewUrl" @closePreImg="closePreImg"></picturePreview>
@@ -149,6 +139,12 @@
     </div>
 </template>
 <script setup>
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
 import { onMounted, onBeforeUnmount, watch, computed, ref, reactive, nextTick, onUpdated } from 'vue';
 import 'katex/dist/katex.min.css';
 import docInfo from './docInfo.vue';
@@ -177,7 +173,6 @@ import {
     installArtifactLinkRenderer,
 } from '@/utils/sandboxArtifactRefs';
 import { useI18n } from 'vue-i18n';
-import { MessagePlugin } from 'tdesign-vue-next';
 import { useUIStore } from '@/stores/ui';
 import { useAssistantStore } from '@/stores/assistant';
 import {
@@ -489,7 +484,7 @@ const getActualContent = () => {
 const handleCopyAnswer = async () => {
     const content = getActualContent();
     if (!content) {
-        MessagePlugin.warning(t('chat.emptyContentWarning'));
+        toast.warning(t('chat.emptyContentWarning'));
         return;
     }
 
@@ -500,7 +495,7 @@ const handleCopyAnswer = async () => {
 const handleAddToKnowledge = () => {
     const content = getActualContent();
     if (!content) {
-        MessagePlugin.warning(t('chat.emptyContentWarning'));
+        toast.warning(t('chat.emptyContentWarning'));
         return;
     }
 
@@ -516,7 +511,7 @@ const handleAddToKnowledge = () => {
         status: 'draft',
     });
 
-    MessagePlugin.info(t('chat.editorOpened'));
+    toast.info(t('chat.editorOpened'));
 };
 
 // 处理 markdown-content 中图片的点击事件
@@ -691,8 +686,4 @@ onBeforeUnmount(() => {
     border-radius: var(--app-radius-md);
 }
 
-:deep(.t-loading__gradient-conic) {
-    background: conic-gradient(from 90deg at 50% 50%, #fff 0deg, #676767 360deg) !important;
-
-}
 </style>

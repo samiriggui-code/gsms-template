@@ -23,7 +23,7 @@ function harness(overrides = {}) {
     steerQueue: { value: [] }, messagesList: reactive([]), crypto: webcrypto, makeSteerClientId,
     previewSteerMessage, discardSteerPreview, reconcileSteerMessageId,
     scrollToBottom() {}, sendMsg() { throw new Error('must not start a second run') },
-    MessagePlugin: { info() {}, error() {} }, t: key => key,
+    toast: { info() {}, error() {}, warning() {}, success() {} }, t: key => key,
     console: { error() {} }, ...overrides,
   }
   const actions = vm.runInNewContext(`${handlers}\n({ handleSteerMsg, handlePromoteSteer, handleRetrySteer, handleRemoveSteer })`, state)
@@ -91,7 +91,7 @@ test('failed inject retries with the same ID and bubble', async () => {
 
 test('a lost HTTP response after a delivery receipt does not report a failed send', async () => {
   const request = deferred(), errors = []
-  const h = harness({ steerSession: () => request.promise, MessagePlugin: { info() {}, error: message => errors.push(message) } })
+  const h = harness({ steerSession: () => request.promise, toast: { info() {}, error: message => errors.push(message) } })
   const sending = h.handleSteerMsg('补充', [], 'inject')
   h.state.steerQueue.value.splice(0, 1) // receipt already removed the item
   request.reject(new Error('response lost'))

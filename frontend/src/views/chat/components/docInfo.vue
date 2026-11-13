@@ -1,12 +1,12 @@
 <template>
-    <div class="refer" :class="{ 'refer-timeline': timelineMode }"
+    <div class="refer gs-ui" :class="{ 'refer-timeline': timelineMode }"
         v-if="session.knowledge_references && session.knowledge_references.length">
         <div class="refer_header" v-if="!contentOnly" @click="referBoxSwitch">
             <div class="refer_title">
-                <t-icon v-if="!timelineMode" name="file" class="refer-title-icon" />
+                <AppIcon v-if="!timelineMode" name="file" class="refer-title-icon" />
                 <span>{{ headerText }}</span>
                 <div class="refer_show_icon">
-                    <t-icon :name="showReferBox ? 'chevron-down' : 'chevron-right'" />
+                    <AppIcon :name="showReferBox ? 'chevron-down' : 'chevron-right'" />
                 </div>
             </div>
         </div>
@@ -23,36 +23,37 @@
             <div v-for="(group, gIdx) in groupedKnowledgeRefs" :key="'grp-' + gIdx" class="doc-group">
                 <div class="doc-group-header" @click="toggleGroup(group.key)">
                     <div class="doc-group-left">
-                        <t-icon name="file" size="14px" class="doc-group-icon" />
+                        <AppIcon name="file" size="14px" class="doc-group-icon" />
                         <span class="doc-group-title" :title="group.title">{{ group.title }}</span>
                         <span class="doc-group-count">{{ $t('chat.referenceChunkCount', { count: group.chunks.length })
                             }}</span>
                     </div>
                     <div class="doc-group-actions" v-if="!embeddedMode && group.knowledgeBaseId" @click.stop>
-                        <t-tooltip :content="$t('chat.navigateToDocument')">
+                        <GsTooltip :content="$t('chat.navigateToDocument')">
                             <a
                                 class="doc-group-navigate"
                                 :href="getDocumentHref(group)"
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
-                                <t-icon name="jump" size="14px" />
+                                <AppIcon name="jump" size="14px" />
                             </a>
-                        </t-tooltip>
+                        </GsTooltip>
                     </div>
                 </div>
                 <div class="doc-group-chunks" v-show="expandedGroups[group.key]">
                     <div v-for="(chunk, cIdx) in group.chunks" :key="'chunk-' + cIdx" class="doc-chunk-item">
-                        <t-popup overlayClassName="refer-to-layer" placement="bottom-left" width="400"
-                            :showArrow="false" trigger="click">
-                            <template #content>
+                        <Popover>
+                            <PopoverTrigger as-child>
+                                <span class="doc-chunk-text">
+                                    <span class="doc-chunk-index">{{ $t('chat.chunkLabel', { index: cIdx + 1 }) }}</span>
+                                    {{ truncateContent(chunk.content, 80) }}
+                                </span>
+                            </PopoverTrigger>
+                            <PopoverContent side="bottom" align="start" class="gs-ui refer-to-layer p-0">
                                 <ContentPopup :content="safeProcessContent(chunk.content)" :is-html="true" />
-                            </template>
-                            <span class="doc-chunk-text">
-                                <span class="doc-chunk-index">{{ $t('chat.chunkLabel', { index: cIdx + 1 }) }}</span>
-                                {{ truncateContent(chunk.content, 80) }}
-                            </span>
-                        </t-popup>
+                            </PopoverContent>
+                        </Popover>
                     </div>
                 </div>
             </div>
@@ -60,6 +61,9 @@
     </div>
 </template>
 <script setup>
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, ref, reactive } from "vue";
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -495,14 +499,10 @@ const getWebSearchDisplayText = (item) => {
 .refer-to-layer {
     width: 400px;
     max-width: 500px;
-
-    .t-popup__content {
-        max-height: 400px;
-        max-width: 500px;
-        overflow-y: auto;
-        overflow-x: hidden;
-        word-wrap: break-word;
-        word-break: break-word;
-    }
+    max-height: 400px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    word-wrap: break-word;
+    word-break: break-word;
 }
 </style>

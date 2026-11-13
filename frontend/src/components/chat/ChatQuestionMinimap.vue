@@ -2,7 +2,7 @@
   <nav
     v-if="visible"
     ref="rootRef"
-    class="question-minimap"
+    class="question-minimap gs-ui"
     :style="{ height: `${trackHeight}px` }"
     :aria-label="t('chat.questionMinimapAriaLabel')"
     @mouseenter="handleMouseEnter"
@@ -51,9 +51,9 @@
     >
       <button type="button" class="question-minimap__preview" @click="handleQuestionClick(peakTurn.id)">
         <span class="question-minimap__meta">
-          <t-icon name="chat" size="13px" aria-hidden="true" />
+          <AppIcon name="chat" size="13px" aria-hidden="true" />
           <span class="question-minimap__position">{{ t('chat.questionMinimapPosition', { current: peakIndex + 1, total: anchoredQuestions.length }) }}</span>
-          <t-icon name="arrow-up" size="14px" class="question-minimap__jump-icon" aria-hidden="true" />
+          <AppIcon name="arrow-up" size="14px" class="question-minimap__jump-icon" aria-hidden="true" />
         </span>
         <span class="question-minimap__question">{{ questionText(peakTurn) }}</span>
         <span v-if="answerText(peakTurn)" class="question-minimap__answer">{{ answerText(peakTurn) }}</span>
@@ -63,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatQuestionMinimap } from '@/composables/useChatQuestionMinimap'

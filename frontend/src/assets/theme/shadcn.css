@@ -37,6 +37,27 @@
 @source "../../views/espace-ia/BriefReaderBar.vue";
 @source "../../views/pilotage";
 @source "../../components/pilotage";
+/* Lot 8 : chat, conversations, bulle intégrée, voix */
+@source "../../views/chat";
+@source "../../views/conversations";
+@source "../../views/creatChat";
+@source "../../views/embed";
+@source "../../components/chat";
+@source "../../components/feedback";
+@source "../../components/source-preview";
+@source "../../components/AttachmentUpload.vue";
+@source "../../components/ChatAttachmentPreviewDrawer.vue";
+@source "../../components/ChatHeader.vue";
+@source "../../components/ChatReferencesDrawer.vue";
+@source "../../components/ChatReferenceSourceView.vue";
+@source "../../components/ChatRequestInfoButton.vue";
+@source "../../components/DictationButton.vue";
+@source "../../components/EmbedInputField.vue";
+@source "../../components/Input-field.vue";
+@source "../../components/MentionSelector.vue";
+@source "../../components/ReadAloudButton.vue";
+@source "../../components/VoiceConversationButton.vue";
+@source "../../components/VoiceConversationOverlay.vue";
 /* Lot 7 : paramètres et administration */
 @source "../../views/settings";
 @source "../../views/system";

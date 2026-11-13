@@ -1,15 +1,18 @@
 <template>
-  <t-tooltip v-if="status?.read_aloud" :content="tooltip">
-    <t-button size="small" variant="outline" shape="round" :aria-label="tooltip" @click.stop="toggle">
-      <t-icon v-if="isLoading" name="loading" />
+  <GsTooltip v-if="status?.read_aloud" :content="tooltip">
+    <Button variant="outline" size="xs" class="gs-ui rounded-full" :aria-label="tooltip" @click.stop="toggle">
+      <AppIcon v-if="isLoading" name="loading" class="animate-spin" />
       <ChatActionIcon v-else :name="isPlaying ? 'volume-stop' : 'volume'" />
-    </t-button>
-  </t-tooltip>
+    </Button>
+  </GsTooltip>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { toast } from 'vue-sonner'
 import { computed, onMounted, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ChatActionIcon from './ChatActionIcon.vue'
 import { markAutoRead, speak, stopSpeaking, useVoiceStatus } from '@/composables/useVoice'
@@ -37,7 +40,7 @@ const play = async () => {
   } catch (error: any) {
     // Autoplay can be refused by the browser before any click: stay quiet.
     if (error?.name === 'NotAllowedError') return
-    MessagePlugin.error(t('voice.readFailed', { message: error?.message || '' }))
+    toast.error(t('voice.readFailed', { message: error?.message || '' }))
   }
 }
 
@@ -47,7 +50,7 @@ const toggle = () => {
     return
   }
   if (!props.text.trim()) {
-    MessagePlugin.warning(t('chat.emptyContentWarning'))
+    toast.warning(t('chat.emptyContentWarning'))
     return
   }
   void play()

@@ -1,5 +1,5 @@
 <template>
-    <div class="dialogue-wrap">
+    <div class="dialogue-wrap gs-ui">
         <div class="dialogue-answers">
             <ThemedIllustration name="1" class="dialogue-hero" width="260px" height="170px" />
             <div class="dialogue-title" style="--wails-draggable: drag">
@@ -9,12 +9,10 @@
             <div ref="sqContainerRef" class="suggested-questions-container">
                 <!-- 骨架屏占位 -->
                 <div v-if="sqInitialLoad && suggestedQuestions.length === 0" class="suggested-questions-inner">
-                    <div class="suggested-questions-title"><t-skeleton animation="gradient"
-                            :row-col="[{ width: '120px', height: '14px' }]" /></div>
+                    <div class="suggested-questions-title"><Skeleton class="h-[14px] w-[120px]" /></div>
                     <div class="suggested-questions-grid">
                         <div v-for="n in 6" :key="'sq-skel-' + n" class="suggested-question-card sq-card-skeleton">
-                            <t-skeleton animation="gradient"
-                                :row-col="[{ width: '100%', height: '14px', type: 'rect' }]" />
+                            <Skeleton class="h-[14px] w-full" />
                         </div>
                     </div>
                 </div>
@@ -27,7 +25,7 @@
                                 <button type="button" class="suggested-questions-refresh" :disabled="sqLoading"
                                     :title="$t('chat.refreshSuggestedQuestions')"
                                     :aria-label="$t('chat.refreshSuggestedQuestions')" @click="fetchSuggestedQuestions(true)">
-                                    <t-icon :name="sqLoading ? 'loading' : 'refresh'"
+                                    <AppIcon :name="sqLoading ? 'loading' : 'refresh'"
                                         :class="{ 'sq-refresh-spin': sqLoading }" />
                                 </button>
                             </p>
@@ -58,6 +56,9 @@
         @update:visible="(val) => val ? null : uiStore.closeKBEditor()" @success="handleKBEditorSuccess" />
 </template>
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Skeleton } from '@/components/ui/skeleton'
+import { toast } from 'vue-sonner'
 import { ref, watch, onMounted, nextTick, computed } from 'vue';
 import ContextualGuide from '@/components/ContextualGuide.vue';
 import InputField from '@/components/Input-field.vue';
@@ -71,7 +72,6 @@ import ThemedIllustration from '@/components/ThemedIllustration.vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useUIStore } from '@/stores/ui';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
-import { MessagePlugin } from 'tdesign-vue-next';
 import { useI18n } from 'vue-i18n';
 import KnowledgeBaseEditorModal from '@/views/knowledge/KnowledgeBaseEditorModal.vue';
 import { useKnowledgeBaseCreationNavigation } from '@/hooks/useKnowledgeBaseCreationNavigation';
@@ -260,11 +260,11 @@ async function createNewSession(value: string, modelId: string, mentionedItems: 
             await navigateToSession(res.data.id, value, modelId, mentionedItems, imageFiles, attachmentFiles, options);
         } else {
             console.error('[createChat] Failed to create session');
-            MessagePlugin.error(t('createChat.messages.createFailed'));
+            toast.error(t('createChat.messages.createFailed'));
         }
     } catch (error) {
         console.error('[createChat] Create session error:', error);
-        MessagePlugin.error(t('createChat.messages.createError'));
+        toast.error(t('createChat.messages.createError'));
     }
 }
 
@@ -436,21 +436,6 @@ const handleKBEditorSuccess = (kbId: string) => {
 
     &.sq-card-visible:active {
         transform: scale(0.98);
-    }
-}
-</style>
-<style lang="less">
-.del-menu-popup {
-    z-index: 99 !important;
-
-    .t-popup__content {
-        width: 100px;
-        height: 40px;
-        line-height: 30px;
-        padding-left: 14px;
-        cursor: pointer;
-        margin-top: 4px !important;
-
     }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <div class="web-fetch-results">
+  <div class="web-fetch-results gs-ui">
     <div v-if="items.length > 0" class="results-list">
       <div
         v-for="(item, index) in items"
@@ -29,7 +29,7 @@
             >{{ statusLabel(item) }}</span>
             <span v-if="item.method" class="meta-pill method">{{ formatMethod(item.method) }}</span>
             <span v-if="item.content_length" class="meta-text">{{ $t('chat.contentLengthLabel', { value: formatLength(item.content_length) }) }}</span>
-            <t-icon
+            <AppIcon
               :name="isExpanded(index) ? 'chevron-up' : 'chevron-down'"
               class="expand-icon"
             />
@@ -113,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue';
 import { computed, ref, watch } from 'vue';
 import type { WebFetchResultsData, WebFetchResultItem } from '@/types/tool-results';
 import { useI18n } from 'vue-i18n';

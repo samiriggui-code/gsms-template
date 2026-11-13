@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, onUnmounted, computed, watch, nextTick, h, type PropType } from "vue";
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { toast } from 'vue-sonner'
+import { ref, onMounted, onBeforeUnmount, onUnmounted, computed, watch, nextTick, type PropType } from "vue";
 import { storeToRefs } from 'pinia';
 import { useRoute, useRouter } from 'vue-router';
 import { onBeforeRouteUpdate } from 'vue-router';
-import { MessagePlugin } from "tdesign-vue-next";
 import type { SendMessageOptions } from '@/utils/questionOrigin';
 import { useSettingsStore } from '@/stores/settings';
 import { useBrowserConnectionStore } from '@/stores/browserConnection';
@@ -110,7 +115,7 @@ const handleDroppedFiles = (files: File[]) => {
     if (isImageUploadEnabledByAgent.value) {
       addImageFiles(imageFiles);
     } else {
-      MessagePlugin.warning(t('input.imageUploadDisabledByAgent'));
+      toast.warning(t('input.imageUploadDisabledByAgent'));
     }
   }
 
@@ -139,15 +144,15 @@ const addImageFiles = (files: File[]) => {
   const maxSize = 10 * 1024 * 1024;
   for (const file of files) {
     if (uploadedImages.value.length >= 5) {
-      MessagePlugin.warning(t('chat.imageTooMany'));
+      toast.warning(t('chat.imageTooMany'));
       break;
     }
     if (!allowed.includes(file.type)) {
-      MessagePlugin.warning(t('chat.imageTypeSizeError'));
+      toast.warning(t('chat.imageTypeSizeError'));
       continue;
     }
     if (file.size > maxSize) {
-      MessagePlugin.warning(t('chat.imageTypeSizeError'));
+      toast.warning(t('chat.imageTypeSizeError'));
       continue;
     }
     uploadedImages.value.push({ file, preview: URL.createObjectURL(file) });
@@ -464,7 +469,7 @@ const fileIdToKbId = ref<Record<string, string>>({});
 const mcpServices = ref<MCPService[]>([]);
 const mentionActiveIndex = ref(0);
 const mentionStyle = ref<Record<string, string>>({});
-const textareaRef = ref<any>(null); // Ref to t-textarea component
+const textareaRef = ref<any>(null); // Ref to the Textarea component (its root is the <textarea>)
 const mentionSelectorRef = ref<any>(null);
 const mentionStartPos = ref(0);
 const isComposing = ref(false);
@@ -1574,6 +1579,15 @@ const getTextareaEl = () => {
   return el.querySelector('textarea');
 };
 
+// Hauteur suivant le contenu, comme l'ancien autosize : bornée par le min-height / max-height du style.
+const resizeTextarea = () => {
+  const textarea = getTextareaEl();
+  if (!textarea) return;
+  textarea.style.height = 'auto';
+  textarea.style.height = `${textarea.scrollHeight}px`;
+};
+watch(query, () => { void nextTick(resizeTextarea); });
+
 // Dictation appends the transcript to what is already typed, then focuses
 // the input so the user can review it before sending.
 const appendDictation = (text: string) => {
@@ -1588,12 +1602,14 @@ const focusInput = async () => {
   if (textarea?.isConnected) textarea.focus({ preventScroll: true });
 };
 
-const onInput = (val: string | InputEvent) => {
+const onInput = (val: string | Event) => {
   // 如果正在输入法组合中，不处理搜索逻辑，等待 compositionend
   if (isComposing.value) return;
 
-  // TDesign t-textarea passes the value directly, not an event
-  const inputVal = typeof val === 'string' ? val : query.value;
+  // The native input event carries the textarea; its value is the fresh text.
+  const inputVal = typeof val === 'string'
+    ? val
+    : ((val?.target as HTMLTextAreaElement | null)?.value ?? query.value);
 
   const textarea = getTextareaEl();
   if (!textarea) {
@@ -1700,7 +1716,7 @@ const onCompositionEnd = (e: CompositionEvent) => {
   isComposing.value = false;
   // 手动触发 onInput 逻辑
   // 注意：在 compositionend 时，v-model 可能还没更新，或者已经更新但我们需要用最新值
-  // TDesign textarea 可能需要 nextTick
+  // textarea 可能需要 nextTick
   nextTick(() => {
     onInput(query.value);
   });
@@ -1710,7 +1726,7 @@ const triggerMention = () => {
   // 如果当前没有任何可提及资源，不允许打开选择器
   if (isMentionDisabled.value) {
     const msgKey = isKnowledgeBaseDisabledByAgent.value ? 'input.kbDisabledByAgent' : 'input.kbLockedByAgent';
-    MessagePlugin.warning(t(msgKey));
+    toast.warning(t(msgKey));
     return;
   }
 
@@ -1825,7 +1841,7 @@ const toggleModelSelector = () => {
   showReasoningSelector.value = false;
   // 如果智能体锁定了模型，不允许打开选择器
   if (isModelLockedByAgent.value) {
-    MessagePlugin.warning(t('input.modelLockedByAgent'));
+    toast.warning(t('input.modelLockedByAgent'));
     return;
   }
 
@@ -1957,7 +1973,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
-  // Let TDesign handle blur while its textarea is still attached to the DOM.
+  // Blur while the textarea is still attached to the DOM.
   const textarea = getTextareaEl();
   if (textarea?.isConnected && document.activeElement === textarea) textarea.blur();
 });
@@ -2048,7 +2064,7 @@ const createSession = async (
     return;
   }
   if (!val.trim()) {
-    MessagePlugin.info(t('input.messages.enterContent'));
+    toast.info(t('input.messages.enterContent'));
     return;
   }
   if (props.isReplying) {
@@ -2056,18 +2072,18 @@ const createSession = async (
       // Quick-answer turns have no round boundary to take a message at, and
       // no follow-up handoff on teardown — queueing here would park the
       // message until it expired. Stop first.
-      MessagePlugin.info(t('input.messages.replying'));
+      toast.info(t('input.messages.replying'));
       return;
     }
     // Queue the selected delivery mode until its next safe boundary.
     // Attachments are intentionally not allowed on the steer path — the
     // running turn already resolved its own scope.
     if (uploadedAttachments.value.some(item => item.status === 'uploading')) {
-      MessagePlugin.warning(t('input.messages.steerAttachmentPending'));
+      toast.warning(t('input.messages.steerAttachmentPending'));
       return;
     }
     if (uploadedAttachments.value.length || uploadedImages.value.length) {
-      MessagePlugin.warning(t('input.messages.steerHasAttachments'));
+      toast.warning(t('input.messages.steerHasAttachments'));
       return;
     }
     // Embedded scope belongs to the host, including queued and injected turns.
@@ -2093,12 +2109,12 @@ const createSession = async (
     item.status === 'uploading'
   );
   if (pendingAttachment) {
-    MessagePlugin.warning(t('chat.attachmentStillProcessing', { name: pendingAttachment.name }));
+    toast.warning(t('chat.attachmentStillProcessing', { name: pendingAttachment.name }));
     return;
   }
   const failedAttachment = uploadedAttachments.value.find(item => item.status === 'failed');
   if (failedAttachment) {
-    MessagePlugin.error(failedAttachment.error || t('chat.attachmentParseFailed'));
+    toast.error(failedAttachment.error || t('chat.attachmentParseFailed'));
     return;
   }
 
@@ -2120,7 +2136,7 @@ const createSession = async (
     uploadedImages.value.length +
     uploadedAttachments.value.filter(item => item.status !== 'failed').length;
   if (combinedAttachmentCount > MAX_TOTAL_ATTACHMENTS) {
-    MessagePlugin.warning(t('chat.attachmentTotalTooMany', { max: MAX_TOTAL_ATTACHMENTS }));
+    toast.warning(t('chat.attachmentTotalTooMany', { max: MAX_TOTAL_ATTACHMENTS }));
     return;
   }
 
@@ -2314,7 +2330,7 @@ const selectAgentMode = async (mode: 'quick-answer' | 'smart-reasoning') => {
     settingsStore.toggleAgent(shouldEnableAgent);
     // 同时更新选中的智能体
     settingsStore.selectAgent(shouldEnableAgent ? BUILTIN_SMART_REASONING_ID : BUILTIN_QUICK_ANSWER_ID);
-    MessagePlugin.success(shouldEnableAgent ? t('input.messages.agentSwitchedOn') : t('input.messages.agentSwitchedOff'));
+    toast.success(shouldEnableAgent ? t('input.messages.agentSwitchedOn') : t('input.messages.agentSwitchedOff'));
   }
   showAgentModeSelector.value = false;
 }
@@ -2382,12 +2398,12 @@ const handleSelectAgent = async (agent: CustomAgent, sourceTenantId?: string) =>
   const message = isModeBuiltin
     ? (isAgentType ? t('input.messages.agentSwitchedOn') : t('input.messages.agentSwitchedOff'))
     : t('input.messages.agentSelected', { name: agent.name });
-  MessagePlugin.success(message);
+  toast.success(message);
 }
 
 const clearvalue = () => {
   // Guard: only clear when the textarea DOM element is still mounted,
-  // otherwise TDesign's autosize will call getComputedStyle on a non-Element.
+  // otherwise the autosize would measure a detached element.
   if (!getTextareaEl()) return;
   query.value = "";
 }
@@ -2413,29 +2429,30 @@ const injectCurrentInput = () => {
   else if (firstQueuedSteer.value) emit('promote-steer', firstQueuedSteer.value.steer_id);
 };
 
-const onKeydown = (val: string, event: { e: KeyboardEvent }) => {
-  if (isComposing.value || event.e.isComposing || event.e.keyCode === 229) return;
+const onKeydown = (e: KeyboardEvent) => {
+  const val = query.value;
+  if (isComposing.value || e.isComposing || e.keyCode === 229) return;
   if (showMention.value) {
-    if (event.e.keyCode === 38) { // Up
-      event.e.preventDefault();
+    if (e.keyCode === 38) { // Up
+      e.preventDefault();
       mentionSelectorRef.value?.moveActive(-1);
       return;
     }
-    if (event.e.keyCode === 40) { // Down
-      event.e.preventDefault();
+    if (e.keyCode === 40) { // Down
+      e.preventDefault();
       mentionSelectorRef.value?.moveActive(1);
       return;
     }
-    if (event.e.keyCode === 13) { // Enter
-      event.e.preventDefault();
+    if (e.keyCode === 13) { // Enter
+      e.preventDefault();
       mentionSelectorRef.value?.confirmActive();
       return;
     }
-    if (event.e.keyCode === 9 && !event.e.shiftKey) { // Tab
-      if (mentionSelectorRef.value?.enterActiveGroup()) event.e.preventDefault();
+    if (e.keyCode === 9 && !e.shiftKey) { // Tab
+      if (mentionSelectorRef.value?.enterActiveGroup()) e.preventDefault();
       return;
     }
-    if (event.e.keyCode === 27) { // Esc
+    if (e.keyCode === 27) { // Esc
       if (mentionSelectorRef.value?.leaveGroup()) {
         return;
       }
@@ -2445,12 +2462,12 @@ const onKeydown = (val: string, event: { e: KeyboardEvent }) => {
   }
 
   // 退格键：当输入框为空且有选中项时，删除最后一个选中项
-  if (event.e.keyCode === 8) { // Backspace
+  if (e.keyCode === 8) { // Backspace
     const textarea = getTextareaEl();
     if (textarea && textarea.selectionStart === 0 && textarea.selectionEnd === 0 && query.value === '') {
       const items = allSelectedItems.value;
       if (items.length > 0) {
-        event.e.preventDefault();
+        e.preventDefault();
         const lastItem = items[items.length - 1];
         removeSelectedItem(lastItem);
         return;
@@ -2458,9 +2475,9 @@ const onKeydown = (val: string, event: { e: KeyboardEvent }) => {
     }
   }
 
-  const delivery = chatSubmitShortcut(event.e, props.isReplying && props.canSteer);
+  const delivery = chatSubmitShortcut(e, props.isReplying && props.canSteer);
   if (delivery) {
-    event.e.preventDefault();
+    e.preventDefault();
     if (props.composerLocked) return;
     if (delivery === 'inject' && props.isReplying && props.canSteer) injectCurrentInput();
     else void createSession(val, delivery);
@@ -2584,37 +2601,21 @@ const showAgentNotReadyMessage = (
   const reasonsText = formatLocalizedList(reasons, locale.value)
   const isRemoteShared = !canLocallyConfigureAgent(sourceTenantId)
 
-  const messageContent = h('div', { style: 'display: flex; flex-direction: column; gap: 8px; max-width: 320px;' }, [
-    h(
-      'span',
-      { style: 'color: var(--td-text-color-primary); line-height: 1.5;' },
-      isRemoteShared
-        ? t('input.sharedAgentNotReadyDetail', { agentName: agent.name, reasons: reasonsText })
-        : t('input.agentNotReadyDetail', { agentName: agent.name, reasons: reasonsText }),
-    ),
-    ...(isRemoteShared ? [] : [
-      h('a', {
-        href: '#',
-        onClick: (e: Event) => {
-          e.preventDefault();
-          const section = resolveAgentNotReadySection(reasonKeys || ['summary_model'])
-          const highlight = resolveAgentNotReadyHighlight(reasonKeys || ['summary_model'])
-          goToAgentEditor(agent, section, highlight, sourceTenantId);
-        },
-        style: 'color: var(--td-brand-color); text-decoration: none; font-weight: 500; cursor: pointer; align-self: flex-start;',
-        onMouseenter: (e: Event) => {
-          (e.target as HTMLElement).style.textDecoration = 'underline';
-        },
-        onMouseleave: (e: Event) => {
-          (e.target as HTMLElement).style.textDecoration = 'none';
-        }
-      }, t('input.goToAgentEditor')),
-    ]),
-  ]);
+  const detail = isRemoteShared
+    ? t('input.sharedAgentNotReadyDetail', { agentName: agent.name, reasons: reasonsText })
+    : t('input.agentNotReadyDetail', { agentName: agent.name, reasons: reasonsText });
 
-  MessagePlugin.warning({
-    content: () => messageContent,
-    duration: 5000
+  toast.warning(detail, {
+    duration: 5000,
+    // Lien vers la configuration de l'agent, en bouton d'action du toast.
+    action: isRemoteShared ? undefined : {
+      label: t('input.goToAgentEditor'),
+      onClick: () => {
+        const section = resolveAgentNotReadySection(reasonKeys || ['summary_model'])
+        const highlight = resolveAgentNotReadyHighlight(reasonKeys || ['summary_model'])
+        goToAgentEditor(agent, section, highlight, sourceTenantId);
+      },
+    },
   });
 }
 
@@ -2626,31 +2627,14 @@ const toggleWebSearch = () => {
 
   // 如果智能体禁用了网络搜索，不允许开启
   if (isWebSearchDisabledByAgent.value) {
-    MessagePlugin.warning(t('input.webSearchDisabledByAgent'));
+    toast.warning(t('input.webSearchDisabledByAgent'));
     return;
   }
 
   if (!isWebSearchConfigured.value) {
-    const messageContent = h('div', { style: 'display: flex; flex-direction: column; gap: 6px; max-width: 280px;' }, [
-      h('span', { style: 'color: var(--td-text-color-primary); line-height: 1.5;' }, t('input.messages.webSearchNotConfigured')),
-      h('a', {
-        href: '#',
-        onClick: (e: Event) => {
-          e.preventDefault();
-          handleGoToWebSearchConfig();
-        },
-        style: 'color: var(--td-brand-color); text-decoration: none; font-weight: 500; cursor: pointer; align-self: flex-start;',
-        onMouseenter: (e: Event) => {
-          (e.target as HTMLElement).style.textDecoration = 'underline';
-        },
-        onMouseleave: (e: Event) => {
-          (e.target as HTMLElement).style.textDecoration = 'none';
-        }
-      }, t('input.goToAgentSettings'))
-    ]);
-    MessagePlugin.warning({
-      content: () => messageContent,
-      duration: 5000
+    toast.warning(t('input.messages.webSearchNotConfigured'), {
+      duration: 5000,
+      action: { label: t('input.goToAgentSettings'), onClick: () => handleGoToWebSearchConfig() },
     });
     return;
   }
@@ -2658,7 +2642,7 @@ const toggleWebSearch = () => {
   const currentValue = settingsStore.isWebSearchEnabled;
   const newValue = !currentValue;
   settingsStore.toggleWebSearch(newValue);
-  MessagePlugin.success(newValue ? t('input.messages.webSearchEnabled') : t('input.messages.webSearchDisabled'));
+  toast.success(newValue ? t('input.messages.webSearchEnabled') : t('input.messages.webSearchDisabled'));
 };
 
 const toggleKbSelector = () => {
@@ -2671,13 +2655,13 @@ const removeKb = (kbId: string) => {
 
 const handleStop = async () => {
   if (!props.sessionId) {
-    MessagePlugin.warning(t('input.messages.sessionMissing'));
+    toast.warning(t('input.messages.sessionMissing'));
     return;
   }
 
   if (!props.assistantMessageId) {
     console.error('[Stop] Assistant message ID is empty');
-    MessagePlugin.warning(t('input.messages.messageMissing'));
+    toast.warning(t('input.messages.messageMissing'));
     return;
   }
 
@@ -2688,11 +2672,11 @@ const handleStop = async () => {
   try {
     await stopSession(props.sessionId, props.assistantMessageId);
     emit('stop-confirmed');
-    MessagePlugin.success(t('input.messages.stopSuccess'));
+    toast.success(t('input.messages.stopSuccess'));
   } catch (error) {
     console.error('Failed to stop session:', error);
     emit('stop-failed');
-    MessagePlugin.error(t('input.messages.stopFailed'));
+    toast.error(t('input.messages.stopFailed'));
   }
 }
 
@@ -2726,32 +2710,32 @@ defineExpose({
 
 </script>
 <template>
-  <div class="answers-input" :class="{ 'is-embedded': embeddedMode, 'is-compact': compact }" @drop="onDrop" @dragover="onDragOver">
+  <div class="answers-input gs-ui" :class="{ 'is-embedded': embeddedMode, 'is-compact': compact }" @drop="onDrop" @dragover="onDragOver">
     <!-- Hidden file input for image upload -->
     <input ref="imageInputRef" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple
       style="display:none" @change="handleImageSelect" />
     <!-- 队列紧贴输入框上方，不参与输入区的焦点高亮 -->
     <div v-if="queuedSteers.length" class="steer-queue" role="list" :aria-label="$t('input.steerQueueWaiting')">
       <div v-for="item in queuedSteers" :key="item.steer_id" class="steer-queue-item" role="listitem">
-        <t-tooltip :content="$t('input.steerAfter')">
-          <t-icon name="time" class="steer-queue-icon" :aria-label="$t('input.steerAfter')" />
-        </t-tooltip>
+        <GsTooltip :content="$t('input.steerAfter')">
+          <AppIcon name="time" class="steer-queue-icon" :aria-label="$t('input.steerAfter')" />
+        </GsTooltip>
         <span class="steer-queue-text" :title="item.content">{{ item.content }}</span>
         <div class="steer-queue-actions">
-          <t-tooltip v-if="item.failed" :content="$t('input.steerRetry')">
-            <button type="button" class="steer-queue-action" :aria-label="$t('input.steerRetry')" @click="emit('retry-steer', item.steer_id)"><t-icon name="refresh" /></button>
-          </t-tooltip>
-          <t-icon v-else-if="item.pending" name="loading" class="steer-sending" :aria-label="$t('common.loading')" />
-          <t-tooltip v-else :content="`${$t('input.steerQueueSendNow')}${item.steer_id === firstQueuedSteer?.steer_id ? ` · ${steerShortcutLabel}` : ''}`">
+          <GsTooltip v-if="item.failed" :content="$t('input.steerRetry')">
+            <button type="button" class="steer-queue-action" :aria-label="$t('input.steerRetry')" @click="emit('retry-steer', item.steer_id)"><AppIcon name="refresh" /></button>
+          </GsTooltip>
+          <AppIcon v-else-if="item.pending" name="loading" class="steer-sending" :aria-label="$t('common.loading')" />
+          <GsTooltip v-else :content="`${$t('input.steerQueueSendNow')}${item.steer_id === firstQueuedSteer?.steer_id ? ` · ${steerShortcutLabel}` : ''}`">
             <button type="button" class="steer-queue-action"
               :aria-label="$t('input.steerQueueSendNow')" :disabled="item.promoting || item.pending"
-              @click="emit('promote-steer', item.steer_id)"><t-icon name="arrow-up" /></button>
-          </t-tooltip>
-          <t-tooltip :content="$t('common.remove')">
+              @click="emit('promote-steer', item.steer_id)"><AppIcon name="arrow-up" /></button>
+          </GsTooltip>
+          <GsTooltip :content="$t('common.remove')">
             <button type="button" class="steer-queue-action steer-queue-remove"
               :aria-label="$t('common.remove')" :disabled="item.promoting || item.pending"
-              @click="emit('remove-steer', item.steer_id)"><t-icon name="close" /></button>
-          </t-tooltip>
+              @click="emit('remove-steer', item.steer_id)"><AppIcon name="close" /></button>
+          </GsTooltip>
         </div>
       </div>
     </div>
@@ -2779,8 +2763,8 @@ defineExpose({
         ]">
           <span class="mention-chip__icon-wrap" :class="{ 'has-org': item.org_name }">
             <span class="mention-chip__icon">
-              <t-icon v-if="item.type === 'kb'" :name="item.kbType === 'faq' ? 'chat-bubble-help' : 'folder'" />
-              <t-icon v-else :name="getMentionIcon(item)" />
+              <AppIcon v-if="item.type === 'kb'" :name="item.kbType === 'faq' ? 'chat-bubble-help' : 'folder'" />
+              <AppIcon v-else :name="getMentionIcon(item)" />
             </span>
             <span v-if="item.org_name" class="mention-chip__org-badge">
               <img :src="getImgSrc(item.type === 'file' ? 'organization-grey.svg' : 'organization-green.svg')"
@@ -2794,7 +2778,8 @@ defineExpose({
       </div>
 
       <!-- 实际输入框 -->
-      <t-textarea ref="textareaRef" v-model="query" :placeholder="t('input.placeholder')" name="description" :autosize="true"
+      <Textarea ref="textareaRef" v-model="query" class="composer-textarea" :placeholder="t('input.placeholder')"
+        name="description" rows="1"
         @keydown="onKeydown" @input="onInput" @compositionstart="onCompositionStart" @compositionend="onCompositionEnd"
         @paste="onPaste" />
 
@@ -2824,18 +2809,8 @@ defineExpose({
             :currentAgentId="selectedAgentId" :agents="enabledAgents" :all-models="allModels"
             @close="closeAgentModeSelector" @select="handleSelectAgent" @not-ready="handleAgentNotReady" />
 
-          <t-tooltip v-if="settingsStore.isAgentStreamMode" placement="top" theme="light"
-            :popupProps="{ overlayClassName: 'input-field-tooltip' }">
-            <template #content>
-              <div v-if="!browserConnection.knownOffline" class="browser-source-tooltip">
-                <strong>{{ $t('localBrowser.local') }}</strong>
-                <span>{{ $t('localBrowser.sourceHint') }}</span>
-              </div>
-              <div v-else class="tooltip-with-link">
-                <span>{{ $t(browserSourceUnavailableHint) }}</span>
-                <a href="#" @click.prevent="openBrowserConnectionSettings">{{ $t('localBrowser.openSettings') }}</a>
-              </div>
-            </template>
+          <Tooltip v-if="settingsStore.isAgentStreamMode">
+            <TooltipTrigger as-child>
             <button type="button" class="control-btn browser-source-btn"
               :class="{
                 active: settingsStore.isLocalBrowserEnabled && browserConnection.online,
@@ -2847,19 +2822,22 @@ defineExpose({
               @click.stop="toggleBrowserSource">
               <BrowserIcon class="control-icon" />
             </button>
-          </t-tooltip>
+            </TooltipTrigger>
+            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+              <div v-if="!browserConnection.knownOffline" class="browser-source-tooltip">
+                <strong>{{ $t('localBrowser.local') }}</strong>
+                <span>{{ $t('localBrowser.sourceHint') }}</span>
+              </div>
+              <div v-else class="tooltip-with-link">
+                <span>{{ $t(browserSourceUnavailableHint) }}</span>
+                <a href="#" @click.prevent="openBrowserConnectionSettings">{{ $t('localBrowser.openSettings') }}</a>
+              </div>
+            </TooltipContent>
+          </Tooltip>
 
           <!-- WebSearch 开关按钮（智能体未启用时不显示） -->
-          <t-tooltip v-if="showWebSearchButton" placement="top" theme="light"
-            :popupProps="{ overlayClassName: 'input-field-tooltip' }">
-            <template #content>
-              <span v-if="isWebSearchConfigured">{{ isWebSearchEnabled ? $t('input.webSearch.toggleOff') :
-                $t('input.webSearch.toggleOn') }}</span>
-              <div v-else class="tooltip-with-link">
-                <span>{{ $t('input.webSearch.notConfigured') }}</span>
-                <a href="#" @click.prevent="handleGoToWebSearchConfig">{{ $t('input.goToAgentSettings') }}</a>
-              </div>
-            </template>
+          <Tooltip v-if="showWebSearchButton">
+            <TooltipTrigger as-child>
             <div class="control-btn websearch-btn" :class="{
               'active': isWebSearchEnabled && isWebSearchConfigured,
               'disabled': !isWebSearchConfigured
@@ -2875,14 +2853,20 @@ defineExpose({
                   stroke-linecap="round" />
               </svg>
             </div>
-          </t-tooltip>
+            </TooltipTrigger>
+            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+              <span v-if="isWebSearchConfigured">{{ isWebSearchEnabled ? $t('input.webSearch.toggleOff') :
+                $t('input.webSearch.toggleOn') }}</span>
+              <div v-else class="tooltip-with-link">
+                <span>{{ $t('input.webSearch.notConfigured') }}</span>
+                <a href="#" @click.prevent="handleGoToWebSearchConfig">{{ $t('input.goToAgentSettings') }}</a>
+              </div>
+            </TooltipContent>
+          </Tooltip>
 
           <!-- 图片上传按钮（智能体未启用时不显示） -->
-          <t-tooltip v-if="showImageUploadButton" placement="top" theme="light"
-            :popupProps="{ overlayClassName: 'input-field-tooltip' }">
-            <template #content>
-              <span>{{ $t('chat.imageUploadTooltip') }}</span>
-            </template>
+          <Tooltip v-if="showImageUploadButton">
+            <TooltipTrigger as-child>
             <div class="control-btn image-upload-btn" :class="{
               'active': uploadedImages.length > 0
             }" @click.stop="triggerImageUpload()">
@@ -2894,15 +2878,15 @@ defineExpose({
               </svg>
               <span v-if="uploadedImages.length > 0" class="image-count">{{ uploadedImages.length }}</span>
             </div>
-          </t-tooltip>
+            </TooltipTrigger>
+            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+              <span>{{ $t('chat.imageUploadTooltip') }}</span>
+            </TooltipContent>
+          </Tooltip>
 
           <!-- 附件上传按钮 -->
-          <t-tooltip placement="top" theme="light" :popupProps="{ overlayClassName: 'input-field-tooltip' }">
-            <template #content>
-              <span>{{ uploadedAttachments.length > 0 ? $t('chat.attachmentWithCount', {
-                count: uploadedAttachments.length
-              }) : $t('chat.attachmentUploadTooltip') }}</span>
-            </template>
+          <Tooltip>
+            <TooltipTrigger as-child>
             <div class="control-btn attachment-upload-btn" :class="{ 'active': uploadedAttachments.length > 0 }"
               @click.stop="attachmentUploadRef?.triggerFileSelect()">
               <!-- 回形针图标 -->
@@ -2914,21 +2898,17 @@ defineExpose({
               <span v-if="uploadedAttachments.length > 0" class="attachment-count">{{ uploadedAttachments.length
               }}</span>
             </div>
-          </t-tooltip>
+            </TooltipTrigger>
+            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+              <span>{{ uploadedAttachments.length > 0 ? $t('chat.attachmentWithCount', {
+                count: uploadedAttachments.length
+              }) : $t('chat.attachmentUploadTooltip') }}</span>
+            </TooltipContent>
+          </Tooltip>
 
           <!-- @ 知识库/文件选择按钮 -->
-          <t-tooltip placement="top" theme="light" :popupProps="{ overlayClassName: 'input-field-tooltip' }">
-            <template #content>
-              <div v-if="isMentionDisabled && isKnowledgeBaseDisabledByAgent" class="tooltip-with-link">
-                <span>{{ $t('input.kbDisabledByAgent') }}</span>
-                <a href="#" @click.prevent="handleGoToAgentSettings('knowledge')">{{ $t('input.goToAgentSettings')
-                }}</a>
-              </div>
-              <span v-else>{{ allSelectedItems.length > 0 ? $t('input.knowledgeBaseWithCount', {
-                count:
-                  allSelectedItems.length
-              }) : $t('input.knowledgeBase') }}</span>
-            </template>
+          <Tooltip>
+            <TooltipTrigger as-child>
             <div ref="atButtonRef" class="control-btn kb-btn" data-guide="chat-kb-mention" :class="{
               'active': allSelectedItems.length > 0,
               'disabled': isMentionDisabled
@@ -2941,7 +2921,19 @@ defineExpose({
                   stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </div>
-          </t-tooltip>
+            </TooltipTrigger>
+            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+              <div v-if="isMentionDisabled && isKnowledgeBaseDisabledByAgent" class="tooltip-with-link">
+                <span>{{ $t('input.kbDisabledByAgent') }}</span>
+                <a href="#" @click.prevent="handleGoToAgentSettings('knowledge')">{{ $t('input.goToAgentSettings')
+                }}</a>
+              </div>
+              <span v-else>{{ allSelectedItems.length > 0 ? $t('input.knowledgeBaseWithCount', {
+                count:
+                  allSelectedItems.length
+              }) : $t('input.knowledgeBase') }}</span>
+            </TooltipContent>
+          </Tooltip>
           <slot name="background-work" />
           </template>
           <slot v-if="embeddedMode" name="background-work" />
@@ -2949,7 +2941,7 @@ defineExpose({
           <slot name="controls" />
 
           <!-- 模型显示 -->
-          <t-tooltip :content="modelTriggerTooltip" :disabled="!modelTriggerTooltip">
+          <GsTooltip :content="modelTriggerTooltip" :disabled="!modelTriggerTooltip">
             <div class="model-display" :class="{ 'agent-controlled': isModelLockedByAgent }">
               <div ref="modelButtonRef" class="model-selector-trigger" @click.stop="toggleModelSelector">
                 <span class="model-selector-name">
@@ -2970,11 +2962,10 @@ defineExpose({
                 </svg>
               </div>
             </div>
-          </t-tooltip>
-          <t-popup v-if="!embeddedMode && reasoningLevels.length > 0" v-model:visible="showReasoningSelector"
-            trigger="click" placement="top-right" :disabled="composerLocked"
-            :overlay-inner-style="{ padding: '4px', borderRadius: 'var(--app-radius-lg)' }"
-            @visible-change="handleReasoningVisibleChange">
+          </GsTooltip>
+          <Popover v-if="!embeddedMode && reasoningLevels.length > 0" v-model:open="showReasoningSelector"
+            @update:open="handleReasoningVisibleChange">
+            <PopoverTrigger as-child>
             <button type="button" class="model-selector-trigger reasoning-effort-trigger"
               :disabled="composerLocked" :class="{ disabled: composerLocked }"
               :aria-label="`${$t('modelSettings.debug.reasoningEffort')}: ${$t(levelLabelKey(displayedReasoningLevel))}`"
@@ -2986,7 +2977,8 @@ defineExpose({
                 <path d="M2.5 4.5L6 8L9.5 4.5H2.5Z" />
               </svg>
             </button>
-            <template #content>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="end" class="gs-ui w-auto rounded-lg p-1">
               <div class="reasoning-effort-menu" role="menu" :aria-label="$t('modelSettings.debug.reasoningEffort')"
                 @keydown.esc="showReasoningSelector = false">
                 <div class="reasoning-effort-title" role="presentation">{{ $t('modelSettings.debug.reasoningEffort') }}</div>
@@ -2994,15 +2986,15 @@ defineExpose({
                   class="reasoning-effort-option" :class="{ selected: level === displayedReasoningLevel }"
                   :aria-checked="level === displayedReasoningLevel" @click="selectReasoningLevel(level)">
                   <span>{{ $t(levelLabelKey(level)) }}</span>
-                  <t-icon v-if="level === displayedReasoningLevel" name="check" size="14px" />
+                  <AppIcon v-if="level === displayedReasoningLevel" name="check" size="14px" />
                 </button>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+          </Popover>
         </div>
 
         <Teleport to="body">
-          <div v-if="showModelSelector" class="model-selector-overlay" @click="closeModelSelector">
+          <div v-if="showModelSelector" class="model-selector-overlay gs-ui" @click="closeModelSelector">
             <div class="model-selector-dropdown" :style="modelDropdownStyle" @click.stop>
               <div class="model-selector-header">
                 <span>{{ $t('conversationSettings.models.chatGroupLabel') }}</span>
@@ -3022,7 +3014,7 @@ defineExpose({
                     </div>
                   </div>
                   <span class="model-option-check">
-                    <t-icon v-if="followsDefaultModel" name="check" size="14px" />
+                    <AppIcon v-if="followsDefaultModel" name="check" size="14px" />
                   </span>
                 </div>
                 <div v-for="model in availableModels" :key="model.id" class="model-option"
@@ -3040,7 +3032,7 @@ defineExpose({
                     :title="contextWindowTitle(model.parameters?.context_window)"
                   >{{ formatContextWindow(model.parameters?.context_window) }}</span>
                   <span class="model-option-check">
-                    <t-icon v-if="model.id === composerModelId" name="check" size="14px" />
+                    <AppIcon v-if="model.id === composerModelId" name="check" size="14px" />
                   </span>
                 </div>
                 <div v-if="availableModels.length === 0" class="model-option empty">
@@ -3055,18 +3047,18 @@ defineExpose({
         <div class="control-right">
           <DictationButton :disabled="composerLocked" @text="appendDictation" />
           <VoiceConversationButton :disabled="composerLocked" :scope="voiceScope" />
-          <t-tooltip v-if="isReplying && (!canSteer || !query.trim())" :content="$t('input.stopGeneration')" placement="top">
+          <GsTooltip v-if="isReplying && (!canSteer || !query.trim())" :content="$t('input.stopGeneration')" side="top">
             <button type="button" @click="handleStop" class="control-btn stop-btn" :aria-label="$t('input.stopGeneration')">
-              <t-icon name="stop" />
+              <AppIcon name="stop" />
             </button>
-          </t-tooltip>
-          <t-tooltip v-else :content="`${isReplying && canSteer ? $t('input.steerAfter') : $t('input.send')} · Enter`">
+          </GsTooltip>
+          <GsTooltip v-else :content="`${isReplying && canSteer ? $t('input.steerAfter') : $t('input.send')} · Enter`">
             <button type="button" @click="createSession(query)" class="control-btn send-btn" data-guide="chat-send"
               :disabled="!query.trim() || composerLocked" :class="{ 'disabled': !query.trim() || composerLocked }"
               :aria-label="isReplying && canSteer ? $t('input.steerAfter') : $t('input.send')">
-              <t-icon name="arrow-up" />
+              <AppIcon name="arrow-up" />
             </button>
-          </t-tooltip>
+          </GsTooltip>
         </div>
       </div>
     </div>
@@ -3214,7 +3206,7 @@ const getImgSrc = (url: string) => {
   /* 与 .rich-input-container 内缘上边圆角一致（12px - 1px 边框） */
 }
 
-.rich-input-container:has(.selected-tags-inline) :deep(.t-textarea__inner) {
+.rich-input-container:has(.selected-tags-inline) .composer-textarea {
   padding-top: 8px;
 }
 
@@ -3364,7 +3356,7 @@ const getImgSrc = (url: string) => {
   border-color: var(--td-component-border);
 }
 
-:deep(.t-textarea__inner) {
+.composer-textarea {
   width: 100%;
   max-height: 152px !important;
   min-height: var(--composer-input-min-height, 72px) !important;
@@ -3396,7 +3388,7 @@ const getImgSrc = (url: string) => {
 }
 
 /* 当没有选中标签时，textarea 样式 */
-.rich-input-container:not(:has(.selected-tags-inline)) :deep(.t-textarea__inner) {
+.rich-input-container:not(:has(.selected-tags-inline)) .composer-textarea {
   border-radius: var(--app-radius-xl);
   padding-top: 16px;
 }
@@ -3438,7 +3430,7 @@ const getImgSrc = (url: string) => {
 .answers-input.is-compact {
   --composer-input-min-height: 56px;
 
-  .rich-input-container :deep(.t-textarea__inner) {
+  .rich-input-container .composer-textarea {
     padding: 12px 14px;
   }
 
@@ -3789,10 +3781,8 @@ const getImgSrc = (url: string) => {
 }
 
 :global(.input-field-tooltip) {
-  .t-popup__content {
-    box-shadow: var(--td-shadow-2);
-    border: .5px solid var(--td-component-border);
-  }
+  box-shadow: var(--td-shadow-2);
+  border: .5px solid var(--td-component-border);
 }
 
 :global(.tooltip-with-link) {

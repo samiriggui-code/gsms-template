@@ -428,11 +428,11 @@
               <Switch :model-value="extraConfigBool(field.key)" @update:model-value="(v: boolean) => setExtraConfig(field.key, v ? 'true' : 'false')" />
               <span v-if="extraFieldDisplayPlaceholder(field)" class="form-desc form-desc--inline">{{ extraFieldDisplayPlaceholder(field) }}</span>
             </div>
-            <GsSelect v-else-if="field.type === 'select'" :model-value="formData.extraConfig[field.key] || ''" :placeholder="extraFieldDisplayPlaceholder(field)" clearable :options="(field.options || []).map((opt) => ({ label: extraFieldDisplayOptionLabel(opt), value: opt.value }))" @update:model-value="(v: string) => setExtraConfig(field.key, v)" />
+            <GsSelect v-else-if="field.type === 'select'" :model-value="formData.extraConfig[field.key] || ''" :placeholder="extraFieldDisplayPlaceholder(field)" clearable :options="(field.options || []).map((opt) => ({ label: extraFieldDisplayOptionLabel(opt), value: opt.value }))" @update:model-value="(v) => setExtraConfig(field.key, v == null ? '' : String(v))" />
             <Input :model-value="formData.extraConfig[field.key] || ''" v-else-if="field.type === 'number'" type="number" :placeholder="extraFieldDisplayPlaceholder(field)" @update:model-value="(v: string | number) => setExtraConfig(field.key, String(v ?? ''))" />
             <InputGroup v-else-if="field.type === 'password'" class="api-key-input">
               <InputGroupAddon><LockIcon /></InputGroupAddon>
-              <InputGroupInput :model-value="formData.extraConfig[field.key] || ''" @update:model-value="(v) => setExtraConfig(field.key, String(v ?? ''))" :type="revealed['x:' + field.key] ? 'text' : 'password'"
+              <InputGroupInput :model-value="formData.extraConfig[field.key] || ''" @update:model-value="(v: string | number) => setExtraConfig(field.key, String(v ?? ''))" :type="revealed['x:' + field.key] ? 'text' : 'password'"
                 :placeholder="extraFieldDisplayPlaceholder(field)" autocomplete="new-password" spellcheck="false" />
               <InputGroupAddon align="inline-end">
                 <InputGroupButton size="icon-xs" :aria-label="extraFieldDisplayLabel(field)" :aria-pressed="!!revealed['x:' + field.key]"
@@ -441,7 +441,7 @@
                 </InputGroupButton>
               </InputGroupAddon>
             </InputGroup>
-            <Input :model-value="formData.extraConfig[field.key] || ''" v-else :placeholder="extraFieldDisplayPlaceholder(field)" @update:model-value="(v: string) => setExtraConfig(field.key, v)" />
+            <Input :model-value="formData.extraConfig[field.key] || ''" v-else :placeholder="extraFieldDisplayPlaceholder(field)" @update:model-value="(v: string | number) => setExtraConfig(field.key, String(v))" />
           </div>
 
           <!-- 自定义 HTTP Header（类似 OpenAI Python SDK 的 extra_headers） -->
@@ -632,20 +632,20 @@
             -->
             <div v-if="isChatLike" class="form-item">
               <label class="form-label">{{ $t('model.editor.advanced.api.label') }}</label>
-              <GsSelect :model-value="formData.extraConfig.api || ''" clearable :options="[{ label: $t('model.editor.advanced.api.auto'), value: '' }, ...(PROTOCOL_OPTIONS).map((api) => ({ label: api, value: api }))]" @update:model-value="(v: string) => setExtraConfig('api', v)" />
+              <GsSelect :model-value="formData.extraConfig.api || ''" clearable :options="[{ label: $t('model.editor.advanced.api.auto'), value: '' }, ...(PROTOCOL_OPTIONS).map((api) => ({ label: api, value: api }))]" @update:model-value="(v) => setExtraConfig('api', v == null ? '' : String(v))" />
               <p class="form-desc">{{ $t('model.editor.advanced.api.desc') }}</p>
             </div>
 
             <div class="form-item">
               <label class="form-label">{{ $t('model.editor.advanced.remoteModelName.label') }}</label>
-              <Input :model-value="formData.extraConfig.remote_model_name || ''" :placeholder="$t('model.editor.advanced.remoteModelName.placeholder')" @update:model-value="(v: string) => setExtraConfig('remote_model_name', v)" />
+              <Input :model-value="formData.extraConfig.remote_model_name || ''" :placeholder="$t('model.editor.advanced.remoteModelName.placeholder')" @update:model-value="(v: string | number) => setExtraConfig('remote_model_name', String(v))" />
               <p class="form-desc">{{ $t('model.editor.advanced.remoteModelName.desc') }}</p>
             </div>
 
             <!-- 仅旧数据：extra_config.thinking_control 存在时才显示，可清空改走目录默认 -->
             <div v-if="showLegacyThinkingControl" class="form-item">
               <label class="form-label">{{ $t('model.editor.advanced.legacyThinking.label') }}</label>
-              <GsSelect :model-value="formData.thinkingControl || ''" :options="[{ label: $t('model.editor.advanced.legacyThinking.catalog'), value: '' }, ...(LEGACY_THINKING_CONTROL_VALUES).map((opt) => ({ label: opt === 'none' ? $t('model.editor.advanced.legacyThinking.none') : opt, value: opt }))]" @update:model-value="(v: string) => formData.thinkingControl = v" />
+              <GsSelect :model-value="formData.thinkingControl || ''" :options="[{ label: $t('model.editor.advanced.legacyThinking.catalog'), value: '' }, ...(LEGACY_THINKING_CONTROL_VALUES).map((opt) => ({ label: opt === 'none' ? $t('model.editor.advanced.legacyThinking.none') : opt, value: opt }))]" @update:model-value="(v) => formData.thinkingControl = v == null ? '' : String(v)" />
               <p class="form-desc form-desc--warn">{{ $t('model.editor.advanced.legacyThinking.desc') }}</p>
             </div>
 

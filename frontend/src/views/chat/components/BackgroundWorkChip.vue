@@ -1,21 +1,17 @@
 <template>
-  <t-popup
-    v-if="running.length"
-    v-model:visible="open"
-    trigger="click"
-    placement="top-left"
-    :overlay-inner-style="{ padding: '6px' }"
-  >
-    <button
-      type="button"
-      class="chip-count"
-      :aria-expanded="open"
-      :aria-label="$t('chat.backgroundWork.running', { count: running.length }, running.length)"
-    >
-      <span class="chip-badge" aria-hidden="true" />
-      <span>{{ $t('chat.backgroundWork.running', { count: running.length }, running.length) }}</span>
-    </button>
-    <template #content>
+  <Popover v-if="running.length" v-model:open="open">
+    <PopoverTrigger as-child>
+      <button
+        type="button"
+        class="chip-count gs-ui"
+        :aria-expanded="open"
+        :aria-label="$t('chat.backgroundWork.running', { count: running.length }, running.length)"
+      >
+        <span class="chip-badge" aria-hidden="true" />
+        <span>{{ $t('chat.backgroundWork.running', { count: running.length }, running.length) }}</span>
+      </button>
+    </PopoverTrigger>
+    <PopoverContent side="top" align="start" class="gs-ui w-auto p-1.5">
       <div class="work-card" role="list">
         <div v-for="item in running" :key="item.work_id" class="work-row" role="listitem">
           <button type="button" class="work-main" @click="openOutput(item.work_id)">
@@ -30,11 +26,12 @@
           >{{ $t('chat.backgroundWork.stop') }}</button>
         </div>
       </div>
-    </template>
-  </t-popup>
+    </PopoverContent>
+  </Popover>
 </template>
 
 <script setup lang="ts">
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { BackgroundWorkItem } from '@/api/chat/background-work'
 

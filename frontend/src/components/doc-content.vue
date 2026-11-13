@@ -509,7 +509,8 @@ const traceEntryClass = computed(() => ({
   success: 'text-success hover:text-success',
   danger: 'text-destructive hover:text-destructive',
   warning: 'text-warning hover:text-warning',
-}[traceEntryTheme.value] ?? ''));
+  default: '',
+}[traceEntryTheme.value]));
 const traceEntryTheme = computed(() => {
   const s = timelineSummary.value.status || '';
   switch (s) {
@@ -689,8 +690,8 @@ onUnmounted(() => {
     URL.revokeObjectURL(audioBlobUrl.value);
   }
 })
-const checkImage = (url) => {
-  return new Promise((resolve) => {
+const checkImage = (url: string) => {
+  return new Promise<boolean>((resolve) => {
     const img = new Image();
     img.onload = () => resolve(true);
     img.onerror = () => resolve(false);
@@ -758,7 +759,16 @@ const mergedContent = computed(() => {
 });
 
 // 计算处理后的分块数据，避免在模板中频繁调用方法和 JSON.parse
-const processedChunks = computed(() => {
+// Segment affiché : la ligne brute renvoyée par l'API et ce qu'on en dérive.
+interface ProcessedChunk {
+  original: any;
+  processedContent: string;
+  questions: GeneratedQuestion[];
+  meta: string;
+  hasParent: boolean;
+  chunkClass: string;
+}
+const processedChunks = computed((): ProcessedChunk[] => {
   return (props.details?.md || []).map((item: any, index: number) => {
     return {
       original: item,
@@ -879,7 +889,7 @@ watch(summaryStatusRefreshing, (refreshing) => {
 // 渲染 Mermaid 图表的函数
 const renderMermaidDiagrams = async () => {
   try {
-    const mermaidElements = getMarkdownRenderRoot()?.querySelectorAll('.mermaid');
+    const mermaidElements = getMarkdownRenderRoot()?.querySelectorAll<HTMLElement>('.mermaid');
     console.log('[Mermaid] Found mermaid elements:', mermaidElements?.length);
     if (mermaidElements && mermaidElements.length > 0) {
       await mermaid.run({
@@ -927,7 +937,7 @@ const bindMermaidClickEvents = () => {
 };
 
 // 安全地处理 Markdown 内容（使用 marked）
-const processMarkdown = (markdownText) => {
+const processMarkdown = (markdownText: unknown): string => {
   if (!markdownText || typeof markdownText !== 'string') return '';
 
   // 去除 Markdown 头部的 YAML Frontmatter（例如 --- title: xxx ---）

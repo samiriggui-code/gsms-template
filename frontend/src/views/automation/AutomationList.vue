@@ -364,7 +364,7 @@ onMounted(async () => {
   }
 }
 
-.automation-page__add[data-slot=button] {
+.automation-page__add[data-variant] {
   flex-shrink: 0;
   min-height: 32px;
   padding: 0 12px;

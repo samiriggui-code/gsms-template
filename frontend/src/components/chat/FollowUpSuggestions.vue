@@ -1,33 +1,36 @@
 <template>
   <transition name="follow-up-card">
-    <div v-if="suggestionSet?.status === 'ready'" class="follow-ups" aria-live="polite">
+    <div v-if="suggestionSet?.status === 'ready'" class="follow-ups gs-ui" aria-live="polite">
       <div class="follow-ups__header">
         <span class="follow-ups__title">
-          <t-icon name="lightbulb" />
+          <AppIcon name="lightbulb" />
           <span>{{ t('chat.followUpQuestions') }}</span>
         </span>
         <div class="follow-ups__actions">
           <button v-if="allowRegenerate" type="button" :disabled="loading" @click="emit('regenerate')">
-            <t-icon :name="loading ? 'loading' : 'refresh'" :class="{ 'is-spinning': loading }" />
+            <AppIcon :name="loading ? 'loading' : 'refresh'" :class="{ 'is-spinning': loading }" />
             <span>{{ t('chat.refreshSuggestedQuestions') }}</span>
           </button>
           <button type="button" :aria-label="t('common.close')" @click="dismiss">
-            <t-icon name="close" />
+            <AppIcon name="close" />
           </button>
         </div>
       </div>
       <div class="follow-ups__list">
-        <button v-for="item in suggestionSet?.questions || []" :key="item.id" type="button"
-          class="follow-ups__item" @click="emit('select', item)">
+        <Suggestion v-for="item in suggestionSet?.questions || []" :key="item.id" :suggestion="item.text"
+          class="follow-ups__item h-auto w-full justify-between whitespace-normal rounded-md font-normal"
+          @click="emit('select', item)">
           <span>{{ item.text }}</span>
-          <t-icon name="arrow-up-right" />
-        </button>
+          <AppIcon name="arrow-up-right" />
+        </Suggestion>
       </div>
     </div>
   </transition>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Suggestion } from '@/components/ai-elements/suggestion'
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MessageSuggestionItem, MessageSuggestionSet } from '@/api/message-suggestion'
@@ -89,7 +92,7 @@ const dismiss = () => {
   align-items: center;
   gap: 6px;
 }
-.follow-ups__title .t-icon {
+.follow-ups__title svg {
   width: 14px;
   height: 14px;
   color: var(--td-text-color-placeholder);
@@ -136,7 +139,7 @@ const dismiss = () => {
 .follow-ups__item:hover {
   .suggestion-chip-hover();
 }
-.follow-ups__item:hover .t-icon { color: var(--td-text-color-secondary); }
+.follow-ups__item:hover svg { color: var(--td-text-color-secondary); }
 .is-spinning { animation: wk-spin 1s linear infinite; }
 
 .follow-up-card-enter-active {

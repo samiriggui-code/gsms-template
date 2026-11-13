@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   flex-shrink: 0;
 
-  :deep([data-slot=button]) {
+  :deep(button[data-variant]) {
     height: 24px;
     padding: 0 8px;
     font-size: var(--app-text-sm);
@@ -519,7 +519,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
 
-  :deep([data-slot=button]) {
+  :deep(button[data-variant]) {
     height: 28px;
     padding: 0 12px;
     font-size: var(--app-text-sm);

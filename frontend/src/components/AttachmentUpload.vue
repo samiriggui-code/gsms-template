@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { MessagePlugin } from 'tdesign-vue-next';
 import { useI18n } from 'vue-i18n';
 import { MAX_FILE_SIZE_MB } from '@/utils';
 import ArtifactFileIcon from '@/views/chat/components/ArtifactFileIcon.vue';
@@ -98,20 +98,20 @@ const addFiles = async (files: File[]) => {
   for (const file of files) {
     // Check max files limit
     if (attachments.value.length >= maxFiles.value) {
-      MessagePlugin.warning(t('chat.attachmentTooMany', { max: maxFiles.value }));
+      toast.warning(t('chat.attachmentTooMany', { max: maxFiles.value }));
       break;
     }
     
     // Check file size
     if (file.size > maxSize.value) {
-      MessagePlugin.warning(t('chat.attachmentTooLarge', { name: file.name, max: maxSizeMB.value }));
+      toast.warning(t('chat.attachmentTooLarge', { name: file.name, max: maxSizeMB.value }));
       continue;
     }
     
     // Check file type
     const ext = '.' + file.name.split('.').pop()?.toLowerCase();
     if (!supportedTypes.value.includes(ext)) {
-      MessagePlugin.warning(t('chat.attachmentTypeNotSupported', { name: file.name }));
+      toast.warning(t('chat.attachmentTypeNotSupported', { name: file.name }));
       continue;
     }
     
@@ -245,7 +245,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="attachment-upload">
+  <div class="attachment-upload gs-ui">
     <!-- Hidden file input -->
     <input
       ref="fileInputRef"

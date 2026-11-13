@@ -1,9 +1,16 @@
 <template>
   <div ref="rootElement" class="agent-stream-display" :class="{ 'is-embedded': embeddedMode, 'is-rag-mode': ragMode, 'is-steer-prefix': session?.steerForked }">
 
-    <t-drawer v-if="selectedChild && !childAgentTabs" attach="body" :close-btn="true" :z-index="2000" :visible="true" :header="selectedChild.displayName" size="min(680px, 95vw)" :footer="false" @close="selectedChildId = ''">
-      <ChildAgentStream :key="selectedChild.id + ':' + selectedChild.runId" :task="selectedChild" />
-    </t-drawer>
+    <Sheet v-if="selectedChild && !childAgentTabs" :open="true" @update:open="(open: boolean) => { if (!open) selectedChildId = '' }">
+      <SheetContent side="right" class="gs-ui w-[min(680px,95vw)] gap-0 sm:max-w-[min(680px,95vw)]">
+        <SheetHeader class="border-b">
+          <SheetTitle>{{ selectedChild.displayName }}</SheetTitle>
+        </SheetHeader>
+        <div class="min-h-0 flex-1 overflow-y-auto p-4">
+          <ChildAgentStream :key="selectedChild.id + ':' + selectedChild.runId" :task="selectedChild" />
+        </div>
+      </SheetContent>
+    </Sheet>
 
     <!-- Collapsed intermediate steps (tree root) -->
     <div v-if="shouldShowCollapsedSteps" class="tree-container">
@@ -184,13 +191,12 @@
                     <div class="action-title">
                       <ChatTimelineIcon v-if="event.tool_name" class="action-title-icon"
                         :name="getToolIconName(event.tool_name)" :active="!isSegmentDone && event.pending" />
-                      <t-tooltip v-if="event.tool_name === 'todo_write' && event.tool_data?.steps"
-                        :content="t('agent.updatePlan')" placement="top">
+                      <GsTooltip v-if="event.tool_name === 'todo_write' && event.tool_data?.steps" :content="t('agent.updatePlan')" side="top">
                         <span class="action-name">{{ $t('agent.updatePlan') }}</span>
-                      </t-tooltip>
-                      <t-tooltip v-else :content="getToolTitle(event)" placement="top">
+                      </GsTooltip>
+                      <GsTooltip v-else :content="getToolTitle(event)" side="top">
                         <span class="action-name">{{ getToolTitle(event) }}</span>
-                      </t-tooltip>
+                      </GsTooltip>
                       <span v-if="getSandboxDiffStat(event)" class="sandbox-diff-stat">
                         <span v-if="getSandboxDiffStat(event)?.added" class="diff-add">+{{ getSandboxDiffStat(event)?.added }}</span>
                         <span v-if="getSandboxDiffStat(event)?.removed" class="diff-del">-{{ getSandboxDiffStat(event)?.removed }}</span>
@@ -495,75 +501,64 @@
                   :tool-call-id="edit.tool_call_id" />
               </div>
               <div v-if="answerFullyRendered && event.done && event.content && event.content.trim()"
-                class="answer-toolbar" :class="{ 'answer-toolbar--persistent': hasArtifacts || artifactsCollecting }">
-                <t-tooltip v-if="canFork" :content="forkTooltip">
-                  <t-button size="small" variant="outline" shape="round" @click.stop="emitFork">
+                class="answer-toolbar gs-ui" :class="{ 'answer-toolbar--persistent': hasArtifacts || artifactsCollecting }">
+                <GsTooltip v-if="canFork" :content="forkTooltip">
+                  <Button variant="ghost" size="icon-sm" @click.stop="emitFork">
                     <ChatActionIcon name="git-branch" />
-                  </t-button>
-                </t-tooltip>
-                <t-popconfirm
+                  </Button>
+                </GsTooltip>
+                <GsConfirm
                   v-if="canRewind"
-                  :confirm-btn="{ content: t('chat.rewind.confirmButton'), theme: 'danger', size: 'small' }"
-                  :cancel-btn="{ content: t('chat.rewind.cancelButton'), size: 'small' }"
-                  theme="warning"
-                  placement="top"
-                  :show-arrow="false"
-                  overlay-class-name="wk-popover chat-rewind-popconfirm"
+                  :content="t('chat.rewind.confirmTitle')"
+                  :body="t('chat.rewind.confirmBody')"
+                  :confirm-text="t('chat.rewind.confirmButton')"
+                  :cancel-text="t('chat.rewind.cancelButton')"
+                  destructive
                   @confirm="emitRewind"
                 >
-                  <template #content>
-                    <div class="chat-rewind-confirm__title">{{ t('chat.rewind.confirmTitle') }}</div>
-                    <div class="chat-rewind-confirm__body">{{ t('chat.rewind.confirmBody') }}</div>
-                  </template>
-                  <t-tooltip :content="rewindTooltip">
-                    <t-button size="small" variant="outline" shape="round" @click.stop>
+                  <GsTooltip :content="rewindTooltip">
+                    <Button variant="ghost" size="icon-sm" :aria-label="rewindTooltip" @click.stop>
                       <ChatActionIcon name="rollback" />
-                    </t-button>
-                  </t-tooltip>
-                </t-popconfirm>
-                <t-button size="small" variant="outline" shape="round" @click.stop="handleCopyAnswer(event)"
-                  :title="$t('agent.copy')" :aria-label="$t('agent.copy')">
+                    </Button>
+                  </GsTooltip>
+                </GsConfirm>
+                <Button variant="ghost" size="icon-sm" @click.stop="handleCopyAnswer(event)" :title="$t('agent.copy')" :aria-label="$t('agent.copy')">
                   <ChatActionIcon name="copy" />
-                </t-button>
+                </Button>
                 <ReadAloudButton v-if="!embeddedMode" :message-key="`${voiceKey}:${getEventKey(event, index)}`"
                   :text="getActualContent(event)" :live="sawLive" />
                 <AnswerFeedbackButtons v-if="!embeddedMode" :session-id="sessionId || ''"
                   :message-id="persistedAssistantId(session)" />
-                <t-button v-if="!embeddedMode" size="small" variant="outline" shape="round" @click.stop="handleAddToKnowledge(event)"
-                  :title="$t('agent.addToKnowledgeBase')">
+                <Button variant="ghost" size="icon-sm" v-if="!embeddedMode" @click.stop="handleAddToKnowledge(event)" :title="$t('agent.addToKnowledgeBase')">
                   <ChatActionIcon name="bookmark-add" />
-                </t-button>
+                </Button>
                 <!-- Includes files delivered by child agents. Embedded assistants
                      use the same entry and open the artifact drawer. -->
                 <span v-if="hasArtifacts || artifactsCollecting" class="answer-toolbar__artifact"
                   :class="{ 'is-collecting': artifactButtonCollecting, 'is-arrived': artifactArrived }"
                   @animationend="onArtifactArriveEnd">
-                  <t-button size="small" variant="outline" shape="round"
-                    :disabled="artifactButtonCollecting"
-                    :title="hasArtifacts ? $t('agent.artifactDrawer.buttonTitle') : $t('agent.artifactDrawer.collecting')"
-                    :aria-label="hasArtifacts ? $t('agent.artifactDrawer.buttonTitle') : $t('agent.artifactDrawer.collecting')"
-                    @click.stop="openArtifactDrawer()">
-                    <t-icon v-if="artifactButtonCollecting" name="loading" class="answer-toolbar__artifact-spinner" />
+                  <Button variant="ghost" size="icon-sm" :disabled="artifactButtonCollecting" :title="hasArtifacts ? $t('agent.artifactDrawer.buttonTitle') : $t('agent.artifactDrawer.collecting')" :aria-label="hasArtifacts ? $t('agent.artifactDrawer.buttonTitle') : $t('agent.artifactDrawer.collecting')" @click.stop="openArtifactDrawer()">
+                    <AppIcon v-if="artifactButtonCollecting" name="loading" class="answer-toolbar__artifact-spinner" />
                     <ChatActionIcon v-else name="folder" />
-                  </t-button>
+                  </Button>
                   <span v-if="hasArtifacts" class="answer-toolbar__artifact-count" aria-hidden="true">{{ artifactCount }}</span>
                 </span>
-                <t-tooltip v-if="!embeddedMode && event.is_fallback" :content="$t('chat.fallbackHint')" placement="top">
-                  <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
+                <GsTooltip v-if="!embeddedMode && event.is_fallback" :content="$t('chat.fallbackHint')" side="top">
+                  <Button variant="ghost" size="icon-sm" class="fallback-icon-btn">
                     <ChatActionIcon name="info-circle" />
-                  </t-button>
-                </t-tooltip>
-                <t-tooltip v-if="!embeddedMode && event.truncated" :content="$t('chat.truncatedHint')" placement="top">
-                  <t-button size="small" variant="outline" shape="round" class="fallback-icon-btn">
+                  </Button>
+                </GsTooltip>
+                <GsTooltip v-if="!embeddedMode && event.truncated" :content="$t('chat.truncatedHint')" side="top">
+                  <Button variant="ghost" size="icon-sm" class="fallback-icon-btn">
                     <ChatActionIcon name="info-circle" />
-                  </t-button>
-                </t-tooltip>
+                  </Button>
+                </GsTooltip>
                 <ChatRequestInfoButton v-if="showRequestInfo && isConversationDone" :session="session"
                   :session-id="sessionId" />
                 <transition name="follow-up-toolbar-loading">
                   <span v-if="!embeddedMode && followUpLoading" class="answer-toolbar__follow-up-loading" role="status"
                     aria-live="polite">
-                    <t-icon name="lightbulb" />
+                    <AppIcon name="lightbulb" :size="14" />
                     <span class="answer-toolbar__follow-up-label">{{ t('chat.followUpQuestionsLoading') }}</span>
                   </span>
                 </transition>
@@ -587,15 +582,14 @@
                   :class="{ 'no-results': !hasActionResult(event) }">
                   <div class="action-title">
                     <ChatTimelineIcon v-if="event.tool_name" class="action-title-icon" :name="getToolIconName(event.tool_name)" :active="!isSegmentDone && event.pending" />
-                    <t-tooltip v-if="event.tool_name === 'todo_write' && event.tool_data?.steps"
-                      :content="t('agent.updatePlan')" placement="top">
+                    <GsTooltip v-if="event.tool_name === 'todo_write' && event.tool_data?.steps" :content="t('agent.updatePlan')" side="top">
                       <span class="action-name">
                         {{ $t('agent.updatePlan') }}
                       </span>
-                    </t-tooltip>
-                    <t-tooltip v-else :content="getToolTitle(event)" placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-else :content="getToolTitle(event)" side="top">
                       <span class="action-name">{{ getToolTitle(event) }}</span>
-                    </t-tooltip>
+                    </GsTooltip>
                     <span v-if="getSandboxDiffStat(event)" class="sandbox-diff-stat">
                       <span v-if="getSandboxDiffStat(event)?.added" class="diff-add">+{{ getSandboxDiffStat(event)?.added }}</span>
                       <span v-if="getSandboxDiffStat(event)?.removed" class="diff-del">-{{ getSandboxDiffStat(event)?.removed }}</span>
@@ -723,37 +717,39 @@
   <picturePreview v-if="imagePreviewVisible" :reviewImg="imagePreviewVisible" :reviewUrl="imagePreviewUrl" @closePreImg="closeImagePreview" />
 
   <!-- Wiki Page Detail Drawer -->
-  <!-- Mount on demand: a hidden TDesign drawer steals focus when each response mounts. -->
-  <t-drawer v-if="wikiDrawerVisible" v-model:visible="wikiDrawerVisible" :header="wikiDrawerPage?.title || ''" size="480px" :footer="false"
-    placement="right" attach="body" :show-overlay="true" :close-btn="true" :close-on-overlay-click="true"
-    class="wiki-graph-drawer">
-    <template v-if="wikiDrawerPage">
-      <div class="wiki-reader-meta"
-        style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <t-tag size="small" :theme="getTypeTheme(wikiDrawerPage.page_type)" variant="light-outline">
-            {{ getTypeLabel(wikiDrawerPage.page_type) }}
-          </t-tag>
-          <span class="wiki-reader-meta-text">{{ $t('knowledgeEditor.wikiBrowser.version', {
-            ver: wikiDrawerPage.version
-              || 1
-          }) }}</span>
+  <!-- Mount on demand: a hidden drawer steals focus when each response mounts. -->
+  <Sheet v-if="wikiDrawerVisible" v-model:open="wikiDrawerVisible">
+    <SheetContent side="right" class="gs-ui wiki-graph-drawer w-full gap-0 sm:max-w-[480px]">
+      <SheetHeader class="border-b">
+        <SheetTitle>{{ wikiDrawerPage?.title || '' }}</SheetTitle>
+      </SheetHeader>
+      <div v-if="wikiDrawerPage" class="min-h-0 flex-1 overflow-y-auto p-4">
+        <div class="wiki-reader-meta"
+          style="margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <Badge :variant="tagVariant(getTypeTheme(wikiDrawerPage.page_type))">
+              {{ getTypeLabel(wikiDrawerPage.page_type) }}
+            </Badge>
+            <span class="wiki-reader-meta-text">{{ $t('knowledgeEditor.wikiBrowser.version', {
+              ver: wikiDrawerPage.version
+                || 1
+            }) }}</span>
+          </div>
+          <a
+            class="inline-flex items-center gap-1 text-sm text-primary hover:text-primary/80"
+            :href="wikiGraphHref"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <AppIcon name="chart-bubble" />
+            {{ $t('knowledgeEditor.wikiBrowser.viewInGraph') }}
+          </a>
         </div>
-        <t-link
-          theme="primary"
-          hover="color"
-          :href="wikiGraphHref"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <template #prefixIcon><t-icon name="chart-bubble" /></template>
-          {{ $t('knowledgeEditor.wikiBrowser.viewInGraph') }}
-        </t-link>
+        <div ref="wikiDrawerBodyRef" class="wiki-reader-body" v-html="wikiDrawerContent" @click="handleWikiDrawerClick">
+        </div>
       </div>
-      <div ref="wikiDrawerBodyRef" class="wiki-reader-body" v-html="wikiDrawerContent" @click="handleWikiDrawerClick">
-      </div>
-    </template>
-  </t-drawer>
+    </SheetContent>
+  </Sheet>
   <ChatArtifactsDrawer
     v-if="hasArtifacts && useArtifactDrawer && sessionIdForArtifacts && messageIdForArtifacts"
     v-model:visible="showArtifactDrawer"
@@ -765,6 +761,14 @@
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
 import { readDocumentReferences } from '@/utils/readDocumentReferences';
 import { isAssistantTurnComplete } from '@/utils/steerStreamFork';
 import { isAwaitingInput } from '@/composables/useChatStreamHandler';
@@ -815,7 +819,6 @@ import { mergeDocumentReferences, type KnowledgeReferenceLike, type ReferenceHig
 import { resolveCitationChunkId } from '@/utils/citationMarkdown';
 import { citationAnchorText } from '@/utils/citationAnchor';
 import { getWikiPage, type WikiPage } from '@/api/wiki';
-import { MessagePlugin } from 'tdesign-vue-next';
 import { useUIStore } from '@/stores/ui';
 import { useSettingsStore } from '@/stores/settings';
 import { useAuthStore } from '@/stores/auth';
@@ -1105,7 +1108,7 @@ const openWikiDrawer = async (kbId: string, slug: string) => {
     wikiDrawerVisible.value = true;
   } catch (e) {
     console.error(`Failed to load page ${slug}:`, e);
-    MessagePlugin.warning(t('agentStream.citation.loadFailed'));
+    toast.warning(t('agentStream.citation.loadFailed'));
   }
 };
 
@@ -1156,7 +1159,7 @@ const openWeKnoraEntity = async (el: HTMLElement) => {
   } catch (error) {
     win?.close();
     console.error('Failed to open WeKnora entity link:', error);
-    MessagePlugin.warning(t('agentStream.citation.loadFailed'));
+    toast.warning(t('agentStream.citation.loadFailed'));
   }
 };
 
@@ -2748,7 +2751,7 @@ const onRootClick = (e: Event) => {
     if (kbId && slug) {
       openWikiDrawer(kbId, slug);
     } else {
-      MessagePlugin.warning(t('agentStream.citation.noKbForWiki'));
+      toast.warning(t('agentStream.citation.noKbForWiki'));
     }
     return;
   }
@@ -2844,7 +2847,7 @@ const onRootKeydown = (e: KeyboardEvent) => {
       if (kbId && slug) {
         openWikiDrawer(kbId, slug);
       } else {
-        MessagePlugin.warning(t('agentStream.citation.noKbForWiki'));
+        toast.warning(t('agentStream.citation.noKbForWiki'));
       }
     }
     return;
@@ -3484,7 +3487,7 @@ const getActualContent = (answerEvent: any): string => {
 const handleCopyAnswer = async (answerEvent: any) => {
   const content = getActualContent(answerEvent);
   if (!content) {
-    MessagePlugin.warning(t('agentStream.copy.emptyContent'));
+    toast.warning(t('agentStream.copy.emptyContent'));
     return;
   }
 
@@ -3494,7 +3497,7 @@ const handleCopyAnswer = async (answerEvent: any) => {
 const handleAddToKnowledge = (answerEvent: any) => {
   const content = getActualContent(answerEvent);
   if (!content) {
-    MessagePlugin.warning(t('agentStream.saveToKb.emptyContent'));
+    toast.warning(t('agentStream.saveToKb.emptyContent'));
     return;
   }
 
@@ -3510,7 +3513,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
     status: 'draft',
   });
 
-  MessagePlugin.info(t('agentStream.saveToKb.editorOpened'));
+  toast.info(t('agentStream.saveToKb.editorOpened'));
 };
 </script>
 
@@ -3839,10 +3842,6 @@ const handleAddToKnowledge = (answerEvent: any) => {
     flex-shrink: 0;
   }
 
-  :deep(.t-tooltip) {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
 
   .action-show-icon {
     flex-shrink: 0;

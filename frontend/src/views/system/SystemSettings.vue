@@ -118,19 +118,19 @@
             action close to the value it affects.
           -->
               <div class="setting-control-row">
-                <GsConfirm v-if="hasEnum(item) && isHighRiskKey(item.key)" v-model:visible="highRiskPopconfirm.visible" :content="highRiskPopconfirm.content" :destructive="(highRiskPopconfirm.theme) === 'danger'" :confirm-text="highRiskPopconfirm.confirmBtn" :cancel-text="t('system.globalSettings.confirm.cancelBtn')" @confirm="highRiskPopconfirm.finish(true)" @cancel="highRiskPopconfirm.finish(false)" @visible-change="highRiskPopconfirm.onVisibleChange">
+                <template v-if="hasEnum(item) && isHighRiskKey(item.key)">
                   <div class="setting-control-anchor">
-                    <GsSelect v-model="editValues[item.key]" :options="enumOptions(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" @update:model-value="onHighRiskSelectChange(item)" />
+                    <GsSelect :model-value="editValues[item.key] as string | number | boolean | null | undefined" @update:model-value="(v) => { editValues[item.key] = v; onHighRiskSelectChange(item) }" :options="enumOptions(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" />
                   </div>
-                </GsConfirm>
-                <GsSelect v-else-if="hasEnum(item)" v-model="editValues[item.key]" :options="enumOptions(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" @update:model-value="onChange(item)" />
-                <GsConfirm v-else-if="item.value_type === 'bool' && isHighRiskKey(item.key)" v-model:visible="highRiskPopconfirm.visible" :content="highRiskPopconfirm.content" :destructive="(highRiskPopconfirm.theme) === 'danger'" :confirm-text="highRiskPopconfirm.confirmBtn" :cancel-text="t('system.globalSettings.confirm.cancelBtn')" @confirm="highRiskPopconfirm.finish(true)" @cancel="highRiskPopconfirm.finish(false)" @visible-change="highRiskPopconfirm.onVisibleChange">
+                </template>
+                <GsSelect v-else-if="hasEnum(item)" :model-value="editValues[item.key] as string | number | boolean | null | undefined" @update:model-value="(v) => { editValues[item.key] = v; onChange(item) }" :options="enumOptions(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" />
+                <template v-else-if="item.value_type === 'bool' && isHighRiskKey(item.key)">
                   <div class="setting-control-anchor">
-                    <Switch v-model="editValues[item.key]" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" @update:model-value="onHighRiskBoolChange(item)" />
+                    <Switch :model-value="editValues[item.key] as boolean | undefined" @update:model-value="(v) => { editValues[item.key] = v; onHighRiskBoolChange(item) }" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" />
                   </div>
-                </GsConfirm>
-                <Switch v-model="editValues[item.key]" v-else-if="item.value_type === 'bool'" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" @update:model-value="onChange(item)" />
-                <NumberField v-else-if="item.value_type === 'int'" v-model="editValues[item.key]"
+                </template>
+                <Switch :model-value="editValues[item.key] as boolean | undefined" @update:model-value="(v) => { editValues[item.key] = v; onChange(item) }" v-else-if="item.value_type === 'bool'" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" />
+                <NumberField v-else-if="item.value_type === 'int'" :model-value="editValues[item.key] as number | undefined" @update:model-value="(v) => (editValues[item.key] = v)"
                   :disabled="savingKey === item.key" :step="1" :min="minimumFor(item)"
                   :format-options="{ useGrouping: false }" class="setting-input">
                   <NumberFieldContent>
@@ -138,7 +138,7 @@
                       class="text-left" @blur="onChange(item)" />
                   </NumberFieldContent>
                 </NumberField>
-                <GsConfirm v-else-if="item.value_type === 'string_list' && item.key === 'ssrf.whitelist'" v-model:visible="ssrfPopconfirm.visible" :content="ssrfPopconfirm.content" :destructive="(ssrfPopconfirm.theme) === 'danger'" :confirm-text="ssrfPopconfirm.confirmBtn" :cancel-text="t('system.globalSettings.confirm.cancelBtn')" @confirm="ssrfPopconfirm.finish(true)" @cancel="ssrfPopconfirm.finish(false)" @visible-change="ssrfPopconfirm.onVisibleChange">
+                <template v-else-if="item.value_type === 'string_list' && item.key === 'ssrf.whitelist'">
                   <div class="setting-control-anchor">
                     <TagsInput :key="`ssrf-tag-${ssrfTagInputKey()}`" :model-value="ssrfWhitelistModelValue()"
                       :disabled="savingKey === item.key" class="setting-input setting-input--wide"
@@ -153,8 +153,8 @@
                         @click="onSsrfWhitelistModelUpdate([])"><XIcon /></Button>
                     </TagsInput>
                   </div>
-                </GsConfirm>
-                <Input v-model="editValues[item.key]" v-else :placeholder="placeholderFor(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" @blur="onChange(item)" />
+                </template>
+                <Input :model-value="editValues[item.key] as string | number | undefined" @update:model-value="(v) => (editValues[item.key] = v)" v-else :placeholder="placeholderFor(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" @blur="onChange(item)" />
 
                 <!--
             Per-row saving spinner. Appears next to the control while
@@ -217,6 +217,7 @@
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { confirmDialog } from '@/lib/confirm'
 import GsSelect from '@/components/gs/GsSelect.vue'
 import { Input } from '@/components/ui/input'
 import { NumberField, NumberFieldContent, NumberFieldInput } from '@/components/ui/number-field'
@@ -295,53 +296,23 @@ function isHighImpactKey(key: string): boolean {
 
 type PopconfirmBtn = { content: string; theme?: 'primary' | 'danger' | 'warning' }
 
-// TDesign popconfirm defaults to trigger:click on its inner Popup. Inputs
-// wrapped for programmatic confirm must override that, otherwise focus /
-// click on the field opens an empty bubble before the user commits a change.
-const PROGRAMMATIC_POPCONFIRM_PROPS = { trigger: 'context-menu' as const }
-
-// Shared inline t-popconfirm controller (anchored to the control row,
-// same interaction model as Reset / bulk-apply). Replaces modal dialogs.
-// State must be reactive (not nested refs) so template bindings unwrap.
+// Confirmation des changements à risque : ouverte par programme (après le choix de la valeur), dans la boîte de
+// confirmation commune. Une valeur à risque n'est enregistrée qu'après « Confirmer ».
 function createInlinePopconfirm() {
-  const state = reactive({
-    visible: false,
-    content: '',
-    theme: 'warning' as 'default' | 'warning' | 'danger',
-    confirmBtn: { content: '', theme: 'primary' } as PopconfirmBtn,
-  })
-  let resolver: ((ok: boolean) => void) | null = null
-  let settled = false
-
   function ask(opts: {
     content: string
     theme?: 'default' | 'warning' | 'danger'
     confirmBtn: PopconfirmBtn
   }): Promise<boolean> {
-    state.content = opts.content
-    state.theme = opts.theme ?? 'warning'
-    state.confirmBtn = opts.confirmBtn
-    settled = false
-    return new Promise((resolve) => {
-      resolver = resolve
-      state.visible = true
+    return confirmDialog({
+      title: t('system.globalSettings.confirm.confirmBtn'),
+      body: opts.content,
+      confirmText: opts.confirmBtn.content,
+      cancelText: t('system.globalSettings.confirm.cancelBtn'),
+      destructive: opts.confirmBtn.theme === 'danger',
     })
   }
-
-  function finish(ok: boolean) {
-    if (settled) return
-    settled = true
-    state.visible = false
-    const r = resolver
-    resolver = null
-    r?.(ok)
-  }
-
-  function onVisibleChange(v: boolean) {
-    if (!v && resolver) finish(false)
-  }
-
-  return Object.assign(state, { ask, finish, onVisibleChange })
+  return { ask }
 }
 
 const ssrfPopconfirm = createInlinePopconfirm()

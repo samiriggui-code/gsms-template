@@ -1,5 +1,5 @@
 <template>
-  <div v-if="interactive" class="prompt-panel" @click.stop>
+  <div v-if="interactive" class="prompt-panel gs-ui" @click.stop>
     <div class="prompt-question">{{ question.question }}</div>
 
     <div v-if="options.length" class="prompt-options" role="listbox" :aria-multiselectable="multiSelect">
@@ -8,7 +8,7 @@
         @click="toggleOption(option)">
         <span class="prompt-option-key">{{ optionKey(index) }}</span>
         <span class="prompt-option-label">{{ option }}</span>
-        <t-icon v-if="isSelected(option)" class="prompt-option-check" name="check" />
+        <AppIcon v-if="isSelected(option)" class="prompt-option-check" name="check" />
       </button>
     </div>
 
@@ -16,29 +16,34 @@
       <label :id="`${pendingId}-${field.name}-label`" class="ask-field-label">
         {{ field.label || field.name }}<span v-if="field.required" class="ask-required">*</span>
       </label>
-      <t-input-number v-if="field.type === 'number'" v-model="values[field.name]" :disabled="submitting"
-        theme="normal" size="small" class="ask-number" />
+      <NumberField v-if="field.type === 'number'" :model-value="values[field.name] as number | null | undefined"
+        @update:model-value="(value: number | undefined) => (values[field.name] = value)" :disabled="submitting" class="ask-number">
+        <NumberFieldContent>
+          <NumberFieldInput class="ask-input" />
+        </NumberFieldContent>
+      </NumberField>
       <div v-else-if="field.type === 'multiselect'" class="ask-field-options" role="group"
         :aria-labelledby="`${pendingId}-${field.name}-label`">
         <label v-for="option in field.options || []" :key="option" class="ask-field-option"
           :class="{ 'is-selected': fieldHasOption(field.name, option), 'is-disabled': submitting }">
           <input type="checkbox" :checked="fieldHasOption(field.name, option)" :disabled="submitting"
             @change="toggleFieldOption(field.name, option)" />
-          <span class="ask-field-option-mark" aria-hidden="true"><CheckIcon size="12px" /></span>
+          <span class="ask-field-option-mark" aria-hidden="true"><CheckIcon :size="12" /></span>
           <span class="ask-field-option-text">{{ option }}</span>
         </label>
       </div>
-      <t-select v-else-if="field.type === 'select'" v-model="values[field.name]"
-        :disabled="submitting" size="small" clearable
-        :popup-props="{ overlayClassName: 'wk-popover' }"
-        :placeholder="$t('agentStream.askUser.selectPlaceholder')">
-        <t-option v-for="option in field.options || []" :key="option" :value="option" :label="option" />
-      </t-select>
-      <t-input v-else v-model="values[field.name]" :disabled="submitting" size="small" :maxlength="maxTextLen" />
+      <GsSelect v-else-if="field.type === 'select'" :model-value="values[field.name] as string | undefined"
+        @update:model-value="(value) => (values[field.name] = value)"
+        :options="(field.options || []).map((option) => ({ label: option, value: option }))"
+        :disabled="submitting" size="sm" clearable
+        :placeholder="$t('agentStream.askUser.selectPlaceholder')" />
+      <Input v-else :model-value="values[field.name] as string | undefined"
+        @update:model-value="(value) => (values[field.name] = value)" :disabled="submitting" :maxlength="maxTextLen"
+        class="ask-input" />
     </div>
 
-    <t-textarea v-if="acceptsText" v-model="text" class="ask-text" :disabled="submitting" :maxlength="maxTextLen"
-      :autosize="{ minRows: 1, maxRows: 6 }"
+    <Textarea v-if="acceptsText" v-model="text" class="ask-text ask-input" :disabled="submitting" :maxlength="maxTextLen"
+      :rows="1"
       :placeholder="freeTextOnly ? $t('agentStream.askUser.textPlaceholder') : $t('agentStream.askUser.otherPlaceholder')" />
 
     <div class="prompt-footer">
@@ -57,7 +62,7 @@
     </div>
   </div>
 
-  <div v-else class="action-card interaction-inline ask-inline" :class="{ 'action-pending': open }">
+  <div v-else class="action-card interaction-inline ask-inline gs-ui" :class="{ 'action-pending': open }">
     <div class="action-header no-results">
       <div class="action-title">
         <ChatTimelineIcon class="action-title-icon" :name="headerIcon" :active="open" />
@@ -81,10 +86,15 @@
 </template>
 
 <script setup lang="ts">
+import { Input } from '@/components/ui/input'
+import { NumberField, NumberFieldContent, NumberFieldInput } from '@/components/ui/number-field'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
 import { computed, inject, reactive, ref } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
-import { CheckIcon } from 'tdesign-icons-vue-next'
+import { CheckIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
 import { useI18n } from 'vue-i18n'
 import { resolveAgentPrompt } from '@/api/mcp-service'
 import { resolveEmbedAgentPrompt } from '@/api/embed'
@@ -223,7 +233,7 @@ const submit = async (decline: boolean) => {
   } catch (e: any) {
     const msg = e?.response?.data?.error?.message || e?.error?.message || e?.message
       || t('agentStream.askUser.submitFailed')
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     submitting.value = false
   }
@@ -235,7 +245,7 @@ const handleKey = (e: KeyboardEvent): boolean => {
   const target = e.target as HTMLElement | null
   if (isSubmitKey(e)) {
     // Enter inside a select picks from its dropdown.
-    if (target?.closest('.t-select, .t-select__wrap')) return false
+    if (target?.closest('[data-slot="select-trigger"], [data-slot="select-content"]')) return false
     void submit(false)
     return true
   }
@@ -355,9 +365,10 @@ defineExpose({ handleKey })
 
 // Filled, borderless fields, like the option rows and argument editor of the
 // other prompts in the dock.
-.ask-field :deep(.t-input),
-.ask-text :deep(.t-textarea__inner) {
+.ask-input,
+.ask-field :deep([data-slot='select-trigger']) {
   min-height: 32px;
+  height: auto;
   border-color: transparent;
   border-radius: var(--app-radius-md);
   background: var(--td-bg-color-secondarycontainer);
@@ -365,31 +376,27 @@ defineExpose({ handleKey })
   font-size: var(--agent-step-summary-size, 13px);
   transition: background var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
 
-  &:hover:not(.t-is-disabled):not(.t-input--focused):not(:focus) {
+  &:hover:not(:disabled):not(:focus) {
     border-color: transparent;
     background: var(--td-bg-color-secondarycontainer-hover);
   }
-}
 
-.ask-field :deep(.t-input.t-input--focused),
-.ask-text :deep(.t-textarea__inner:focus) {
-  border-color: color-mix(in srgb, var(--td-brand-color) 45%, var(--td-component-stroke));
-  background: var(--td-bg-color-container);
-  box-shadow: none;
-}
-
-.ask-field :deep(.t-input__inner::placeholder),
-.ask-text :deep(.t-textarea__inner::placeholder) {
-  color: var(--td-text-color-placeholder);
-}
-
-.ask-text {
-
-  // The limit is far above a typical answer; the counter is noise here.
-  :deep(.t-textarea__info_wrapper),
-  :deep(.t-textarea__limit) {
-    display: none;
+  &:focus,
+  &:focus-visible {
+    border-color: color-mix(in srgb, var(--td-brand-color) 45%, var(--td-component-stroke));
+    background: var(--td-bg-color-container);
+    box-shadow: none;
   }
+
+  &::placeholder {
+    color: var(--td-text-color-placeholder);
+  }
+}
+
+// Saisie libre : hauteur auto de 1 à 6 lignes, comme l'ancien autosize.
+.ask-text {
+  min-height: 32px;
+  max-height: calc(6 * 1.5em + 16px);
 }
 
 .ask-answer {

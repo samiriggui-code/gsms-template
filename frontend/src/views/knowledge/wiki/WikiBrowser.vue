@@ -19,9 +19,8 @@
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top">
-              <DropdownMenuItem v-for="o in graphGroupMenu" :key="String(o.value)" :disabled="o.disabled"
-                :class="o.theme === 'error' ? 'text-destructive' : undefined" @select="((item: any) => focusGraphGroup(String(item.value)))(o)">
-                <AppIcon v-if="o.icon" :name="o.icon" />{{ o.content }}
+              <DropdownMenuItem v-for="o in graphGroupMenu" :key="o.value" @select="focusGraphGroup(o.value)">
+                {{ o.content }}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -39,12 +38,35 @@
         <div v-if="graphControlsVisible" class="wiki-graph-search-container">
           <div class="wiki-graph-search-row">
             <div class="wiki-graph-search">
-              <Select v-model="graphSearchValue" :on-search="handleGraphRemoteSearch" @update:model-value="handleGraphSearchSelect" @enter="handleGraphSearchEnter">
-                <SelectTrigger class="w-full graph-search-select"><SelectValue :placeholder="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')" /></SelectTrigger>
-                <SelectContent>
-                  <template #prefixIcon><AppIcon name="search" /></template>
-                </SelectContent>
-              </Select>
+              <!-- Recherche distante (remplace le t-select filterable + on-search) : le filtrage
+                   local est coupé, la liste vient de graphSearchEffectiveOptions. -->
+              <Combobox :model-value="graphSearchValue" :ignore-filter="true"
+                @update:model-value="(v) => handleGraphSearchPick(v ? String(v) : '')"
+                @update:open="(open) => { if (!open) graphSearchQuery = '' }">
+                <ComboboxAnchor as-child>
+                  <ComboboxTrigger as-child>
+                    <Button variant="outline" role="combobox"
+                      :aria-label="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')"
+                      class="w-full justify-start gap-2 font-normal graph-search-select">
+                      <AppIcon name="search" />
+                      <span class="truncate text-muted-foreground">{{ $t('knowledgeEditor.wikiBrowser.searchPlaceholder') }}</span>
+                    </Button>
+                  </ComboboxTrigger>
+                </ComboboxAnchor>
+                <ComboboxList class="w-(--reka-combobox-trigger-width) min-w-[260px]" :style="{ zIndex: 100 }">
+                  <ComboboxInput v-model="graphSearchQuery" :placeholder="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')"
+                    @keydown.enter="handleGraphSearchEnterKey" />
+                  <div v-if="graphSearchLoading" class="flex justify-center py-3"><Spinner /></div>
+                  <ComboboxEmpty v-else-if="!graphSearchEffectiveOptions.length" class="py-4 text-center text-sm text-muted-foreground">
+                    {{ $t('pilotage.noMatch') }}
+                  </ComboboxEmpty>
+                  <ComboboxGroup class="max-h-80 overflow-y-auto p-1">
+                    <ComboboxItem v-for="o in graphSearchEffectiveOptions" :key="o.value" :value="o.value">
+                      <span class="truncate">{{ o.label }}</span>
+                    </ComboboxItem>
+                  </ComboboxGroup>
+                </ComboboxList>
+              </Combobox>
             </div>
             <Popover>
               <PopoverTrigger as-child>
@@ -886,6 +908,7 @@ import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox'
 import { Spinner } from '@/components/ui/spinner'
 import { XIcon } from '@lucide/vue'
 import { Textarea } from '@/components/ui/textarea'
@@ -5078,6 +5101,28 @@ async function handleGraphSearchSelect(value: string) {
   setTimeout(() => { graphSearchValue.value = '' }, 300)
 }
 
+// Texte saisi dans la recherche du graphe : chaque frappe relance la
+// recherche distante (rôle de :on-search du t-select d'origine).
+const graphSearchQuery = ref('')
+watch(graphSearchQuery, (keyword) => { handleGraphRemoteSearch(keyword) })
+
+// Choix d'une option dans la liste : même effet que @change du t-select.
+function handleGraphSearchPick(value: string) {
+  graphSearchValue.value = value
+  handleGraphSearchSelect(value)
+}
+
+// Entrée dans le champ : si la liste a déjà traité la touche (option en
+// surbrillance choisie), on ne refait rien ; sinon on retombe sur la
+// recherche par texte, comme le @enter du t-select d'origine.
+function handleGraphSearchEnterKey() {
+  const inputValue = graphSearchQuery.value
+  setTimeout(() => {
+    if (graphSearchValue.value) return
+    handleGraphSearchEnter({ inputValue })
+  }, 0)
+}
+
 async function handleGraphSearchEnter(context: { inputValue: string }) {
   const value = context.inputValue?.trim()
   if (!value) return
@@ -5612,7 +5657,7 @@ onUnmounted(() => {
   gap: 2px;
   flex-shrink: 0;
 
-  :deep([data-slot="button"]) {
+  :deep(button[data-variant]) {
     padding: 0 4px;
     height: 24px;
   }

@@ -1,35 +1,17 @@
 <template>
-  <t-popup
-    v-model:visible="visible"
-    trigger="click"
-    placement="top"
-    :show-arrow="true"
-    destroy-on-close
-    overlay-class-name="chat-request-info-popup"
-    :overlay-inner-style="{ padding: 0 }"
-  >
-    <t-button
-      size="small"
-      variant="outline"
-      shape="round"
-      :title="$t('chat.requestInfoTitle')"
-    >
-      <ChatActionIcon name="info-circle" />
-    </t-button>
-    <template #content>
+  <Popover v-model:open="visible">
+    <PopoverTrigger as-child>
+      <Button variant="outline" size="xs" class="gs-ui rounded-full" :title="$t('chat.requestInfoTitle')">
+        <ChatActionIcon name="info-circle" />
+      </Button>
+    </PopoverTrigger>
+    <PopoverContent side="top" class="gs-ui w-auto p-0 chat-request-info-popup">
       <div class="chat-request-card" @click.stop>
         <div class="chat-request-card-header">
           <span class="chat-request-card-title">{{ $t('chat.requestInfoTitle') }}</span>
-          <t-button
-            v-if="rows.length > 0"
-            size="small"
-            variant="text"
-            shape="square"
-            :title="$t('common.copy')"
-            @click="copyAll"
-          >
-            <t-icon name="copy" />
-          </t-button>
+          <Button v-if="rows.length > 0" variant="ghost" size="icon-xs" :title="$t('common.copy')" @click="copyAll">
+            <AppIcon name="copy" class="size-4" />
+          </Button>
         </div>
         <div v-if="rows.length === 0" class="chat-request-empty">
           {{ $t('chat.requestInfoEmpty') }}
@@ -41,11 +23,14 @@
           </div>
         </div>
       </div>
-    </template>
-  </t-popup>
+    </PopoverContent>
+  </Popover>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, ref } from 'vue';
 import ChatActionIcon from './ChatActionIcon.vue';
 import { useI18n } from 'vue-i18n';
@@ -101,16 +86,6 @@ const copyAll = async () => {
   if (ok) visible.value = false;
 };
 </script>
-
-<style lang="less">
-.chat-request-info-popup {
-  .t-popup__content {
-    padding: 0;
-    border-radius: var(--app-radius-md);
-    box-shadow: var(--td-shadow-2);
-  }
-}
-</style>
 
 <style scoped lang="less">
 .chat-request-card {

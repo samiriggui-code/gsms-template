@@ -162,7 +162,7 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
   gap: var(--app-space-4);
 }
 
-.toolbox-action[data-slot=button] {
+.toolbox-action[data-variant] {
   flex-shrink: 0;
   min-height: 32px;
   padding: 0 12px;

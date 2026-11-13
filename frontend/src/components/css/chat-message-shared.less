@@ -14,7 +14,7 @@
   transition: opacity var(--app-motion-fast) ease;
 
   // Quiet outline actions, with a full hit target around each icon.
-  :deep(.t-button) {
+  :deep(button) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -29,21 +29,7 @@
     box-shadow: none;
     transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
 
-    .t-button__content {
-      display: inline-flex !important;
-      align-items: center;
-      justify-content: center;
-      gap: 0;
-    }
-
-    .t-button__text {
-      display: inline-flex !important;
-      align-items: center;
-      justify-content: center;
-      gap: 0;
-    }
-
-    .t-icon, .chat-action-icon {
+    svg, .chat-action-icon {
       display: inline-flex !important;
       visibility: visible !important;
       opacity: 1;
@@ -56,19 +42,11 @@
       color: inherit;
     }
 
-    .t-icon svg {
-      display: block !important;
-      width: 16px;
-      height: 16px;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
     &:hover:not(:disabled) {
       background: color-mix(in srgb, var(--td-text-color-primary) 5%, transparent);
       color: var(--td-text-color-secondary);
 
-      .t-icon {
+      svg {
         opacity: 1;
         color: inherit;
       }
@@ -77,7 +55,7 @@
     &:active:not(:disabled) {
       background: color-mix(in srgb, var(--td-text-color-primary) 9%, transparent);
 
-      .t-icon {
+      svg {
         opacity: 1;
       }
     }
@@ -121,7 +99,7 @@
   animation: artifact-toolbar-arrive 0.7s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 
-.answer-toolbar__artifact.is-collecting .t-button {
+.answer-toolbar__artifact.is-collecting button {
   color: var(--td-text-color-placeholder);
   cursor: wait;
 }
@@ -206,7 +184,7 @@
   line-height: 18px;
   white-space: nowrap;
 
-  .t-icon {
+  svg {
     flex: none;
     width: 14px;
     height: 14px;

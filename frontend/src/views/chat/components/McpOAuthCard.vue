@@ -1,5 +1,5 @@
 <template>
-  <div v-if="interactive" class="prompt-panel" @click.stop>
+  <div v-if="interactive" class="prompt-panel gs-ui" @click.stop>
     <div class="prompt-question">{{ $t('agentStream.mcpOAuth.dockQuestion', { target: targetLabel }) }}</div>
     <div class="prompt-desc">{{ $t('agentStream.mcpOAuth.desc') }}</div>
 
@@ -18,7 +18,7 @@
     </div>
   </div>
 
-  <div v-else class="action-card interaction-inline" :class="{ 'action-pending': !resolved }">
+  <div v-else class="action-card interaction-inline gs-ui" :class="{ 'action-pending': !resolved }">
     <div class="action-header no-results">
       <div class="action-title">
         <ChatTimelineIcon class="action-title-icon" :name="headerIcon" :active="open" />
@@ -41,9 +41,9 @@
 </template>
 
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import {
   cancelMCPOAuth,
@@ -189,7 +189,7 @@ const skip = async () => {
     markPromptSubmitted(props.pendingId, { authorized: false })
   } catch (e: any) {
     const msg = e?.response?.data?.error?.message || e?.message || t('agentStream.mcpOAuth.skipFailed')
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     canceling.value = false
   }
@@ -218,7 +218,7 @@ const authorize = async () => {
         frontend_redirect: frontendRedirect,
       })
     if (!authorization.authorizationUrl || !authorization.authorizationAttempt) {
-      MessagePlugin.error(t('agentStream.mcpOAuth.startFailed'))
+      toast.error(t('agentStream.mcpOAuth.startFailed'))
       authorizing.value = false
       return
     }
@@ -264,10 +264,10 @@ const authorize = async () => {
             }
           }
           markPromptSubmitted(props.pendingId, { authorized: true })
-          MessagePlugin.success(t('agentStream.mcpOAuth.authorizedToast'))
+          toast.success(t('agentStream.mcpOAuth.authorizedToast'))
         } catch (e: any) {
           const msg = e?.response?.data?.error?.message || e?.message || t('agentStream.mcpOAuth.resumeFailed')
-          MessagePlugin.error(msg)
+          toast.error(msg)
         }
         authorizing.value = false
       } else if (closed) {
@@ -277,7 +277,7 @@ const authorize = async () => {
     }, 1500)
   } catch (e: any) {
     const msg = e?.response?.data?.error?.message || e?.message || t('agentStream.mcpOAuth.startFailed')
-    MessagePlugin.error(msg)
+    toast.error(msg)
     authorizing.value = false
   }
 }

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { SourceLocateRequest } from '@/utils/sourceLocator'
@@ -441,7 +444,7 @@ defineExpose({ relocate: () => applyLocate(props.locate) })
       @scroll.passive="onScroll"
     >
       <div v-if="loading && !pageCount" class="pdf-source-viewer__loading">
-        <t-loading size="small" />
+        <Spinner />
       </div>
       <div
         v-for="page in pageCount"
@@ -469,26 +472,18 @@ defineExpose({ relocate: () => applyLocate(props.locate) })
     </div>
     <div v-if="pageCount" class="pdf-source-viewer__bar">
       <template v-if="locatedTargets.length > 1">
-        <t-button variant="text" size="small" :disabled="selectedTarget === 0" :aria-label="t('chat.referenceSourcePrevious')" @click="jumpToTarget(selectedTarget - 1)">‹</t-button>
+        <Button variant="ghost" size="sm" :disabled="selectedTarget === 0" :aria-label="t('chat.referenceSourcePrevious')" @click="jumpToTarget(selectedTarget - 1)">‹</Button>
         <span>{{ selectedTarget + 1 }} / {{ locatedTargets.length }}</span>
-        <t-button variant="text" size="small" :disabled="selectedTarget === locatedTargets.length - 1" :aria-label="t('chat.referenceSourceNext')" @click="jumpToTarget(selectedTarget + 1)">›</t-button>
+        <Button variant="ghost" size="sm" :disabled="selectedTarget === locatedTargets.length - 1" :aria-label="t('chat.referenceSourceNext')" @click="jumpToTarget(selectedTarget + 1)">›</Button>
       </template>
       <span class="pdf-source-viewer__page">{{ pageLabel }}</span>
-      <t-button
-        theme="default" variant="text" size="small" shape="square"
-        :aria-label="t('preview.zoomOut')" :title="t('preview.zoomOut')"
-        @click="setZoom(zoom - 0.2)"
-      >
-        <template #icon><t-icon name="zoom-out" /></template>
-      </t-button>
+      <Button variant="ghost" size="icon-sm" :aria-label="t('preview.zoomOut')" :title="t('preview.zoomOut')" @click="setZoom(zoom - 0.2)"><AppIcon name="zoom-out" />
+        
+      </Button>
       <span class="pdf-source-viewer__zoom">{{ Math.round(zoom * 100) }}%</span>
-      <t-button
-        theme="default" variant="text" size="small" shape="square"
-        :aria-label="t('preview.zoomIn')" :title="t('preview.zoomIn')"
-        @click="setZoom(zoom + 0.2)"
-      >
-        <template #icon><t-icon name="zoom-in" /></template>
-      </t-button>
+      <Button variant="ghost" size="icon-sm" :aria-label="t('preview.zoomIn')" :title="t('preview.zoomIn')" @click="setZoom(zoom + 0.2)"><AppIcon name="zoom-in" />
+        
+      </Button>
     </div>
   </div>
 </template>

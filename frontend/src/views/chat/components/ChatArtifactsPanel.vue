@@ -1,49 +1,17 @@
 <template>
-  <div class="chat-artifacts-panel">
+  <div class="gs-ui chat-artifacts-panel">
     <div v-if="previewItem" class="artifact-panel-header">
-      <t-button
-        class="artifact-back"
-        variant="text"
-        shape="square"
-        size="small"
-        :title="$t('agent.artifactDrawer.previewBack')"
-        :aria-label="$t('agent.artifactDrawer.previewBack')"
-        @click="closePreview"
-      >
-        <template #icon>
-          <t-icon name="chevron-left" size="18px" />
-        </template>
-      </t-button>
+      <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.previewBack')" :aria-label="$t('agent.artifactDrawer.previewBack')" @click="closePreview" class="artifact-back"><AppIcon name="chevron-left" :size="18" />
+        
+      </Button>
       <ArtifactFileIcon class="artifact-panel-header-icon" :file-name="previewItem.file_name" />
       <div class="artifact-panel-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
-      <t-button
-        class="artifact-download"
-        variant="text"
-        shape="square"
-        size="small"
-        :title="$t('agent.artifactDrawer.download')"
-        :aria-label="$t('agent.artifactDrawer.download')"
-        :loading="isDownloading(previewItem)"
-        @click="handleDownload(previewItem)"
-      >
-        <template #icon>
-          <t-icon name="download" size="16px" />
-        </template>
-      </t-button>
-      <t-button
-        class="artifact-download artifact-delete"
-        variant="text"
-        shape="square"
-        size="small"
-        :title="$t('agent.artifactDrawer.delete')"
-        :aria-label="$t('agent.artifactDrawer.delete')"
-        :loading="isDeleting(previewItem)"
-        @click="handleDelete(previewItem)"
-      >
-        <template #icon>
-          <t-icon name="delete" size="16px" />
-        </template>
-      </t-button>
+      <Button variant="ghost" size="icon-sm" :disabled="isDownloading(previewItem)" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click="handleDownload(previewItem)" class="artifact-download"><Spinner v-if="isDownloading(previewItem)" /><AppIcon v-else name="download" :size="16" />
+        
+      </Button>
+      <Button variant="ghost" size="icon-sm" :disabled="isDeleting(previewItem)" :title="$t('agent.artifactDrawer.delete')" :aria-label="$t('agent.artifactDrawer.delete')" @click="handleDelete(previewItem)" class="artifact-download artifact-delete"><Spinner v-if="isDeleting(previewItem)" /><AppIcon v-else name="delete" :size="16" />
+        
+      </Button>
       <div ref="previewActions" class="artifact-preview-actions" />
     </div>
 
@@ -61,11 +29,11 @@
     </div>
 
     <div v-else-if="collecting && !items.length" class="artifact-panel-empty">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('agent.artifactDrawer.collecting') }}</span>
     </div>
     <div v-else-if="!items.length" class="artifact-panel-empty">
-      <t-icon name="folder-open" size="32px" />
+      <AppIcon name="folder-open" :size="32" />
       <span>{{ $t('chat.sandbox.artifactsEmpty') }}</span>
     </div>
     <template v-else>
@@ -85,22 +53,15 @@
             <span>{{ items.length }}</span>
           </button>
         </div>
-        <t-input
-          v-model="searchQuery"
-          class="artifact-search"
-          :placeholder="$t('chat.sandbox.artifactsSearch')"
-          :aria-label="$t('chat.sandbox.artifactsSearch')"
-          clearable
-        >
-          <template #prefix-icon><t-icon name="search" size="16px" /></template>
-        </t-input>
+        <GsSearchInput v-model="searchQuery" class="artifact-search" :placeholder="$t('chat.sandbox.artifactsSearch')"
+          :aria-label="$t('chat.sandbox.artifactsSearch')" />
       </div>
       <div v-if="collecting" class="artifact-panel-banner">
-        <t-icon name="loading" class="artifact-panel-banner-spin" />
+        <AppIcon name="loading" class="artifact-panel-banner-spin" />
         <span>{{ $t('agent.artifactDrawer.collecting') }}</span>
       </div>
       <div v-if="!visibleItems.length" class="artifact-panel-empty">
-        <t-icon name="search" size="24px" />
+        <AppIcon name="search" :size="24" />
         <span>{{ $t('chat.sandbox.artifactsNoMatches') }}</span>
       </div>
       <ul v-show="visibleItems.length" ref="listRef" class="artifact-list">
@@ -123,34 +84,12 @@
               </span>
             </span>
           </button>
-          <t-button
-            class="artifact-download"
-            variant="text"
-            shape="square"
-            size="small"
-            :title="$t('agent.artifactDrawer.download')"
-            :aria-label="$t('agent.artifactDrawer.download')"
-            :loading="isDownloading(item)"
-            @click.stop="handleDownload(item)"
-          >
-            <template #icon>
-              <t-icon name="download" size="16px" />
-            </template>
-          </t-button>
-          <t-button
-            class="artifact-download artifact-delete"
-            variant="text"
-            shape="square"
-            size="small"
-            :title="$t('agent.artifactDrawer.delete')"
-            :aria-label="$t('agent.artifactDrawer.delete')"
-            :loading="isDeleting(item)"
-            @click.stop="handleDelete(item)"
-          >
-            <template #icon>
-              <t-icon name="delete" size="16px" />
-            </template>
-          </t-button>
+          <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click.stop="handleDownload(item)" class="artifact-download"><Spinner v-if="isDownloading(item)" /><AppIcon v-else name="download" :size="16" />
+            
+          </Button>
+          <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('agent.artifactDrawer.delete')" :aria-label="$t('agent.artifactDrawer.delete')" @click.stop="handleDelete(item)" class="artifact-download artifact-delete"><Spinner v-if="isDeleting(item)" /><AppIcon v-else name="delete" :size="16" />
+            
+          </Button>
         </li>
       </ul>
     </template>
@@ -158,9 +97,13 @@
 </template>
 
 <script setup lang="ts">
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { deleteMessageArtifact, downloadArtifact } from '@/api/chat'
 import { resolveFilePreviewExt } from '@/utils/filePreview'
 import {
@@ -240,7 +183,7 @@ function handleDelete(item: SessionArtifactItem) {
 
 async function performDelete(item: SessionArtifactItem) {
   if (!props.sessionId || !item.messageId) {
-    MessagePlugin.error(t('agent.artifactDrawer.deleteFailed'))
+    toast.error(t('agent.artifactDrawer.deleteFailed'))
     return
   }
   const key = downloadKey(item)
@@ -249,10 +192,10 @@ async function performDelete(item: SessionArtifactItem) {
     await deleteMessageArtifact(props.sessionId, item.messageId, item.index)
     if (previewItem.value && downloadKey(previewItem.value) === key) previewItem.value = null
     emit('deleted', { messageId: item.messageId, index: item.index })
-    MessagePlugin.success(t('agent.artifactDrawer.deleted'))
+    toast.success(t('agent.artifactDrawer.deleted'))
   } catch (err) {
     console.error('[ChatArtifactsPanel] delete failed:', err)
-    MessagePlugin.error(t('agent.artifactDrawer.deleteFailed'))
+    toast.error(t('agent.artifactDrawer.deleteFailed'))
   } finally {
     deleting[key] = false
   }
@@ -348,7 +291,7 @@ function closePreview() {
 
 async function handleDownload(item: SessionArtifactItem) {
   if (!props.sessionId || !item.messageId) {
-    MessagePlugin.error(t('agent.artifactDrawer.downloadFailed'))
+    toast.error(t('agent.artifactDrawer.downloadFailed'))
     return
   }
   const key = downloadKey(item)
@@ -365,7 +308,7 @@ async function handleDownload(item: SessionArtifactItem) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch (err) {
     console.error('[ChatArtifactsPanel] download failed:', err)
-    MessagePlugin.error(t('agent.artifactDrawer.downloadFailed'))
+    toast.error(t('agent.artifactDrawer.downloadFailed'))
   } finally {
     downloading[key] = false
   }
@@ -398,9 +341,6 @@ async function handleDownload(item: SessionArtifactItem) {
   flex-shrink: 0;
   color: var(--td-text-color-secondary);
 
-  :deep(.t-button__icon) {
-    margin: 0;
-  }
 }
 
 .artifact-preview-actions {
@@ -511,7 +451,7 @@ async function handleDownload(item: SessionArtifactItem) {
   }
 }
 
-.artifact-search :deep(.t-input) {
+.artifact-search {
   border-radius: 7px;
 }
 
@@ -567,7 +507,7 @@ async function handleDownload(item: SessionArtifactItem) {
   opacity: 0.6;
 }
 
-.artifact-download.t-button {
+.artifact-download {
   flex-shrink: 0;
   width: 30px;
   height: 30px;
@@ -575,12 +515,12 @@ async function handleDownload(item: SessionArtifactItem) {
   color: var(--td-text-color-secondary);
   transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
 
-  &:not(.t-is-disabled):not(.t-is-loading):hover {
+  &:not(:disabled):hover {
     background: color-mix(in srgb, var(--td-text-color-primary) 10%, var(--td-bg-color-container));
     color: var(--td-text-color-primary);
   }
 
-  &:not(.t-is-disabled):not(.t-is-loading):active {
+  &:not(:disabled):active {
     background: color-mix(in srgb, var(--td-text-color-primary) 16%, var(--td-bg-color-container));
   }
 
@@ -589,13 +529,10 @@ async function handleDownload(item: SessionArtifactItem) {
     outline-offset: 2px;
   }
 
-  &.artifact-delete:not(.t-is-disabled):not(.t-is-loading):hover {
+  &.artifact-delete:not(:disabled):hover {
     background: var(--td-error-color-1);
     color: var(--td-error-color);
   }
 
-  :deep(.t-button__icon) {
-    margin: 0;
-  }
 }
 </style>

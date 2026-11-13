@@ -109,7 +109,7 @@
                     }}</span>
                   </div>
                   <p class="invite-validity-desc">{{ $t('organization.settings.inviteLinkValidityDesc') }}</p>
-                  <GsSelect v-model="formData.invite_code_validity_days" :options="inviteValidityOptions" size="sm" class="invite-validity-select" :disabled="!isAdmin" @update:model-value="handleValidityChange" />
+                  <GsSelect v-model="formData.invite_code_validity_days" :options="inviteValidityOptions" size="sm" class="invite-validity-select" :disabled="!isAdmin" @update:model-value="(v) => typeof v === 'number' && handleValidityChange(v)" />
                 </div>
 
                 <div class="invite-divider"></div>
@@ -399,7 +399,7 @@
               </template>
               <template #role="{ row }">
                 <div class="role-cell">
-                  <GsSelect v-if="isAdmin && !isOwnerMember(row)" :model-value="row.role" class="member-role-select" size="sm" :options="roleOptions" @update:model-value="(val: string) => handleRoleChange(row, val)" />
+                  <GsSelect v-if="isAdmin && !isOwnerMember(row)" :model-value="row.role" class="member-role-select" size="sm" :options="roleOptions" @update:model-value="(val) => typeof val === 'string' && handleRoleChange(row, val)" />
                   <Badge :variant="tagVariant(getRoleTheme(row.role))" v-else>
                     {{ $t(`organization.role.${row.role}`) }}
                   </Badge>
@@ -702,7 +702,7 @@
 </template>
 
 <script setup lang="ts">
-import GsDataTable from '@/components/gs/GsDataTable.vue'
+import GsDataTable, { type GsColumn } from '@/components/gs/GsDataTable.vue'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Label } from '@/components/ui/label'
 import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
@@ -1036,7 +1036,7 @@ function orgRoleIcon(role: OrgRole): string {
   }
 }
 
-const memberColumns = computed(() => {
+const memberColumns = computed<GsColumn[]>(() => {
   const cols = [
     { colKey: 'member', title: t('organization.members.columns.member'), ellipsis: true, minWidth: 160 },
     { colKey: 'role', title: t('organization.members.columns.role'), width: 132 },
@@ -1055,8 +1055,8 @@ function sharePermissionLabel(permission: string): string {
   return t('organization.share.permissionReadonly')
 }
 
-const joinRequestColumns = computed(() => {
-  const cols = [
+const joinRequestColumns = computed<GsColumn[]>(() => {
+  const cols: GsColumn[] = [
     { colKey: 'applicant', title: t('organization.joinRequests.columns.applicant'), ellipsis: true, minWidth: 160 },
     { colKey: 'request_type', title: t('organization.joinRequests.columns.type'), width: 88 },
     { colKey: 'requested_role', title: t('organization.joinRequests.columns.requestedRole'), width: 140 },
@@ -1067,8 +1067,8 @@ const joinRequestColumns = computed(() => {
   return cols
 })
 
-const sharedKbColumns = computed(() => {
-  const cols = [
+const sharedKbColumns = computed<GsColumn[]>(() => {
+  const cols: GsColumn[] = [
     { colKey: 'name', title: t('organization.sharedResources.columns.name'), ellipsis: true, minWidth: 180 },
     { colKey: 'shared_by', title: t('organization.sharedResources.columns.sharedBy'), width: 120, ellipsis: true },
     { colKey: 'created_at', title: t('organization.sharedResources.columns.sharedAt'), width: 154 },
@@ -1084,7 +1084,7 @@ const sharedKbColumns = computed(() => {
   return cols
 })
 
-const sharedAgentColumns = computed(() => {
+const sharedAgentColumns = computed<GsColumn[]>(() => {
   const cols = [
     { colKey: 'name', title: t('organization.sharedResources.columns.name'), ellipsis: true, minWidth: 160 },
     { colKey: 'shared_by', title: t('organization.sharedResources.columns.sharedBy'), width: 108, ellipsis: true },

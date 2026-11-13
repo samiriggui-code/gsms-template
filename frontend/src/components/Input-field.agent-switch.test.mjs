@@ -24,15 +24,16 @@ test('composer shortcuts queue Enter, inject drafts, and promote the first queue
     createSession: (...args) => sends.push(args), emit: (...args) => promotes.push(args),
   })
   const enter = { key: 'Enter', keyCode: 13, preventDefault() {}, shiftKey: false, ctrlKey: false, altKey: false }
-  onKeydown(query.value, { e: enter })
-  onKeydown(query.value, { e: { ...enter, altKey: true } })
-  onKeydown(query.value, { e: { ...enter, metaKey: true } })
+  // Le Textarea shadcn passe l'événement clavier natif ; le texte vient de query.
+  onKeydown(enter)
+  onKeydown({ ...enter, altKey: true })
+  onKeydown({ ...enter, metaKey: true })
   assert.deepEqual(sends, [['draft', 'after'], ['draft', 'inject'], ['draft', 'inject']])
   query.value = ''
-  onKeydown('', { e: { ...enter, metaKey: true } })
+  onKeydown({ ...enter, metaKey: true })
   assert.deepEqual(promotes, [['promote-steer', 'first']])
   composing.value = true
-  onKeydown('', { e: { ...enter, altKey: true } })
+  onKeydown({ ...enter, altKey: true })
   assert.equal(promotes.length, 1, 'IME confirmation must not promote a message')
 })
 
@@ -77,8 +78,8 @@ test('one composer action switches between stop and send', () => {
   assert.match(controls, /v-if="isReplying && \(!canSteer \|\| !query\.trim\(\)\)"/)
   assert.match(controls, /handleStop/)
   assert.match(controls, /v-else[\s\S]*createSession\(query\)[\s\S]*send-btn/)
-  assert.match(controls, /<t-icon name="arrow-up"/)
-  assert.doesNotMatch(controls, /steer-inject-btn|<t-icon[^>]*'time'/)
+  assert.match(controls, /<AppIcon name="arrow-up"/)
+  assert.doesNotMatch(controls, /steer-inject-btn|<AppIcon[^>]*'time'/)
 })
 
 // Only agent turns have a round boundary to take a mid-run message at, and a

@@ -1,11 +1,11 @@
 <template>
-  <div class="embed-input-box" :class="{ 'is-replying': isReplying }">
+  <div class="embed-input-box gs-ui" :class="{ 'is-replying': isReplying }">
     <div v-if="uploadedAttachments.length" class="embed-input-box__files">
       <div v-for="(att, index) in uploadedAttachments" :key="`${att.file.name}-${index}`" class="embed-file-chip">
-        <t-icon name="file" size="14px" />
+        <AppIcon name="file" size="14px" />
         <span class="embed-file-chip__name">{{ att.file.name }}</span>
         <button type="button" class="embed-file-chip__remove" @click="removeAttachment(index)">
-          <t-icon name="close" size="12px" />
+          <AppIcon name="close" size="12px" />
         </button>
       </div>
     </div>
@@ -13,18 +13,18 @@
       <div v-for="(img, index) in uploadedImages" :key="img.preview" class="embed-image-thumb">
         <img :src="img.preview" :alt="img.file.name" />
         <button type="button" class="embed-image-thumb__remove" @click="removeImage(index)">
-          <t-icon name="close" size="12px" />
+          <AppIcon name="close" size="12px" />
         </button>
       </div>
     </div>
-    <t-textarea
+    <Textarea
       v-if="textareaReady"
       ref="textareaRef"
       v-model="query"
+      rows="2"
       class="embed-input-box__textarea"
       :class="{ 'has-images': uploadedImages.length > 0 }"
       :placeholder="t('input.placeholder')"
-      :autosize="{ minRows: 2, maxRows: 6 }"
       @keydown="onKeydown"
       @paste="onPaste"
       @compositionstart="isComposing = true"
@@ -48,7 +48,7 @@
     />
     <div class="embed-input-box__bar">
       <div v-if="showWebSearchToggle || showFileUploadToggle" class="embed-input-box__controls">
-        <t-tooltip v-if="showWebSearchToggle" placement="top">
+        <GsTooltip v-if="showWebSearchToggle" side="top">
           <template #content>
             {{ webSearchEnabled ? t('input.webSearch.toggleOff') : t('input.webSearch.toggleOn') }}
           </template>
@@ -67,8 +67,8 @@
               <line x1="2.94" y1="12.5" x2="15.06" y2="12.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
             </svg>
           </button>
-        </t-tooltip>
-        <t-tooltip v-if="showFileUploadToggle" placement="top" :content="t('input.imageUpload.tooltip')">
+        </GsTooltip>
+        <GsTooltip v-if="showFileUploadToggle" side="top" :content="t('input.imageUpload.tooltip')">
           <button
             type="button"
             class="embed-control-btn embed-image-btn"
@@ -76,10 +76,10 @@
             :aria-label="t('input.imageUpload.label')"
             @click="triggerImageUpload"
           >
-            <t-icon name="image" size="18px" />
+            <AppIcon name="image" size="18px" />
           </button>
-        </t-tooltip>
-        <t-tooltip v-if="showFileUploadToggle" placement="top" :content="t('input.fileUpload.tooltip')">
+        </GsTooltip>
+        <GsTooltip v-if="showFileUploadToggle" side="top" :content="t('input.fileUpload.tooltip')">
           <button
             type="button"
             class="embed-control-btn embed-file-btn"
@@ -87,18 +87,18 @@
             :aria-label="t('input.fileUpload.label')"
             @click="triggerFileUpload"
           >
-            <t-icon name="attach" size="18px" />
+            <AppIcon name="attach" size="18px" />
           </button>
-        </t-tooltip>
+        </GsTooltip>
       </div>
       <div class="embed-input-box__actions">
-        <t-tooltip v-if="isReplying" :content="t('input.stopGeneration')" placement="top">
+        <GsTooltip v-if="isReplying" :content="t('input.stopGeneration')" side="top">
           <button type="button" class="embed-stop-btn" @click="emit('stop-generation')">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <rect x="5" y="5" width="6" height="6" rx="1" />
             </svg>
           </button>
-        </t-tooltip>
+        </GsTooltip>
         <button
           v-else
           type="button"
@@ -115,6 +115,9 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Textarea } from '@/components/ui/textarea'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { embedToast } from '@/utils/embedToast'
@@ -143,6 +146,8 @@ const getTextareaEl = (): HTMLTextAreaElement | null => {
   const el = textareaRef.value
   if (!el) return null
   if (el instanceof HTMLTextAreaElement) return el
+  // Le Textarea shadcn rend directement le <textarea> : c'est sa racine.
+  if (el.$el instanceof HTMLTextAreaElement) return el.$el
   const inner = el.$el?.querySelector?.('textarea')
   return inner instanceof HTMLTextAreaElement ? inner : null
 }
@@ -271,8 +276,7 @@ const submit = () => {
   })
 }
 
-const onKeydown = (_val: string, ctx: { e: KeyboardEvent }) => {
-  const e = ctx?.e
+const onKeydown = (e: KeyboardEvent) => {
   if (!e || e.keyCode !== 13) return
   if (isComposing.value) return
   if (e.shiftKey || e.ctrlKey) return
@@ -317,18 +321,20 @@ onUnmounted(() => {
 
   &__textarea {
     width: 100%;
+    /* 2 à 6 lignes, comme l'ancien autosize : hauteur suivant le contenu, défilement au-delà. */
+    min-height: calc(2 * 1.5em + 66px);
+    max-height: calc(6 * 1.5em + 66px);
+    overflow-y: auto;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+    padding: 14px 16px 52px;
+    font-size: var(--app-text-base);
+    line-height: 1.5;
+    resize: none;
 
-    :deep(.t-textarea__inner) {
-      border: none;
-      box-shadow: none;
-      background: transparent;
-      padding: 14px 16px 52px;
-      font-size: var(--app-text-base);
-      line-height: 1.5;
-      resize: none;
-    }
-
-    &.has-images :deep(.t-textarea__inner) {
+    &.has-images {
       padding-top: 8px;
     }
   }

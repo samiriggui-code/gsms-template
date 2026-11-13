@@ -4,6 +4,7 @@
  * Options { label, value } ; v-model = tableau des valeurs choisies. Les valeurs choisies sont des badges
  * retirables. `creatable` : Entrée ajoute le texte saisi s'il n'est pas déjà proposé.
  */
+import type { HTMLAttributes } from 'vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from '@lucide/vue'
@@ -30,7 +31,7 @@ const props = withDefaults(defineProps<{
   emptyText?: string
   creatable?: boolean
   disabled?: boolean
-  class?: string
+  class?: HTMLAttributes['class']
   ariaLabel?: string
 }>(), { creatable: false, disabled: false })
 const model = defineModel<Value[]>({ default: () => [] })

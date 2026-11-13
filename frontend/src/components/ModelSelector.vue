@@ -142,8 +142,10 @@ watch(
 const query = ref('')
 const filteredModels = computed(() => {
   const q = query.value.trim().toLowerCase()
-  if (!q) return models.value
-  return models.value.filter(m => modelDisplayName(m).toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
+  // Seuls les modèles enregistrés (avec un id) peuvent être choisis.
+  const saved = models.value.filter((m): m is ModelConfig & { id: string } => !!m.id)
+  if (!q) return saved
+  return saved.filter(m => modelDisplayName(m).toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
 })
 
 const selectedModel = computed(() => {

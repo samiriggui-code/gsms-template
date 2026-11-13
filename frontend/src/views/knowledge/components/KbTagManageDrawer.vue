@@ -282,8 +282,9 @@ const startCreateTag = () => {
   cancelEditTag();
   creatingTag.value = true;
   nextTick(() => {
-    (newTagInputRef.value?.$el as HTMLInputElement | undefined)?.focus?.();
-    newTagInputRef.value?.select?.();
+    const el = newTagInputRef.value?.$el as HTMLInputElement | undefined;
+    el?.focus();
+    el?.select();
   });
 };
 

@@ -1,7 +1,9 @@
 <template>
-    <div class='deep-think'>
-        <div class="think-header" @click="toggleFold">
-            <div class="think-title">
+    <!-- Réflexion repliable (AI Elements « reasoning ») : ouverte pendant la réflexion, repliable ensuite. -->
+    <Reasoning class="deep-think gs-ui" :open="!isFold || !!deepSession?.thinking" :default-open="false"
+        :is-streaming="!!deepSession?.thinking" :disabled="!!deepSession?.thinking" @update:open="onOpenChange">
+        <ReasoningTrigger class="think-header">
+            <span class="think-title">
                 <span v-if="deepSession.thinking" class="thinking-status">
                     <span class="thinking-indicator">
                         <span class="indicator-dot"></span>
@@ -13,18 +15,23 @@
                     <img class="done-icon" src="@/assets/img/Frame3718.svg" :alt="$t('chat.deepThoughtAlt')">
                     <span class="done-text">{{ $t('chat.deepThoughtCompleted') }}</span>
                 </span>
-            </div>
-            <div class="toggle-icon-wrapper">
-                <t-icon :name="isFold ? 'chevron-down' : 'chevron-up'" class="toggle-icon" />
-            </div>
-        </div>
-        <div class="think-content" v-show="!isFold || deepSession.thinking">
+            </span>
+            <span class="toggle-icon-wrapper">
+                <AppIcon :name="isFold ? 'chevron-down' : 'chevron-up'" class="toggle-icon" />
+            </span>
+        </ReasoningTrigger>
+        <CollapsibleContent class="think-content">
             <div ref="contentInnerRef" class="content-inner">{{ deepSession.thinkContent }}</div>
-        </div>
-    </div>
+        </CollapsibleContent>
+    </Reasoning>
 </template>
 <script setup>
 import { watch, ref, onMounted, nextTick } from 'vue';
+// Import direct des fichiers : l'index de reasoning charge aussi ReasoningContent (rendu markdown) dont on n'a pas besoin.
+import Reasoning from '@/components/ai-elements/reasoning/Reasoning.vue';
+import ReasoningTrigger from '@/components/ai-elements/reasoning/ReasoningTrigger.vue';
+import { CollapsibleContent } from '@/components/ui/collapsible';
+import AppIcon from '@/components/gs/AppIcon.vue';
 import { useI18n } from 'vue-i18n';
 
 const isFold = ref(false)
@@ -72,12 +79,12 @@ watch(
     }
 );
 
-const toggleFold = () => {
-    // 只有 thinking 完成后才能折叠/展开
-    if (!props.deepSession?.thinking) {
-        isFold.value = !isFold.value;
-    }
+// Le déclencheur est désactivé pendant la réflexion ; ensuite il replie/déplie comme l'ancien en-tête.
+const onOpenChange = (open) => {
+    if (props.deepSession?.thinking) return;
+    isFold.value = !open;
 }
+
 </script>
 <style lang="less" scoped>
 .deep-think {
@@ -101,6 +108,9 @@ const toggleFold = () => {
         padding: 6px 14px;
         color: var(--td-text-color-primary);
         font-weight: 500;
+        width: 100%;
+        background: transparent;
+        text-align: left;
         cursor: pointer;
         user-select: none;
 

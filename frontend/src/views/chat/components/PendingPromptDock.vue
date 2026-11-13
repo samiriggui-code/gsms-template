@@ -1,28 +1,28 @@
 <template>
   <transition name="prompt-dock">
-    <section v-if="dock && prompts.length" ref="root" class="prompt-dock" :class="{ 'is-collapsed': collapsed }"
+    <section v-if="dock && prompts.length" ref="root" class="prompt-dock gs-ui" :class="{ 'is-collapsed': collapsed }"
       tabindex="-1" :aria-label="title" @keydown="onKeydown">
       <header class="prompt-dock__header" @click="collapsed && expand()">
-        <t-icon class="prompt-dock__icon" :name="icon" />
+        <AppIcon class="prompt-dock__icon" :name="icon" />
         <span class="prompt-dock__title">{{ title }}</span>
         <div class="prompt-dock__tools" @click.stop>
           <div v-if="prompts.length > 1" class="prompt-dock__pager">
             <button type="button" class="prompt-dock__btn" :disabled="index === 0"
               :aria-label="$t('agentStream.promptDock.previous')" @click="step(-1)">
-              <t-icon name="chevron-left" />
+              <AppIcon name="chevron-left" />
             </button>
             <span class="prompt-dock__count">
               {{ $t('agentStream.promptDock.pager', { current: index + 1, total: prompts.length }) }}
             </span>
             <button type="button" class="prompt-dock__btn" :disabled="index === prompts.length - 1"
               :aria-label="$t('agentStream.promptDock.next')" @click="step(1)">
-              <t-icon name="chevron-right" />
+              <AppIcon name="chevron-right" />
             </button>
           </div>
           <button type="button" class="prompt-dock__btn"
             :aria-label="collapsed ? $t('agentStream.promptDock.expand') : $t('agentStream.promptDock.collapse')"
             @click="collapsed ? expand() : (dock.collapsed.value = true)">
-            <t-icon :name="collapsed ? 'chevron-up' : 'remove'" />
+            <AppIcon :name="collapsed ? 'chevron-up' : 'remove'" />
           </button>
         </div>
       </header>
@@ -47,6 +47,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePromptDock } from '@/composables/usePromptDock'
