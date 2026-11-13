@@ -1,14 +1,14 @@
 <template>
   <section class="chart-card" :aria-labelledby="titleId">
     <header class="chart-head">
-      <span v-if="icon" class="chart-icon"><t-icon :name="icon" size="16px" /></span>
+      <span v-if="icon" class="chart-icon"><AppIcon :name="icon" :size="16" /></span>
       <div class="chart-titles">
         <h3 :id="titleId">{{ title }}</h3>
         <p v-if="subtitle" class="chart-sub">{{ subtitle }}</p>
       </div>
-      <router-link v-if="moreTo" :to="moreTo" class="chart-more">{{ t('pageKit.graphiques.voir') }}<t-icon name="chevron-right" size="14px" /></router-link>
+      <router-link v-if="moreTo" :to="moreTo" class="chart-more">{{ t('pageKit.graphiques.voir') }}<AppIcon name="chevron-right" :size="14" /></router-link>
     </header>
-    <div v-if="loading" class="chart-skeleton"><t-skeleton animation="gradient" :row-col="[{ width: '100%', height: '160px' }]" /></div>
+    <div v-if="loading" class="chart-skeleton"><Skeleton class="h-40 w-full" /></div>
     <!-- Refus de l'API : affiché tel quel, jamais un graphique à zéro à sa place -->
     <PkRefusal v-else-if="error" :error="error" inline />
     <EmptyState v-else-if="empty" icon="chart-pie" compact :title="emptyText || t('pageKit.graphiques.vide')" />
@@ -19,6 +19,8 @@
 
 <script setup lang="ts">
 /** Carte d'un graphique : titre, sous-titre, chargement, refus (PkRefusal) ou état vide, puis le graphique. */
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EmptyState from '@/components/EmptyState.vue'

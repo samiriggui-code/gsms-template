@@ -5,6 +5,7 @@ import { createI18n } from 'vue-i18n'
 import * as vue from 'vue'
 import * as stall from '../../utils/knowledgeProcessingStall.ts'
 import { fixture, flush } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 import enUS from '../../i18n/locales/en-US'
 import zhCN from '../../i18n/locales/zh-CN'
 import zhTW from '../../i18n/locales/zh-TW'
@@ -66,7 +67,7 @@ async function setup(t: TestContext, tree: unknown) {
   const page = f.component(new URL('./KnowledgeBase.vue', import.meta.url), {
     'vue-router': { useRoute: () => route, useRouter: () => ({ replace() {} }) },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: {} },
+    ...shadcnStubs, 'vue-sonner': { toast: {} },
     '@/hooks/useKnowledgeBase': () => hook,
     '@/stores/ui': { useUIStore: () => ({ clearSelectedTagIds() {} }) },
     '@/stores/organization': { useOrganizationStore: () => ({ sharedKnowledgeBases: [], getKBPermission: () => 'owner' }) },

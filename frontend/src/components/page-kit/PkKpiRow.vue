@@ -2,13 +2,13 @@
   <div class="kpis" :style="{ '--kpi-cols': Math.min(Math.max(items.length, 1), 5) }">
     <template v-if="loading">
       <div v-for="n in Math.max(items.length, 4)" :key="n" class="kpi is-skeleton">
-        <t-skeleton animation="gradient" :row-col="[{ type: 'rect', width: '40px', height: '40px' }, { width: '50%' }, { width: '30%', height: '24px' }]" />
+        <div class="grid gap-2"><Skeleton class="size-10" /><Skeleton class="h-4 w-1/2" /><Skeleton class="h-6 w-[30%]" /></div>
       </div>
     </template>
     <template v-else>
       <component :is="item.to ? 'router-link' : 'div'" v-for="item in items" :key="item.key" :to="item.to" class="kpi"
         :class="[item.tone ? `tone-${item.tone}` : '', { 'kpi--link': !!item.to }]">
-        <span class="kpi-icon" aria-hidden="true"><t-icon :name="item.icon" size="20px" /></span>
+        <span class="kpi-icon" aria-hidden="true"><AppIcon :name="item.icon" :size="20" /></span>
         <div class="kpi-text">
           <span class="kpi-label">{{ item.label }}</span>
           <span class="kpi-value">{{ item.value }}</span>
@@ -18,7 +18,7 @@
             <span class="kpi-meter-fill" :style="{ width: `${Math.min(100, (item.meter.value / item.meter.max) * 100)}%` }" />
           </span>
         </div>
-        <t-icon v-if="item.to" name="chevron-right" size="16px" class="kpi-chevron" aria-hidden="true" />
+        <AppIcon v-if="item.to" name="chevron-right" :size="16" class="kpi-chevron" />
       </component>
     </template>
   </div>
@@ -29,6 +29,8 @@
  * Rangée de chiffres clés en cartes : icône, chiffre, sous-titre et, quand l'API donne une part et son tout, une
  * jauge. Chaque carte mène à la liste filtrée correspondante. Aucune valeur n'est calculée ici.
  */
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { KpiItem } from './types'
 
 withDefaults(defineProps<{ items: KpiItem[]; loading?: boolean }>(), { loading: false })

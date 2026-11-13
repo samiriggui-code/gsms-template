@@ -41,6 +41,11 @@ const emit = defineEmits<{
 }>()
 
 import { pipelineParamKey, readPipelineParam } from '@/utils/imageProcessingConfig'
+import { ChevronRightIcon, XIcon } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
 
 const { t, te } = useI18n()
 
@@ -227,7 +232,7 @@ watch(() => props.pipelineId, () => {
 </script>
 
 <template>
-  <div class="image-pipeline-settings">
+  <div class="image-pipeline-settings gs-ui">
     <div v-if="loading" class="image-pipeline-hint">
       {{ $t('knowledgeEditor.advanced.multimodal.imagePipelineLoading') }}
     </div>
@@ -244,18 +249,16 @@ watch(() => props.pipelineId, () => {
             <label>{{ $t('knowledgeEditor.advanced.multimodal.imagePipelineLabel') }}</label>
           </div>
           <div class="image-pipeline-control">
-            <t-select
-              :value="pipelineId"
-              :placeholder="$t('knowledgeEditor.advanced.multimodal.imagePipelinePlaceholder')"
-              @change="onPipelineChange"
-            >
-              <t-option
-                v-for="pipeline in pipelines"
-                :key="pipeline.id"
-                :value="pipeline.id"
-                :label="pipelineName(pipeline)"
-              />
-            </t-select>
+            <Select :model-value="pipelineId || undefined" @update:model-value="(v) => onPipelineChange(String(v))">
+              <SelectTrigger class="w-full" :aria-label="$t('knowledgeEditor.advanced.multimodal.imagePipelineLabel')">
+                <SelectValue :placeholder="$t('knowledgeEditor.advanced.multimodal.imagePipelinePlaceholder')" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="pipeline in pipelines" :key="pipeline.id" :value="pipeline.id">
+                  {{ pipelineName(pipeline) }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
         <p v-if="current" class="image-pipeline-desc">{{ pipelineDescription(current) }}</p>
@@ -302,24 +305,34 @@ watch(() => props.pipelineId, () => {
             <p v-if="fieldDescription(field)" class="desc">{{ fieldDescription(field) }}</p>
           </div>
           <div class="image-pipeline-control">
-            <t-switch
+            <Switch
               v-if="field.type === 'bool'"
-              :value="Boolean(paramValue(field))"
-              size="medium"
-              @change="(value: boolean) => onParamChange(field.key, value)"
+              :model-value="Boolean(paramValue(field))"
+              :aria-label="fieldLabel(field)"
+              @update:model-value="(value) => onParamChange(field.key, value)"
             />
-            <t-select
-              v-else-if="field.type === 'enum'"
-              :value="String(paramValue(field) ?? '')"
-              clearable
-              @change="(value: string) => onParamChange(field.key, value)"
-            >
-              <t-option v-for="opt in field.options ?? []" :key="opt" :value="opt" :label="enumOptionLabel(field, opt)" />
-            </t-select>
-            <t-input
+            <div v-else-if="field.type === 'enum'" class="flex items-center gap-1">
+              <Select
+                :model-value="String(paramValue(field) ?? '') || undefined"
+                @update:model-value="(value) => onParamChange(field.key, String(value))"
+              >
+                <SelectTrigger class="w-full" :aria-label="fieldLabel(field)">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="opt in field.options ?? []" :key="opt" :value="opt">{{ enumOptionLabel(field, opt) }}</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button v-if="String(paramValue(field) ?? '')" type="button" variant="ghost" size="icon-sm"
+                :aria-label="$t('common.clear')" @click="onParamChange(field.key, undefined)">
+                <XIcon />
+              </Button>
+            </div>
+            <Input
               v-else
-              :value="String(paramValue(field) ?? '')"
-              @change="(value: string) => onParamChange(field.key, value)"
+              :model-value="String(paramValue(field) ?? '')"
+              :aria-label="fieldLabel(field)"
+              @update:model-value="(value) => onParamChange(field.key, String(value))"
             />
           </div>
         </div>
@@ -330,7 +343,7 @@ watch(() => props.pipelineId, () => {
       <template v-if="advancedFields.length">
         <div class="image-pipeline-section">
           <button type="button" class="advanced-toggle" @click="advancedOpen = !advancedOpen">
-            <t-icon name="chevron-right" class="toggle-arrow" :class="{ open: advancedOpen }" />
+            <ChevronRightIcon class="toggle-arrow size-4" :class="{ open: advancedOpen }" />
             <span>{{ $t('knowledgeEditor.advanced.multimodal.advancedSettingsLabel') }}</span>
           </button>
           <div v-if="advancedOpen" class="advanced-section">
@@ -340,25 +353,35 @@ watch(() => props.pipelineId, () => {
                 <p v-if="fieldDescription(field)" class="desc">{{ fieldDescription(field) }}</p>
               </div>
               <div class="image-pipeline-control">
-                <t-switch
-                  v-if="field.type === 'bool'"
-                  :value="Boolean(paramValue(field))"
-                  size="medium"
-                  @change="(value: boolean) => onParamChange(field.key, value)"
-                />
-                <t-select
-                  v-else-if="field.type === 'enum'"
-                  :value="String(paramValue(field) ?? '')"
-                  clearable
-                  @change="(value: string) => onParamChange(field.key, value)"
-                >
-                  <t-option v-for="opt in field.options ?? []" :key="opt" :value="opt" :label="enumOptionLabel(field, opt)" />
-                </t-select>
-                <t-input
-                  v-else
-                  :value="String(paramValue(field) ?? '')"
-                  @change="(value: string) => onParamChange(field.key, value)"
-                />
+                <Switch
+              v-if="field.type === 'bool'"
+              :model-value="Boolean(paramValue(field))"
+              :aria-label="fieldLabel(field)"
+              @update:model-value="(value) => onParamChange(field.key, value)"
+            />
+            <div v-else-if="field.type === 'enum'" class="flex items-center gap-1">
+              <Select
+                :model-value="String(paramValue(field) ?? '') || undefined"
+                @update:model-value="(value) => onParamChange(field.key, String(value))"
+              >
+                <SelectTrigger class="w-full" :aria-label="fieldLabel(field)">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="opt in field.options ?? []" :key="opt" :value="opt">{{ enumOptionLabel(field, opt) }}</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button v-if="String(paramValue(field) ?? '')" type="button" variant="ghost" size="icon-sm"
+                :aria-label="$t('common.clear')" @click="onParamChange(field.key, undefined)">
+                <XIcon />
+              </Button>
+            </div>
+            <Input
+              v-else
+              :model-value="String(paramValue(field) ?? '')"
+              :aria-label="fieldLabel(field)"
+              @update:model-value="(value) => onParamChange(field.key, String(value))"
+            />
               </div>
             </div>
           </div>
@@ -374,7 +397,7 @@ watch(() => props.pipelineId, () => {
       <template v-if="noteFields.length || hasNotesSlot">
         <div class="image-pipeline-section">
           <button type="button" class="advanced-toggle" @click="notesOpen = !notesOpen">
-            <t-icon name="chevron-right" class="toggle-arrow" :class="{ open: notesOpen }" />
+            <ChevronRightIcon class="toggle-arrow size-4" :class="{ open: notesOpen }" />
             <span>{{ $t('knowledgeEditor.advanced.multimodal.notesLabel') }}</span>
           </button>
           <div v-if="notesOpen" class="advanced-section">

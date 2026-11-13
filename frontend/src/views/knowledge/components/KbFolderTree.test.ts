@@ -1,10 +1,11 @@
+import { TooltipProvider } from 'reka-ui'
 import assert from 'node:assert/strict'
 import test, { after, before } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createServer, type ViteDevServer } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { createSSRApp, defineComponent, h, type Component } from 'vue'
+import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createI18n } from 'vue-i18n'
 import en from '../../../i18n/locales/en-US'
@@ -41,7 +42,7 @@ test('only real folders expose a rename affordance', () => {
 test('the folder picker is a popup rather than a modal', () => {
   assert.match(cardView, /folderPickerItemId === item\.id/)
   assert.match(listView, /folderPickerItemId === item\.id/)
-  assert.match(batchBar, /<t-popup[^>]*v-model:visible="folderPickerVisible"/)
+  assert.match(batchBar, /<Popover[^>]*v-model:open="folderPickerVisible"/)
   for (const source of [cardView, listView, batchBar]) {
     assert.doesNotMatch(source, /MoveToFolderDialog/)
   }
@@ -107,13 +108,9 @@ const folderTree = {
 }
 
 async function renderTree(props: Record<string, unknown>): Promise<string> {
-  const app = createSSRApp({ render: () => h(KbFolderTree, props) })
+  // Comme dans l'app (App.vue), les info-bulles shadcn ont besoin de TooltipProvider.
+  const app = createSSRApp({ render: () => h(TooltipProvider, null, () => h(KbFolderTree, props)) })
   app.use(createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': en } }))
-  // The TDesign widgets are registered globally by the app; empty shells keep
-  // the rendered row markup readable here.
-  for (const name of ['t-icon', 't-tooltip', 't-popup', 't-skeleton']) {
-    app.component(name, defineComponent({ setup: (_, { slots }) => () => h('span', slots.default?.()) }))
-  }
   return renderToString(app)
 }
 

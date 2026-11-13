@@ -1,15 +1,15 @@
 <template>
-  <t-dialog :visible="visible" :footer="false" width="420px" dialog-class-name="batch-tag-dialog"
-    :close-on-overlay-click="false" destroy-on-close @close="handleClose">
-    <template #header>
+  <Dialog :open="visible" @update:open="(v) => { if (!v) handleClose() }">
+    <DialogContent class="batch-tag-dialog gs-ui gap-4 sm:max-w-[420px]" @interact-outside.prevent>
+      <DialogTitle class="sr-only">{{ $t('knowledgeBase.batchTagDialogHeading') }}</DialogTitle>
+      <DialogDescription class="sr-only">{{ $t('knowledgeBase.batchTagSubtitle', { count }) }}</DialogDescription>
       <div class="batch-tag-heading">
         <div class="batch-tag-heading-row">
-          <t-icon name="discount" size="16px" class="batch-tag-heading-icon" aria-hidden="true" />
+          <AppIcon name="discount" :size="16" class="batch-tag-heading-icon" aria-hidden="true" />
           <span class="batch-tag-title">{{ $t('knowledgeBase.batchTagDialogHeading') }}</span>
         </div>
         <p class="batch-tag-subtitle">{{ $t('knowledgeBase.batchTagSubtitle', { count }) }}</p>
       </div>
-    </template>
 
     <KnowledgeTagPicker v-if="visible" :kb-id="kbId" :selected-ids="selectedIds"
       @update:selected-ids="selectedIds = $event" @changed="emit('tags-changed', $event)" @busy-change="tagBusy = $event" />
@@ -19,18 +19,23 @@
         {{ $t('knowledgeBase.tagSelectedCount', { count: selectedIds.length }) }}
       </span>
       <div class="batch-tag-footer-right">
-        <t-button variant="outline" size="small" :disabled="confirmLoading" @click="handleClose">
+        <Button variant="outline" size="sm" :disabled="confirmLoading" @click="handleClose">
           {{ $t('common.cancel') }}
-        </t-button>
-        <t-button theme="primary" size="small" :loading="confirmLoading" :disabled="tagBusy" @click="handleConfirm">
+        </Button>
+        <Button size="sm" :disabled="(tagBusy) || (confirmLoading)" @click="handleConfirm"><Spinner v-if="confirmLoading" />
           {{ $t('common.confirm') }}
-        </t-button>
+        </Button>
       </div>
     </div>
-  </t-dialog>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, watch } from 'vue';
 import KnowledgeTagPicker from './KnowledgeTagPicker.vue';
 
@@ -62,43 +67,6 @@ function handleClose() {
 }
 </script>
 
-<style>
-.batch-tag-dialog {
-  overflow: hidden;
-  padding: 0;
-  border-radius: var(--app-radius-xs);
-}
-
-.batch-tag-dialog .t-dialog__header {
-  min-height: auto;
-  padding: 20px 20px 0;
-}
-
-.batch-tag-dialog .t-dialog__body {
-  padding: 0 20px 20px;
-}
-
-.batch-tag-dialog .t-dialog__close {
-  top: 16px;
-  right: 16px;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--app-radius-xs);
-  color: var(--td-text-color-secondary);
-  transition: background 0.18s ease;
-}
-
-.batch-tag-dialog .t-dialog__close:hover {
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container-hover);
-}
-
-@media (max-width: 480px) {
-  .batch-tag-dialog {
-    width: calc(100vw - 24px) !important;
-  }
-}
-</style>
 
 <style scoped>
 .batch-tag-heading {

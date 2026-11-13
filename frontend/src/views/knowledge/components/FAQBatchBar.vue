@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { confirmDialog } from '@/lib/confirm'
 
 const props = defineProps<{
   count: number
@@ -23,6 +27,16 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+const askDelete = () => {
+  void confirmDialog({
+    title: t('knowledgeEditor.faq.confirmBatchDelete', { count: props.count }),
+    confirmText: t('knowledgeBase.confirmDelete'),
+    cancelText: t('common.cancel'),
+    destructive: true,
+    onConfirm: () => emit('delete'),
+  })
+}
+
 const actionLoading = computed(() => (
   props.tagLoading
   || props.statusAction != null
@@ -32,46 +46,39 @@ const actionLoading = computed(() => (
 
 <template>
   <transition name="faq-batch-bar-fade">
-    <div v-if="count > 0 && (canEdit || canManage)" class="faq-batch-bar" role="region"
+    <div v-if="count > 0 && (canEdit || canManage)" class="gs-ui faq-batch-bar" role="region"
       :aria-label="t('knowledgeBase.selectedCount', { count })">
       <div class="faq-batch-bar__inner">
         <div class="faq-batch-bar__selection">
           <span class="faq-batch-bar__count">{{ t('knowledgeBase.selectedCount', { count }) }}</span>
-          <t-button variant="text" theme="default" size="small" :disabled="actionLoading"
-            @click="emit('cancel')">
+          <Button variant="ghost" size="sm" :disabled="actionLoading" @click="emit('cancel')">
             {{ t('knowledgeBase.clearSelection') }}
-          </t-button>
+          </Button>
         </div>
 
         <div class="faq-batch-bar__actions">
-          <t-button v-if="canEdit" theme="default" variant="outline" size="small"
-            :disabled="actionLoading" :loading="tagLoading" @click="emit('batchTag')">
-            <template #icon><t-icon name="discount" size="14px" /></template>
+          <Button v-if="canEdit" variant="outline" size="sm" :disabled="actionLoading" @click="emit('batchTag')">
+            <Spinner v-if="tagLoading" /><AppIcon v-else name="discount" :size="14" />
             {{ t('knowledgeEditor.faq.batchUpdateTag') }}
-          </t-button>
+          </Button>
 
-          <t-button v-if="canEdit && disabledCount > 0" theme="default" variant="outline" size="small"
-            :disabled="actionLoading" :loading="statusAction === 'enable'" @click="emit('enable')">
-            <template #icon><t-icon name="check-circle" size="14px" /></template>
+          <Button v-if="canEdit && disabledCount > 0" variant="outline" size="sm" :disabled="actionLoading"
+            @click="emit('enable')">
+            <Spinner v-if="statusAction === 'enable'" /><AppIcon v-else name="check-circle" :size="14" />
             {{ t('knowledgeEditor.faq.batchEnable') }}
-          </t-button>
+          </Button>
 
-          <t-button v-if="canEdit && enabledCount > 0" theme="default" variant="outline" size="small"
-            :disabled="actionLoading" :loading="statusAction === 'disable'" @click="emit('disable')">
-            <template #icon><t-icon name="minus-circle" size="14px" /></template>
+          <Button v-if="canEdit && enabledCount > 0" variant="outline" size="sm" :disabled="actionLoading"
+            @click="emit('disable')">
+            <Spinner v-if="statusAction === 'disable'" /><AppIcon v-else name="minus-circle" :size="14" />
             {{ t('knowledgeEditor.faq.batchDisable') }}
-          </t-button>
+          </Button>
 
-          <t-popconfirm v-if="canManage" theme="warning"
-            :content="t('knowledgeEditor.faq.confirmBatchDelete', { count })"
-            :confirm-btn="{ content: t('knowledgeBase.confirmDelete'), theme: 'danger' }"
-            :cancel-btn="{ content: t('common.cancel') }" placement="top" @confirm="emit('delete')">
-            <t-button theme="danger" variant="outline" size="small" :disabled="actionLoading"
-              :loading="deleteLoading" @click.stop>
-              <template #icon><t-icon name="delete" size="14px" /></template>
-              {{ t('knowledgeEditor.faq.batchDelete') }}
-            </t-button>
-          </t-popconfirm>
+          <Button v-if="canManage" variant="outline" size="sm"
+            class="text-destructive hover:text-destructive" :disabled="actionLoading" @click.stop="askDelete">
+            <Spinner v-if="deleteLoading" /><AppIcon v-else name="delete" :size="14" />
+            {{ t('knowledgeEditor.faq.batchDelete') }}
+          </Button>
         </div>
       </div>
     </div>

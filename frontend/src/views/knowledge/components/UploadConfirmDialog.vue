@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="modal">
-      <div v-if="dialogVisible" class="upload-confirm-overlay">
+      <div v-if="dialogVisible" class="gs-ui upload-confirm-overlay">
         <div class="upload-confirm-modal" role="dialog" :aria-label="dialogTitle">
           <button class="close-btn" type="button" :aria-label="t('general.close')" @click="handleCancel">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -28,27 +28,21 @@
                 </div>
 
                 <div v-if="mode === 'file'" class="destination-row">
-                  <t-popup
-                    v-model:visible="destinationPickerVisible"
-                    trigger="click"
-                    placement="bottom-left"
-                    attach="body"
-                    :z-index="3100"
-                    overlay-class-name="upload-destination-popup"
-                    destroy-on-close
-                  >
-                    <button
-                      type="button"
-                      class="destination-crumb"
-                      :title="destinationFullLabel"
-                      :aria-label="t('uploadConfirm.destinationChange')"
-                      :aria-expanded="destinationPickerVisible"
-                    >
-                      <span class="destination-crumb__label">{{ t('uploadConfirm.destinationLabel') }}</span>
-                      <span class="destination-crumb__path">{{ destinationBreadcrumb }}</span>
-                      <t-icon name="chevron-down" class="destination-crumb__caret" />
-                    </button>
-                    <template #content>
+                  <Popover v-model:open="destinationPickerVisible">
+                    <PopoverTrigger as-child>
+                      <button
+                        type="button"
+                        class="destination-crumb"
+                        :title="destinationFullLabel"
+                        :aria-label="t('uploadConfirm.destinationChange')"
+                        :aria-expanded="destinationPickerVisible"
+                      >
+                        <span class="destination-crumb__label">{{ t('uploadConfirm.destinationLabel') }}</span>
+                        <span class="destination-crumb__path">{{ destinationBreadcrumb }}</span>
+                        <AppIcon name="chevron-down" class="destination-crumb__caret" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" class="upload-destination-popup w-auto">
                       <div class="card-menu" @click.stop>
                         <FolderPickerMenu
                           :options="pickerFolderOptions"
@@ -58,8 +52,8 @@
                           @confirm="onDestinationPicked"
                         />
                       </div>
-                    </template>
-                  </t-popup>
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
 
@@ -79,7 +73,7 @@
                 <ul v-else-if="mode === 'file' && batchItemCount > 0" class="files-list">
                   <li v-for="(url, index) in localUrls" :key="`url-${url}-${index}`" class="file-item">
                     <span class="file-icon-wrap">
-                      <t-icon name="link" class="file-icon" />
+                      <AppIcon name="link" class="file-icon" />
                     </span>
                     <div class="file-meta">
                       <span class="file-name" :title="url">{{ url }}</span>
@@ -91,12 +85,12 @@
                       :aria-label="t('common.remove')"
                       @click="removeUrl(index)"
                     >
-                      <t-icon name="close" />
+                      <AppIcon name="close" />
                     </button>
                   </li>
                   <li v-for="(file, index) in localFiles" :key="`${file.name}-${index}`" class="file-item">
                     <span class="file-icon-wrap">
-                      <t-icon :name="getFileIcon(file.name)" class="file-icon" />
+                      <AppIcon :name="getFileIcon(file.name)" class="file-icon" />
                     </span>
                     <div class="file-meta">
                       <span class="file-name" :title="fileDisplayTitle(file)">{{ file.name }}</span>
@@ -114,7 +108,7 @@
                       :aria-label="t('common.remove')"
                       @click="removeFile(index)"
                     >
-                      <t-icon name="close" />
+                      <AppIcon name="close" />
                     </button>
                   </li>
                 </ul>
@@ -138,7 +132,7 @@
                   }"
                   @click="activeSection = item.key"
                 >
-                  <t-icon :name="item.icon" class="nav-icon" />
+                  <AppIcon :name="item.icon" class="nav-icon" />
                   <span class="nav-label-wrap">
                     <span class="nav-label">{{ item.label }}</span>
                     <span
@@ -170,15 +164,7 @@
                             <label>{{ t('uploadConfirm.tagsPlaceholder') }}</label>
                           </div>
                           <div class="setting-control setting-control-full">
-                            <t-select
-                              v-model="selectedTagIds"
-                              :options="tagOptions"
-                              :loading="tagsLoading"
-                              multiple
-                              filterable
-                              clearable
-                              :placeholder="t('uploadConfirm.tagsPlaceholder')"
-                            />
+                            <GsMultiSelect v-model="selectedTagIds" :options="tagOptions" :placeholder="t('uploadConfirm.tagsPlaceholder')" />
                             <p v-if="tagsLoadFailed" class="field-hint field-hint--error">
                               {{ t('uploadConfirm.tagsLoadFailed') }}
                             </p>
@@ -205,7 +191,7 @@
                             <p class="desc">{{ t('uploadConfirm.pdfForceScanned.description') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-switch v-model="uiState.pdfForceScanned" size="medium" />
+                            <Switch v-model="uiState.pdfForceScanned" />
                           </div>
                         </div>
                       </div>
@@ -225,12 +211,12 @@
                             <p class="desc">{{ t('knowledgeEditor.chunking.strategyDescription') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-select
-                              v-model="uiState.chunkingConfig.strategy"
-                              :options="chunkingStrategyOptions"
-                              :clearable="false"
-                              :style="{ width: '280px' }"
-                            />
+                            <Select v-model="uiState.chunkingConfig.strategy">
+                              <SelectTrigger class="w-full" :style="{ width: '280px' }"><SelectValue /></SelectTrigger>
+                              <SelectContent>
+                                <SelectItem v-for="o in chunkingStrategyOptions" :key="String(o.value)" :value="o.value">{{ o.label }}</SelectItem>
+                              </SelectContent>
+                            </Select>
                           </div>
                         </div>
                         <div class="setting-row">
@@ -239,14 +225,7 @@
                             <p class="desc">{{ t('knowledgeEditor.chunking.sizeDescription') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-input-number
-                              v-model="uiState.chunkingConfig.chunkSize"
-                              :min="100"
-                              :max="4000"
-                              :step="50"
-                              theme="normal"
-                              :style="{ width: '200px' }"
-                            />
+                            <Input type="number" v-model.number="uiState.chunkingConfig.chunkSize" :min="100" :max="4000" :step="50" :style="{ width: '200px' }" />
                           </div>
                         </div>
                         <div class="setting-row">
@@ -255,14 +234,7 @@
                             <p class="desc">{{ t('knowledgeEditor.chunking.overlapDescription') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-input-number
-                              v-model="uiState.chunkingConfig.chunkOverlap"
-                              :min="0"
-                              :max="500"
-                              :step="20"
-                              theme="normal"
-                              :style="{ width: '200px' }"
-                            />
+                            <Input type="number" v-model.number="uiState.chunkingConfig.chunkOverlap" :min="0" :max="500" :step="20" :style="{ width: '200px' }" />
                           </div>
                         </div>
                       </div>
@@ -273,7 +245,7 @@
                         :aria-expanded="chunkingMoreOpen"
                         @click="chunkingMoreOpen = !chunkingMoreOpen"
                       >
-                        <t-icon name="chevron-down" :class="{ 'is-open': chunkingMoreOpen }" />
+                        <AppIcon name="chevron-down" :class="{ 'is-open': chunkingMoreOpen }" />
                         <span>{{ t('uploadConfirm.moreOptions') }}</span>
                       </button>
 
@@ -284,14 +256,7 @@
                             <p class="desc">{{ t('knowledgeEditor.chunking.separatorsDescription') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-select
-                              v-model="uiState.chunkingConfig.separators"
-                              :options="separatorOptions"
-                              multiple
-                              creatable
-                              filterable
-                              :style="{ width: '280px' }"
-                            />
+                            <GsMultiSelect v-model="uiState.chunkingConfig.separators" :options="separatorOptions" creatable :style="{ width: '280px' }" />
                           </div>
                         </div>
                         <div class="setting-row">
@@ -299,14 +264,7 @@
                             <label>{{ t('knowledgeEditor.chunking.tokenLimitLabel') }}</label>
                           </div>
                           <div class="setting-control">
-                            <t-input-number
-                              v-model="uiState.chunkingConfig.tokenLimit"
-                              :min="0"
-                              :max="8192"
-                              :step="64"
-                              theme="normal"
-                              :style="{ width: '200px' }"
-                            />
+                            <Input type="number" v-model.number="uiState.chunkingConfig.tokenLimit" :min="0" :max="8192" :step="64" :style="{ width: '200px' }" />
                           </div>
                         </div>
                         <div class="setting-row">
@@ -314,12 +272,7 @@
                             <label>{{ t('knowledgeEditor.chunking.languagesLabel') }}</label>
                           </div>
                           <div class="setting-control">
-                            <t-select
-                              v-model="uiState.chunkingConfig.languages"
-                              :options="languageOptions"
-                              multiple
-                              :style="{ width: '280px' }"
-                            />
+                            <GsMultiSelect v-model="uiState.chunkingConfig.languages" :options="languageOptions" :style="{ width: '280px' }" />
                           </div>
                         </div>
                         <div class="setting-row">
@@ -328,7 +281,7 @@
                             <p class="desc">{{ t('knowledgeEditor.chunking.parentChildDescription') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-switch v-model="uiState.chunkingConfig.enableParentChild" />
+                            <Switch v-model="uiState.chunkingConfig.enableParentChild" />
                           </div>
                         </div>
                         <div v-if="uiState.chunkingConfig.enableParentChild" class="setting-row">
@@ -336,7 +289,7 @@
                             <label>{{ t('knowledgeEditor.chunking.parentChunkSizeLabel') }}</label>
                           </div>
                           <div class="setting-control">
-                            <t-input-number v-model="uiState.chunkingConfig.parentChunkSize" :min="512" :max="8192" :step="64" theme="normal" :style="{ width: '200px' }" />
+                            <Input type="number" v-model.number="uiState.chunkingConfig.parentChunkSize" :min="512" :max="8192" :step="64" :style="{ width: '200px' }" />
                           </div>
                         </div>
                         <div v-if="uiState.chunkingConfig.enableParentChild" class="setting-row">
@@ -344,7 +297,7 @@
                             <label>{{ t('knowledgeEditor.chunking.childChunkSizeLabel') }}</label>
                           </div>
                           <div class="setting-control">
-                            <t-input-number v-model="uiState.chunkingConfig.childChunkSize" :min="64" :max="2048" :step="32" theme="normal" :style="{ width: '200px' }" />
+                            <Input type="number" v-model.number="uiState.chunkingConfig.childChunkSize" :min="64" :max="2048" :step="32" :style="{ width: '200px' }" />
                           </div>
                         </div>
                       </div>
@@ -358,7 +311,7 @@
                         <p class="section-desc">{{ t('knowledgeEditor.multimodal.description') }}</p>
                       </div>
                       <div v-if="issueSectionKeys.has('multimodal')" class="section-notice">
-                        <t-icon name="info-circle-filled" />
+                        <AppIcon name="info-circle-filled" />
                         <span>{{ t('uploadConfirm.multimodalSetupHint') }}</span>
                       </div>
                       <div class="settings-group">
@@ -368,7 +321,7 @@
                             <p class="desc">{{ t('knowledgeEditor.advanced.multimodal.description') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-switch v-model="uiState.multimodalConfig.enabled" size="medium" />
+                            <Switch v-model="uiState.multimodalConfig.enabled" />
                           </div>
                         </div>
                         <div v-if="uiState.multimodalConfig.enabled" class="setting-row">
@@ -394,17 +347,18 @@
                             <p class="desc">{{ t('knowledgeEditor.advanced.multimodal.descriptionLanguageDescription') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-select
-                              v-model="uiState.multimodalConfig.descriptionLanguage"
-                              clearable
-                              :placeholder="t('knowledgeEditor.advanced.multimodal.descriptionLanguageAuto')"
-                              :style="{ width: '280px' }"
-                            >
-                              <t-option value="Chinese" :label="t('language.zhCN')" />
-                              <t-option value="English" :label="t('language.enUS')" />
-                              <t-option value="Korean" :label="t('language.koKR')" />
-                              <t-option value="Russian" :label="t('language.ruRU')" />
-                            </t-select>
+                            <div class="flex items-center gap-1">
+                              <Select v-model="uiState.multimodalConfig.descriptionLanguage">
+                                <SelectTrigger class="w-full" :style="{ width: '280px' }"><SelectValue :placeholder="t('knowledgeEditor.advanced.multimodal.descriptionLanguageAuto')" /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="Chinese">{{ t('language.zhCN') }}</SelectItem>
+                                  <SelectItem value="English">{{ t('language.enUS') }}</SelectItem>
+                                  <SelectItem value="Korean">{{ t('language.koKR') }}</SelectItem>
+                                  <SelectItem value="Russian">{{ t('language.ruRU') }}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                              <Button v-if="uiState.multimodalConfig.descriptionLanguage" variant="ghost" size="icon-sm" :aria-label="t('common.clear')" @click="uiState.multimodalConfig.descriptionLanguage = undefined"><XIcon /></Button>
+                            </div>
                           </div>
                         </div>
                         <div v-if="uiState.multimodalConfig.enabled" class="setting-row setting-row-vertical">
@@ -413,12 +367,7 @@
                             <p class="desc">{{ t('knowledgeEditor.advanced.multimodal.customInstructionsDescription') }}</p>
                           </div>
                           <div class="setting-control setting-control-full">
-                            <t-textarea
-                              v-model="uiState.multimodalConfig.customInstructions"
-                              :placeholder="t('knowledgeEditor.advanced.multimodal.customInstructionsPlaceholder')"
-                              :maxlength="4000"
-                              :autosize="{ minRows: 3, maxRows: 8 }"
-                            />
+                            <Textarea v-model="uiState.multimodalConfig.customInstructions" :placeholder="t('knowledgeEditor.advanced.multimodal.customInstructionsPlaceholder')" :maxlength="4000" />
                           </div>
                         </div>
                         <div v-if="uiState.multimodalConfig.enabled" class="setting-row setting-row-vertical">
@@ -446,7 +395,7 @@
                             <p v-if="!kbInfo?.indexing_strategy?.vector_enabled" class="warn">{{ t('uploadConfirm.imageVectorRequiresIndex') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-switch v-model="uiState.imageVectorEnabled" :disabled="!kbInfo?.indexing_strategy?.vector_enabled" size="medium" />
+                            <Switch v-model="uiState.imageVectorEnabled" :disabled="!kbInfo?.indexing_strategy?.vector_enabled" />
                           </div>
                         </div>
 
@@ -527,7 +476,7 @@
                         <p class="section-desc">{{ t('knowledgeEditor.asr.description') }}</p>
                       </div>
                       <div v-if="issueSectionKeys.has('asr')" class="section-notice">
-                        <t-icon name="info-circle-filled" />
+                        <AppIcon name="info-circle-filled" />
                         <span>{{ t('uploadConfirm.asrSetupHint') }}</span>
                       </div>
                       <div class="settings-group">
@@ -537,7 +486,7 @@
                             <p class="desc">{{ t('knowledgeEditor.asr.desc') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-switch v-model="uiState.asrConfig.enabled" size="medium" />
+                            <Switch v-model="uiState.asrConfig.enabled" />
                           </div>
                         </div>
                         <div v-if="uiState.asrConfig.enabled" class="setting-row">
@@ -563,12 +512,7 @@
                             <p class="desc">{{ t('knowledgeEditor.asr.languageDescription') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-input
-                              v-model="uiState.asrConfig.language"
-                              clearable
-                              :placeholder="t('knowledgeEditor.asr.languagePlaceholder')"
-                              :style="{ width: '280px' }"
-                            />
+                            <Input v-model="uiState.asrConfig.language" :placeholder="t('knowledgeEditor.asr.languagePlaceholder')" :style="{ width: '280px' }" />
                           </div>
                         </div>
                       </div>
@@ -588,7 +532,7 @@
                             <p class="desc">{{ t('uploadConfirm.generateSummaryHint') }}</p>
                           </div>
                           <div class="setting-control">
-                            <t-switch v-model="uiState.summaryEnabled" size="medium" />
+                            <Switch v-model="uiState.summaryEnabled" />
                           </div>
                         </div>
                       </div>
@@ -608,16 +552,8 @@
                             <p class="desc">{{ t('knowledgeEditor.advanced.questionGeneration.countDescription') }}</p>
                           </div>
                           <div class="setting-control setting-control-inline">
-                            <t-input-number
-                              v-if="uiState.questionGenerationConfig.enabled"
-                              v-model="uiState.questionGenerationConfig.questionCount"
-                              :min="1"
-                              :max="10"
-                              :step="1"
-                              theme="normal"
-                              :style="{ width: '88px' }"
-                            />
-                            <t-switch v-model="uiState.questionGenerationConfig.enabled" size="medium" />
+                            <Input v-if="uiState.questionGenerationConfig.enabled" type="number" v-model.number="uiState.questionGenerationConfig.questionCount" :min="1" :max="10" :step="1" :style="{ width: '88px' }" />
+                            <Switch v-model="uiState.questionGenerationConfig.enabled" />
                           </div>
                         </div>
                         <div v-if="uiState.questionGenerationConfig.enabled" class="setting-row setting-row-vertical">
@@ -626,12 +562,7 @@
                             <p class="desc">{{ t('knowledgeEditor.advanced.questionGeneration.instructionsDescription') }}</p>
                           </div>
                           <div class="setting-control setting-control-full">
-                            <t-textarea
-                              v-model="uiState.questionGenerationConfig.customInstructions"
-                              :placeholder="t('knowledgeEditor.advanced.questionGeneration.instructionsPlaceholder')"
-                              :maxlength="4000"
-                              :autosize="{ minRows: 3, maxRows: 8 }"
-                            />
+                            <Textarea v-model="uiState.questionGenerationConfig.customInstructions" :placeholder="t('knowledgeEditor.advanced.questionGeneration.instructionsPlaceholder')" :maxlength="4000" />
                           </div>
                         </div>
                       </div>
@@ -649,12 +580,12 @@
                 </div>
 
               <footer class="modal-footer">
-                <t-button theme="default" variant="outline" @click="handleCancel">
+                <Button variant="outline" @click="handleCancel">
                   {{ t('uploadConfirm.cancel') }}
-                </t-button>
-                <t-button theme="primary" :disabled="!canConfirm" @click="handleConfirm">
+                </Button>
+                <Button :disabled="!canConfirm" @click="handleConfirm">
                   {{ confirmButtonText }}
-                </t-button>
+                </Button>
               </footer>
             </div>
           </div>
@@ -667,7 +598,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import ModelSelector from '@/components/ModelSelector.vue'
 import KBParserSettings from '../settings/KBParserSettings.vue'
 import GraphSettings from '../settings/GraphSettings.vue'
@@ -696,6 +627,15 @@ import type {
   UploadConfirmReparseSource,
   UploadConfirmResult,
 } from '@/stores/uploadConfirm'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import GsMultiSelect from '@/components/gs/GsMultiSelect.vue'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { XIcon } from '@lucide/vue'
 
 const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp']
 const AUDIO_EXTENSIONS = ['mp3', 'wav', 'm4a', 'flac', 'ogg']
@@ -1558,19 +1498,19 @@ const appendFiles = (incoming: File[]) => {
 
   if (toAdd.length > 0) {
     localFiles.value = [...localFiles.value, ...toAdd]
-    MessagePlugin.success(t('uploadConfirm.filesAdded', { count: toAdd.length }))
+    toast.success(t('uploadConfirm.filesAdded', { count: toAdd.length }))
   } else if (duplicateCount > 0) {
-    MessagePlugin.warning(t('uploadConfirm.filesAllDuplicate'))
+    toast.warning(t('uploadConfirm.filesAllDuplicate'))
   }
 }
 
 const appendUrl = (url: string) => {
   if (localUrls.value.includes(url)) {
-    MessagePlugin.warning(t('uploadConfirm.urlDuplicate'))
+    toast.warning(t('uploadConfirm.urlDuplicate'))
     return
   }
   localUrls.value = [...localUrls.value, url]
-  MessagePlugin.success(t('uploadConfirm.urlAdded'))
+  toast.success(t('uploadConfirm.urlAdded'))
 }
 
 const removeUrl = (index: number) => {
@@ -1609,26 +1549,26 @@ const handleNodeExtractUpdate = (config: UploadUIState['nodeExtractConfig']) => 
 const validateBeforeConfirm = (): boolean => {
   if (hasImages.value) {
     if (!uiState.value.multimodalConfig.enabled || !uiState.value.multimodalConfig.vllmModelId) {
-      MessagePlugin.warning(t('uploadConfirm.vlmModelRequired'))
+      toast.warning(t('uploadConfirm.vlmModelRequired'))
       uiState.value.multimodalConfig.enabled = true
       goToSection('multimodal')
       return false
     }
   } else if (showMultimodalModelError.value) {
-    MessagePlugin.warning(t('uploadConfirm.vlmModelSelectRequired'))
+    toast.warning(t('uploadConfirm.vlmModelSelectRequired'))
     goToSection('multimodal')
     return false
   }
 
   if (hasAudio.value) {
     if (!uiState.value.asrConfig.enabled || !uiState.value.asrConfig.modelId) {
-      MessagePlugin.warning(t('uploadConfirm.asrModelRequired'))
+      toast.warning(t('uploadConfirm.asrModelRequired'))
       uiState.value.asrConfig.enabled = true
       goToSection('asr')
       return false
     }
   } else if (showAsrModelError.value) {
-    MessagePlugin.warning(t('uploadConfirm.asrModelSelectRequired'))
+    toast.warning(t('uploadConfirm.asrModelSelectRequired'))
     goToSection('asr')
     return false
   }
@@ -1645,12 +1585,12 @@ const imagePipelineInvalid = ref(false)
 
 const handleConfirm = () => {
   if (props.mode === 'file' && batchItemCount.value === 0) {
-    MessagePlugin.warning(t('uploadConfirm.noItems'))
+    toast.warning(t('uploadConfirm.noItems'))
     return
   }
   if (!validateBeforeConfirm()) return
   if (uiState.value.multimodalConfig.enabled && imagePipelineInvalid.value) {
-    MessagePlugin.warning(t('imagePipeline.errors.noActionEnabled'))
+    toast.warning(t('imagePipeline.errors.noActionEnabled'))
     return
   }
 
@@ -1930,11 +1870,6 @@ const handleConfirm = () => {
 .destination-row {
   flex-shrink: 0;
   padding: 0;
-}
-
-.destination-row :deep(.t-popup__reference) {
-  display: block;
-  max-width: 100%;
 }
 
 .destination-crumb {
@@ -2317,7 +2252,7 @@ const handleConfirm = () => {
   line-height: 1.5;
   color: var(--td-text-color-secondary);
 
-  .t-icon {
+  svg {
     flex-shrink: 0;
     margin-top: 1px;
     font-size: var(--app-text-xl);
@@ -2494,17 +2429,13 @@ const handleConfirm = () => {
   font-size: var(--app-text-md);
   cursor: pointer;
 
-  .t-icon {
+  svg {
     transition: transform 0.18s ease;
 
     &.is-open {
       transform: rotate(180deg);
     }
   }
-}
-
-:deep(.t-input-number) {
-  width: 100%;
 }
 
 .modal-footer {
@@ -2583,22 +2514,17 @@ const handleConfirm = () => {
 </style>
 
 <style lang="less">
-// Must sit above the upload modal (z-index 3000). Do not reuse card-more-popup here —
-// its global z-index: 99 !important would hide the menu behind the modal overlay.
+// Must sit above the upload modal (z-index 3000).
 .upload-destination-popup {
   z-index: 3100 !important;
-
-  .t-popup__content {
-    padding: 4px !important;
-    margin-top: 6px !important;
-    min-width: 208px;
-    border-radius: var(--app-radius-lg) !important;
-    background: var(--td-bg-color-container) !important;
-    border: 0.5px solid var(--td-component-stroke) !important;
-    box-shadow:
-      0 0 0 0.5px rgba(0, 0, 0, 0.03),
-      0 2px 4px rgba(0, 0, 0, 0.04),
-      0 8px 24px rgba(0, 0, 0, 0.1) !important;
-  }
+  padding: 4px !important;
+  min-width: 208px;
+  border-radius: var(--app-radius-lg) !important;
+  background: var(--td-bg-color-container) !important;
+  border: 0.5px solid var(--td-component-stroke) !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.03),
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.1) !important;
 }
 </style>

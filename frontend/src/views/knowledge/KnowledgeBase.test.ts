@@ -3,6 +3,8 @@ import test, { type TestContext } from 'node:test'
 import * as vue from 'vue'
 import * as stall from '../../utils/knowledgeProcessingStall.ts'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 async function setup(t: TestContext, translate = (key: string, _params?: unknown) => key) {
   const f = fixture(t)
@@ -25,7 +27,7 @@ async function setup(t: TestContext, translate = (key: string, _params?: unknown
   const page = f.component(new URL('./KnowledgeBase.vue', import.meta.url), {
     'vue-router': { useRoute: () => route, useRouter: () => ({ replace() {} }) },
     'vue-i18n': { useI18n: () => ({ t: translate }) },
-    'tdesign-vue-next': { MessagePlugin: { success() {}, error() {}, info() {}, warning() {} } },
+    ...shadcnStubs, 'vue-sonner': { toast: { success() {}, error() {}, info() {}, warning() {} } },
     '@/hooks/useKnowledgeBase': () => hook,
     '@/stores/ui': { useUIStore: () => ({ clearSelectedTagIds() {} }) },
     '@/stores/organization': { useOrganizationStore: () => ({ sharedKnowledgeBases: [], getKBPermission: () => 'owner' }) },

@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
 import { createRenderer, nextTick } from 'vue'
+import { shadcnStubs } from '../../../test-utils/shadcnStubs.ts'
 
 const require = createRequire(import.meta.url)
 const filename = fileURLToPath(new URL('./WikiBrowser.vue', import.meta.url))
@@ -58,7 +59,7 @@ async function fixture() {
       if (name === '@/utils/assistantDataChange') return { useAssistantDataChange() {} }
       if (name === '@/stores/settings') return { useSettingsStore: () => ({}) }
       if (name === '@/api/wiki') return api
-      if (name === 'tdesign-vue-next') return { MessagePlugin: { success() {}, error() {} } }
+      if (name in shadcnStubs) return shadcnStubs[name]
       // DOM sanitization has separate tests; this fixture exercises the actual
       // component's title resolution and Markdown caller before that boundary.
       if (name === '@/utils/security') return { sanitizeMarkdownHTML: (html: string) => html, hydrateProtectedFileImages: async () => {} }

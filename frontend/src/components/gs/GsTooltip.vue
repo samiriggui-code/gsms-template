@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Info-bulle simple, à la place de <t-tooltip :content placement>.
+ * Info-bulle simple, à la place du t-tooltip de TDesign (content, placement).
  * Slot par défaut = déclencheur ; slot `content` pour un contenu riche.
  * z-index au-dessus des tiroirs et dialogues TDesign tant qu'ils existent.
  */

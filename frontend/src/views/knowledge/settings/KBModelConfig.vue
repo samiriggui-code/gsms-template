@@ -1,5 +1,5 @@
 <template>
-  <div class="kb-model-config">
+  <div class="kb-model-config gs-ui">
     <div class="section-header">
       <h2>{{ $t('knowledgeEditor.models.title') }}</h2>
       <p class="section-description">{{ $t('knowledgeEditor.models.description') }}</p>
@@ -52,7 +52,7 @@
             :placeholder="$t('knowledgeEditor.models.embeddingPlaceholder')"
           />
           <p v-if="ragEnabled && hasFiles" class="locked-hint">
-            <t-icon name="lock-on" class="locked-hint-icon" />
+            <AppIcon name="lock-on" class="locked-hint-icon" />
             <span>{{ $t('knowledgeEditor.models.embeddingLocked') }}</span>
           </p>
         </div>
@@ -85,6 +85,7 @@
 import { ref } from 'vue'
 import { useUIStore } from '@/stores/ui'
 import ModelSelector from '@/components/ModelSelector.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 
 interface ModelConfig {

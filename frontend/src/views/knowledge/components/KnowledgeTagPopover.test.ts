@@ -5,6 +5,7 @@ import test from 'node:test'
 import ts from 'typescript'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import * as vue from 'vue'
+import { shadcnRenderStubs } from '../../../test-utils/shadcnRenderStubs.ts'
 
 const source = readFileSync(new URL('./KnowledgeTagPopover.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
@@ -40,6 +41,8 @@ const all = (el: Host, predicate: (node: Host) => boolean): Host[] => [
 ]
 
 
+const stubs = shadcnRenderStubs(vue)
+
 async function fixture(fail = false) {
   const state = vue.reactive({ visible: false, kbId: 'kb', knowledgeId: 'doc', tags: [{ id: 'a' }] })
   const requests: unknown[] = []
@@ -48,12 +51,13 @@ async function fixture(fail = false) {
   runInNewContext(compiled, { exports, require(name: string) {
     if (name === 'vue') return vue
     if (name === 'vue-i18n') return { useI18n: () => ({ t: translate }) }
-    if (name === 'tdesign-vue-next') return { MessagePlugin: { success() {}, error() {} } }
     if (name === '@/api/knowledge-base') return { updateKnowledgeTagBatch: async (data: unknown) => {
       requests.push(JSON.parse(JSON.stringify(data)))
       if (fail) throw new Error('save failed')
     } }
     if (name === './KnowledgeTagPicker.vue') return { __esModule: true, default: vue.defineComponent({ props: ['selectedIds'], emits: ['update:selectedIds'], setup: (props, { emit }) => () => vue.h('picker', { selectedIds: props.selectedIds, 'onUpdate:selectedIds': (ids: string[]) => emit('update:selectedIds', ids) }) }) }
+    const stub = stubs.resolve(name)
+    if (stub) return stub
     throw new Error(name)
   } })
   const root = node('root')
@@ -61,10 +65,6 @@ async function fixture(fail = false) {
     ...state, 'onUpdate:visible': (value: boolean) => { state.visible = value }, onChanged: () => { changes++ },
   }) })
   app.config.globalProperties.$t = translate as typeof app.config.globalProperties.$t
-  app.component('t-popup', vue.defineComponent({
-    props: ['visible'], setup: (props, { slots }) => () => vue.h('popup', {}, props.visible ? slots.content?.() : []),
-  }))
-  app.component('t-button', vue.defineComponent({ setup: (_props, { slots }) => () => vue.h('button', {}, slots.default?.()) }))
   app.mount(root)
   const settle = async () => { for (let i=0;i<5;i++) await vue.nextTick() }
   const find = (predicate: (el: Host) => boolean) => { const el = all(root,predicate)[0]; assert.ok(el); return el }

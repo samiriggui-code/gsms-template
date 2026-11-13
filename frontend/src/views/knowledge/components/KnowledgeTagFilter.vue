@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -53,9 +59,38 @@ const manage = () => {
 </script>
 
 <template>
-  <t-popup v-model:visible="visible" trigger="click" placement="bottom-left"
-    overlay-class-name="tag-filter-popup" :overlay-inner-style="{ padding: 0 }">
-    <template #content>
+  <Popover v-model:open="visible">
+<PopoverTrigger as-child><div class="doc-filter-field" :class="{ 'doc-filter-field--documents': variant === 'documents' }">
+      <button type="button" class="doc-tag-filter-trigger doc-filter-field__control"
+        :class="{ open: visible, 'is-placeholder': isPlaceholder }"
+        :aria-label="$t('knowledgeBase.tagFilterTitle')"
+        :title="title"
+        @mouseenter="hovered = true"
+        @mouseleave="hovered = false">
+        <span class="doc-tag-filter-trigger__prefix" aria-hidden="true">
+          <AppIcon name="discount" :size="16" />
+        </span>
+        <span class="doc-tag-filter-trigger__label">{{ label }}</span>
+        <span class="doc-tag-filter-trigger__suffix">
+          <span
+            v-if="selectedIds.length > 0 && hovered"
+            class="t-input__suffix t-input__suffix-icon t-input__clear"
+            :aria-label="$t('common.clear')"
+            @click.stop="clear"
+            @mousedown.stop
+          >
+            <AppIcon name="close-circle-filled" class="t-input__suffix-clear" />
+          </span>
+          <AppIcon
+            v-else
+            name="chevron-down"
+            :size="16"
+            class="doc-tag-filter-trigger__caret"
+            :class="{ open: visible }" />
+        </span>
+      </button>
+    </div></PopoverTrigger>
+<PopoverContent align="start" class="gs-ui w-auto p-0 tag-filter-popup">
       <div class="tag-filter-panel" :class="{ 'tag-filter-panel--documents': variant === 'documents' }" @click.stop>
         <div class="tag-filter-panel__header">
           <div class="tag-filter-panel__title">
@@ -64,19 +99,13 @@ const manage = () => {
           </div>
         </div>
         <div class="tag-search-bar">
-          <t-input v-model.trim="search" size="small"
-            :placeholder="$t('knowledgeBase.tagSearchPlaceholder')" clearable>
-            <template #prefix-icon>
-              <t-icon name="search" size="14px" />
-            </template>
-          </t-input>
+          <GsSearchInput v-model.trim="search" class="h-8" :placeholder="$t('knowledgeBase.tagSearchPlaceholder')" />
         </div>
         <div class="tag-filter-panel__body">
           <template v-if="loading && !tags.length">
             <div class="tag-filter-chips">
               <div v-for="n in 8" :key="'skel-tag-' + n" class="tag-filter-chip-skeleton">
-                <t-skeleton animation="gradient"
-                  :row-col="[{ width: '56px', height: '24px', type: 'rect' }]" />
+                <Skeleton class="h-4 w-full" />
               </div>
             </div>
           </template>
@@ -99,52 +128,20 @@ const manage = () => {
               {{ $t('knowledgeBase.tagEmptyResult') }}
             </div>
             <div v-if="hasMore" class="tag-load-more">
-              <t-button variant="text" size="small" :loading="loadingMore"
-                @click.stop="emit('load-more')">
+              <Button variant="ghost" size="sm" :disabled="loadingMore" @click.stop="emit('load-more')"><Spinner v-if="loadingMore" />
                 {{ $t('tenant.loadMore') }}
-              </t-button>
+              </Button>
             </div>
           </template>
         </div>
         <div v-if="canManage" class="tag-filter-panel__footer">
-          <t-button variant="text" size="small" class="tag-manage-link" @click="manage">
+          <Button variant="ghost" size="sm" @click="manage" class="tag-manage-link">
             {{ $t('knowledgeBase.tagManageLink') }}
-          </t-button>
+          </Button>
         </div>
       </div>
-    </template>
-    <div class="doc-filter-field" :class="{ 'doc-filter-field--documents': variant === 'documents' }">
-      <button type="button" class="doc-tag-filter-trigger doc-filter-field__control"
-        :class="{ open: visible, 'is-placeholder': isPlaceholder }"
-        :aria-label="$t('knowledgeBase.tagFilterTitle')"
-        :title="title"
-        @mouseenter="hovered = true"
-        @mouseleave="hovered = false">
-        <span class="doc-tag-filter-trigger__prefix" aria-hidden="true">
-          <t-icon name="discount" size="16px" />
-        </span>
-        <span class="doc-tag-filter-trigger__label">{{ label }}</span>
-        <span class="doc-tag-filter-trigger__suffix">
-          <span
-            v-if="selectedIds.length > 0 && hovered"
-            class="t-input__suffix t-input__suffix-icon t-input__clear"
-            :aria-label="$t('common.clear')"
-            @click.stop="clear"
-            @mousedown.stop
-          >
-            <t-icon name="close-circle-filled" class="t-input__suffix-clear" />
-          </span>
-          <t-icon
-            v-else
-            name="chevron-down"
-            size="16px"
-            class="doc-tag-filter-trigger__caret"
-            :class="{ open: visible }"
-          />
-        </span>
-      </button>
-    </div>
-  </t-popup>
+    </PopoverContent>
+</Popover>
 </template>
 
 <style lang="less">

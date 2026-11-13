@@ -37,6 +37,22 @@
 @source "../../views/espace-ia/BriefReaderBar.vue";
 @source "../../views/pilotage";
 @source "../../components/pilotage";
+/* Lot 5 : bases de connaissances */
+@source "../../views/knowledge";
+@source "../../components/page-kit";
+@source "../../components/doc-content.vue";
+@source "../../components/document-preview.vue";
+@source "../../components/picture-preview.vue";
+@source "../../components/knowledge-processing-timeline.vue";
+@source "../../components/manual-knowledge-editor.vue";
+@source "../../components/KBSwitcherDropdown.vue";
+@source "../../components/KBInfoPopover.vue";
+@source "../../components/VectorStoreBadge.vue";
+@source "../../components/ProtectedResourcePreview.vue";
+@source "../../components/ResourceListToolbar.vue";
+@source "../../components/ResourceSortControl.vue";
+@source "../../components/ResourceOriginBadge.vue";
+@source "../../components/EmptyState.vue";
 
 @custom-variant dark (&:where([theme-mode="dark"], [theme-mode="dark"] *));
 

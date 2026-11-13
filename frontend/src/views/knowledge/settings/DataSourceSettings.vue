@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Spinner } from '@/components/ui/spinner'
+import { confirmDialog } from '@/lib/confirm'
 import { useI18n } from 'vue-i18n'
 import { useConnectorLabel } from '@/composables/useConnectorLabel'
 import {
@@ -88,43 +96,54 @@ function openLogs(ds: DataSource) {
   logsVisible.value = true
 }
 
+function askRemove(ds: DataSource) {
+  void confirmDialog({
+    title: t('datasource.deleteConfirm'),
+    body: ds.name,
+    confirmText: t('datasource.delete'),
+    cancelText: t('common.cancel'),
+    destructive: true,
+    onConfirm: () => removeDataSource(ds),
+  })
+}
+
 async function removeDataSource(ds: DataSource) {
   try {
     await deleteDataSource(ds.id)
-    MessagePlugin.success(t('datasource.deleteSuccess'))
+    toast.success(t('datasource.deleteSuccess'))
     await loadList()
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.deleteFailed'))
+    toast.error(e?.message || e?.error || t('datasource.deleteFailed'))
   }
 }
 
 async function handleSync(ds: DataSource) {
   try {
     await triggerSync(ds.id)
-    MessagePlugin.success(t('datasource.syncTriggered'))
+    toast.success(t('datasource.syncTriggered'))
     await loadList(true)
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.syncFailed'))
+    toast.error(e?.message || e?.error || t('datasource.syncFailed'))
   }
 }
 
 async function handlePause(ds: DataSource) {
   try {
     await pauseDataSource(ds.id)
-    MessagePlugin.success(t('datasource.paused'))
+    toast.success(t('datasource.paused'))
     loadList()
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.pauseFailed'))
+    toast.error(e?.message || e?.error || t('datasource.pauseFailed'))
   }
 }
 
 async function handleResume(ds: DataSource) {
   try {
     await resumeDataSource(ds.id)
-    MessagePlugin.success(t('datasource.resumed'))
+    toast.success(t('datasource.resumed'))
     loadList()
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.resumeFailed'))
+    toast.error(e?.message || e?.error || t('datasource.resumeFailed'))
   }
 }
 
@@ -189,18 +208,19 @@ onBeforeUnmount(stopPolling)
 </script>
 
 <template>
-  <div class="ds-settings">
+  <div class="ds-settings gs-ui">
     <div class="section-header">
       <h2>{{ t('datasource.title') }}</h2>
       <p class="section-description">{{ t('datasource.description') }}</p>
     </div>
 
-    <t-loading :loading="loading" size="small" class="ds-list-loading">
+    <div class="ds-list-loading">
+      <div v-if="loading" class="flex justify-center py-10"><Spinner class="size-5" /></div>
       <div
         v-if="!loading && dataSources.length === 0 && !canManageDataSource"
         class="empty-state"
       >
-        <t-empty :description="t('datasource.empty')" />
+        <p class="py-10 text-center text-sm text-muted-foreground">{{ t('datasource.empty') }}</p>
       </div>
 
       <div v-else-if="!loading" class="ds-grid">
@@ -219,66 +239,48 @@ onBeforeUnmount(stopPolling)
             <div class="ds-card__header">
               <h3 class="ds-card__title" :title="ds.name">{{ ds.name }}</h3>
               <div class="ds-card__actions" @click.stop>
-                <t-dropdown trigger="click" :min-column-width="140" attach="body">
-                  <t-button
-                    variant="text"
-                    shape="square"
-                    size="small"
-                    class="ds-card__action-btn"
-                    @click.stop
-                  >
-                    <template #icon><t-icon name="ellipsis" /></template>
-                  </t-button>
-                  <template #dropdown>
-                    <t-dropdown-menu>
-                      <t-dropdown-item v-if="canManageDataSource" @click="openEdit(ds)">
-                        <t-icon name="edit" /> {{ t('datasource.edit') }}
-                      </t-dropdown-item>
-                      <t-dropdown-item
-                        v-if="canManageDataSource"
-                        :disabled="isSyncRunning(ds)"
-                        @click="handleSync(ds)"
-                      >
-                        <t-icon name="refresh" :class="{ 'ds-icon-spin': isSyncRunning(ds) }" />
-                        {{ isSyncRunning(ds) ? t('datasource.logStatus.running') : t('datasource.syncNow') }}
-                      </t-dropdown-item>
-                      <t-dropdown-item @click="openLogs(ds)">
-                        <t-icon name="root-list" /> {{ t('datasource.logs') }}
-                      </t-dropdown-item>
-                      <t-dropdown-item
-                        v-if="canManageDataSource && ds.status === 'active'"
-                        @click="handlePause(ds)"
-                      >
-                        <t-icon name="pause-circle" /> {{ t('datasource.pause') }}
-                      </t-dropdown-item>
-                      <t-dropdown-item
-                        v-else-if="canManageDataSource && ds.status === 'paused'"
-                        @click="handleResume(ds)"
-                      >
-                        <t-icon name="play-circle" /> {{ t('datasource.resume') }}
-                      </t-dropdown-item>
-                      <t-dropdown-item
-                        v-if="canManageDataSource"
-                        theme="error"
-                        class="ds-dropdown-delete-item"
-                      >
-                        <t-popconfirm
-                          :content="t('datasource.deleteConfirm')"
-                          :confirm-btn="{ content: t('datasource.delete'), theme: 'danger' }"
-                          :cancel-btn="{ content: t('common.cancel') }"
-                          placement="left"
-                          attach="body"
-                          @confirm="removeDataSource(ds)"
-                        >
-                          <span class="ds-dropdown-delete-trigger" @click.stop>
-                            <t-icon name="delete" />
-                            <span>{{ t('datasource.delete') }}</span>
-                          </span>
-                        </t-popconfirm>
-                      </t-dropdown-item>
-                    </t-dropdown-menu>
-                  </template>
-                </t-dropdown>
+                <DropdownMenu>
+                  <DropdownMenuTrigger as-child>
+                    <Button variant="ghost" size="icon-sm" class="ds-card__action-btn" :aria-label="ds.name" @click.stop>
+                      <AppIcon name="ellipsis" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" class="min-w-[140px]">
+                    <DropdownMenuItem v-if="canManageDataSource" @select="openEdit(ds)">
+                      <AppIcon name="edit" /> {{ t('datasource.edit') }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      v-if="canManageDataSource"
+                      :disabled="isSyncRunning(ds)"
+                      @select="handleSync(ds)"
+                    >
+                      <AppIcon name="refresh" :class="{ 'ds-icon-spin': isSyncRunning(ds) }" />
+                      {{ isSyncRunning(ds) ? t('datasource.logStatus.running') : t('datasource.syncNow') }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem @select="openLogs(ds)">
+                      <AppIcon name="root-list" /> {{ t('datasource.logs') }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      v-if="canManageDataSource && ds.status === 'active'"
+                      @select="handlePause(ds)"
+                    >
+                      <AppIcon name="pause-circle" /> {{ t('datasource.pause') }}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      v-else-if="canManageDataSource && ds.status === 'paused'"
+                      @select="handleResume(ds)"
+                    >
+                      <AppIcon name="play-circle" /> {{ t('datasource.resume') }}
+                    </DropdownMenuItem>
+                    <template v-if="canManageDataSource">
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" @select="askRemove(ds)">
+                        <AppIcon name="delete" />
+                        <span>{{ t('datasource.delete') }}</span>
+                      </DropdownMenuItem>
+                    </template>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
             <p class="ds-card__subtitle">
@@ -298,9 +300,9 @@ onBeforeUnmount(stopPolling)
             <p class="ds-card__detail">
               {{ scheduleLabel(ds.sync_schedule) }}
               <span class="ds-card__sep">·</span>
-              <t-tooltip :content="lastSyncFullTime(ds)" :disabled="!lastSyncFullTime(ds)">
+              <GsTooltip :content="lastSyncFullTime(ds)" :disabled="!lastSyncFullTime(ds)">
                 <span>{{ lastSyncTime(ds) || '--' }}</span>
-              </t-tooltip>
+              </GsTooltip>
               <template v-if="ds.latest_sync_log">
                 <span class="ds-card__sep">·</span>
                 <span
@@ -317,7 +319,7 @@ onBeforeUnmount(stopPolling)
               </template>
             </p>
             <div v-if="ds.error_message" class="ds-card__error">
-              <t-icon name="error-circle-filled" size="14px" />
+              <AppIcon name="error-circle-filled" size="14" />
               <span>{{ ds.error_message }}</span>
             </div>
           </div>
@@ -330,12 +332,12 @@ onBeforeUnmount(stopPolling)
           @click="openCreate"
         >
           <span class="ds-card--add__icon" aria-hidden="true">
-            <t-icon name="add" />
+            <AppIcon name="add" />
           </span>
           <span class="ds-card--add__label">{{ t('datasource.add') }}</span>
         </button>
       </div>
-    </t-loading>
+    </div>
 
     <DataSourceEditorDialog
       v-model:visible="editorVisible"
@@ -640,17 +642,6 @@ onBeforeUnmount(stopPolling)
 
 .ds-icon-spin {
   animation: wk-spin 1s linear infinite;
-}
-
-:deep(.t-dropdown__item.ds-dropdown-delete-item) {
-  border-top: 1px solid var(--td-component-stroke);
-  margin-top: 4px;
-  padding-top: 4px;
-
-  .t-popup__reference {
-    display: block;
-    width: 100%;
-  }
 }
 
 .ds-dropdown-delete-trigger {

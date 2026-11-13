@@ -1,11 +1,9 @@
 <template>
-  <t-popup
-    trigger="click"
-    placement="bottom-left"
-    :overlay-style="{ padding: 0 }"
-    :overlay-inner-style="{ padding: 0 }"
-  >
-    <template #content>
+  <Popover v-model:open="open">
+    <PopoverTrigger as-child>
+      <slot />
+    </PopoverTrigger>
+    <PopoverContent align="start" class="gs-ui w-auto p-0">
       <div class="kb-switcher-card">
         <div class="kb-switcher-list">
           <button
@@ -16,17 +14,17 @@
             :class="{ active: item.id === currentKbId }"
             @click="handleSelect(item.id)"
           >
-            <t-icon
+            <AppIcon
               :name="iconFor(item.type)"
               class="kb-switcher-row-icon"
-              size="16px"
+              :size="16"
             />
             <span class="kb-switcher-row-name" :title="item.name">{{ item.name }}</span>
-            <t-icon
+            <AppIcon
               v-if="item.id === currentKbId"
               name="check"
               class="kb-switcher-row-check"
-              size="14px"
+              :size="14"
             />
           </button>
           <div v-if="!sortedList.length" class="kb-switcher-empty">
@@ -34,13 +32,14 @@
           </div>
         </div>
       </div>
-    </template>
-    <slot />
-  </t-popup>
+    </PopoverContent>
+  </Popover>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useI18n } from 'vue-i18n'
 
 interface KBEntry {
@@ -59,6 +58,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const open = ref(false)
 
 // Sort the list with the current KB pinned to the top so users always
 // see "where they are" without scrolling. The rest preserves the
@@ -79,6 +79,7 @@ const iconFor = (type?: string): string => {
 
 const handleSelect = (id: string): void => {
   if (id === props.currentKbId) return
+  open.value = false
   emit('select', id)
 }
 </script>

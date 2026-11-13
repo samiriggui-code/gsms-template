@@ -1,30 +1,34 @@
 <template>
   <div class="knowledge-tag-anchor" @click.stop @mousedown.stop>
-    <t-popup :visible="visible" :disabled="disabled" trigger="click" placement="bottom-left" attach="body"
-      destroy-on-close overlay-class-name="knowledge-tag-popover" :overlay-inner-style="{ padding: '8px' }"
-      @visible-change="changeVisible">
-      <span class="knowledge-tag-trigger">
-        <slot />
-      </span>
-      <template #content>
+    <Popover :open="visible" @update:open="changeVisible">
+      <PopoverTrigger as-child :disabled="disabled">
+        <span class="knowledge-tag-trigger">
+          <slot />
+        </span>
+      </PopoverTrigger>
+      <PopoverContent align="start" class="knowledge-tag-popover gs-ui w-auto p-2"
+        @interact-outside="(e) => { if (busy || saving) e.preventDefault() }">
         <section v-if="visible" class="tag-popover-panel" :aria-label="$t('knowledgeBase.tagEditDialogHeading')">
           <KnowledgeTagPicker :kb-id="kbId" :selected-ids="selectedIds" @update:selected-ids="selectedIds = $event"
             @busy-change="busy = $event" @changed="emit('changed', $event)" />
           <footer class="tag-popover-footer">
             <span>{{ $t('knowledgeBase.tagSelectedCount', { count: selectedIds.length }) }}</span>
-            <t-button size="small" variant="text" theme="default" :disabled="busy || saving" @click="changeVisible(false)">{{ $t('common.cancel') }}</t-button>
-            <t-button size="small" theme="primary" :disabled="busy" :loading="saving" @click="save">{{ $t('common.confirm') }}</t-button>
+            <Button size="sm" variant="ghost" :disabled="busy || saving" @click="changeVisible(false)">{{ $t('common.cancel') }}</Button>
+            <Button size="sm" :disabled="busy || saving" @click="save"><Spinner v-if="saving" />{{ $t('common.confirm') }}</Button>
           </footer>
         </section>
-      </template>
-    </t-popup>
+      </PopoverContent>
+    </Popover>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MessagePlugin } from 'tdesign-vue-next';
+import { toast } from 'vue-sonner';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Spinner } from '@/components/ui/spinner';
 import { updateKnowledgeTagBatch } from '@/api/knowledge-base';
 import KnowledgeTagPicker from './KnowledgeTagPicker.vue';
 const props = defineProps<{
@@ -54,11 +58,11 @@ async function save() {
   saving.value = true;
   try {
     await updateKnowledgeTagBatch({ updates: { [props.knowledgeId]: [...selectedIds.value] } });
-    MessagePlugin.success(t('knowledgeBase.tagUpdateSuccess'));
+    toast.success(t('knowledgeBase.tagUpdateSuccess'));
     emit('update:visible', false);
     emit('changed');
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.operationFailed'));
+    toast.error(error?.message || t('common.operationFailed'));
   } finally { saving.value = false; }
 }
 </script>
@@ -73,11 +77,6 @@ async function save() {
 .knowledge-tag-trigger {
   display: inline-flex;
   min-width: 0;
-  max-width: 100%;
-}
-.knowledge-tag-anchor :deep(.t-popup__reference) {
-  display: inline-flex;
-  width: auto;
   max-width: 100%;
 }
 .tag-popover-panel { width: min(232px, calc(100vw - 48px)); }

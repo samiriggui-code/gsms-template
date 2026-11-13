@@ -56,6 +56,8 @@ function fixture() {
     '@/api/assistant': { ASSISTANT_ACCESS_LEVELS: ['read_only', 'confirm', 'auto_write'] },
     '@/api/embed': { listEmbedChannels: async () => ({ data: [] }) },
     '@/utils/clipboard': { copyWithToast() {} },
+    // Écrans migrés en shadcn-vue : mêmes notifications, par vue-sonner.
+    'vue-sonner': { toast: { success() {}, error() {}, info() {}, warning(message: string) { warnings.push(message) } } },
   }
   function evaluate(code: string) {
     const exports: any = {}
@@ -69,6 +71,8 @@ function fixture() {
       require(name: string) {
         if (modules[name]) return modules[name]
         if (name.endsWith('.vue')) return { default: {} }
+        // Rendu désactivé (render = () => null) : les composants d'interface ne sont pas utilisés.
+        if (name === '@lucide/vue' || name.startsWith('@/components/ui/')) return {}
         if (name.startsWith('@/')) return require('../' + name.slice(2))
         return require(name)
       },

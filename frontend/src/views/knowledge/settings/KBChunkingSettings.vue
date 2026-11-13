@@ -1,5 +1,5 @@
 <template>
-  <div class="kb-chunking-settings" :class="{ 'kb-chunking-settings--embedded': embedded }">
+  <div class="kb-chunking-settings gs-ui" :class="{ 'kb-chunking-settings--embedded': embedded }">
     <div v-if="!embedded" class="section-header">
       <div class="section-header-text">
         <h2>{{ $t('knowledgeEditor.chunking.title') }}</h2>
@@ -15,14 +15,20 @@
           <p class="desc">{{ $t('knowledgeEditor.chunking.strategyDescription') }}</p>
         </div>
         <div class="setting-control strategy-control">
-          <t-select
-            v-model="localStrategy"
-            :options="strategyOptions"
-            :placeholder="$t('knowledgeEditor.chunking.strategyPlaceholder')"
-            :clearable="true"
-            @change="handleStrategyChange"
-            :style="selectStyle"
-          />
+          <div class="flex items-center gap-1" :style="selectStyle">
+            <Select v-model="localStrategy" @update:model-value="handleStrategyChange">
+              <SelectTrigger class="w-full" :aria-label="$t('knowledgeEditor.chunking.strategyLabel')">
+                <SelectValue :placeholder="$t('knowledgeEditor.chunking.strategyPlaceholder')" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="o in strategyOptions" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button v-if="localStrategy" type="button" variant="ghost" size="icon-sm" :aria-label="$t('common.clear')"
+              @click="localStrategy = ''; handleStrategyChange()">
+              <XIcon />
+            </Button>
+          </div>
           <!-- Test trigger sits right next to the strategy picker so users
                discover it exactly when they're deciding which strategy to
                use on their content. -->
@@ -32,7 +38,7 @@
 
       <!-- Strategy explanation panel -->
       <div v-if="currentStrategyInfo" class="strategy-info-panel">
-        <t-icon name="info-circle" class="strategy-info-icon" />
+        <AppIcon name="info-circle" class="strategy-info-icon" />
         <p>
           <strong>{{ currentStrategyInfo.label }}:</strong>
           {{ currentStrategyInfo.tooltip }}
@@ -47,15 +53,18 @@
         </div>
         <div class="setting-control">
           <div class="slider-container">
-            <t-slider
-              v-model="localChunkSize"
-              :min="100"
-              :max="4000"
-              :step="50"
-              :marks="embedded ? undefined : chunkSizeMarks"
-              @change="handleChunkSizeChange"
-              :style="sliderStyle"
-            />
+            <div class="slider-wrap" :style="sliderStyle">
+              <Slider
+                :model-value="[localChunkSize]"
+                :min="100"
+                :max="4000"
+                :step="50"
+                @update:model-value="(v) => { if (v) { localChunkSize = v[0]; handleChunkSizeChange() } }"
+              />
+              <div v-if="!embedded" class="slider-marks">
+                <span v-for="(label, val) in chunkSizeMarks" :key="val" :style="{ left: markPos(Number(val), 100, 4000) }">{{ label }}</span>
+              </div>
+            </div>
             <span class="value-display">{{ localChunkSize }} {{ $t('knowledgeEditor.chunking.characters') }}</span>
           </div>
         </div>
@@ -70,15 +79,18 @@
         </div>
         <div class="setting-control">
           <div class="slider-container">
-            <t-slider
-              v-model="localChunkOverlap"
-              :min="0"
-              :max="500"
-              :step="20"
-              :marks="embedded ? undefined : chunkOverlapMarks"
-              @change="handleChunkOverlapChange"
-              :style="sliderStyle"
-            />
+            <div class="slider-wrap" :style="sliderStyle">
+              <Slider
+                :model-value="[localChunkOverlap]"
+                :min="0"
+                :max="500"
+                :step="20"
+                @update:model-value="(v) => { if (v) { localChunkOverlap = v[0]; handleChunkOverlapChange() } }"
+              />
+              <div v-if="!embedded" class="slider-marks">
+                <span v-for="(label, val) in chunkOverlapMarks" :key="val" :style="{ left: markPos(Number(val), 0, 500) }">{{ label }}</span>
+              </div>
+            </div>
             <span class="value-display">{{ localChunkOverlap }} {{ $t('knowledgeEditor.chunking.characters') }}</span>
           </div>
         </div>
@@ -91,15 +103,14 @@
           <p class="desc">{{ $t('knowledgeEditor.chunking.separatorsDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-select
+          <MultiSelectField
             v-model="localSeparators"
             :options="separatorOptions"
-            multiple
             creatable
-            filterable
             :placeholder="$t('knowledgeEditor.chunking.separatorsPlaceholder')"
-            @change="handleSeparatorsChange"
+            :aria-label="$t('knowledgeEditor.chunking.separatorsLabel')"
             :style="selectStyle"
+            @change="handleSeparatorsChange"
           />
         </div>
       </div>
@@ -111,10 +122,7 @@
           <p class="desc">{{ $t('knowledgeEditor.chunking.parentChildDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch
-            v-model="localEnableParentChild"
-            @change="handleParentChildChange"
-          />
+          <Switch v-model="localEnableParentChild" @update:model-value="handleParentChildChange" />
         </div>
       </div>
 
@@ -126,15 +134,18 @@
         </div>
         <div class="setting-control">
           <div class="slider-container">
-            <t-slider
-              v-model="localParentChunkSize"
-              :min="512"
-              :max="8192"
-              :step="64"
-              :marks="embedded ? undefined : parentChunkSizeMarks"
-              @change="handleParentChunkSizeChange"
-              :style="sliderStyle"
-            />
+            <div class="slider-wrap" :style="sliderStyle">
+              <Slider
+                :model-value="[localParentChunkSize]"
+                :min="512"
+                :max="8192"
+                :step="64"
+                @update:model-value="(v) => { if (v) { localParentChunkSize = v[0]; handleParentChunkSizeChange() } }"
+              />
+              <div v-if="!embedded" class="slider-marks">
+                <span v-for="(label, val) in parentChunkSizeMarks" :key="val" :style="{ left: markPos(Number(val), 512, 8192) }">{{ label }}</span>
+              </div>
+            </div>
             <span class="value-display">{{ localParentChunkSize }} {{ $t('knowledgeEditor.chunking.characters') }}</span>
           </div>
         </div>
@@ -148,15 +159,18 @@
         </div>
         <div class="setting-control">
           <div class="slider-container">
-            <t-slider
-              v-model="localChildChunkSize"
-              :min="64"
-              :max="2048"
-              :step="32"
-              :marks="embedded ? undefined : childChunkSizeMarks"
-              @change="handleChildChunkSizeChange"
-              :style="sliderStyle"
-            />
+            <div class="slider-wrap" :style="sliderStyle">
+              <Slider
+                :model-value="[localChildChunkSize]"
+                :min="64"
+                :max="2048"
+                :step="32"
+                @update:model-value="(v) => { if (v) { localChildChunkSize = v[0]; handleChildChunkSizeChange() } }"
+              />
+              <div v-if="!embedded" class="slider-marks">
+                <span v-for="(label, val) in childChunkSizeMarks" :key="val" :style="{ left: markPos(Number(val), 64, 2048) }">{{ label }}</span>
+              </div>
+            </div>
             <span class="value-display">{{ localChildChunkSize }} {{ $t('knowledgeEditor.chunking.characters') }}</span>
           </div>
         </div>
@@ -164,7 +178,7 @@
 
       <!-- Advanced section toggle -->
       <button type="button" class="advanced-toggle" @click="advancedOpen = !advancedOpen">
-        <chevron-right-icon class="toggle-arrow" :class="{ open: advancedOpen }" />
+        <ChevronRightIcon class="toggle-arrow size-4" :class="{ open: advancedOpen }" />
         <span>{{ $t('knowledgeEditor.chunking.advancedLabel') }}</span>
       </button>
 
@@ -176,15 +190,21 @@
             <p class="desc">{{ $t('knowledgeEditor.chunking.tokenLimitDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-input-number
+            <NumberField
               v-model="localTokenLimit"
               :min="0"
               :max="8192"
               :step="64"
               :disabled="advancedDisabled"
-              @change="handleTokenLimitChange"
-              style="width: 200px;"
-            />
+              class="w-[200px]"
+              @update:model-value="handleTokenLimitChange"
+            >
+              <NumberFieldContent>
+                <NumberFieldDecrement />
+                <NumberFieldInput />
+                <NumberFieldIncrement />
+              </NumberFieldContent>
+            </NumberField>
           </div>
         </div>
 
@@ -195,14 +215,14 @@
             <p class="desc">{{ $t('knowledgeEditor.chunking.languagesDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-select
+            <MultiSelectField
               v-model="localLanguages"
               :options="languageOptions"
-              multiple
               :disabled="advancedDisabled"
               :placeholder="$t('knowledgeEditor.chunking.languagesPlaceholder')"
-              @change="handleLanguagesChange"
+              :aria-label="$t('knowledgeEditor.chunking.languagesLabel')"
               :style="selectStyle"
+              @change="handleLanguagesChange"
             />
           </div>
         </div>
@@ -215,8 +235,17 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRightIcon } from 'tdesign-icons-vue-next'
+import { ChevronRightIcon, XIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import {
+  NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput,
+} from '@/components/ui/number-field'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Slider } from '@/components/ui/slider'
+import { Switch } from '@/components/ui/switch'
 import KBChunkingDebug from './KBChunkingDebug.vue'
+import MultiSelectField from './MultiSelectField.vue'
 
 interface ParserEngineRule {
   file_types: string[]
@@ -269,6 +298,8 @@ const chunkSizeMarks = { 100: '100', 1000: '1000', 2000: '2000', 4000: '4000' }
 const chunkOverlapMarks = { 0: '0', 250: '250', 500: '500' }
 const parentChunkSizeMarks = { 512: '512', 2048: '2048', 4096: '4096', 8192: '8192' }
 const childChunkSizeMarks = { 64: '64', 384: '384', 1024: '1024', 2048: '2048' }
+// Position of a mark label under a slider, as a percentage of its range.
+const markPos = (value: number, min: number, max: number) => `${((value - min) / (max - min)) * 100}%`
 
 const emit = defineEmits<{
   'update:config': [value: ChunkingConfig]
@@ -668,17 +699,6 @@ const emitUpdate = () => {
     min-width: 0;
   }
 
-  :deep(.t-slider) {
-    padding-bottom: 0;
-  }
-
-  :deep(.t-select__wrap) {
-    max-width: 100%;
-  }
-
-  :deep(.t-tag) {
-    max-width: 100%;
-  }
 
   .advanced-toggle {
     padding-top: 10px;
@@ -686,6 +706,24 @@ const emitUpdate = () => {
 
   .advanced-section .setting-row {
     padding: 14px 0;
+  }
+}
+
+.slider-wrap {
+  padding: 6px 0 2px;
+}
+
+.slider-marks {
+  position: relative;
+  height: 16px;
+  margin-top: 6px;
+  font-size: var(--app-text-xs);
+  color: var(--td-text-color-placeholder);
+
+  span {
+    position: absolute;
+    transform: translateX(-50%);
+    white-space: nowrap;
   }
 }
 </style>

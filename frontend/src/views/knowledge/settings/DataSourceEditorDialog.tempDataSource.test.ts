@@ -61,7 +61,7 @@ async function fixture({
   // Resource listings are counted apart from the data source writes: the tests
   // assert which id a listing went through (and that a skipped load sent none).
   const resourceCalls: string[] = []
-  // MessagePlugin.error texts, so "reported nothing" and "reported this" are
+  // toast.error texts, so "reported nothing" and "reported this" are
   // both assertions rather than assumptions.
   const messages: string[] = []
   // deleteDataSource ids, so an abandoned draft is shown to be cleaned up
@@ -122,10 +122,10 @@ async function fixture({
     require(name: string) {
       if (name === 'vue') return require('vue')
       if (name === 'vue-i18n') return { useI18n: () => ({ t: (key: string) => key }) }
-      if (name === 'tdesign-vue-next') {
+      if (name === 'vue-sonner') {
         return {
-          MessagePlugin: {
-            warning() {}, success() {},
+          toast: {
+            warning() {}, success() {}, info() {},
             error(msg: string) { messages.push(msg) },
           },
         }

@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import { XIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from 'vue-i18n'
 import {
   createDataSource,
@@ -92,9 +103,9 @@ async function confirmRemoveCredentials() {
     replaceCredentialsMode.value = false
     pendingRemoveCredentials.value = false
     form.value.config.credentials = {}
-    MessagePlugin.success(t('credential.removedToast'))
+    toast.success(t('credential.removedToast'))
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('credential.removeFailed'))
+    toast.error(e?.message || t('credential.removeFailed'))
   } finally {
     removingCredentials.value = false
   }
@@ -389,7 +400,7 @@ async function loadDriveRoot() {
       }
     }
   } catch (e: any) {
-    MessagePlugin.error(classifyDriveLoadError(e))
+    toast.error(classifyDriveLoadError(e))
   } finally {
     // A skipped load returns from the try block, so the spinner is cleared here
     // rather than after the block.
@@ -521,7 +532,7 @@ async function ensureChildrenLoaded(id: string) {
     }
     loadedChildrenIds.value = new Set(loadedChildrenIds.value).add(id)
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.resourceLoadFailed'))
+    toast.error(e?.message || e?.error || t('datasource.resourceLoadFailed'))
     // Collapse again so the user can retry the expand.
     const next = new Set(expandedResourceIds.value)
     next.delete(id)
@@ -1023,7 +1034,7 @@ async function testConnection() {
     for (const f of fields) {
       if (f.optional || f.fieldType === 'custom_headers') continue
       if (!form.value.config.credentials[f.key]) {
-        MessagePlugin.warning(`${t(f.labelKey)} ${t('datasource.isRequired')}`)
+        toast.warning(`${t(f.labelKey)} ${t('datasource.isRequired')}`)
         return
       }
     }
@@ -1051,11 +1062,11 @@ async function testConnection() {
       await validateCredentials(form.value.type, creds)
     }
     testResult.value = 'success'
-    MessagePlugin.success(t('datasource.testSuccess'))
+    toast.success(t('datasource.testSuccess'))
   } catch (e: any) {
     testResult.value = 'error'
     testErrorMsg.value = e?.message || e?.error || ''
-    MessagePlugin.error(t('datasource.testFailed'))
+    toast.error(t('datasource.testFailed'))
   }
   testing.value = false
 }
@@ -1198,7 +1209,7 @@ async function loadResources() {
       if (hidden.length > 0) void revealExistingSelections(hidden)
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.resourceLoadFailed'))
+    toast.error(e?.message || e?.error || t('datasource.resourceLoadFailed'))
   } finally {
     // A skipped load returns from the try block, so the spinner is cleared here
     // rather than after the block.
@@ -1222,7 +1233,7 @@ async function revealExistingSelections(hiddenIds: string[]) {
     // selection itself); calls are independent and dedup on merge.
     await Promise.all(ancestors.map(id => ensureChildrenLoaded(id)))
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.resourceLoadFailed'))
+    toast.error(e?.message || e?.error || t('datasource.resourceLoadFailed'))
   }
 }
 
@@ -1302,7 +1313,7 @@ function toggleResource(id: string) {
     }
   }
   if (seafile && new Set([...cover].map(seafileLibraryOf)).size > 1) {
-    MessagePlugin.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.singleLibraryOnly`))
+    toast.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.singleLibraryOnly`))
     return
   }
   selectedResourceIds.value = [...cover]
@@ -1311,7 +1322,7 @@ function toggleResource(id: string) {
 function validateRssFeedUrls(): boolean {
   if (form.value.type !== 'rss') return true
   if (!String(form.value.config.settings.feed_urls || '').trim()) {
-    MessagePlugin.warning(`${t('datasource.field.feedUrls')} ${t('datasource.isRequired')}`)
+    toast.warning(`${t('datasource.field.feedUrls')} ${t('datasource.isRequired')}`)
     return false
   }
   return true
@@ -1328,7 +1339,7 @@ function validateStep1Fields(): boolean {
   for (const f of fields) {
     if (f.optional || f.fieldType === 'custom_headers') continue
     if (!form.value.config.credentials[f.key]) {
-      MessagePlugin.warning(`${t(f.labelKey)} ${t('datasource.isRequired')}`)
+      toast.warning(`${t(f.labelKey)} ${t('datasource.isRequired')}`)
       return false
     }
   }
@@ -1355,18 +1366,18 @@ async function nextStep() {
   if (step.value === 2 && isGitLabConnector(form.value.type)) {
     syncGitLabProjectsToSettings()
     if (!gitlabProjects.value.some(project => project.project_id.trim())) {
-      MessagePlugin.warning(t('datasource.gitlab.projectRequired'))
+      toast.warning(t('datasource.gitlab.projectRequired'))
       return
     }
   }
   // Google Drive has no "whole account" scope either.
   if (step.value === 2 && form.value.type === 'google_drive' && selectedResourceIds.value.length === 0) {
-    MessagePlugin.warning(t('datasource.gdrive.selectionRequired'))
+    toast.warning(t('datasource.gdrive.selectionRequired'))
     return
   }
   // Seafile has no "whole account" scope: the backend rejects an empty selection.
   if (step.value === 2 && isSeafileConnector(form.value.type) && selectedResourceIds.value.length === 0) {
-    MessagePlugin.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.selectionRequired`))
+    toast.warning(t(`datasource.${form.value.type === 'onedrive' ? 'sharepoint' : 'seafile'}.selectionRequired`))
     return
   }
   step.value++
@@ -1428,7 +1439,7 @@ async function commitCredentialsIfNeeded(dsId: string): Promise<boolean> {
     rssAuthHeaders.value = []
     return true
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('credential.saveFailed'))
+    toast.error(e?.message || e?.error || t('credential.saveFailed'))
     return false
   }
 }
@@ -1468,13 +1479,13 @@ async function handleSubmit() {
     }
 
     if (isEdit.value) {
-      MessagePlugin.warning(t('datasource.updateSuccessSyncHint'))
+      toast.warning(t('datasource.updateSuccessSyncHint'))
     } else {
       try {
         await triggerSync(dataSourceId)
-        MessagePlugin.success(t('datasource.createAndSyncSuccess'))
+        toast.success(t('datasource.createAndSyncSuccess'))
       } catch (e: any) {
-        MessagePlugin.warning(e?.message || e?.error || t('datasource.createButSyncFailed'))
+        toast.warning(e?.message || e?.error || t('datasource.createButSyncFailed'))
       }
     }
 
@@ -1485,7 +1496,7 @@ async function handleSubmit() {
     tempDsId.value = ''
     visible.value = false
   } catch (e: any) {
-    MessagePlugin.error(e?.message || e?.error || t('datasource.saveFailed'))
+    toast.error(e?.message || e?.error || t('datasource.saveFailed'))
   }
   submitting.value = false
 }
@@ -1612,24 +1623,23 @@ const drawerConfirmText = computed(() => {
     </template>
 
     <template v-if="step === 1" #footer-left>
-      <t-button v-if="!isEdit" variant="outline" @click="step = 0">
+      <Button v-if="!isEdit" variant="outline" class="gs-ui" @click="step = 0">
         {{ t('datasource.back') }}
-      </t-button>
-      <t-button variant="outline" :loading="testing" @click="testConnection">
-        <template #icon>
-          <t-icon
-            v-if="!testing && testResult === 'success'"
-            name="check-circle-filled"
-            class="status-icon available"
-          />
-          <t-icon
-            v-else-if="!testing && testResult === 'error'"
-            name="close-circle-filled"
-            class="status-icon unavailable"
-          />
-        </template>
+      </Button>
+      <Button variant="outline" class="gs-ui" :disabled="testing" @click="testConnection">
+        <Spinner v-if="testing" />
+        <AppIcon
+          v-else-if="testResult === 'success'"
+          name="check-circle-filled"
+          class="status-icon available"
+        />
+        <AppIcon
+          v-else-if="testResult === 'error'"
+          name="close-circle-filled"
+          class="status-icon unavailable"
+        />
         {{ testing ? t('model.editor.testing') : t('datasource.testConnection') }}
-      </t-button>
+      </Button>
       <span
         v-if="testResult"
         :class="['footer-test-message', testResult === 'success' ? 'success' : 'error']"
@@ -1644,20 +1654,20 @@ const drawerConfirmText = computed(() => {
     </template>
 
     <template v-else-if="step === 2 || step === 3" #footer-left>
-      <t-button variant="outline" @click="prevStep">
+      <Button variant="outline" class="gs-ui" @click="prevStep">
         {{ t('datasource.back') }}
-      </t-button>
+      </Button>
     </template>
 
     <!-- Step indicator -->
-    <div class="ds-steps">
+    <div class="ds-steps gs-ui">
       <div
         v-for="(title, i) in stepTitles"
         :key="i"
         :class="['ds-step', { active: step === i, done: step > i }]"
       >
         <span class="ds-step-num">
-          <t-icon v-if="step > i" name="check" class="ds-step-check" />
+          <AppIcon v-if="step > i" name="check" class="ds-step-check" />
           <template v-else>{{ i + 1 }}</template>
         </span>
         <span class="ds-step-title">{{ title }}</span>
@@ -1698,13 +1708,13 @@ const drawerConfirmText = computed(() => {
           :aria-expanded="prereqExpanded"
           @click="prereqExpanded = !prereqExpanded"
         >
-          <t-icon name="info-circle-filled" size="15px" class="ds-setup-guide__icon" />
+          <AppIcon name="info-circle-filled" size="15" class="ds-setup-guide__icon" />
           <span class="ds-setup-guide__summary">
             {{ t(`datasource.prereqBarText_${form.type}`, t('datasource.prereqBarText')) }}
           </span>
-          <t-icon
+          <AppIcon
             :name="prereqExpanded ? 'chevron-up' : 'chevron-down'"
-            size="14px"
+            size="14"
             class="ds-setup-guide__chevron"
           />
         </button>
@@ -1745,7 +1755,7 @@ const drawerConfirmText = computed(() => {
             class="doc-link ds-setup-guide__link"
           >
             {{ t(`datasource.prereqOpenConsole_${form.type}`, t('datasource.prereqOpenConsole')) }}
-            <t-icon name="link" class="link-icon" />
+            <AppIcon name="link" class="link-icon" />
           </a>
         </div>
       </div>
@@ -1754,7 +1764,7 @@ const drawerConfirmText = computed(() => {
         <h4 class="setting-drawer__section-title">{{ t('datasource.sectionBasic') }}</h4>
 
         <div v-if="currentDef?.docUrl" class="inline-alert">
-          <t-icon name="info-circle-filled" class="inline-alert__icon" />
+          <AppIcon name="info-circle-filled" class="inline-alert__icon" />
           <span class="inline-alert__text">{{ t('datasource.docHint') }}</span>
           <a
             :href="currentDef.docUrl"
@@ -1763,13 +1773,13 @@ const drawerConfirmText = computed(() => {
             class="inline-alert__action doc-link"
           >
             {{ t('datasource.openDoc') }}
-            <t-icon name="link" class="link-icon" />
+            <AppIcon name="link" class="link-icon" />
           </a>
         </div>
 
         <div class="form-item">
           <label class="form-label required">{{ t('datasource.nameLabel') }}</label>
-          <t-input v-model="form.name" :placeholder="t('datasource.namePlaceholder')" />
+          <Input v-model="form.name" :placeholder="t('datasource.namePlaceholder')" />
         </div>
       </section>
 
@@ -1777,10 +1787,11 @@ const drawerConfirmText = computed(() => {
         <h4 class="setting-drawer__section-title">{{ t('datasource.field.feedUrls') }}</h4>
         <div class="form-item">
           <label class="form-label required">{{ t('datasource.field.feedUrls') }}</label>
-          <t-textarea
+          <Textarea
             v-model="form.config.settings.feed_urls"
             placeholder="https://example.com/feed.xml"
-            :autosize="{ minRows: 2, maxRows: 6 }"
+            :rows="2"
+            class="max-h-36"
             autocomplete="off"
             spellcheck="false"
           />
@@ -1798,35 +1809,37 @@ const drawerConfirmText = computed(() => {
             :title="pendingRemoveCredentials ? '' : t('credential.configured')"
           >
             <template v-if="pendingRemoveCredentials">
-              <t-icon name="error-circle-filled" class="credential-status-icon warn" />
+              <AppIcon name="error-circle-filled" class="credential-status-icon warn" />
               <span class="credential-faux-text danger">{{ t('credential.confirmRemovePrompt') }}</span>
               <div class="credential-actions">
-                <t-button size="small" variant="text" @click="cancelPendingRemoveCredentials">
+                <Button size="xs" variant="ghost" @click="cancelPendingRemoveCredentials">
                   {{ t('common.cancel') }}
-                </t-button>
+                </Button>
                 <span class="action-divider" />
-                <t-button
-                  size="small"
-                  variant="text"
-                  theme="danger"
-                  :loading="removingCredentials"
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  class="text-destructive hover:text-destructive"
+                  :disabled="removingCredentials"
                   @click="confirmRemoveCredentials"
                 >
+                  <Spinner v-if="removingCredentials" />
                   {{ t('credential.confirmRemove') }}
-                </t-button>
+                </Button>
               </div>
             </template>
             <template v-else>
-              <t-icon name="check-circle-filled" class="credential-status-icon success" />
+              <AppIcon name="check-circle-filled" class="credential-status-icon success" />
               <span class="credential-faux-text">{{ t('credential.configured') }}</span>
               <div class="credential-actions">
-                <t-button size="small" variant="text" @click="enterReplaceCredentials">
+                <Button size="xs" variant="ghost" @click="enterReplaceCredentials">
                   {{ t('credential.update') }}
-                </t-button>
+                </Button>
                 <span class="action-divider" />
-                <t-button size="small" variant="text" theme="danger" @click="requestRemoveCredentials">
+                <Button size="xs" variant="ghost" class="text-destructive hover:text-destructive"
+                  @click="requestRemoveCredentials">
                   {{ t('credential.remove') }}
-                </t-button>
+                </Button>
               </div>
             </template>
           </div>
@@ -1840,12 +1853,12 @@ const drawerConfirmText = computed(() => {
             class="credential-faux-input is-empty"
             @click="enterReplaceCredentials"
           >
-            <t-icon name="lock-on" class="credential-status-icon muted" />
+            <AppIcon name="lock-on" class="credential-status-icon muted" />
             <span class="credential-faux-text muted">{{ t('credential.unconfigured') }}</span>
             <div class="credential-actions">
-              <t-button size="small" variant="text" theme="primary" @click.stop="enterReplaceCredentials">
+              <Button size="xs" variant="ghost" class="text-primary" @click.stop="enterReplaceCredentials">
                 {{ t('credential.configure') }}
-              </t-button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1853,10 +1866,15 @@ const drawerConfirmText = computed(() => {
         <template v-else-if="credentialsInputVisible">
           <div v-if="form.type === 'confluence'" class="form-item">
             <label class="form-label">{{ t('datasource.field.confluenceEdition') }}</label>
-            <t-select v-model="form.config.credentials.edition">
-              <t-option value="server" :label="t('datasource.field.confluenceEditionServer')" />
-              <t-option value="cloud" :label="t('datasource.field.confluenceEditionCloud')" />
-            </t-select>
+            <Select v-model="form.config.credentials.edition">
+              <SelectTrigger class="w-full" :aria-label="t('datasource.field.confluenceEdition')">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="server">{{ t('datasource.field.confluenceEditionServer') }}</SelectItem>
+                <SelectItem value="cloud">{{ t('datasource.field.confluenceEditionCloud') }}</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div
             v-for="field in displayedCredentialFields"
@@ -1866,38 +1884,37 @@ const drawerConfirmText = computed(() => {
             <template v-if="field.fieldType === 'custom_headers'">
               <div class="custom-headers-header">
                 <label class="form-label" style="margin-bottom: 0;">{{ t(field.labelKey) }}</label>
-                <t-button variant="text" size="small" theme="primary" @click="addRssAuthHeader">
-                  <template #icon><t-icon name="add" /></template>
+                <Button variant="ghost" size="sm" class="text-primary" @click="addRssAuthHeader">
+                  <AppIcon name="add" />
                   {{ t('model.editor.customHeadersAdd') }}
-                </t-button>
+                </Button>
               </div>
               <p v-if="field.hintKey" class="form-desc custom-headers-desc">{{ t(field.hintKey) }}</p>
               <div v-if="rssAuthHeaders.length > 0" class="custom-headers-list">
                 <div v-for="(item, idx) in rssAuthHeaders" :key="idx" class="custom-header-row">
-                  <t-input
+                  <Input
                     v-model="item.key"
                     :placeholder="t('model.editor.customHeadersKeyPlaceholder')"
                     class="custom-header-key"
                     autocomplete="off"
                     spellcheck="false"
                   />
-                  <t-input
+                  <Input
                     v-model="item.value"
                     :placeholder="t('model.editor.customHeadersValuePlaceholder')"
                     class="custom-header-value"
                     autocomplete="off"
                     spellcheck="false"
                   />
-                  <t-button
-                    variant="text"
-                    shape="square"
-                    size="small"
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
                     class="custom-header-remove"
                     :aria-label="t('common.delete')"
                     @click="removeRssAuthHeader(idx)"
                   >
-                    <t-icon name="close" />
-                  </t-button>
+                    <AppIcon name="close" />
+                  </Button>
                 </div>
               </div>
             </template>
@@ -1905,31 +1922,40 @@ const drawerConfirmText = computed(() => {
               <label class="form-label" :class="{ required: !field.optional }">
                 {{ t(field.labelKey) }}
               </label>
-              <t-textarea
+              <Textarea
                 v-if="field.multiline"
                 v-model="form.config.credentials[field.key]"
                 :placeholder="field.placeholder || t('credential.inputPlaceholder')"
-                :autosize="{ minRows: 2, maxRows: 6 }"
+                :rows="2"
+                class="max-h-36"
                 autocomplete="off"
                 spellcheck="false"
               />
-              <t-input
+              <InputGroup v-else-if="field.secret">
+                <InputGroupAddon><AppIcon name="lock-on" /></InputGroupAddon>
+                <InputGroupInput
+                  v-model="form.config.credentials[field.key]"
+                  :placeholder="field.placeholder || t('credential.inputPlaceholder')"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </InputGroup>
+              <Input
                 v-else
                 v-model="form.config.credentials[field.key]"
                 :placeholder="field.placeholder || t('credential.inputPlaceholder')"
-                :type="field.secret ? 'password' : 'text'"
+                type="text"
                 autocomplete="off"
                 spellcheck="false"
-              >
-                <template v-if="field.secret" #prefix-icon><t-icon name="lock-on" /></template>
-              </t-input>
+              />
               <p v-if="field.hintKey" class="form-desc">{{ t(field.hintKey) }}</p>
             </template>
           </div>
           <div v-if="isEdit && replaceCredentialsMode" class="credential-edit-actions">
-            <t-button size="small" variant="text" @click="cancelReplaceCredentials">
+            <Button size="sm" variant="ghost" @click="cancelReplaceCredentials">
               {{ t('common.cancel') }}
-            </t-button>
+            </Button>
           </div>
         </template>
       </section>
@@ -1944,16 +1970,16 @@ const drawerConfirmText = computed(() => {
           <div v-for="(project, index) in gitlabProjects" :key="index" class="gitlab-project-row">
             <div class="gitlab-project-row__header">
               <strong>{{ t('datasource.gitlab.project') }} {{ index + 1 }}</strong>
-              <t-button variant="text" size="small" theme="danger" @click="removeGitLabProject(index)"><t-icon name="delete" /></t-button>
+              <Button variant="ghost" size="icon-sm" class="text-destructive hover:text-destructive" :aria-label="t('common.delete')" @click="removeGitLabProject(index)"><AppIcon name="delete" /></Button>
             </div>
             <label class="form-label required">{{ t('datasource.gitlab.projectId') }}</label>
-            <t-input v-model="project.project_id" :placeholder="t('datasource.gitlab.projectIdPlaceholder')" />
+            <Input v-model="project.project_id" :placeholder="t('datasource.gitlab.projectIdPlaceholder')" />
             <label class="form-label">{{ t('datasource.gitlab.ref') }}</label>
-            <t-input v-model="project.ref" :placeholder="t('datasource.gitlab.refPlaceholder')" />
+            <Input v-model="project.ref" :placeholder="t('datasource.gitlab.refPlaceholder')" />
             <label class="form-label">{{ t('datasource.gitlab.paths') }}</label>
-            <t-textarea v-model="project.pathsText" :placeholder="t('datasource.gitlab.pathsPlaceholder')" :autosize="{ minRows: 2, maxRows: 5 }" />
+            <Textarea v-model="project.pathsText" :placeholder="t('datasource.gitlab.pathsPlaceholder')" :rows="2" class="max-h-32" />
           </div>
-          <t-button variant="outline" @click="addGitLabProject"><template #icon><t-icon name="add" /></template>{{ t('datasource.gitlab.addProject') }}</t-button>
+          <Button variant="outline" @click="addGitLabProject"><AppIcon name="add" />{{ t('datasource.gitlab.addProject') }}</Button>
         </div>
       </template>
       <template v-else>
@@ -1967,23 +1993,35 @@ const drawerConfirmText = computed(() => {
       <div v-if="isDriveConnector(form.type)" class="drive-folder-input">
         <label class="drive-folder-input__label required">
           {{ t('datasource.drive.folderTokenLabel') }}
-          <t-tooltip :content="t('datasource.drive.rootNotSupportedHint')" placement="top">
-            <t-icon name="help-circle" class="drive-folder-input__help" />
-          </t-tooltip>
+          <GsTooltip :content="t('datasource.drive.rootNotSupportedHint')">
+            <span class="inline-flex"><AppIcon name="help-circle" class="drive-folder-input__help" /></span>
+          </GsTooltip>
         </label>
         <div class="drive-folder-input__row">
-          <t-input
-            v-model="driveFolderToken"
-            :placeholder="t('datasource.drive.folderTokenPlaceholder')"
-            :status="driveFolderTokenError ? 'error' : 'default'"
-            :tips="driveFolderTokenError ? driveFolderTokenError : t('datasource.drive.shareHint')"
-            clearable
-            @enter="loadDriveRoot"
-            @input="driveFolderTokenError = ''"
-          />
-          <t-button theme="primary" :loading="loadingResources" @click="loadDriveRoot">
+          <div class="min-w-0 flex-1">
+            <InputGroup :class="{ 'border-destructive': driveFolderTokenError }">
+              <InputGroupInput
+                v-model="driveFolderToken"
+                :placeholder="t('datasource.drive.folderTokenPlaceholder')"
+                :aria-invalid="!!driveFolderTokenError"
+                @keydown.enter.prevent="loadDriveRoot"
+                @input="driveFolderTokenError = ''"
+              />
+              <InputGroupAddon v-if="driveFolderToken" align="inline-end">
+                <InputGroupButton size="icon-xs" :aria-label="t('common.clear')"
+                  @click="driveFolderToken = ''; driveFolderTokenError = ''">
+                  <XIcon />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
+            <p class="mt-1 text-xs" :class="driveFolderTokenError ? 'text-destructive' : 'text-muted-foreground'">
+              {{ driveFolderTokenError ? driveFolderTokenError : t('datasource.drive.shareHint') }}
+            </p>
+          </div>
+          <Button :disabled="loadingResources" @click="loadDriveRoot">
+            <Spinner v-if="loadingResources" />
             {{ t('datasource.drive.load') }}
-          </t-button>
+          </Button>
         </div>
       </div>
 
@@ -1998,7 +2036,7 @@ const drawerConfirmText = computed(() => {
         <p class="ds-empty-desc">{{ t('datasource.drive.placeholderDesc') }}</p>
       </div>
 
-      <div v-else-if="loadingResources" class="ds-loading-center"><t-loading /></div>
+      <div v-else-if="loadingResources" class="ds-loading-center"><Spinner class="size-6" /></div>
       <div v-else-if="resources.length > 0" class="resource-picker">
         <div class="resource-picker__toolbar">
           <span class="resource-picker__count">
@@ -2040,11 +2078,11 @@ const drawerConfirmText = computed(() => {
                 : t('knowledgeStages.expandBranch')"
               @click.stop="toggleExpand(r.external_id)"
             >
-              <t-loading v-if="loadingChildrenIds.has(r.external_id)" size="12px" />
-              <t-icon
+              <Spinner v-if="loadingChildrenIds.has(r.external_id)" class="size-3" />
+              <AppIcon
                 v-else
                 :name="expandedResourceIds.has(r.external_id) ? 'chevron-down' : 'chevron-right'"
-                size="12px"
+                size="12"
               />
             </button>
             <span v-else class="resource-picker__expand-spacer" aria-hidden="true" />
@@ -2073,7 +2111,7 @@ const drawerConfirmText = computed(() => {
               </svg>
             </span>
             <span class="resource-picker__icon" aria-hidden="true">
-              <t-icon :name="resourceIconName(r)" size="16px" />
+              <AppIcon :name="resourceIconName(r)" size="16" />
             </span>
             <span class="resource-picker__label">
               <span class="resource-picker__name" :title="r.name || t('datasource.untitled')">
@@ -2096,7 +2134,7 @@ const drawerConfirmText = computed(() => {
         </div>
       </div>
       <div v-else class="ds-resource-empty">
-        <t-icon name="info-circle" size="32px" style="color: var(--td-warning-color); margin-bottom: 8px;" />
+        <AppIcon name="info-circle" size="32" style="color: var(--td-warning-color); margin-bottom: 8px;" />
         <p class="ds-empty-title">{{ t('datasource.noResources') }}</p>
         <p class="ds-empty-desc">{{ t(`datasource.noResourcesDesc_${form.type}`, t('datasource.noResourcesDesc')) }}</p>
         <div class="ds-guide-steps">
@@ -2125,7 +2163,7 @@ const drawerConfirmText = computed(() => {
             class="doc-link"
           >
             {{ t('datasource.permissionDocLink') }}
-            <t-icon name="link" class="link-icon" />
+            <AppIcon name="link" class="link-icon" />
           </a>
         </div>
       </div>
@@ -2136,9 +2174,14 @@ const drawerConfirmText = computed(() => {
     <template v-if="step === 3">
       <section class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ t('datasource.syncScheduleLabel') }}</h4>
-        <t-select v-model="form.sync_schedule">
-          <t-option v-for="p in schedulePresets" :key="p.value" :value="p.value" :label="p.label" />
-        </t-select>
+        <Select v-model="form.sync_schedule">
+          <SelectTrigger class="w-full" :aria-label="t('datasource.syncScheduleLabel')">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="p in schedulePresets" :key="p.value" :value="p.value">{{ p.label }}</SelectItem>
+          </SelectContent>
+        </Select>
       </section>
 
       <section class="setting-drawer__section">
@@ -2233,7 +2276,10 @@ const drawerConfirmText = computed(() => {
         </div>
 
         <div class="form-item form-item--flat">
-          <t-checkbox v-model="form.sync_deletions">{{ t('datasource.syncDeletions') }}</t-checkbox>
+          <div class="flex items-start gap-2">
+            <Checkbox id="ds-sync-deletions" v-model="form.sync_deletions" />
+            <Label for="ds-sync-deletions" class="ds-check-label">{{ t('datasource.syncDeletions') }}</Label>
+          </div>
         </div>
       </section>
 
@@ -2241,9 +2287,10 @@ const drawerConfirmText = computed(() => {
       <section v-if="form.type === 'dingtalk'" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ t('datasource.dingtalkIngestLabel') }}</h4>
         <div class="form-item form-item--flat">
-          <t-checkbox v-model="dingtalkIncludeUploadedFiles">
-            {{ t('datasource.dingtalkIncludeUploadedFiles') }}
-          </t-checkbox>
+          <div class="flex items-start gap-2">
+            <Checkbox id="ds-dingtalk-files" v-model="dingtalkIncludeUploadedFiles" />
+            <Label for="ds-dingtalk-files" class="ds-check-label">{{ t('datasource.dingtalkIncludeUploadedFiles') }}</Label>
+          </div>
         </div>
         <p class="form-desc">{{ t('datasource.dingtalkIncludeUploadedFilesHint') }}</p>
       </section>
@@ -2282,9 +2329,10 @@ const drawerConfirmText = computed(() => {
         <p class="form-desc">{{ t('datasource.yuqueFolderModeHint') }}</p>
 
         <div class="form-item form-item--flat">
-          <t-checkbox v-model="yuqueTOCOnly" :disabled="yuqueFolderMode !== 'toc'">
-            {{ t('datasource.yuqueTOCOnly') }}
-          </t-checkbox>
+          <div class="flex items-start gap-2">
+            <Checkbox id="ds-yuque-toc" v-model="yuqueTOCOnly" :disabled="yuqueFolderMode !== 'toc'" />
+            <Label for="ds-yuque-toc" class="ds-check-label">{{ t('datasource.yuqueTOCOnly') }}</Label>
+          </div>
         </div>
         <p class="form-desc">{{ t('datasource.yuqueTOCOnlyHint') }}</p>
       </section>
@@ -2617,13 +2665,6 @@ const drawerConfirmText = computed(() => {
   flex-shrink: 0;
 }
 
-.credential-actions :deep(.t-button--variant-text) {
-  height: 24px;
-  padding: 0 8px;
-  font-size: var(--app-text-sm);
-  border-radius: var(--app-radius-xs);
-}
-
 .action-divider {
   width: 1px;
   height: 14px;
@@ -2636,12 +2677,6 @@ const drawerConfirmText = computed(() => {
   justify-content: flex-end;
 }
 
-.credential-edit-actions :deep(.t-button) {
-  height: 28px;
-  padding: 0 12px;
-  font-size: var(--app-text-sm);
-}
-
 .form-item {
   margin-bottom: 0;
 }
@@ -2650,7 +2685,7 @@ const drawerConfirmText = computed(() => {
   margin-bottom: 0;
 }
 
-.form-item--flat :deep(.t-checkbox__label) {
+.form-item--flat .ds-check-label {
   font-size: var(--app-text-sm);
   line-height: 1.5;
   color: var(--td-text-color-secondary);

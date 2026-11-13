@@ -11,13 +11,12 @@
             <div class="header-actions" :class="{ 'header-actions-lite': authStore.isLiteMode }" style="--wails-draggable: no-drag">
               <ResourceListToolbar v-if="authStore.isLiteMode" hide-scopes v-model="spaceSelection" v-model:query="keyword" />
               <ResourceSortControl v-model="selectedResourceSort" />
-              <t-tooltip v-if="authStore.hasRole('contributor')" :content="$t('knowledgeList.create')" placement="bottom">
-                 <t-button variant="text" theme="default" size="small" class="header-action-btn"
-                   data-guide="kb-list-create" style="--wails-draggable: no-drag" @click="handleCreateKnowledgeBase">
-                   <template #icon><t-icon name="folder-add" size="16px" /></template>
+              <GsTooltip v-if="authStore.hasRole('contributor')" :content="$t('knowledgeList.create')" side="bottom">
+                 <Button variant="ghost" size="sm" data-guide="kb-list-create" style="--wails-draggable: no-drag" @click="handleCreateKnowledgeBase" class="header-action-btn"><AppIcon name="folder-add" :size="16" />
+                   
                   {{ $t('knowledgeList.create') }}
-                 </t-button>
-               </t-tooltip>
+                 </Button>
+               </GsTooltip>
              </div>
           </div>
           <p class="header-subtitle" style="--wails-draggable: drag">{{ $t('knowledgeList.subtitle') }}</p>
@@ -29,7 +28,7 @@
       <div class="kb-list-main">
         <EmptyState v-if="keyword.trim() && !(loading || spaceKbsLoading) && visibleResultCount === 0" icon="search"
           :title="$t('common.noResult')">
-          <t-button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</t-button>
+          <Button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</Button>
         </EmptyState>
         <!-- Creator identity is shown by the section header or card badge, so
              a dedicated horizontal switch added more noise than signal.
@@ -39,7 +38,7 @@
 
         <!-- 未初始化知识库提示 -->
         <div v-if="hasUninitializedKbs" class="warning-banner">
-          <t-icon name="info-circle" size="16px" />
+          <AppIcon name="info-circle" :size="16" />
           <span>{{ $t('knowledgeList.uninitializedBanner') }}</span>
         </div>
 
@@ -47,15 +46,13 @@
         <div v-if="loading && kbs.length === 0" class="kb-card-wrap">
           <div v-for="n in 6" :key="'skel-' + n" class="kb-card kb-card-skeleton is-skeleton">
             <div class="card-header">
-              <t-skeleton animation="gradient" :row-col="[{ width: '60%', height: '20px' }]" />
+              <Skeleton class="h-4 w-full" />
             </div>
             <div class="card-content">
-              <t-skeleton animation="gradient"
-                :row-col="[{ width: '100%', height: '14px' }, { width: '80%', height: '14px' }]" />
+              <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
             <div class="card-bottom">
-              <t-skeleton animation="gradient"
-                :row-col="[[{ width: '28px', height: '28px', type: 'rect' }, { width: '28px', height: '28px', type: 'rect' }]]" />
+              <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
           </div>
         </div>
@@ -72,11 +69,11 @@
             :aria-expanded="!isKbSectionCollapsed('pinned')" @click="toggleKbSection('pinned')"
             @keydown.enter.prevent="toggleKbSection('pinned')"
             @keydown.space.prevent="toggleKbSection('pinned')">
-            <t-icon name="pin-filled" size="14px" />
+            <AppIcon name="pin-filled" :size="14" />
             <span>{{ $t('knowledgeList.sections.pinned') }}</span>
             <span class="kb-section-count">{{ filteredKbSectionCounts.pinned }}</span>
-            <t-icon class="kb-section-toggle" :name="isKbSectionCollapsed('pinned') ? 'chevron-right' : 'chevron-down'"
-              size="14px" />
+            <AppIcon class="kb-section-toggle" :name="isKbSectionCollapsed('pinned') ? 'chevron-right' : 'chevron-down'"
+              :size="14" />
           </div>
           <!-- 全部：我的知识库 + 共享给我的知识库。
                「已置顶」分组由顶部 header 接管。其余分段（我创建 / 本空间 ·
@@ -92,11 +89,11 @@
               tabindex="0" :aria-expanded="!isKbSectionCollapsed('mine')" @click="toggleKbSection('mine')"
               @keydown.enter.prevent="toggleKbSection('mine')"
               @keydown.space.prevent="toggleKbSection('mine')">
-              <t-icon name="user" size="14px" />
+              <AppIcon name="user" :size="14" />
               <span>{{ $t('knowledgeList.sections.mine') }}</span>
               <span class="kb-section-count">{{ filteredKbSectionCounts.mine }}</span>
-              <t-icon class="kb-section-toggle" :name="isKbSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'"
-                size="14px" />
+              <AppIcon class="kb-section-toggle" :name="isKbSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'"
+                :size="14" />
             </div>
             <!-- 本空间 · 仅查看：本空间里同事创建、对当前 contributor 不可编辑。
                  当前卡片必须是非置顶（否则归在「已置顶」），且前一张要么
@@ -112,11 +109,11 @@
               tabindex="0" :aria-expanded="!isKbSectionCollapsed('tenantOthers')" @click="toggleKbSection('tenantOthers')"
               @keydown.enter.prevent="toggleKbSection('tenantOthers')"
               @keydown.space.prevent="toggleKbSection('tenantOthers')">
-              <t-icon :name="tenantSectionIconName" size="14px" />
+              <AppIcon :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
               <span class="kb-section-count">{{ filteredKbSectionCounts.tenantOthers }}</span>
-              <t-icon class="kb-section-toggle"
-                :name="isKbSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="kb-section-toggle"
+                :name="isKbSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 可编辑：从「我的（含同事）」首次过渡到共享 + 可编辑 -->
             <div v-if="!kb.isMine
@@ -125,12 +122,12 @@
               tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedEditable')" @click="toggleKbSection('sharedEditable')"
               @keydown.enter.prevent="toggleKbSection('sharedEditable')"
               @keydown.space.prevent="toggleKbSection('sharedEditable')">
-              <t-icon name="usergroup-add" size="14px" />
-              <t-icon name="edit-1" size="12px" class="kb-section-subicon" />
+              <AppIcon name="usergroup-add" :size="14" />
+              <AppIcon name="edit-1" :size="12" class="kb-section-subicon" />
               <span>{{ $t('knowledgeList.sections.sharedEditable') }}</span>
               <span class="kb-section-count">{{ filteredKbSectionCounts.sharedEditable }}</span>
-              <t-icon class="kb-section-toggle"
-                :name="isKbSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="kb-section-toggle"
+                :name="isKbSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 仅查看：从「可编辑共享 / 我的」过渡到 viewer 共享 -->
             <div v-if="!kb.isMine
@@ -141,12 +138,12 @@
               class="kb-section-header" role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedReadonly')" @click="toggleKbSection('sharedReadonly')"
               @keydown.enter.prevent="toggleKbSection('sharedReadonly')"
               @keydown.space.prevent="toggleKbSection('sharedReadonly')">
-              <t-icon name="usergroup-add" size="14px" />
-              <t-icon name="browse" size="12px" class="kb-section-subicon" />
+              <AppIcon name="usergroup-add" :size="14" />
+              <AppIcon name="browse" :size="12" class="kb-section-subicon" />
               <span>{{ $t('knowledgeList.sections.sharedReadonly') }}</span>
               <span class="kb-section-count">{{ filteredKbSectionCounts.sharedReadonly }}</span>
-              <t-icon class="kb-section-toggle"
-                :name="isKbSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="kb-section-toggle"
+                :name="isKbSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 我的知识库卡片 -->
             <div v-if="kb.isMine" v-show="!isKbSectionCollapsed(kbSectionOf(kb))" class="kb-card" :class="{
@@ -160,7 +157,7 @@
               <!-- 行尾收藏操作，与更多菜单分开。 -->
               <button type="button" class="kb-favorite-star" :class="{ 'is-favorited': isKbFavorited(kb.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isKbFavorited(kb.id)" @click.stop="toggleFavoriteKb(kb.id, $event)">
-                <t-icon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" size="14px" />
+                <AppIcon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" :size="14" />
               </button>
               <!-- 卡片头部 -->
               <div class="card-header">
@@ -172,36 +169,35 @@
                      is now per-user and available to anyone who can see the KB
                      (backend route only requires KB read access). Settings /
                      Delete are mutations, so they stay behind canManageKBCard. -->
-                <t-popup :visible="openKbMenuId === kb.id" @visible-change="(visible: boolean) => setOpenKbMenu(kb.id, visible)"
-                  overlayClassName="card-more-popup" trigger="click" destroy-on-close placement="bottom-right">
-                  <button type="button" :aria-label="$t('common.expand')" class="more-wrap" @click.stop
+                <Popover :open="openKbMenuId === kb.id" @update:open="(visible: boolean) => setOpenKbMenu(kb.id, visible)">
+<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" @click.stop
                     :class="{ 'active-more': openKbMenuId === kb.id }" :aria-expanded="openKbMenuId === kb.id" aria-haspopup="true">
-                    <t-icon name="ellipsis" size="16px" aria-hidden="true" />
-                  </button>
-                  <template #content>
+                    <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
+                  </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
                     <div class="popup-menu" @click.stop>
                       <div class="popup-menu-item" @click.stop="handleTogglePinById(kb.id)">
-                        <t-icon class="menu-icon" :name="kb.is_pinned ? 'pin-filled' : 'pin'" />
+                        <AppIcon class="menu-icon" :name="kb.is_pinned ? 'pin-filled' : 'pin'" />
                         <span>{{ kb.is_pinned ? $t('knowledgeList.pin.unpin') : $t('knowledgeList.pin.pin') }}</span>
                       </div>
                       <div v-if="canDuplicateKBCard(kb)" class="popup-menu-item"
                         @click.stop="handleDuplicateById(kb.id)">
-                        <t-icon class="menu-icon" name="file-copy" />
+                        <AppIcon class="menu-icon" name="file-copy" />
                         <span>{{ $t('knowledgeList.menu.duplicate') }}</span>
                       </div>
                       <template v-if="canManageKBCard(kb)">
                         <div class="popup-menu-item" @click.stop="handleSettingsById(kb.id)">
-                          <t-icon class="menu-icon" name="setting" />
+                          <AppIcon class="menu-icon" name="setting" />
                           <span>{{ $t('knowledgeBase.settings') }}</span>
                         </div>
                         <div class="popup-menu-item delete" @click.stop="handleDeleteById(kb.id)">
-                          <t-icon class="menu-icon" name="delete" />
+                          <AppIcon class="menu-icon" name="delete" />
                           <span>{{ $t('common.delete') }}</span>
                         </div>
                       </template>
                     </div>
-                  </template>
-                </t-popup>
+                  </PopoverContent>
+</Popover>
               </div>
 
               <!-- 卡片内容 -->
@@ -215,43 +211,37 @@
               <div class="card-bottom">
                 <div class="bottom-left">
                   <div class="feature-badges">
-                    <t-tooltip
-                      :content="kb.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')"
-                      placement="top">
+                    <GsTooltip :content="kb.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')" side="top">
                       <div class="feature-badge is-count"
                         :class="{ 'type-document': (kb.type || 'document') === 'document', 'type-faq': kb.type === 'faq' }">
-                        <t-icon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'file'" size="14px" />
+                        <AppIcon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'file'" :size="14" />
                         <span class="badge-count">{{ kbCountLabel(kb) }}</span>
-                        <t-icon v-if="kb.isProcessing" name="loading" size="12px" class="processing-icon" />
+                        <AppIcon v-if="kb.isProcessing" name="loading" :size="12" class="processing-icon" />
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                     <div v-if="isWikiKb(kb)" class="feature-badge wiki">
                       <KbWikiBadge />
                     </div>
-                    <t-tooltip v-if="kb.extract_config?.enabled" :content="$t('knowledgeList.features.knowledgeGraph')"
-                      placement="top">
+                    <GsTooltip v-if="kb.extract_config?.enabled" :content="$t('knowledgeList.features.knowledgeGraph')" side="top">
                       <div class="feature-badge kg">
-                        <t-icon name="relation" size="14px" />
+                        <AppIcon name="relation" :size="14" />
                       </div>
-                    </t-tooltip>
-                    <t-tooltip v-if="kb.vlm_config?.enabled" :content="$t('knowledgeList.features.multimodal')"
-                      placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-if="kb.vlm_config?.enabled" :content="$t('knowledgeList.features.multimodal')" side="top">
                       <div class="feature-badge multimodal">
-                        <t-icon name="image" size="14px" />
+                        <AppIcon name="image" :size="14" />
                       </div>
-                    </t-tooltip>
-                    <t-tooltip v-if="kb.question_generation_config?.enabled"
-                      :content="$t('knowledgeList.features.questionGeneration')" placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-if="kb.question_generation_config?.enabled" :content="$t('knowledgeList.features.questionGeneration')" side="top">
                       <div class="feature-badge question">
-                        <t-icon name="help-circle" size="14px" />
+                        <AppIcon name="help-circle" :size="14" />
                       </div>
-                    </t-tooltip>
-                    <t-tooltip v-if="kb.share_count && kb.share_count > 0"
-                      :content="$t('knowledgeList.sharedToOrgs', { count: kb.share_count })" placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-if="kb.share_count && kb.share_count > 0" :content="$t('knowledgeList.sharedToOrgs', { count: kb.share_count })" side="top">
                       <div class="feature-badge shared">
-                        <t-icon name="share" size="14px" />
+                        <AppIcon name="share" :size="14" />
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                   </div>
                 </div>
                 <div v-if="!authStore.isLiteMode && showKbOriginBadge(kb)" class="bottom-right">
@@ -267,7 +257,7 @@
             }" role="link" tabindex="0" @keydown.enter.self.prevent="handleSharedKbClickFromAll(kb)" @keydown.space.self.prevent="handleSharedKbClickFromAll(kb)" @click="handleSharedKbClickFromAll(kb)">
               <button type="button" class="kb-favorite-star" :class="{ 'is-favorited': isKbFavorited(kb.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isKbFavorited(kb.id)" @click.stop="toggleFavoriteKb(kb.id, $event)">
-                <t-icon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" size="14px" />
+                <AppIcon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" :size="14" />
               </button>
               <!-- 卡片头部 -->
               <div class="card-header">
@@ -275,12 +265,12 @@
                 <span class="card-title" :title="kb.name">
                   <span class="card-title-text">{{ kb.name }}</span>
                 </span>
-                <t-tooltip :content="$t('knowledgeList.menu.viewDetails')" placement="top">
+                <GsTooltip :content="$t('knowledgeList.menu.viewDetails')" side="top">
                   <button type="button" class="shared-detail-trigger" @click.stop="openSharedDetailFromAll(kb)"
                     :aria-label="$t('knowledgeList.menu.viewDetails')">
-                    <t-icon name="info-circle" size="16px" />
+                    <AppIcon name="info-circle" :size="16" />
                   </button>
-                </t-tooltip>
+                </GsTooltip>
               </div>
 
               <!-- 卡片内容 -->
@@ -294,46 +284,40 @@
               <div class="card-bottom">
                 <div class="bottom-left">
                   <div class="feature-badges">
-                    <t-tooltip
-                      :content="kb.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')"
-                      placement="top">
+                    <GsTooltip :content="kb.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')" side="top">
                       <div class="feature-badge is-count"
                         :class="{ 'type-document': (kb.type || 'document') === 'document', 'type-faq': kb.type === 'faq' }">
-                        <t-icon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'file'" size="14px" />
+                        <AppIcon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'file'" :size="14" />
                         <span class="badge-count">{{ kbCountLabel(kb) }}</span>
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                     <div v-if="isWikiKb(kb)" class="feature-badge wiki">
                       <KbWikiBadge />
                     </div>
-                    <t-tooltip v-if="kb.extract_config?.enabled" :content="$t('knowledgeList.features.knowledgeGraph')"
-                      placement="top">
+                    <GsTooltip v-if="kb.extract_config?.enabled" :content="$t('knowledgeList.features.knowledgeGraph')" side="top">
                       <div class="feature-badge kg">
-                        <t-icon name="relation" size="14px" />
+                        <AppIcon name="relation" :size="14" />
                       </div>
-                    </t-tooltip>
-                    <t-tooltip
-                      v-if="kb.vlm_config?.enabled || (kb.storage_provider_config?.provider && kb.storage_provider_config.provider !== 'local')"
-                      :content="$t('knowledgeList.features.multimodal')" placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-if="kb.vlm_config?.enabled || (kb.storage_provider_config?.provider && kb.storage_provider_config.provider !== 'local')" :content="$t('knowledgeList.features.multimodal')" side="top">
                       <div class="feature-badge multimodal">
-                        <t-icon name="image" size="14px" />
+                        <AppIcon name="image" :size="14" />
                       </div>
-                    </t-tooltip>
-                    <t-tooltip v-if="kb.question_generation_config?.enabled"
-                      :content="$t('knowledgeList.features.questionGeneration')" placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-if="kb.question_generation_config?.enabled" :content="$t('knowledgeList.features.questionGeneration')" side="top">
                       <div class="feature-badge question">
-                        <t-icon name="help-circle" size="14px" />
+                        <AppIcon name="help-circle" :size="14" />
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                   </div>
                 </div>
                 <div class="bottom-right">
-                  <t-tooltip :content="kb.org_name" placement="top">
+                  <GsTooltip :content="kb.org_name" side="top">
                     <div class="org-source">
-                      <t-icon name="usergroup" class="org-source-icon" size="14px" aria-hidden="true" />
+                      <AppIcon name="usergroup" class="org-source-icon" :size="14" aria-hidden="true" />
                       <span>{{ kb.org_name }}</span>
                     </div>
-                  </t-tooltip>
+                  </GsTooltip>
                 </div>
               </div>
             </div>
@@ -346,11 +330,11 @@
             role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('pinned')" @click="toggleKbSection('pinned')"
             @keydown.enter.prevent="toggleKbSection('pinned')"
             @keydown.space.prevent="toggleKbSection('pinned')">
-            <t-icon name="pin-filled" size="14px" />
+            <AppIcon name="pin-filled" :size="14" />
             <span>{{ $t('knowledgeList.sections.pinned') }}</span>
             <span class="kb-section-count">{{ mineKbSectionCounts.pinned }}</span>
-            <t-icon class="kb-section-toggle" :name="isKbSectionCollapsed('pinned') ? 'chevron-right' : 'chevron-down'"
-              size="14px" />
+            <AppIcon class="kb-section-toggle" :name="isKbSectionCollapsed('pinned') ? 'chevron-right' : 'chevron-down'"
+              :size="14" />
           </div>
           <!-- 我的知识库。「已置顶」由顶部 header 接管；其余各分段各打各的
                标题——见「全部」tab 同处注释。 -->
@@ -362,11 +346,11 @@
               tabindex="0" :aria-expanded="!isKbSectionCollapsed('mine')" @click="toggleKbSection('mine')"
               @keydown.enter.prevent="toggleKbSection('mine')"
               @keydown.space.prevent="toggleKbSection('mine')">
-              <t-icon name="user" size="14px" />
+              <AppIcon name="user" :size="14" />
               <span>{{ $t('knowledgeList.sections.mine') }}</span>
               <span class="kb-section-count">{{ mineKbSectionCounts.mine }}</span>
-              <t-icon class="kb-section-toggle" :name="isKbSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'"
-                size="14px" />
+              <AppIcon class="kb-section-toggle" :name="isKbSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'"
+                :size="14" />
             </div>
             <!-- 本空间 · 仅查看：当前非置顶的同事 KB，且前一张要么不存在、
                  要么是我创建、要么是置顶卡片（置顶→非置顶过渡）。 -->
@@ -378,11 +362,11 @@
               :aria-expanded="!isKbSectionCollapsed('tenantOthers')" @click="toggleKbSection('tenantOthers')"
               @keydown.enter.prevent="toggleKbSection('tenantOthers')"
               @keydown.space.prevent="toggleKbSection('tenantOthers')">
-              <t-icon :name="tenantSectionIconName" size="14px" />
+              <AppIcon :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
               <span class="kb-section-count">{{ mineKbSectionCounts.tenantOthers }}</span>
-              <t-icon class="kb-section-toggle"
-                :name="isKbSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="kb-section-toggle"
+                :name="isKbSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <div v-show="!isKbSectionCollapsed(kbSectionOf(kb))" class="kb-card" :class="{
               'uninitialized': !isInitialized(kb),
@@ -394,7 +378,7 @@
               role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(kb)" @keydown.space.self.prevent="handleCardClick(kb)" @click="handleCardClick(kb)">
               <button type="button" class="kb-favorite-star" :class="{ 'is-favorited': isKbFavorited(kb.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isKbFavorited(kb.id)" @click.stop="toggleFavoriteKb(kb.id, $event)">
-                <t-icon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" size="14px" />
+                <AppIcon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" :size="14" />
               </button>
               <!-- 卡片头部 -->
               <div class="card-header">
@@ -404,35 +388,34 @@
                 </span>
                 <!-- See the matching block in the "all" tab template for why
                      this is no longer gated by canManageKBCard. -->
-                <t-popup :visible="openKbMenuId === kb.id" @visible-change="(visible: boolean) => setOpenKbMenu(kb.id, visible)"
-                  overlayClassName="card-more-popup" trigger="click" destroy-on-close placement="bottom-right">
-                  <button type="button" :aria-label="$t('common.expand')" class="more-wrap" @click.stop
+                <Popover :open="openKbMenuId === kb.id" @update:open="(visible: boolean) => setOpenKbMenu(kb.id, visible)">
+<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" @click.stop
                     :class="{ 'active-more': openKbMenuId === kb.id }" :aria-expanded="openKbMenuId === kb.id" aria-haspopup="true">
-                    <t-icon name="ellipsis" size="16px" aria-hidden="true" />
-                  </button>
-                  <template #content>
+                    <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
+                  </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
                     <div class="popup-menu" @click.stop>
                       <div class="popup-menu-item" @click.stop="handleTogglePin(kb)">
-                        <t-icon class="menu-icon" :name="kb.is_pinned ? 'pin-filled' : 'pin'" />
+                        <AppIcon class="menu-icon" :name="kb.is_pinned ? 'pin-filled' : 'pin'" />
                         <span>{{ kb.is_pinned ? $t('knowledgeList.pin.unpin') : $t('knowledgeList.pin.pin') }}</span>
                       </div>
                       <div v-if="canDuplicateKBCard(kb)" class="popup-menu-item" @click.stop="handleDuplicate(kb)">
-                        <t-icon class="menu-icon" name="file-copy" />
+                        <AppIcon class="menu-icon" name="file-copy" />
                         <span>{{ $t('knowledgeList.menu.duplicate') }}</span>
                       </div>
                       <template v-if="canManageKBCard(kb)">
                         <div class="popup-menu-item" @click.stop="handleSettings(kb)">
-                          <t-icon class="menu-icon" name="setting" />
+                          <AppIcon class="menu-icon" name="setting" />
                           <span>{{ $t('knowledgeBase.settings') }}</span>
                         </div>
                         <div class="popup-menu-item delete" @click.stop="handleDelete(kb)">
-                          <t-icon class="menu-icon" name="delete" />
+                          <AppIcon class="menu-icon" name="delete" />
                           <span>{{ $t('common.delete') }}</span>
                         </div>
                       </template>
                     </div>
-                  </template>
-                </t-popup>
+                  </PopoverContent>
+</Popover>
               </div>
 
               <!-- 卡片内容 -->
@@ -446,45 +429,38 @@
               <div class="card-bottom">
                 <div class="bottom-left">
                   <div class="feature-badges">
-                    <t-tooltip
-                      :content="kb.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')"
-                      placement="top">
+                    <GsTooltip :content="kb.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')" side="top">
                       <div class="feature-badge is-count"
                         :class="{ 'type-document': (kb.type || 'document') === 'document', 'type-faq': kb.type === 'faq' }">
-                        <t-icon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'file'" size="14px" />
+                        <AppIcon :name="kb.type === 'faq' ? 'chat-bubble-help' : 'file'" :size="14" />
                         <span class="badge-count">{{ kbCountLabel(kb) }}</span>
-                        <t-icon v-if="kb.isProcessing" name="loading" size="12px" class="processing-icon" />
+                        <AppIcon v-if="kb.isProcessing" name="loading" :size="12" class="processing-icon" />
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                     <div v-if="isWikiKb(kb)" class="feature-badge wiki">
                       <KbWikiBadge />
                     </div>
-                    <t-tooltip v-if="kb.extract_config?.enabled" :content="$t('knowledgeList.features.knowledgeGraph')"
-                      placement="top">
+                    <GsTooltip v-if="kb.extract_config?.enabled" :content="$t('knowledgeList.features.knowledgeGraph')" side="top">
                       <div class="feature-badge kg">
-                        <t-icon name="relation" size="14px" />
+                        <AppIcon name="relation" :size="14" />
                       </div>
-                    </t-tooltip>
-                    <t-tooltip
-                      v-if="kb.vlm_config?.enabled || (kb.storage_provider_config?.provider && kb.storage_provider_config.provider !== 'local')"
-                      :content="$t('knowledgeList.features.multimodal')" placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-if="kb.vlm_config?.enabled || (kb.storage_provider_config?.provider && kb.storage_provider_config.provider !== 'local')" :content="$t('knowledgeList.features.multimodal')" side="top">
                       <div class="feature-badge multimodal">
-                        <t-icon name="image" size="14px" />
+                        <AppIcon name="image" :size="14" />
                       </div>
-                    </t-tooltip>
-                    <t-tooltip v-if="kb.question_generation_config?.enabled"
-                      :content="$t('knowledgeList.features.questionGeneration')" placement="top">
+                    </GsTooltip>
+                    <GsTooltip v-if="kb.question_generation_config?.enabled" :content="$t('knowledgeList.features.questionGeneration')" side="top">
                       <div class="feature-badge question">
-                        <t-icon name="help-circle" size="14px" />
+                        <AppIcon name="help-circle" :size="14" />
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                     <!-- 共享状态图标 -->
-                    <t-tooltip v-if="(kb.share_count ?? 0) > 0"
-                      :content="$t('knowledgeList.sharedToOrgs', { count: kb.share_count ?? 0 })" placement="top">
+                    <GsTooltip v-if="(kb.share_count ?? 0) > 0" :content="$t('knowledgeList.sharedToOrgs', { count: kb.share_count ?? 0 })" side="top">
                       <div class="feature-badge shared">
-                        <t-icon name="share" size="14px" />
+                        <AppIcon name="share" :size="14" />
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                   </div>
                 </div>
                 <div v-if="!authStore.isLiteMode && showKbOriginBadge(kb)" class="bottom-right">
@@ -499,7 +475,7 @@
 
         <!-- 按空间筛选：该空间内全部知识库（含我共享的） -->
         <div v-if="spaceSelectionOrgId && spaceKbsLoading" class="kb-list-main-loading">
-          <t-loading size="medium" text="" />
+          <Spinner />
         </div>
         <div v-else-if="spaceSelectionOrgId && sortedSpaceKbsList.length > 0" class="kb-card-wrap">
           <template v-for="(shared, index) in sortedSpaceKbsList"
@@ -509,11 +485,11 @@
               role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedByMe')" @click="toggleKbSection('sharedByMe')"
               @keydown.enter.prevent="toggleKbSection('sharedByMe')"
               @keydown.space.prevent="toggleKbSection('sharedByMe')">
-              <t-icon name="share" size="14px" />
+              <AppIcon name="share" :size="14" />
               <span>{{ $t('knowledgeList.sections.sharedByMe') }}</span>
               <span class="kb-section-count">{{ spaceKbSectionCounts.sharedByMe }}</span>
-              <t-icon class="kb-section-toggle"
-                :name="isKbSectionCollapsed('sharedByMe') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="kb-section-toggle"
+                :name="isKbSectionCollapsed('sharedByMe') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 可编辑：从「我的」首次进入「共享 + 可编辑」 -->
             <div v-if="!shared.is_mine
@@ -522,12 +498,12 @@
               role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedEditable')" @click="toggleKbSection('sharedEditable')"
               @keydown.enter.prevent="toggleKbSection('sharedEditable')"
               @keydown.space.prevent="toggleKbSection('sharedEditable')">
-              <t-icon name="usergroup-add" size="14px" />
-              <t-icon name="edit-1" size="12px" class="kb-section-subicon" />
+              <AppIcon name="usergroup-add" :size="14" />
+              <AppIcon name="edit-1" :size="12" class="kb-section-subicon" />
               <span>{{ $t('knowledgeList.sections.sharedEditable') }}</span>
               <span class="kb-section-count">{{ spaceKbSectionCounts.sharedEditable }}</span>
-              <t-icon class="kb-section-toggle"
-                :name="isKbSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="kb-section-toggle"
+                :name="isKbSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 仅查看：从「可编辑共享 / 我的」首次进入「viewer」 -->
             <div v-if="!shared.is_mine
@@ -538,12 +514,12 @@
               role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedReadonly')" @click="toggleKbSection('sharedReadonly')"
               @keydown.enter.prevent="toggleKbSection('sharedReadonly')"
               @keydown.space.prevent="toggleKbSection('sharedReadonly')">
-              <t-icon name="usergroup-add" size="14px" />
-              <t-icon name="browse" size="12px" class="kb-section-subicon" />
+              <AppIcon name="usergroup-add" :size="14" />
+              <AppIcon name="browse" :size="12" class="kb-section-subicon" />
               <span>{{ $t('knowledgeList.sections.sharedReadonly') }}</span>
               <span class="kb-section-count">{{ spaceKbSectionCounts.sharedReadonly }}</span>
-              <t-icon class="kb-section-toggle"
-                :name="isKbSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" size="14px" />
+              <AppIcon class="kb-section-toggle"
+                :name="isKbSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <div v-show="!isSpaceKbCollapsed(shared)" class="kb-card shared-kb-card" :class="{
               'kb-type-document': (shared.knowledge_base.type || 'document') === 'document',
@@ -555,12 +531,12 @@
                 <span class="card-title" :title="shared.knowledge_base.name">
                   <span class="card-title-text">{{ shared.knowledge_base.name }}</span>
                 </span>
-                <t-tooltip v-if="!shared.is_mine" :content="$t('knowledgeList.menu.viewDetails')" placement="top">
+                <GsTooltip v-if="!shared.is_mine" :content="$t('knowledgeList.menu.viewDetails')" side="top">
                   <button type="button" class="shared-detail-trigger" @click.stop="openSharedDetail(shared)"
                     :aria-label="$t('knowledgeList.menu.viewDetails')">
-                    <t-icon name="info-circle" size="16px" />
+                    <AppIcon name="info-circle" :size="16" />
                   </button>
-                </t-tooltip>
+                </GsTooltip>
               </div>
 
               <!-- 卡片内容 -->
@@ -574,16 +550,14 @@
               <div class="card-bottom">
                 <div class="bottom-left">
                   <div class="feature-badges">
-                    <t-tooltip
-                      :content="shared.knowledge_base.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')"
-                      placement="top">
+                    <GsTooltip :content="shared.knowledge_base.type === 'faq' ? $t('knowledgeEditor.basic.typeFAQ') : $t('knowledgeEditor.basic.typeDocument')" side="top">
                       <div class="feature-badge is-count"
                         :class="{ 'type-document': (shared.knowledge_base.type || 'document') === 'document', 'type-faq': shared.knowledge_base.type === 'faq' }">
-                        <t-icon :name="shared.knowledge_base.type === 'faq' ? 'chat-bubble-help' : 'file'"
-                          size="14px" />
+                        <AppIcon :name="shared.knowledge_base.type === 'faq' ? 'chat-bubble-help' : 'file'"
+                          :size="14" />
                         <span class="badge-count">{{ kbCountLabel(shared.knowledge_base) }}</span>
                       </div>
-                    </t-tooltip>
+                    </GsTooltip>
                     <div v-if="isWikiKb(shared.knowledge_base)" class="feature-badge wiki">
                       <KbWikiBadge />
                     </div>
@@ -598,11 +572,10 @@
         <EmptyState illustration="4" v-if="!keyword.trim() && spaceSelection === 'all' && filteredKnowledgeBases.length === 0 && !loading" :title="$t('knowledgeList.empty.title')"
           :description="$t('knowledgeList.empty.description')">
           <template #icon><ResourceIcon type="knowledge" :size="32" /></template>
-          <t-button v-if="authStore.hasRole('contributor')" theme="primary" class="kb-create-btn"
-            data-guide="kb-list-create" @click="handleCreateKnowledgeBase">
-            <template #icon><t-icon name="folder-add" /></template>
+          <Button v-if="authStore.hasRole('contributor')" data-guide="kb-list-create" @click="handleCreateKnowledgeBase" class="kb-create-btn"><AppIcon name="folder-add" />
+            
             {{ $t('knowledgeList.create') }}
-          </t-button>
+          </Button>
         </EmptyState>
 
         <!-- 收藏空状态：不放创建按钮——「没有收藏」 ≠ 「没有知识库」，
@@ -618,11 +591,10 @@
         <EmptyState illustration="4" v-if="!keyword.trim() && spaceSelection === 'mine' && kbs.length === 0 && !loading" :title="$t('knowledgeList.empty.title')"
           :description="$t('knowledgeList.empty.description')">
           <template #icon><ResourceIcon type="knowledge" :size="32" /></template>
-          <t-button v-if="authStore.hasRole('contributor')" theme="primary" class="kb-create-btn"
-            data-guide="kb-list-create" @click="handleCreateKnowledgeBase">
-            <template #icon><t-icon name="folder-add" /></template>
+          <Button v-if="authStore.hasRole('contributor')" data-guide="kb-list-create" @click="handleCreateKnowledgeBase" class="kb-create-btn"><AppIcon name="folder-add" />
+            
             {{ $t('knowledgeList.create') }}
-          </t-button>
+          </Button>
         </EmptyState>
 
         <!-- 空间下知识库空状态 -->
@@ -648,7 +620,7 @@
               <h3 class="shared-detail-drawer-title">{{ $t('knowledgeList.detail.title') }}</h3>
               <button type="button" class="shared-detail-drawer-close" @click="closeSharedDetailPanel"
                 :aria-label="$t('general.close')">
-                <t-icon name="close" size="20px" />
+                <AppIcon name="close" :size="20" />
               </button>
             </div>
             <div class="shared-detail-drawer-body">
@@ -687,19 +659,18 @@
               </div>
               <div class="shared-detail-row">
                 <span class="shared-detail-label">{{ $t('knowledgeList.detail.myPermission') }}</span>
-                <t-tag size="small"
-                  :theme="currentSharedKbForDetail.permission === 'admin' ? 'primary' : currentSharedKbForDetail.permission === 'editor' ? 'warning' : 'default'">
+                <Badge :variant="tagVariant(currentSharedKbForDetail.permission === 'admin' ? 'primary' : currentSharedKbForDetail.permission === 'editor' ? 'warning' : 'default')">
                   {{ $t(`organization.role.${currentSharedKbForDetail.permission}`) }}
-                </t-tag>
+                </Badge>
               </div>
             </div>
             <div class="shared-detail-drawer-footer">
-              <t-button theme="default" variant="outline" @click="closeSharedDetailPanel">{{ $t('common.close')
-              }}</t-button>
-              <t-button theme="primary" class="go-to-kb-btn" @click="goToSharedKbFromPanel">
-                <t-icon name="browse" />
+              <Button variant="outline" @click="closeSharedDetailPanel">{{ $t('common.close')
+              }}</Button>
+              <Button @click="goToSharedKbFromPanel" class="go-to-kb-btn">
+                <AppIcon name="browse" />
                 {{ $t('knowledgeList.detail.goToKb') }}
-              </t-button>
+              </Button>
             </div>
           </div>
         </div>
@@ -711,10 +682,18 @@
 </template>
 
 <script setup lang="ts">
+import { Skeleton } from '@/components/ui/skeleton'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useAssistantDataChange } from '@/utils/assistantDataChange'
 import { onMounted, onUnmounted, ref, computed, watch, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { MessagePlugin, Icon as TIcon } from 'tdesign-vue-next'
 import EmptyState from '@/components/EmptyState.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 import { useConfirmDelete } from '@/components/settings/useConfirmDelete'
@@ -1331,13 +1310,13 @@ const handleTogglePin = async (kb: KB) => {
   try {
     const res: any = await togglePinKnowledgeBase(kb.id)
     if (res.success) {
-      MessagePlugin.success(
+      toast.success(
         res.data.is_pinned ? t('knowledgeList.pin.pinSuccess') : t('knowledgeList.pin.unpinSuccess')
       )
       fetchList(true)
     }
   } catch {
-    MessagePlugin.error(t('knowledgeList.pin.failed'))
+    toast.error(t('knowledgeList.pin.failed'))
   }
 }
 
@@ -1346,13 +1325,13 @@ const handleTogglePinById = async (id: string) => {
   try {
     const res: any = await togglePinKnowledgeBase(id)
     if (res.success) {
-      MessagePlugin.success(
+      toast.success(
         res.data.is_pinned ? t('knowledgeList.pin.pinSuccess') : t('knowledgeList.pin.unpinSuccess')
       )
       fetchList(true)
     }
   } catch {
-    MessagePlugin.error(t('knowledgeList.pin.failed'))
+    toast.error(t('knowledgeList.pin.failed'))
   }
 }
 
@@ -1371,16 +1350,16 @@ const duplicateKB = async (id: string) => {
     const res: any = await duplicateKnowledgeBase(id)
     if (res?.success) {
       const newKbId = res.data?.target_id || res.data?.knowledge_base?.id
-      MessagePlugin.success(t('knowledgeList.messages.duplicateSuccess'))
+      toast.success(t('knowledgeList.messages.duplicateSuccess'))
       await fetchList(true)
       if (newKbId) {
         triggerHighlightFlash(newKbId)
       }
     } else {
-      MessagePlugin.error(res?.message || t('knowledgeList.messages.duplicateFailed'))
+      toast.error(res?.message || t('knowledgeList.messages.duplicateFailed'))
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('knowledgeList.messages.duplicateFailed'))
+    toast.error(e?.message || t('knowledgeList.messages.duplicateFailed'))
   }
 }
 
@@ -1450,13 +1429,13 @@ const requestDelete = (kb: KB) => {
       try {
         const res: any = await deleteKnowledgeBase(kb.id)
         if (res.success) {
-          MessagePlugin.success(t('knowledgeList.messages.deleted'))
+          toast.success(t('knowledgeList.messages.deleted'))
           fetchList(true)
         } else {
-          MessagePlugin.error(res.message || t('knowledgeList.messages.deleteFailed'))
+          toast.error(res.message || t('knowledgeList.messages.deleteFailed'))
         }
       } catch (e: any) {
-        MessagePlugin.error(e?.message || t('knowledgeList.messages.deleteFailed'))
+        toast.error(e?.message || t('knowledgeList.messages.deleteFailed'))
       }
     },
   })

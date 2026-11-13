@@ -1,7 +1,7 @@
 <template>
   <div class="folder-picker">
     <div v-if="showBack" class="folder-picker__header" @click.stop="emit('back')">
-      <t-icon name="chevron-left" size="16px" />
+      <AppIcon name="chevron-left" :size="16" />
       <span>{{ t('knowledgeBase.moveToFolder.action') }}</span>
     </div>
 
@@ -16,7 +16,7 @@
           :title="row.path || undefined"
           @click.stop="choose(row.path)"
         >
-          <t-icon :name="row.isRoot ? 'folder-open' : 'folder'" class="folder-picker__icon" />
+          <AppIcon :name="row.isRoot ? 'folder-open' : 'folder'" class="folder-picker__icon" />
           <span class="folder-picker__name">{{ row.label }}</span>
           <button
             type="button"
@@ -29,9 +29,9 @@
               : t('knowledgeBase.moveToFolder.newFolderAddUnder', { folder: row.label })"
             @click.stop="startCreatingUnder(row.path)"
           >
-            <t-icon name="folder-add" />
+            <AppIcon name="folder-add" />
           </button>
-          <t-icon v-if="effectiveCurrentPath === row.path" name="check" class="folder-picker__current" />
+          <AppIcon v-if="effectiveCurrentPath === row.path" name="check" class="folder-picker__current" />
         </div>
 
         <div
@@ -40,7 +40,7 @@
           :style="{ '--folder-picker-depth': row.depth }"
           @click.stop
         >
-          <t-icon name="folder" class="folder-picker__icon" />
+          <AppIcon name="folder" class="folder-picker__icon" />
           <input
             ref="newFolderInputRef"
             v-model.trim="newFolderName"
@@ -56,8 +56,9 @@
 </template>
 
 <script setup lang="ts">
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { folderOptionFromPath, joinFolderPath, normalizeFolderPath, sortFolderOptions } from '../folderTree'
 
@@ -221,7 +222,7 @@ const commitNewFolder = async () => {
   if (!name) return
   const path = joinFolderPath(creatingUnder.value, name)
   if (displayOptions.value.some((option) => option.path === path)) {
-    MessagePlugin.warning(t('knowledgeBase.moveToFolder.duplicate'))
+    toast.warning(t('knowledgeBase.moveToFolder.duplicate'))
     return
   }
 

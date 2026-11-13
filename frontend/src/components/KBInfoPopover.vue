@@ -1,13 +1,18 @@
 <template>
-  <t-tooltip :content="t('knowledgeBase.infoCard.tooltip')" placement="top">
-    <t-popup
-      v-if="kbInfo"
-      trigger="click"
-      placement="bottom-right"
-      :overlay-style="{ padding: 0 }"
-      :overlay-inner-style="{ padding: 0 }"
-    >
-      <template #content>
+  <Popover v-if="kbInfo">
+    <PopoverTrigger as-child>
+      <GsTooltip :content="t('knowledgeBase.infoCard.tooltip')" side="top">
+        <button
+          type="button"
+          class="kb-info-button"
+          :class="{ 'has-warning': kbInfo?.vector_store_status === 'unavailable' }"
+          :aria-label="t('knowledgeBase.infoCard.tooltip')"
+        >
+          <InfoIcon class="size-4" />
+        </button>
+      </GsTooltip>
+    </PopoverTrigger>
+    <PopoverContent align="end" class="gs-ui w-auto p-0">
       <div class="kb-info-card">
         <div class="kb-info-card-header">{{ t('knowledgeBase.infoCard.title') }}</div>
         <div class="kb-info-card-body">
@@ -53,9 +58,9 @@
             <div class="kb-info-card-row">
               <span class="kb-info-card-label">{{ t('knowledgeBase.accessInfo.myRole') }}</span>
               <span class="kb-info-card-value">
-                <t-tag size="small" :theme="roleTagTheme">
+                <Badge :variant="tagVariant(roleTagTheme)">
                   {{ accessRoleLabel }}
-                </t-tag>
+                </Badge>
                 <span class="kb-info-card-hint">{{ accessPermissionSummary }}</span>
               </span>
             </div>
@@ -84,15 +89,13 @@
             <div class="kb-info-card-row">
               <span class="kb-info-card-label">{{ t('knowledgeBase.infoCard.enabled') }}</span>
               <span class="kb-info-card-value">
-                <t-tag
+                <Badge
                   v-for="cap in capabilities"
                   :key="cap.key"
-                  size="small"
-                  variant="light"
-                  :theme="cap.theme"
+                  :variant="tagVariant(cap.theme)"
                 >
                   {{ cap.label }}
-                </t-tag>
+                </Badge>
               </span>
             </div>
           </section>
@@ -152,20 +155,17 @@
           </section>
         </div>
       </div>
-    </template>
-    <button
-      type="button"
-      class="kb-info-button"
-      :class="{ 'has-warning': kbInfo?.vector_store_status === 'unavailable' }"
-    >
-      <t-icon name="info-circle" size="16px" />
-    </button>
-  </t-popup>
-  </t-tooltip>
+    </PopoverContent>
+  </Popover>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { InfoIcon } from '@lucide/vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Badge } from '@/components/ui/badge'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { tagVariant } from '@/lib/tagVariant'
 import { useI18n } from 'vue-i18n'
 import VectorStoreBadge from '@/components/VectorStoreBadge.vue'
 import { useOrganizationStore } from '@/stores/organization'

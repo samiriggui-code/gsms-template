@@ -1,7 +1,6 @@
 <template>
-  <t-popup v-model:visible="panelVisible" trigger="click" placement="bottom-right"
-    overlay-class-name="resource-sort-popup" :overlay-inner-style="{ padding: 0 }">
-    <template #content>
+  <Popover v-model:open="panelVisible">
+    <PopoverContent align="end" class="resource-sort-popup gs-ui w-auto p-0">
       <div class="resource-sort-panel" role="menu" :aria-label="t('resourceSort.title')">
         <section v-for="group in groups" :key="group.key" class="resource-sort-group">
           <div class="resource-sort-group__label" :title="group.description">{{ group.label }}</div>
@@ -11,25 +10,30 @@
               role="menuitemradio" :aria-checked="modelValue === option.value"
               @click.stop="selectOption(option.value)">
               <span>{{ optionLabel(option) }}</span>
-              <t-icon v-if="modelValue === option.value" name="check" size="14px" />
+              <CheckIcon v-if="modelValue === option.value" class="size-3.5" />
             </button>
           </div>
         </section>
       </div>
-    </template>
+    </PopoverContent>
+    <PopoverTrigger as-child>
     <button type="button" class="resource-sort-trigger" :class="{ active: panelVisible }"
       :title="`${t('resourceSort.title')}: ${activeLabel}`"
       :aria-label="`${t('resourceSort.title')}: ${activeLabel}`">
-      <t-icon name="filter-sort" size="16px" />
+      <AppIcon name="filter-sort" :size="16" />
       <span class="resource-sort-trigger__label">{{ t('resourceSort.title') }} · {{ activeLabel }}</span>
-      <t-icon name="chevron-down" size="14px" class="resource-sort-trigger__caret"
+      <ChevronDownIcon class="resource-sort-trigger__caret size-3.5"
         :class="{ open: panelVisible }" />
     </button>
-  </t-popup>
+    </PopoverTrigger>
+  </Popover>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { CheckIcon, ChevronDownIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useI18n } from 'vue-i18n'
 
 import {

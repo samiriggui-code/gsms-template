@@ -14,6 +14,15 @@ import EmptyState from '@/components/EmptyState.vue'
 import { galleryImageRequest } from './galleryImageSrc'
 import GalleryViewer, { type GalleryAttrRow } from './GalleryViewer.vue'
 import GallerySourcePicker from './GallerySourcePicker.vue'
+import { SearchIcon, XIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
 
 const props = defineProps<{
   knowledgeBaseId: string
@@ -671,7 +680,7 @@ watch(
 </script>
 
 <template>
-  <div class="image-gallery">
+  <div class="gs-ui image-gallery">
     <!-- Same shape as the documents tab: what is listed on the left, the
          controls that narrow and order it on the right. -->
     <div class="ig-toolbar">
@@ -683,64 +692,59 @@ watch(
       </div>
 
       <div class="ig-toolbar__trailing">
-        <t-input
-          v-model="keyword"
-          :placeholder="t(`${NS}.searchPlaceholder`)"
-          :aria-label="t(`${NS}.searchPlaceholder`)"
-          clearable
-          class="ig-search"
-          @enter="onSearchNow"
-          @input="onSearchInput"
-          @clear="onSearchNow"
-        >
-          <template #prefix-icon><t-icon name="search" size="16px" /></template>
-        </t-input>
+        <InputGroup class="ig-search">
+          <InputGroupAddon><SearchIcon class="size-4" /></InputGroupAddon>
+          <InputGroupInput
+            v-model="keyword"
+            :placeholder="t(`${NS}.searchPlaceholder`)"
+            :aria-label="t(`${NS}.searchPlaceholder`)"
+            @keydown.enter="onSearchNow"
+            @input="onSearchInput"
+          />
+          <InputGroupAddon v-if="keyword" align="inline-end">
+            <InputGroupButton size="icon-xs" :aria-label="t('common.clear')" @click="keyword = ''; onSearchNow()">
+              <XIcon />
+            </InputGroupButton>
+          </InputGroupAddon>
+        </InputGroup>
 
-        <t-popup
-          v-model:visible="sourcePickerVisible"
-          trigger="click"
-          placement="bottom-right"
-          overlay-class-name="gallery-toolbar-popup"
-          :overlay-inner-style="{ padding: 0 }"
-        >
-          <button
-            type="button"
-            class="ig-tool-btn"
-            :class="{ active: sourcePickerVisible || sourceDocIds.length > 0 }"
-            :aria-expanded="sourcePickerVisible"
-          >
-            <t-icon name="file" size="16px" />
-            {{ t(`${NS}.sourceFilter`) }}
-            <span v-if="sourceDocIds.length" class="ig-tool-btn__count">{{ sourceDocIds.length }}</span>
-          </button>
-          <template #content>
+        <Popover v-model:open="sourcePickerVisible">
+          <PopoverTrigger as-child>
+            <button
+              type="button"
+              class="ig-tool-btn"
+              :class="{ active: sourcePickerVisible || sourceDocIds.length > 0 }"
+              :aria-expanded="sourcePickerVisible"
+            >
+              <AppIcon name="file" :size="16" />
+              {{ t(`${NS}.sourceFilter`) }}
+              <span v-if="sourceDocIds.length" class="ig-tool-btn__count">{{ sourceDocIds.length }}</span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" class="gallery-toolbar-popup w-auto p-0">
             <GallerySourcePicker
               :kb-id="props.knowledgeBaseId"
               :visible="sourcePickerVisible"
               :selected="sourceDocIds"
               @update:selected="onSourceDocsChange"
             />
-          </template>
-        </t-popup>
+          </PopoverContent>
+        </Popover>
 
-        <t-popup
-          v-model:visible="filterPanelVisible"
-          trigger="click"
-          placement="bottom-right"
-          overlay-class-name="gallery-toolbar-popup"
-          :overlay-inner-style="{ padding: 0 }"
-        >
-          <button
-            type="button"
-            class="ig-tool-btn"
-            :class="{ active: filterPanelVisible || activeFilterCount > 0 }"
-            :aria-expanded="filterPanelVisible"
-          >
-            <t-icon name="filter" size="16px" />
-            {{ t(`${NS}.filters`) }}
-            <span v-if="activeFilterCount" class="ig-tool-btn__count">{{ activeFilterCount }}</span>
-          </button>
-          <template #content>
+        <Popover v-model:open="filterPanelVisible">
+          <PopoverTrigger as-child>
+            <button
+              type="button"
+              class="ig-tool-btn"
+              :class="{ active: filterPanelVisible || activeFilterCount > 0 }"
+              :aria-expanded="filterPanelVisible"
+            >
+              <AppIcon name="filter" :size="16" />
+              {{ t(`${NS}.filters`) }}
+              <span v-if="activeFilterCount" class="ig-tool-btn__count">{{ activeFilterCount }}</span>
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" class="gallery-toolbar-popup w-auto p-0">
             <section class="ig-filter-panel" :aria-label="t(`${NS}.filters`)">
               <header class="ig-filter-panel__header">
                 <strong>{{ t(`${NS}.filters`) }}</strong>
@@ -753,16 +757,19 @@ watch(
                 <div class="ig-filter-section__title">{{ t(`${NS}.searchIn`) }}</div>
                 <div class="ig-filter-section__hint">{{ t(`${NS}.searchInHint`) }}</div>
                 <div class="ig-search-fields">
-                  <t-checkbox
+                  <label
                     v-for="attr in searchAttrs"
                     :key="attr.id"
-                    :checked="activeSearchIds.includes(attr.id)"
-                    :disabled="isLastSearchField(attr.id)"
+                    class="ig-search-field"
                     :title="attrDescription(attr)"
-                    @change="(checked: boolean) => onSearchFieldToggle(attr.id, checked)"
                   >
+                    <Checkbox
+                      :model-value="activeSearchIds.includes(attr.id)"
+                      :disabled="isLastSearchField(attr.id)"
+                      @update:model-value="(checked) => onSearchFieldToggle(attr.id, checked === true)"
+                    />
                     {{ attrLabel(attr) }}
-                  </t-checkbox>
+                  </label>
                 </div>
               </div>
 
@@ -772,9 +779,9 @@ watch(
                 <div v-for="attr in filterAttrs" :key="attr.id" class="ig-attr">
                   <div class="ig-attr__name">
                     {{ attrLabel(attr) }}
-                    <t-tooltip v-if="attrDescription(attr)" :content="attrDescription(attr)">
-                      <t-icon name="help-circle" size="14px" class="ig-attr__help" />
-                    </t-tooltip>
+                    <GsTooltip v-if="attrDescription(attr)" :content="attrDescription(attr)">
+                      <AppIcon name="help-circle" :size="14" class="ig-attr__help" />
+                    </GsTooltip>
                   </div>
                   <!-- A value list gets one row per value with the three
                        positions side by side; a free-text attribute has
@@ -800,13 +807,11 @@ watch(
                       </div>
                     </div>
                   </template>
-                  <t-input
+                  <Input
                     v-else
-                    :value="keywordsInputValue(attr.id)"
-                    clearable
+                    :model-value="keywordsInputValue(attr.id)"
                     :placeholder="t(`${NS}.keywordsPlaceholder`)"
-                    @change="(v: string) => onKeywordsInput(attr.id, v)"
-                    @enter="(v: string) => onKeywordsInput(attr.id, v)"
+                    @update:model-value="(v: string | number) => onKeywordsInput(attr.id, String(v ?? ''))"
                   />
                 </div>
               </div>
@@ -815,28 +820,23 @@ watch(
                 {{ t(`${NS}.noAttrs`) }}
               </div>
             </section>
-          </template>
-        </t-popup>
+          </PopoverContent>
+        </Popover>
 
-        <t-popup
-          v-if="sortAttrs.length"
-          v-model:visible="sortPanelVisible"
-          trigger="click"
-          placement="bottom-right"
-          overlay-class-name="gallery-toolbar-popup"
-          :overlay-inner-style="{ padding: 0 }"
-        >
-          <button
-            type="button"
-            class="ig-tool-btn ig-sort-trigger"
-            :class="{ active: sortPanelVisible }"
-            :aria-label="`${t(`${NS}.sort`)}: ${sortFieldLabel}`"
-          >
-            <t-icon name="filter-sort" size="16px" />
-            <span class="ig-sort-trigger__label">{{ t(`${NS}.sort`) }} · {{ sortFieldLabel }}</span>
-            <t-icon :name="sortOrder === 'asc' ? 'arrow-up' : 'arrow-down'" size="14px" />
-          </button>
-          <template #content>
+        <Popover v-if="sortAttrs.length" v-model:open="sortPanelVisible">
+          <PopoverTrigger as-child>
+            <button
+              type="button"
+              class="ig-tool-btn ig-sort-trigger"
+              :class="{ active: sortPanelVisible }"
+              :aria-label="`${t(`${NS}.sort`)}: ${sortFieldLabel}`"
+            >
+              <AppIcon name="filter-sort" :size="16" />
+              <span class="ig-sort-trigger__label">{{ t(`${NS}.sort`) }} · {{ sortFieldLabel }}</span>
+              <AppIcon :name="sortOrder === 'asc' ? 'arrow-up' : 'arrow-down'" :size="14" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" class="gallery-toolbar-popup w-auto p-0">
             <div class="ig-sort-panel" role="menu" :aria-label="t(`${NS}.sort`)">
               <section class="ig-sort-group">
                 <div class="ig-sort-group__label">{{ t(`${NS}.sortField`) }}</div>
@@ -852,7 +852,7 @@ watch(
                     @click="selectSortField(attr.id)"
                   >
                     <span>{{ attrLabel(attr) }}</span>
-                    <t-icon v-if="sortBy === attr.id" name="check" size="14px" />
+                    <AppIcon v-if="sortBy === attr.id" name="check" :size="14" />
                   </button>
                 </div>
               </section>
@@ -870,21 +870,24 @@ watch(
                     @click="selectSortOrder(order)"
                   >
                     <span>{{ t(order === 'asc' ? `${NS}.orderAsc` : `${NS}.orderDesc`) }}</span>
-                    <t-icon v-if="sortOrder === order" name="check" size="14px" />
+                    <AppIcon v-if="sortOrder === order" name="check" :size="14" />
                   </button>
                 </div>
               </section>
             </div>
-          </template>
-        </t-popup>
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
 
     <div ref="scrollEl" class="ig-scroll" :class="{ 'is-empty': !items.length }" @scroll.passive="checkLoadMore">
-      <t-loading :loading="loading && !items.length" size="small" class="ig-loading">
+      <div class="ig-loading relative">
+        <div v-if="loading && !items.length" class="absolute inset-0 z-10 flex items-center justify-center">
+          <Spinner />
+        </div>
         <div v-if="error && !items.length" class="ig-error" role="alert">
           {{ error }}
-          <t-button variant="text" @click="reload">{{ t('common.retry') }}</t-button>
+          <Button variant="ghost" @click="reload">{{ t('common.retry') }}</Button>
         </div>
 
         <EmptyState
@@ -893,7 +896,7 @@ watch(
           :title="isNarrowed ? t(`${NS}.emptyFiltered`) : t(`${NS}.empty`)"
           :description="isNarrowed ? '' : t(`${NS}.emptyHint`)"
         >
-          <t-button v-if="isNarrowed" variant="outline" @click="clearAll">{{ t(`${NS}.clearFilters`) }}</t-button>
+          <Button v-if="isNarrowed" variant="outline" @click="clearAll">{{ t(`${NS}.clearFilters`) }}</Button>
         </EmptyState>
 
         <div v-else ref="gridEl" class="ig-grid">
@@ -916,7 +919,7 @@ watch(
                 @error="onThumbError(img.id)"
               />
               <div v-else-if="thumbBroken[img.id]" class="ig-card__broken">
-                <t-icon name="image-error" size="20px" />
+                <AppIcon name="image-error" :size="20" />
                 <span>{{ t(`${NS}.imageLoadError`) }}</span>
               </div>
               <span v-if="!img.is_enabled" class="ig-card__badge">
@@ -928,20 +931,20 @@ watch(
                 {{ img.caption || t(`${NS}.noCaption`) }}
               </div>
               <div class="ig-card__source" :title="sourceLabel(img)">
-                <t-icon name="file" size="14px" />
+                <AppIcon name="file" :size="14" />
                 <span>{{ sourceLabel(img) }}</span>
               </div>
             </div>
           </button>
         </div>
-      </t-loading>
+      </div>
       <div v-if="items.length" ref="loadMoreEl" class="ig-load-more" aria-live="polite">
         <template v-if="error">
           <span class="ig-error" role="alert">{{ error }}</span>
-          <t-button variant="text" @click="loadMore">{{ t('common.retry') }}</t-button>
+          <Button variant="ghost" @click="loadMore">{{ t('common.retry') }}</Button>
         </template>
-        <t-loading v-else-if="loading" size="small" :text="t('common.loading')" />
-        <t-button v-else-if="hasMore" variant="text" @click="loadMore">{{ t('common.loadMore') }}</t-button>
+        <Spinner v-else-if="loading" />
+        <Button v-else-if="hasMore" variant="ghost" @click="loadMore">{{ t('common.loadMore') }}</Button>
         <span v-else>{{ t('common.noMoreData') }}</span>
       </div>
     </div>
@@ -966,7 +969,7 @@ watch(
 <style>
 /* Popups render outside the component, so their shell is styled unscoped;
    same frame as the documents tab's filter popup. */
-.gallery-toolbar-popup .t-popup__content {
+.gallery-toolbar-popup {
   border: 1px solid var(--td-component-stroke);
   border-radius: var(--app-radius-xl);
   box-shadow: 0 8px 32px rgb(0 0 0 / 10%);
@@ -1029,13 +1032,6 @@ watch(
 .ig-search {
   width: 220px;
   min-width: 100px;
-
-  :deep(.t-input) {
-    background: transparent;
-    border-color: var(--td-component-stroke);
-    border-radius: var(--app-radius-md);
-    font-size: var(--app-text-md);
-  }
 }
 
 .ig-tool-btn {
@@ -1152,6 +1148,14 @@ watch(
     font-size: var(--app-text-xs);
     line-height: 17px;
   }
+}
+
+.ig-search-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: var(--app-text-md);
 }
 
 .ig-search-fields {
@@ -1415,7 +1419,7 @@ watch(
     color: var(--td-text-color-placeholder);
     font-size: var(--app-text-sm);
 
-    .t-icon { flex-shrink: 0; }
+    svg { flex-shrink: 0; }
 
     span {
       min-width: 0;

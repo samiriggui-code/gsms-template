@@ -1,13 +1,13 @@
 <template>
   <span class="resource-origin-badge" :class="variantClass" :title="tooltipText">
-    <t-icon :name="iconName" size="12px" class="badge-icon" />
+    <AppIcon :name="iconName" :size="12" class="badge-icon" />
     <span class="badge-text">{{ displayText }}</span>
   </span>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Icon as TIcon } from 'tdesign-vue-next'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 

@@ -45,6 +45,8 @@ async function fixture() {
       if (name === 'vue') return require('vue')
       if (name === 'vue-i18n') return { useI18n: () => ({ t: (key: string) => key, te: () => false }) }
       if (name === '@/utils/imageProcessingConfig') return imageProcessingConfig
+      // Rendu désactivé (render = () => null) : les composants d'interface ne sont pas utilisés.
+      if (name === '@lucide/vue' || name.startsWith('@/components/ui/')) return {}
       if (name === '@/api/knowledge-base') return {
         fetchImagePipelines: async () => [{ id: 'default', fields: [] }, { id: 'smartocr', fields: [] }],
         validateImagePipelines: (pipelineId: string, params: Record<string, unknown>) =>

@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import GsRadioMark from '@/components/gs/GsRadioMark.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { formatFileSize } from '@/utils/files';
@@ -292,7 +300,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
           :title="folder.path"
           @click="openFolder(folder)"
         >
-          <t-icon name="folder" class="doc-folder-tile__icon" size="20px" />
+          <AppIcon name="folder" class="doc-folder-tile__icon" :size="20" />
           <span class="doc-folder-tile__name">{{ folder.name }}</span>
           <span class="doc-folder-tile__count"
             :title="t('knowledgeBase.folderTree.countHint', { direct: folder.document_count, total: folder.total_count })">
@@ -310,8 +318,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
       <div ref="stickySentinel" class="doc-list-sticky-sentinel" aria-hidden="true"></div>
       <div class="doc-list-header" :class="{ 'is-stuck': headerStuck }" role="row">
       <div class="cell cell-check" role="columnheader" @click.stop>
-        <t-checkbox v-if="canEdit || canDownload" class="doc-list-check" size="small" :checked="allSelected" :indeterminate="someSelected"
-          :disabled="!items.length" :title="t('knowledgeBase.selectAll')" @change="onHeaderCheckboxChange" />
+        <Checkbox :model-value="(someSelected) ? 'indeterminate' : (allSelected)" v-if="canEdit || canDownload" class="doc-list-check" :disabled="!items.length" :title="t('knowledgeBase.selectAll')" @update:model-value="(v) => onHeaderCheckboxChange(v === true)" />
       </div>
       <div class="cell cell-name" role="columnheader">{{ t('knowledgeBase.columnName') }}</div>
       <div class="cell cell-tags" role="columnheader">{{ t('knowledgeBase.columnTag') }}</div>
@@ -324,8 +331,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
         :class="{ selected: selectedIds.has(item.id), 'menu-open': moreOpen === item.id }" :data-select-id="item.id"
         role="row" @click="emit('open', item)">
         <div class="cell cell-check" role="cell" @click.stop>
-          <t-checkbox v-if="canEdit || canDownload" class="doc-list-check" size="small" :checked="selectedIds.has(item.id)" :title="item.file_name"
-            @change="(c: boolean, ctx?: { e?: Event }) => onRowCheckboxChange(item, c, ctx)" />
+          <Checkbox :model-value="selectedIds.has(item.id)" v-if="canEdit || canDownload" class="doc-list-check" :title="item.file_name" @update:model-value="(v) => ((c: boolean, ctx?: { e?: Event }) => onRowCheckboxChange(item, c, ctx))(v === true)" />
         </div>
 
         <div class="cell cell-name" role="cell">
@@ -337,7 +343,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
                 @click.stop="emit('open', item)">{{ item.file_name }}</button>
             </div>
             <span class="row-file-meta">
-              <span class="row-source"><t-icon :name="getSourceInfo(item).icon" />{{ getSourceInfo(item).label }}</span>
+              <span class="row-source"><AppIcon :name="getSourceInfo(item).icon" />{{ getSourceInfo(item).label }}</span>
               <template v-if="formatFileSize(item.file_size)">
                 <span class="meta-sep" aria-hidden="true">·</span>
                 <span>{{ formatFileSize(item.file_size) }}</span>
@@ -347,7 +353,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
             </span>
             <button v-if="showFolderPath && item.folder_path" type="button" class="row-file-folder"
               :title="item.folder_path" @click.stop="emit('open-folder', item.folder_path)">
-              <t-icon name="folder" />
+              <AppIcon name="folder" />
               <span>{{ item.folder_path }}</span>
             </button>
           </div>
@@ -366,7 +372,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
                   :disabled="!canEdit" :title="item.tags.slice(5).map(tag => tag.name).join(', ')">+{{ item.tags.length - 5 }}</button>
               </div>
               <button v-else-if="canEdit" type="button" class="row-tag-add">
-                <t-icon name="add" size="12px" />
+                <AppIcon name="add" :size="12" />
                 {{ t('knowledgeBase.tagAddAction') }}
               </button>
             </div>
@@ -375,27 +381,24 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 
         <div class="cell cell-status" role="cell">
           <template v-if="statusByRow.get(item.id) as StatusInfo | undefined">
-            <t-tag v-if="statusByRow.get(item.id)!.label !== '--'" size="small" :theme="statusByRow.get(item.id)!.theme"
-              variant="light" class="row-status-tag" :class="`status-${statusByRow.get(item.id)!.theme}`"
-              :title="statusByRow.get(item.id)!.hint">
+            <Badge :variant="tagVariant(statusByRow.get(item.id)!.theme)" v-if="statusByRow.get(item.id)!.label !== '--'" class="row-status-tag" :class="`status-${statusByRow.get(item.id)!.theme}`" :title="statusByRow.get(item.id)!.hint">
               <template v-if="statusByRow.get(item.id)!.icon" #icon>
-                <t-icon :name="statusByRow.get(item.id)!.icon!"
+                <AppIcon :name="statusByRow.get(item.id)!.icon!"
                   :class="{ 'icon-spin': statusByRow.get(item.id)!.spin }" />
               </template>
               {{ statusByRow.get(item.id)!.label }}
-            </t-tag>
+            </Badge>
             <span v-else class="row-muted">--</span>
           </template>
         </div>
 
         <div class="cell cell-actions" role="cell" v-if="canEdit" @click.stop>
-          <t-popup :visible="moreOpen === item.id" placement="bottom-right" trigger="click" destroy-on-close overlay-class-name="card-more"
-            :on-visible-change="(v: boolean) => onMoreVisible(item.id, v)">
-            <button class="row-more-btn" :class="{ active: moreOpen === item.id }" type="button"
+          <Popover :open="moreOpen === item.id" @update:open="(v: boolean) => onMoreVisible(item.id, v)">
+<PopoverTrigger as-child><button class="row-more-btn" :class="{ active: moreOpen === item.id }" type="button"
               :aria-label="`${item.file_name} · ${t('knowledgeBase.columnActions')}`" :aria-expanded="moreOpen === item.id">
-              <t-icon name="more" size="16px" />
-            </button>
-            <template #content>
+              <AppIcon name="more" :size="16" />
+            </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1 card-more">
               <!-- Move: folder picker (must win over the normal menu while open) -->
               <div v-if="folderPickerItemId === item.id" class="card-menu move-menu">
                 <FolderPickerMenu
@@ -410,7 +413,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
               <!-- Normal menu -->
               <div v-else-if="moveMenuMode === 'normal'" class="card-menu">
                 <button type="button" class="card-menu-item row-tag-menu-action" @click.stop="moreOpen = null; tagEditorId = item.id">
-                  <t-icon name="discount" class="icon" />
+                  <AppIcon name="discount" class="icon" />
                   <span>{{ t('knowledgeBase.tagEditDialogHeading') }}</span>
                 </button>
                 <DocumentActionMenu
@@ -433,11 +436,11 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
               <!-- Move: target KB list -->
               <div v-else-if="moveMenuMode === 'targets'" class="card-menu move-menu">
                 <div class="move-menu-header" @click.stop="emit('move-back')">
-                  <t-icon name="chevron-left" size="16px" />
+                  <AppIcon name="chevron-left" :size="16" />
                   <span>{{ $t('knowledgeBase.moveToKnowledgeBase') }}</span>
                 </div>
                 <div v-if="moveTargetsLoading" class="move-menu-loading">
-                  <t-loading size="small" />
+                  <Spinner />
                 </div>
                 <div v-else-if="moveTargetKbs.length === 0" class="move-menu-empty">
                   {{ $t('knowledgeBase.moveNoTargets') }}
@@ -445,7 +448,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
                 <template v-else>
                   <div v-for="kb in moveTargetKbs" :key="kb.id" class="card-menu-item"
                     @click.stop="emit('move-select-target', kb)">
-                    <t-icon class="icon" name="root-list" />
+                    <AppIcon class="icon" name="root-list" />
                     <span class="move-target-name">{{ kb.name }}</span>
                     <span v-if="kb.knowledge_count !== undefined" class="move-target-count">{{ kb.knowledge_count }}</span>
                   </div>
@@ -455,17 +458,17 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
               <!-- Move: confirm with mode selection -->
               <div v-else-if="moveMenuMode === 'confirm'" class="card-menu move-menu">
                 <div class="move-menu-header" @click.stop="emit('move-back')">
-                  <t-icon name="chevron-left" size="16px" />
+                  <AppIcon name="chevron-left" :size="16" />
                   <span>{{ $t('knowledgeBase.moveConfirmTitle') }}</span>
                 </div>
                 <div class="move-confirm-body">
                   <div class="move-target-info">
-                    <t-icon name="arrow-right" size="14px" />
+                    <AppIcon name="arrow-right" :size="14" />
                     <span>{{ moveSelectedTargetName }}</span>
                   </div>
                   <div class="move-mode-item" :class="{ active: moveMode === 'reuse_vectors' }"
                     @click.stop="emit('update:moveMode', 'reuse_vectors')">
-                    <t-radio :checked="moveMode === 'reuse_vectors'" />
+                    <GsRadioMark :checked="moveMode === 'reuse_vectors'" />
                     <div class="move-mode-text">
                       <span class="move-mode-label">{{ $t('knowledgeBase.moveModeReuseVectors') }}</span>
                       <span class="move-mode-desc">{{ $t('knowledgeBase.moveModeReuseVectorsDesc') }}</span>
@@ -473,23 +476,22 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
                   </div>
                   <div class="move-mode-item" :class="{ active: moveMode === 'reparse' }"
                     @click.stop="emit('update:moveMode', 'reparse')">
-                    <t-radio :checked="moveMode === 'reparse'" />
+                    <GsRadioMark :checked="moveMode === 'reparse'" />
                     <div class="move-mode-text">
                       <span class="move-mode-label">{{ $t('knowledgeBase.moveModeReparse') }}</span>
                       <span class="move-mode-desc">{{ $t('knowledgeBase.moveModeReparseDesc') }}</span>
                     </div>
                   </div>
                   <div class="move-confirm-actions">
-                    <t-button size="small" variant="outline" @click.stop="emit('move-back')">{{
-                      $t('common.cancel') }}</t-button>
-                    <t-button size="small" theme="primary" :loading="moveSubmitting"
-                      @click.stop="emit('move-confirm')">{{
-                        $t('knowledgeBase.moveConfirm') }}</t-button>
+                    <Button variant="outline" size="sm" @click.stop="emit('move-back')">{{
+                      $t('common.cancel') }}</Button>
+                    <Button size="sm" :disabled="moveSubmitting" @click.stop="emit('move-confirm')"><Spinner v-if="moveSubmitting" />{{
+                        $t('knowledgeBase.moveConfirm') }}</Button>
                   </div>
                 </div>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+</Popover>
         </div>
       </div>
     </div>

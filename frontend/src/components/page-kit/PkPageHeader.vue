@@ -2,11 +2,11 @@
   <div class="header">
     <div class="header-title">
       <router-link v-if="back" :to="back" class="back">
-        <t-icon name="chevron-left" size="16px" />{{ backLabel || t('pageKit.commun.retour') }}
+        <AppIcon name="chevron-left" :size="16" />{{ backLabel || t('pageKit.commun.retour') }}
       </router-link>
       <div class="title-row">
         <h2>
-          <slot name="icon"><span class="title-icon"><t-icon :name="icon" size="20px" /></span></slot>
+          <slot name="icon"><span class="title-icon"><AppIcon :name="icon" :size="20" /></span></slot>
           <span class="title-text">{{ title }}</span>
           <slot name="title-extra" />
         </h2>
@@ -22,6 +22,7 @@
 /**
  * En-tête des pages : lien retour, titre, icône, sous-titre, actions — même disposition que l'en-tête des listes.
  */
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 
 withDefaults(defineProps<{ title: string; icon?: string; subtitle?: string; back?: string; backLabel?: string }>(),

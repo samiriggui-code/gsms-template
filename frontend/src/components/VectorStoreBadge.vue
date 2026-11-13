@@ -1,6 +1,6 @@
 <template>
   <span :class="['vs-badge', `vs-badge-${effectiveSource}`, isUnavailable && 'vs-badge-warn']">
-    <t-icon :name="iconName" class="vs-badge-icon" />
+    <AppIcon :name="iconName" class="vs-badge-icon" />
     <span class="vs-badge-name">{{ displayName }}</span>
     <span
       v-if="engineType && (effectiveSource === 'user' || effectiveSource === 'env')"
@@ -8,20 +8,16 @@
     >
       ({{ engineType }})
     </span>
-    <t-tag
-      v-if="isUnavailable"
-      theme="danger"
-      variant="light"
-      size="small"
-      class="vs-badge-warn-tag"
-    >
+    <Badge v-if="isUnavailable" variant="destructive" class="vs-badge-warn-tag">
       {{ $t('vectorStoreBadge.unavailable') }}
-    </t-tag>
+    </Badge>
   </span>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Badge } from '@/components/ui/badge'
 import { useI18n } from 'vue-i18n'
 import type { VectorStoreSource, VectorStoreStatus } from '@/api/knowledge-base'
 

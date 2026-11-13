@@ -1,8 +1,17 @@
 <script setup lang="ts">
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, reactive, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import { marked } from 'marked'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
+import { confirmDialog } from '@/lib/confirm'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { registerUnsavedChanges } from '@/utils/unsavedChanges'
 import { useUIStore } from '@/stores/ui'
 import { resolvePreferredKnowledgeBaseId } from '@/utils/manualKnowledgeDraft'
@@ -696,7 +705,7 @@ const loadKnowledgeContent = async () => {
     const res: any = await getKnowledgeDetails(currentKnowledgeId.value)
     const data: KnowledgeDetailResponse | undefined = res?.data
     if (!data) {
-      MessagePlugin.error(t('manualEditor.error.fetchDetailFailed'))
+      toast.error(t('manualEditor.error.fetchDetailFailed'))
       return
     }
 
@@ -722,7 +731,7 @@ const loadKnowledgeContent = async () => {
     }
   } catch (error) {
     console.error('[ManualEditor] Failed to load manual knowledge:', error)
-    MessagePlugin.error(t('manualEditor.error.fetchDetailFailed'))
+    toast.error(t('manualEditor.error.fetchDetailFailed'))
   } finally {
     contentLoading.value = false
   }
@@ -776,19 +785,19 @@ const initialize = async () => {
 
 const validateForm = (targetStatus: ManualStatus): boolean => {
   if (!form.kbId) {
-    MessagePlugin.warning(t('manualEditor.warning.selectKnowledgeBase'))
+    toast.warning(t('manualEditor.warning.selectKnowledgeBase'))
     return false
   }
   if (!form.title || !form.title.trim()) {
-    MessagePlugin.warning(t('manualEditor.warning.enterTitle'))
+    toast.warning(t('manualEditor.warning.enterTitle'))
     return false
   }
   if (!form.content || !form.content.trim()) {
-    MessagePlugin.warning(t('manualEditor.warning.enterContent'))
+    toast.warning(t('manualEditor.warning.enterContent'))
     return false
   }
   if (targetStatus === 'publish' && form.content.trim().length < 10) {
-    MessagePlugin.warning(t('manualEditor.warning.contentTooShort'))
+    toast.warning(t('manualEditor.warning.contentTooShort'))
     return false
   }
   return true
@@ -820,11 +829,11 @@ const handleSave = async (targetStatus: ManualStatus) => {
         const kbRes: any = await getKnowledgeBaseById(form.kbId)
         kbInfo = kbRes?.data
       } catch {
-        MessagePlugin.error(t('manualEditor.error.fetchDetailFailed'))
+        toast.error(t('manualEditor.error.fetchDetailFailed'))
         return
       }
       if (!kbInfo) {
-        MessagePlugin.error(t('manualEditor.error.fetchDetailFailed'))
+        toast.error(t('manualEditor.error.fetchDetailFailed'))
         return
       }
       try {
@@ -862,7 +871,7 @@ const handleSave = async (targetStatus: ManualStatus) => {
     }
 
     if (response?.success) {
-      MessagePlugin.success(
+      toast.success(
         targetStatus === 'draft'
           ? t('manualEditor.success.draftSaved')
           : t('manualEditor.success.published'),
@@ -878,11 +887,11 @@ const handleSave = async (targetStatus: ManualStatus) => {
       uiStore.closeManualEditor()
     } else {
       const message = response?.message || t('manualEditor.error.saveFailed')
-      MessagePlugin.error(message)
+      toast.error(message)
     }
   } catch (error: any) {
     const message = error?.error?.message || error?.message || t('manualEditor.error.saveFailed')
-    MessagePlugin.error(message)
+    toast.error(message)
   } finally {
     saving.value = false
   }
@@ -904,17 +913,13 @@ const handleClose = () => {
     return
   }
   // An accidental overlay click used to throw the whole draft away.
-  const dialog = DialogPlugin.confirm({
-    header: t('common.unsavedChanges.title'),
+  void confirmDialog({
+    title: t('common.unsavedChanges.title'),
     body: t('common.unsavedChanges.body'),
-    theme: 'warning',
-    confirmBtn: { content: t('common.unsavedChanges.discard'), theme: 'danger' },
-    cancelBtn: t('common.unsavedChanges.keepEditing'),
-    onConfirm: () => {
-      dialog.destroy()
-      uiStore.closeManualEditor()
-    },
-    onClose: () => dialog.destroy(),
+    confirmText: t('common.unsavedChanges.discard'),
+    cancelText: t('common.unsavedChanges.keepEditing'),
+    destructive: true,
+    onConfirm: () => uiStore.closeManualEditor(),
   })
 }
 
@@ -952,44 +957,27 @@ onBeforeUnmount(() => {
   >
     <template #footer-left>
       <div class="manual-editor-footer-meta">
-        <t-tag size="small" theme="warning" variant="light" v-if="form.status === 'draft'">
+        <Badge variant="warning" v-if="form.status === 'draft'">
           {{ $t('manualEditor.status.draftTag') }}
-        </t-tag>
-        <t-tag size="small" theme="success" variant="light" v-else>
+        </Badge>
+        <Badge variant="success" v-else>
           {{ $t('manualEditor.status.publishedTag') }}
-        </t-tag>
+        </Badge>
         <span class="manual-editor-footer-count">{{ counterText }}</span>
       </div>
     </template>
 
     <template #footer-right>
       <div class="manual-editor-footer-actions">
-        <t-button
-          theme="default"
-          variant="outline"
-          class="manual-editor-cancel-btn"
-          :disabled="saving"
-          @click="handleClose"
-        >
+        <Button variant="outline" :disabled="saving" @click="handleClose" class="manual-editor-cancel-btn">
           {{ $t('manualEditor.actions.cancel') }}
-        </t-button>
-        <t-button
-          variant="outline"
-          theme="default"
-          @click="handleSave('draft')"
-          :loading="saving && savingAction === 'draft'"
-          :disabled="saving && savingAction !== 'draft'"
-        >
+        </Button>
+        <Button variant="outline" :disabled="(saving && savingAction !== 'draft') || (saving && savingAction === 'draft')" @click="handleSave('draft')"><Spinner v-if="saving && savingAction === 'draft'" />
           {{ $t('manualEditor.actions.saveDraft') }}
-        </t-button>
-        <t-button
-          theme="primary"
-          @click="handleSave('publish')"
-          :loading="saving && savingAction === 'publish'"
-          :disabled="saving && savingAction !== 'publish'"
-        >
+        </Button>
+        <Button :disabled="(saving && savingAction !== 'publish') || (saving && savingAction === 'publish')" @click="handleSave('publish')"><Spinner v-if="saving && savingAction === 'publish'" />
           {{ $t('manualEditor.actions.publish') }}
-        </t-button>
+        </Button>
       </div>
     </template>
 
@@ -997,35 +985,22 @@ onBeforeUnmount(() => {
       <!-- Document head: the title reads as the document's title, not as a form
            field, and the destination is a sentence instead of a labelled row. -->
       <div class="doc-head">
-        <t-input
-          id="manual-editor-title"
-          class="doc-title"
-          v-model="form.title"
-          maxlength="100"
-          borderless
-          :placeholder="$t('manualEditor.form.titlePlaceholder')"
-          :aria-label="$t('manualEditor.form.titleLabel')"
-        />
+        <Input v-model="form.title" id="manual-editor-title" class="doc-title" maxlength="100" :placeholder="$t('manualEditor.form.titlePlaceholder')" :aria-label="$t('manualEditor.form.titleLabel')" />
         <div class="doc-meta">
-          <t-tooltip :content="$t('manualEditor.form.knowledgeBaseLabel')" placement="top">
-            <t-icon name="folder" class="doc-meta__icon" />
-          </t-tooltip>
-          <t-select
-            class="doc-meta__kb"
-            v-model="form.kbId"
-            size="small"
-            auto-width
-            :disabled="kbDisabled"
-            :loading="kbLoading"
-            :options="kbOptions"
-            :placeholder="$t('manualEditor.form.knowledgeBasePlaceholder')"
-            :aria-label="$t('manualEditor.form.knowledgeBaseLabel')"
-            :popup-props="{ attach: 'body', zIndex: 2600 }"
-          >
-            <template #empty>
-              <div class="kb-empty">{{ $t('manualEditor.noDocumentKnowledgeBases') }}</div>
-            </template>
-          </t-select>
+          <GsTooltip :content="$t('manualEditor.form.knowledgeBaseLabel')" side="top">
+            <AppIcon name="folder" class="doc-meta__icon" />
+          </GsTooltip>
+          <Select v-model="form.kbId" :disabled="kbDisabled || kbLoading">
+            <SelectTrigger size="sm" class="doc-meta__kb w-auto" :aria-label="$t('manualEditor.form.knowledgeBaseLabel')">
+              <Spinner v-if="kbLoading" />
+              <SelectValue :placeholder="$t('manualEditor.form.knowledgeBasePlaceholder')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="o in kbOptions" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+              <div v-if="!kbOptions.length" class="kb-empty px-2 py-1.5 text-sm text-muted-foreground">
+                {{ $t('manualEditor.noDocumentKnowledgeBases') }}</div>
+            </SelectContent>
+          </Select>
           <span v-if="lastUpdatedText" class="doc-meta__time">{{ lastUpdatedText }}</span>
         </div>
       </div>
@@ -1036,7 +1011,7 @@ onBeforeUnmount(() => {
             <template v-for="(group, groupIndex) in toolbarGroups" :key="group.key">
               <div class="toolbar-group">
                 <template v-for="btn in group.buttons" :key="btn.key">
-                  <t-tooltip :content="btn.tooltip" placement="top">
+                  <GsTooltip :content="btn.tooltip" side="top">
                     <button
                       type="button"
                       class="toolbar-btn"
@@ -1044,23 +1019,22 @@ onBeforeUnmount(() => {
                       @mousedown.prevent
                       @click="handleToolbarAction(btn.action)"
                     >
-                      <t-icon :name="btn.icon" size="18px" />
+                      <AppIcon :name="btn.icon" :size="18" />
                     </button>
-                  </t-tooltip>
+                  </GsTooltip>
                 </template>
-                <t-dropdown
-                  v-if="group.menu"
-                  :options="group.menu.options"
-                  trigger="click"
-                  :min-column-width="132"
-                  :popup-props="{ attach: 'body', zIndex: 2600 }"
-                  @click="(selected: unknown) => handleToolbarMenuSelect(group.menu!, selected)"
-                >
-                  <button type="button" class="toolbar-menu-btn" @mousedown.prevent>
-                    <span>{{ group.menu.label }}</span>
-                    <t-icon name="chevron-down" class="toolbar-menu-btn__caret" />
-                  </button>
-                </t-dropdown>
+                <DropdownMenu v-if="group.menu">
+                  <DropdownMenuTrigger as-child>
+                    <button type="button" class="toolbar-menu-btn" @mousedown.prevent>
+                      <span>{{ group.menu.label }}</span>
+                      <AppIcon name="chevron-down" class="toolbar-menu-btn__caret" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" class="gs-ui min-w-[132px]" @close-auto-focus.prevent>
+                    <DropdownMenuItem v-for="opt in group.menu.options" :key="String(opt.value)"
+                      @select="handleToolbarMenuSelect(group.menu!, opt.value)">{{ opt.content }}</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               <div
                 v-if="groupIndex < toolbarGroups.length - 1"
@@ -1071,7 +1045,7 @@ onBeforeUnmount(() => {
           <div class="editor-toolbar__view">
             <AssistantActionsButton :label="$t('manualEditor.assistant.button')"
               :title="$t('manualEditor.assistant.tooltip')" :actions="assistantActions" @mousedown.prevent />
-            <t-tooltip placement="top-right" :show-arrow="false">
+            <GsTooltip side="top">
               <template #content>
                 <div class="shortcut-sheet">
                   <div class="shortcut-sheet__title">{{ $t('manualEditor.shortcuts.title') }}</div>
@@ -1087,11 +1061,11 @@ onBeforeUnmount(() => {
                 :aria-label="$t('manualEditor.shortcuts.title')"
                 @mousedown.prevent
               >
-                <t-icon name="keyboard" />
+                <AppIcon name="keyboard" />
               </button>
-            </t-tooltip>
+            </GsTooltip>
             <div class="view-switch" role="group" :aria-label="$t('manualEditor.view.groupLabel')">
-              <t-tooltip v-for="option in viewOptions" :key="option.value" :content="option.tooltip" placement="top">
+              <GsTooltip v-for="option in viewOptions" :key="option.value" :content="option.tooltip" side="top">
                 <!-- aria-disabled, not disabled: a disabled button swallows hover,
                      and the tooltip is the only place that explains why split is off. -->
                 <button
@@ -1103,10 +1077,10 @@ onBeforeUnmount(() => {
                   @mousedown.prevent
                   @click="setViewMode(option.value)"
                 >
-                  <t-icon :name="option.icon" />
+                  <AppIcon :name="option.icon" />
                   <span class="view-switch__label">{{ option.label }}</span>
                 </button>
-              </t-tooltip>
+              </GsTooltip>
             </div>
           </div>
         </div>
@@ -1128,7 +1102,7 @@ onBeforeUnmount(() => {
               @input="syncSelection"
             ></textarea>
             <div v-else class="loading-placeholder">
-              <t-loading size="small" :text="$t('manualEditor.loading.content')" />
+              <Spinner />
             </div>
           </div>
           <div class="editor-pane editor-pane--preview" v-show="showPreview">
@@ -1139,7 +1113,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div v-else class="loading-wrapper">
-      <t-loading size="medium" :text="$t('manualEditor.loading.preparing')" />
+      <Spinner />
     </div>
   </SettingDrawer>
 </template>

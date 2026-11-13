@@ -1,5 +1,5 @@
 <template>
-  <div class="kb-advanced-settings" :class="{ 'kb-advanced-settings--embedded': embedded }">
+  <div class="kb-advanced-settings gs-ui" :class="{ 'kb-advanced-settings--embedded': embedded }">
     <div v-if="!embedded" class="section-header">
       <h2>{{ $t('knowledgeEditor.advanced.title') }}</h2>
       <p class="section-description">{{ $t('knowledgeEditor.advanced.description') }}</p>
@@ -14,11 +14,7 @@
           <p class="desc">{{ $t('knowledgeEditor.advanced.questionGeneration.description') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch
-            v-model="localQuestionGeneration.enabled"
-            @change="handleQuestionGenerationToggle"
-            size="medium"
-          />
+          <Switch v-model="localQuestionGeneration.enabled" @update:model-value="handleQuestionGenerationToggle" />
         </div>
       </div>
 
@@ -30,15 +26,13 @@
             <p class="desc">{{ $t('knowledgeEditor.advanced.questionGeneration.countDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-input-number
-              v-model="localQuestionGeneration.questionCount"
-              :min="1"
-              :max="10"
-              :step="1"
-              theme="normal"
-              @change="handleQuestionGenerationChange"
-              style="width: 120px;"
-            />
+            <NumberField v-model="localQuestionGeneration.questionCount" :min="1" :max="10" :step="1" class="w-[120px]" @update:model-value="handleQuestionGenerationChange">
+              <NumberFieldContent>
+                <NumberFieldDecrement />
+                <NumberFieldInput />
+                <NumberFieldIncrement />
+              </NumberFieldContent>
+            </NumberField>
           </div>
         </div>
         <div class="setting-row setting-row-vertical">
@@ -47,12 +41,13 @@
             <p class="desc">{{ $t('knowledgeEditor.advanced.questionGeneration.instructionsDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-textarea
+            <Textarea
               v-model="localQuestionGeneration.customInstructions"
               :placeholder="$t('knowledgeEditor.advanced.questionGeneration.instructionsPlaceholder')"
               :maxlength="4000"
-              :autosize="{ minRows: 3, maxRows: 8 }"
-              @change="handleQuestionGenerationChange"
+              :rows="3"
+              class="max-h-48"
+              @update:model-value="handleQuestionGenerationChange"
             />
           </div>
         </div>
@@ -65,7 +60,7 @@
           <p class="desc">{{ $t('knowledgeEditor.advanced.autoTag.description') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch v-model="localAutoTag.enabled" size="medium" @change="emitAutoTag" />
+          <Switch v-model="localAutoTag.enabled" @update:model-value="emitAutoTag" />
         </div>
       </div>
 
@@ -92,15 +87,13 @@
             <p class="desc">{{ $t('knowledgeEditor.advanced.autoTag.maxTagsDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-input-number
-              v-model="localAutoTag.maxTags"
-              :min="1"
-              :max="10"
-              :step="1"
-              theme="normal"
-              style="width: 120px;"
-              @change="emitAutoTag"
-            />
+            <NumberField v-model="localAutoTag.maxTags" :min="1" :max="10" :step="1" class="w-[120px]" @update:model-value="emitAutoTag">
+              <NumberFieldContent>
+                <NumberFieldDecrement />
+                <NumberFieldInput />
+                <NumberFieldIncrement />
+              </NumberFieldContent>
+            </NumberField>
           </div>
         </div>
         <div class="setting-row">
@@ -109,7 +102,7 @@
             <p class="desc">{{ $t('knowledgeEditor.advanced.autoTag.skipIfTaggedDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-switch v-model="localAutoTag.skipIfTagged" size="medium" @change="emitAutoTag" />
+            <Switch v-model="localAutoTag.skipIfTagged" @update:model-value="emitAutoTag" />
           </div>
         </div>
       </div>
@@ -120,7 +113,7 @@
           <p class="desc">{{ $t('knowledgeEditor.advanced.profile.description') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch v-model="localProfile.enabled" size="medium" @change="emitProfile" />
+          <Switch v-model="localProfile.enabled" @update:model-value="emitProfile" />
         </div>
       </div>
 
@@ -147,12 +140,13 @@
             <p class="desc">{{ $t('knowledgeEditor.advanced.profile.instructionsDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-textarea
+            <Textarea
               v-model="localProfile.customInstructions"
               :placeholder="$t('knowledgeEditor.advanced.profile.instructionsPlaceholder')"
               :maxlength="2000"
-              :autosize="{ minRows: 2, maxRows: 6 }"
-              @change="emitProfile"
+              :rows="2"
+              class="max-h-36"
+              @update:model-value="emitProfile"
             />
           </div>
         </div>
@@ -164,12 +158,13 @@
           <p class="desc">{{ $t('knowledgeEditor.advanced.tableMetadataInstructions.description') }}</p>
         </div>
         <div class="setting-control">
-          <t-textarea
+          <Textarea
             :model-value="tableMetadataInstructions"
             :placeholder="$t('knowledgeEditor.advanced.tableMetadataInstructions.placeholder')"
             :maxlength="4000"
-            :autosize="{ minRows: 3, maxRows: 8 }"
-            @change="(value: string) => emit('update:tableMetadataInstructions', value)"
+            :rows="3"
+            class="max-h-48"
+            @update:model-value="(value) => emit('update:tableMetadataInstructions', String(value))"
           />
         </div>
       </div>
@@ -181,6 +176,11 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import ModelSelector from '@/components/ModelSelector.vue'
+import {
+  NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput,
+} from '@/components/ui/number-field'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 
 interface QuestionGenerationConfig {
   enabled: boolean
@@ -369,7 +369,7 @@ const handleQuestionGenerationChange = () => {
 }
 
 .kb-advanced-settings:not(.kb-advanced-settings--embedded) {
-  .setting-row:has(> .setting-control > .t-switch) {
+  .setting-row:has(> .setting-control > [data-slot="switch"]) {
     align-items: center;
 
     .setting-info {
@@ -420,7 +420,7 @@ const handleQuestionGenerationChange = () => {
     padding: 12px 0;
   }
 
-  .setting-row:has(.t-switch) {
+  .setting-row:has([data-slot="switch"]) {
     flex-direction: row;
     align-items: center;
     gap: 16px;
