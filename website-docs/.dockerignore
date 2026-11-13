@@ -10,3 +10,5 @@ releases
 **/.env*
 **/npm-debug.log*
 **/*.tsbuildinfo
+**/dist
+**/dist-ssr

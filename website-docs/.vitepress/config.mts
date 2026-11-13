@@ -144,7 +144,7 @@ export default withMermaid(
     srcExclude: [
       'README.md',
       'MIGRATION.md',
-      'homepage/**',
+      'landing/**',
       'shared/**',
       'scripts/**',
       'deploy/**',

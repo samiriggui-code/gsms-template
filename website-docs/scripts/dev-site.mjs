@@ -30,7 +30,7 @@ async function waitForUrl(url, maxMs = 120_000) {
   throw new Error(`Service did not become ready: ${url}`);
 }
 
-/** VitePress owns most of /docs/; Next keeps benchmarks and homepage static assets. */
+/** VitePress owns most of /docs/; the Vite landing keeps benchmarks and its assets. */
 function upstreamPort(pathname) {
   if (pathname.startsWith('/docs/_home') || pathname.startsWith('/docs/models')) {
     return homepagePort;
@@ -120,9 +120,9 @@ try {
   shutdown(1);
 }
 
-console.log('Starting homepage (Next.js)…');
+console.log('Starting landing (Vite)…');
 const homepage = npm(
-  ['run', 'dev', '--prefix', 'homepage', '--', '--port', String(homepagePort), '--hostname', '127.0.0.1'],
+  ['run', 'dev', '--prefix', 'landing', '--', '--port', String(homepagePort), '--host', '127.0.0.1', '--strictPort'],
   root,
 );
 children.push(homepage);
@@ -151,7 +151,7 @@ gateway.on('upgrade', (req, socket, head) => {
   proxyUpgrade(upstreamPort(pathname), req, socket, head);
 });
 gateway.listen({ port: gatewayPort, host: '::', ipv6Only: false }, () => {
-  console.log(`Unified dev: http://127.0.0.1:${gatewayPort}/ and http://localhost:${gatewayPort}/  (docs → VitePress, home → Next)`);
+  console.log(`Unified dev: http://127.0.0.1:${gatewayPort}/ and http://localhost:${gatewayPort}/  (docs → VitePress, home → Vite)`);
 });
 children.push({ kill: () => gateway.close() });
 

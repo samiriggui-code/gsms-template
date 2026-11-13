@@ -129,15 +129,15 @@ npm run test:integration
 
 Les tests d’intégration nécessitent Google Chrome (thème, navigation des deux sites, recherche, mobile, routes doc directes). `SITE_TEST_URL` pour cibler un site déjà déployé.
 
-En dev : **`npm run dev`** lance la passerelle sur [http://127.0.0.1:3000](http://127.0.0.1:3000) (homepage Next + VitePress `/docs/`). Alternatives : `npm run dev:homepage` ou `npm run dev:docs` seuls ; pour le comportement production, `npm run preview` après `npm run build`.
+En dev : **`npm run dev`** lance la passerelle sur [http://127.0.0.1:3000](http://127.0.0.1:3000) (landing Vue + Vite et VitePress `/docs/`). Alternatives : `npm run dev:landing` ou `npm run dev:docs` seuls ; pour le comportement production, `npm run preview` après `npm run build`.
 
 **Locales doc** : français à la racine (`/docs/…`), anglais sous `/docs/en/…`. Scripts de maintenance dans `scripts/` (`sync-en-from-fr.py`, `fix-en-anchors.py`, `verify-en-locale.py`, etc.).
 
-`npm run build:docs` ne compile que la doc, `npm run build:homepage` que le site ; la release officielle utilise `npm run build` (les deux). `VERSION` est la version de release utilisée pour ce build de site.
+`npm run build:docs` ne compile que la doc, `npm run build:landing` que la landing ; la release officielle utilise `npm run build` (les deux). `VERSION` est la version de release utilisée pour ce build de site.
 
 ## Arborescence (relative à `website-docs/`)
 
-- `homepage/` : sources Next.js du site, assets de marque, lockfile propre.
+- `landing/` : landing Vue 3 + Vite + shadcn-vue, pré-rendue en HTML (`/` et la page Benchmarks `/docs/models/`), assets de marque, lockfile propre.
 - `01-getting-started/` à `06-development/` : corps de la documentation, chemins inchangés.
 - `.vitepress/` : config et thème du site doc.
 - `public/`, `sample-data/` : captures et exemples.
@@ -148,7 +148,7 @@ En dev : **`npm run dev`** lance la passerelle sur [http://127.0.0.1:3000](http:
 - `releases/` : archives de déploiement générées.
 - `embed.go` : compile le texte de `01-getting-started/` à `07-releases/` dans le service WeKnora pour l’assistant intégré (recherche et citation). Lors d’une nouvelle catégorie, mettre à jour `embed.go` et la liste dans `internal/productdocs/library.go`. Les tests serveur vérifient parsing, liens internes et ancres.
 
-Assets de marque : [homepage/BRAND-ASSETS.md](homepage/BRAND-ASSETS.md). Vidéo, pages, doc et captures v0.9.0 sont dans le paquet ; l’ancienne vue d’ensemble produit utilise la pièce jointe GitHub d’origine (accès GitHub requis).
+Assets de marque : [landing/BRAND-ASSETS.md](landing/BRAND-ASSETS.md). Vidéo, pages, doc et captures v0.9.0 sont dans le paquet ; l’ancienne vue d’ensemble produit utilise la pièce jointe GitHub d’origine (accès GitHub requis).
 
 ## Checklist captures v0.8.3
 
@@ -172,7 +172,7 @@ Toutes les images doc sont dans `website-docs/public/screenshots/` :
 | `datasource-seafile.png` | Source Seafile et sélection bibliothèque/dossier/fichier | Fonction Seafile |
 | `system-admin-create-user.png` | Création utilisateur réussie (compte démo, mot de passe masqué) | Admin plateforme |
 
-Les captures de l’accueil sont des captures de GsKnora en français, nommées `gs-*.png` dans `website-docs/homepage/public/docs/_home/product/` (bases, agents, automatisations, garde-fous, Pilotage). Pour les refaire, prendre l’app en français avec des données de démonstration, enregistrer en PNG 1920 px de large sous le même nom, puis `npm run build` (l’audit `audit:content` vérifie la présence de chaque capture). `prebuild` / `predev` copient encore les captures homonymes de `website-docs/public/screenshots/` si un nom correspond.
+Les captures de l’accueil sont des captures de GsKnora en français, nommées `gs-*.png` dans `website-docs/landing/public/docs/_home/product/` (bases, agents, automatisations, garde-fous, Pilotage). Pour les refaire, prendre l’app en français avec des données de démonstration, enregistrer en PNG 1920 px de large sous le même nom, puis `npm run build` (l’audit `audit:content` vérifie la présence de chaque capture). `prebuild` / `predev` copient encore les captures homonymes de `website-docs/public/screenshots/` si un nom correspond.
 
 Checklists de soumission, rapprochement doc et traces de validation v0.8.3 : `docs/release-v0.8.3-audit.md` dans le dépôt principal (non publié sur le site autonome). Date de release v0.8.3 : 2026-10-14 ; page de version, CHANGELOG et README quadri-lingues alignés.
 

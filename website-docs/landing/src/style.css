@@ -1,0 +1,80 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/montserrat/600.css";
+@import "@fontsource/montserrat/700.css";
+@import "tw-animate-css";
+@import "../../shared/brand.css";
+@import "../../shared/header.css";
+
+/* shadcn-vue : jetons branchés sur les jetons de marque partagés avec la doc (shared/brand.css). */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--wk-font-sans);
+  --font-display: var(--wk-font-display);
+  --font-mono: var(--wk-font-mono);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand-cyan: var(--wk-gold-light);
+}
+
+:root {
+  --font-inter: "Inter Variable";
+  --font-montserrat: "Montserrat";
+  --radius: 0.625rem;
+  --background: var(--wk-paper);
+  --foreground: var(--wk-ink);
+  --card: var(--wk-surface);
+  --card-foreground: var(--wk-ink);
+  --primary: var(--wk-gold);
+  --primary-foreground: #fff;
+  --secondary: var(--wk-paper-3);
+  --secondary-foreground: var(--wk-ink);
+  --muted: var(--wk-paper-2);
+  --muted-foreground: var(--wk-ink-soft);
+  --accent: var(--wk-paper-3);
+  --accent-foreground: var(--wk-ink);
+  --destructive: #e5484d;
+  --border: var(--wk-rule);
+  --input: rgba(15, 23, 42, .16);
+  --ring: var(--wk-gold);
+}
+html.dark { --input: rgba(190, 208, 232, .18); }
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-background text-foreground; font-family: var(--wk-font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, h4 { font-family: var(--wk-font-display); letter-spacing: -0.02em; }
+  button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  ::selection { background: var(--wk-accent-border); color: var(--wk-ink); }
+  section[id] { scroll-margin-top: 80px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+@keyframes gallery-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
