@@ -2,7 +2,7 @@
 import { computed, h, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import Search from 'vitepress/dist/client/theme-default/components/VPNavBarSearch.vue'
-import { proAppUrl, headerIcons, siteBrand } from '../../shared/header'
+import { proAppUrl, headerIcons, siteBrand, homeAssets } from '../../shared/header'
 const { isDark } = useData()
 const route = useRoute()
 // route.path includes the /docs base; compare and rebuild links without it.
@@ -52,9 +52,7 @@ onUnmounted(() => document.removeEventListener('keydown', closeMenu))
   <header class="wk-header wk-docs-header">
     <div class="wk-header-inner">
       <a class="wk-brand" href="/" target="_self" :aria-label="isEn ? 'Global-IT-SS home' : 'Accueil Global-IT-SS'">
-        <span class="wk-logo-gis-mark">
-          <img class="wk-logo-gis-img" :src="siteBrand.logoSrc" :alt="`${siteBrand.name} — ${siteBrand.tagline}`" width="300" height="149">
-        </span>
+        <img :src="`${homeAssets}/brand-gis/symbol.png`" alt="" width="36" height="36" style="width: 36px; height: 36px">
         <span class="wk-brand-lockup">
           <span class="wk-brand-name">{{ siteBrand.name }}</span>
           <span class="wk-brand-tagline">{{ siteBrand.tagline }}</span>

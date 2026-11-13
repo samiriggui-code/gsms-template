@@ -4,8 +4,8 @@
 .vitepress/cache/
 .vitepress/dist/
 **/node_modules/
-homepage/.next/
-homepage/out/
+landing/dist/
+landing/dist-ssr/
 static-site/
 releases/
 *.tsbuildinfo

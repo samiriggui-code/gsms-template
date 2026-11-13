@@ -144,7 +144,7 @@ export default withMermaid(
     srcExclude: [
       'README.md',
       'MIGRATION.md',
-      'homepage/**',
+      'landing/**',
       'shared/**',
       'scripts/**',
       'deploy/**',
@@ -160,7 +160,11 @@ export default withMermaid(
 
     head: [
       ['link', { rel: 'icon', href: '/docs/_home/brand-gis/icon.png', type: 'image/png' }],
-      ['meta', { name: 'theme-color', content: '#101f38' }],
+      ['meta', { name: 'theme-color', content: '#0051ff' }],
+      // Titres en Montserrat, comme la landing (le corps reste en Inter, fourni par VitePress).
+      ['link', { rel: 'preconnect', href: 'https://fonts.googleapis.com' }],
+      ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
+      ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&display=swap' }],
       ['meta', { property: 'og:type', content: 'website' }],
       ['meta', { property: 'og:title', content: 'GsKnora · Documentation (Global-IT-SS)' }],
       [

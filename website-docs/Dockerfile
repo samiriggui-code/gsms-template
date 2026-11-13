@@ -10,18 +10,18 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /build
-ENV NEXT_TELEMETRY_DISABLED=1
 
 # Install both locked dependency sets before copying source for layer caching.
 COPY package.json package-lock.json ./
-COPY homepage/package.json homepage/package-lock.json ./homepage/
+COPY landing/package.json landing/package-lock.json ./landing/
 RUN npm run setup
 
 COPY . .
 # EN doc cross-links still being fixed; VPS deploy sets this to 1 via compose build-arg.
 ARG WEKNORA_SKIP_SITE_LINK_CHECK=0
 ENV WEKNORA_SKIP_SITE_LINK_CHECK=${WEKNORA_SKIP_SITE_LINK_CHECK}
-# Baked into static export (Espace pro, footer, etc.)
+# Baked into the prerendered landing (Espace pro, footer, etc.). Names kept from
+# the former Next.js landing so docker-compose and the VPS .env stay unchanged.
 ARG NEXT_PUBLIC_APP_URL=https://app.global-it-ss.com
 ARG NEXT_PUBLIC_SITE_URL=https://www.global-it-ss.com
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}

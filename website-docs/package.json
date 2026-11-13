@@ -3,13 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "setup": "npm ci && npm --prefix homepage ci",
+    "setup": "npm ci && npm --prefix landing ci",
     "dev": "node scripts/dev-site.mjs",
     "dev:docs": "vitepress dev",
-    "dev:homepage": "npm --prefix homepage run dev",
     "build": "node scripts/build-site.mjs",
     "build:docs": "vitepress build",
-    "build:homepage": "npm --prefix homepage run build",
     "preview": "node scripts/serve-site.mjs",
     "check:mermaid": "node scripts/check-mermaid.mjs",
     "check:links": "node scripts/check-links.mjs",
@@ -18,7 +16,9 @@
     "check": "npm run check:docs && npm run check:site",
     "package:site": "node scripts/package-site.mjs",
     "test:integration": "node scripts/test-integration.mjs",
-    "test:docker": "node scripts/test-docker.mjs"
+    "test:docker": "node scripts/test-docker.mjs",
+    "dev:landing": "npm --prefix landing run dev",
+    "build:landing": "npm --prefix landing run build"
   },
   "devDependencies": {
     "mermaid": "^11.16.0",
