@@ -31,6 +31,22 @@ Décision de samir du 13 nov. 2026, après la comparaison VeanUI / shadcn-vue (m
 - **Cohabitation** : les fenêtres shadcn (dialogue, menu, popover, info-bulle…) sont en `z-[3000]`, au-dessus des tiroirs et dialogues TDesign. Si un dialogue shadcn contient un menu TDesign, ajouter `@interact-outside="keepTdesignOverlays"` (`lib/overlay.ts`) pour qu'un clic dans ce menu ne ferme pas le dialogue.
 - **Garde-fou** : chaque fichier migré est ajouté à `src/lib/migratedScreens.test.ts`, qui échoue s'il contient encore `<t-…>` ou un import `tdesign`.
 
+## Blocs et éléments prêts à l'emploi
+
+Copiés dans le front pour être réutilisés au fil de la migration (rien n'est encore branché sur un écran : tant qu'un fichier n'est pas importé, il n'entre pas dans le bundle).
+
+| Dossier | Contenu | Source |
+| --- | --- | --- |
+| `src/components/ai-elements/` | Patterns d'interface IA : chat, message, prompt-input, sources, inline-citation, reasoning, chain-of-thought, tool, plan, task, queue, confirmation, model-selector, context, attachments, audio-player, speech-input… | [vuepont/ai-elements-vue](https://github.com/vuepont/ai-elements-vue) (Apache 2.0) |
+| `src/components/elevenlabs/` | Éléments voix et audio : orb, waveform, live-waveform, bar-visualizer, voice-button, voice-picker, mic-selector, conversation, conversation-bar, transcript-viewer, audio-player… | [vuepont/elevenlabs-ui-vue](https://github.com/vuepont/elevenlabs-ui-vue) (MIT) |
+| `src/components/blocks/elevenlabs/` | Blocs complets : voice-chat 01 à 03 (agent ElevenLabs, `VITE_ELEVENLABS_AGENT_ID`), music-player 01 et 02, speaker | idem |
+| `src/components/blocks/shadcn/` | Blocs shadcn-vue : login 01 à 05, signup 01 à 05, OTP 01 à 05, sidebar 01 à 16, dashboard-01, products-01 | unovue/shadcn-vue `d1bf1b3` (MIT) |
+
+- Ces dossiers sont dans les `@source` de `shadcn.css`.
+- Les textes de ces blocs sont en anglais et en dur : quand on en branche un sur un écran, on passe ses textes par `vue-i18n`.
+- Les blocs voice-chat parlent directement à un agent ElevenLabs depuis le navigateur. Avant de les brancher, décider comment on obtient l'accès (agent public, ou URL signée fournie par le backend), sans jamais mettre de clé API dans le front.
+- La skill Claude Code shadcn-vue est dans `.claude/skills/shadcn-vue/` (MIT) : elle donne à l'agent les règles de composition et la CLI.
+
 ## Ordre de migration
 
 | Lot | Contenu |

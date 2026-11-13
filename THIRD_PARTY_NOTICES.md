@@ -149,3 +149,24 @@ than in `licenses/sources/modules.tsv`, which records Go modules only
 - Source: [unovue/shadcn-vue](https://github.com/unovue/shadcn-vue) at commit `d1bf1b3`.
 - License: MIT. Copyright (c) 2023 unovue.
 - Modifications by GsKnora: import paths rewritten to `@/components/ui` and `@/lib/utils`; `Badge` gains `success`, `warning` and `info` variants.
+
+### shadcn-vue blocks (frontend)
+
+- Files: `frontend/src/components/blocks/shadcn/**` (dashboard, login, signup, OTP, products and sidebar blocks of the `new-york-v4` registry).
+- Source: [unovue/shadcn-vue](https://github.com/unovue/shadcn-vue) at commit `d1bf1b3`.
+- License: MIT. Copyright (c) 2023 unovue.
+- Modifications by GsKnora: import paths rewritten to `@/components/ui`, `@/components/blocks/shadcn` and `@/lib/utils`; missing `vue` imports added in `dashboard-01`.
+
+## AI Elements Vue (frontend)
+
+- Files: `frontend/src/components/ai-elements/**` (chat, message, prompt input, sources, inline citation, reasoning, tool, plan, task, confirmation, model selector and the other agent patterns).
+- Source: [vuepont/ai-elements-vue](https://github.com/vuepont/ai-elements-vue) at commit `ef59537`, Vue port of Vercel AI Elements.
+- License: Apache License 2.0, reproduced in [`licenses/ai-elements-vue-Apache-2.0.txt`](licenses/ai-elements-vue-Apache-2.0.txt). Copyright 2025 cwandev.
+- Modifications by GsKnora: import paths rewritten to `@/components/ui` and `@/lib/utils`.
+
+## ElevenLabs UI Vue (frontend)
+
+- Files: `frontend/src/components/elevenlabs/**` (orb, waveform, live waveform, bar visualizer, audio player, voice button, voice picker, mic selector, conversation, transcript viewer…) and `frontend/src/components/blocks/elevenlabs/**` (voice-chat, music-player and speaker blocks).
+- Source: [vuepont/elevenlabs-ui-vue](https://github.com/vuepont/elevenlabs-ui-vue) at commit `41d82d2`, Vue port of ElevenLabs UI.
+- License: MIT, reproduced in [`licenses/elevenlabs-ui-vue-MIT.txt`](licenses/elevenlabs-ui-vue-MIT.txt). Copyright (c) 2025 VuePont.
+- Modifications by GsKnora: import paths rewritten to `@/components/ui`, `@/components/elevenlabs` and `@/lib/utils`; `lucide-vue-next` replaced by `@lucide/vue`.

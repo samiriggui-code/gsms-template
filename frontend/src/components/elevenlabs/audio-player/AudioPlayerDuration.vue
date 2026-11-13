@@ -1,0 +1,28 @@
+<script setup lang="ts">
+import type { HTMLAttributes } from 'vue'
+import { cn } from '@/lib/utils'
+import { computed } from 'vue'
+import { formatTime, useAudioPlayer } from './context'
+
+interface Props extends /* @vue-ignore */ HTMLAttributes {
+  class?: HTMLAttributes['class']
+}
+
+const props = defineProps<Props>()
+const { class: _, ...otherProps } = props
+
+const { duration } = useAudioPlayer()
+
+const formattedDuration = computed(() => {
+  const d = duration.value
+  return (d !== null && d !== undefined && !Number.isNaN(d))
+    ? formatTime(d)
+    : '--:--'
+})
+</script>
+
+<template>
+  <span v-bind="otherProps" :class="cn('text-muted-foreground text-sm tabular-nums', props.class)">
+    {{ formattedDuration }}
+  </span>
+</template>
