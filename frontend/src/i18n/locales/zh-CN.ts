@@ -610,6 +610,7 @@ export default {
     }
   },
   tenantMember: {
+    pageSize: '每页条数',
     title: '成员管理',
     sectionDescription: '邀请伙伴加入当前空间并分配角色。只有 Owner 可以新增或移除成员。',
     learnRbacGuide: '了解 RBAC',
@@ -4048,6 +4049,7 @@ export default {
       custom: '自定义'
     },
     actions: {
+      more: '更多操作',
       addModel: '添加模型',
       debugModel: '模型测试'
     },

@@ -34,7 +34,7 @@ test('VLLM selector includes native VLLM and vision-capable chat models', () => 
 })
 
 test('VLLM selector keeps the standard model-name presentation without type suffixes', () => {
-  assert.match(selectorSource, /:label="modelDisplayName\(model\)"/)
+  assert.match(selectorSource, /<ComboboxItem v-for="model in filteredModels"[\s\S]*?\{\{ modelDisplayName\(model\) \}\}/)
   assert.doesNotMatch(selectorSource, /modelOptionTypeLabel|modelOptionLabel|vlmOptionType/)
 })
 

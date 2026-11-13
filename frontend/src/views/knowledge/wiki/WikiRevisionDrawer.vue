@@ -852,14 +852,13 @@ function formatShortTime(iso?: string): string {
 
 <style lang="less">
 .wiki-revision-drawer {
-  .t-drawer__content-wrapper,
-  .t-drawer__content {
+  &.setting-drawer {
     display: flex;
     flex-direction: column;
     height: 100%;
   }
 
-  .t-drawer__body {
+  .setting-drawer__chrome-body {
     flex: 1;
     min-height: 0;
     padding: 0;

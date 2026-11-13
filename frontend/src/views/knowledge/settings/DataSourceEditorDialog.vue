@@ -3235,7 +3235,7 @@ const drawerConfirmText = computed(() => {
 /* Step 2「选择范围」:整步不滚动 —— token 输入区固定,下方资源区域
    (占位 / 加载 / 空态 / 目录树)撑满抽屉剩余高度,树列表内部滚动。 */
 .ds-fixed-step {
-  .t-drawer__body {
+  .setting-drawer__chrome-body {
     display: flex;
     flex-direction: column;
     overflow: hidden;

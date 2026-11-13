@@ -7,6 +7,7 @@ import { runInNewContext } from 'node:vm'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
 import { createRenderer, nextTick } from 'vue'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 const require = createRequire(import.meta.url)
 const filename = fileURLToPath(new URL('./BrowserSearchPreferences.vue', import.meta.url))
@@ -36,6 +37,7 @@ async function fixture(stored?: string, saveResult?: () => Promise<any>) {
           return saveResult ? saveResult() : { success: true, data: patch }
         },
       }
+      if (name in shadcnStubs) return shadcnStubs[name]
       throw new Error(name)
     },
   })

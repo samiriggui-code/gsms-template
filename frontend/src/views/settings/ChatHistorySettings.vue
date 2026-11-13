@@ -13,10 +13,7 @@
           <p class="desc">{{ t('chatHistorySettings.enableDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch
-            v-model="localEnabled"
-            @change="handleEnabledChange"
-          />
+          <Switch v-model="localEnabled" @update:model-value="handleEnabledChange" />
         </div>
       </div>
 
@@ -58,8 +55,9 @@
 </template>
 
 <script setup lang="ts">
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
 import { ref, onMounted, nextTick } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ModelSelector from '@/components/ModelSelector.vue'
 import {
@@ -165,13 +163,13 @@ const saveConfig = async () => {
       initialConfig.value = { ...config }
     }
 
-    MessagePlugin.success(t('chatHistorySettings.toasts.saveSuccess'))
+    toast.success(t('chatHistorySettings.toasts.saveSuccess'))
     // Refresh stats after save
     loadStats()
   } catch (error: any) {
     console.error('Failed to save chat history config:', error)
     const errorMessage = error?.message || 'Unknown error'
-    MessagePlugin.error(t('chatHistorySettings.toasts.saveFailed', { message: errorMessage }))
+    toast.error(t('chatHistorySettings.toasts.saveFailed', { message: errorMessage }))
   }
 }
 

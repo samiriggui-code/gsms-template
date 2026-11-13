@@ -40,8 +40,13 @@ function fixture() {
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key, locale: vue.ref('en') }) },
     'vue-router': { useRouter: () => ({}) },
     pinia: { storeToRefs: vue.toRefs },
+    // Confirmation des changements non enregistrés : boîte commune confirmDialog (shadcn-vue).
+    '@/lib/confirm': {
+      confirmDialog: (options: any) => new Promise<boolean>((resolve) => {
+        dialogs.push({ ...options, onConfirm: () => resolve(true), onClose: () => resolve(false) })
+      }),
+    },
     'tdesign-vue-next': {
-      DialogPlugin: { confirm: (options: any) => { dialogs.push(options); return { destroy() {} } } },
       MessagePlugin: { success() {}, error() {}, warning(message: string) { warnings.push(message) } },
     },
     '@/stores/ui': { useUIStore: () => ui },
@@ -154,6 +159,8 @@ for (const mode of ['edit', 'create'] as const) {
       assert.equal(f.dialogs.length, 1)
       assert.equal(props.visible, true)
       f.dialogs[0].onClose()
+      await settle()
+      assert.equal(props.visible, true, 'keeping the edits leaves the editor open')
       vm.formData.name = name
       await vue.nextTick()
       assert.equal(vm.modalShell.isDirty(), false, 'reverting an edit restores the clean state')
@@ -161,6 +168,7 @@ for (const mode of ['edit', 'create'] as const) {
       vm.modalShell.requestClose()
       assert.equal(f.dialogs.length, 2)
       f.dialogs[1].onConfirm()
+      await settle()
       assert.equal(props.visible, false)
     } finally { unmount() }
   })

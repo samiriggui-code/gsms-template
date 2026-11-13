@@ -3,20 +3,15 @@
     <div class="section-header">
       <div class="section-header-titlewrap">
         <h2>{{ t('memorySettings.title') }}</h2>
-        <t-popup
-          placement="bottom-left"
-          trigger="hover"
-          show-arrow
-          overlay-class-name="memory-usage-popup-overlay"
-        >
-          <button
+        <HoverCard :open-delay="150" :close-delay="100">
+          <HoverCardTrigger as-child><button
             type="button"
             class="usage-trigger-btn"
             :aria-label="t('memorySettings.usage.iconHint')"
           >
-            <t-icon name="help-circle" size="16px" />
-          </button>
-          <template #content>
+            <AppIcon name="help-circle" :size="16" />
+          </button></HoverCardTrigger>
+          <HoverCardContent align="start" class="gs-ui memory-usage-popup-overlay w-[380px] max-w-[calc(100vw-24px)] p-0">
             <div class="usage-popup">
               <div class="usage-popup-title">{{ t('memorySettings.usage.title') }}</div>
               <p class="usage-popup-intro">{{ t('memorySettings.usage.intro') }}</p>
@@ -27,8 +22,8 @@
                 </div>
               </div>
             </div>
-          </template>
-        </t-popup>
+          </HoverCardContent>
+        </HoverCard>
       </div>
       <p class="section-description">{{ t('memorySettings.description') }}</p>
     </div>
@@ -36,7 +31,7 @@
     <!-- Workspace switch is off: say so plainly instead of showing a personal
          toggle that would appear to work and change nothing. -->
     <div v-if="settings && !settings.workspace_enabled" class="notice">
-      <t-icon name="info-circle" />
+      <AppIcon name="info-circle" />
       <span>{{ t('memorySettings.workspaceDisabled') }}</span>
     </div>
 
@@ -53,11 +48,7 @@
           </p>
         </div>
         <div class="setting-control">
-          <t-switch
-            v-model="userEnabled"
-            :disabled="!settings || !settings.workspace_enabled"
-            @change="handleEnabledChange"
-          />
+          <Switch v-model="userEnabled" :disabled="!settings || !settings.workspace_enabled" @update:model-value="handleEnabledChange" />
         </div>
       </div>
     </div>
@@ -69,103 +60,68 @@
           <span class="list-count">{{ t('memorySettings.listCount', { count: totalAll }) }}</span>
         </div>
         <div class="list-actions">
-          <t-popup
-            v-model="addVisible"
-            trigger="click"
-            placement="bottom-end"
-            destroy-on-close
-            overlay-class-name="memory-add-popup-overlay"
-          >
-            <t-button size="small" variant="text" :disabled="!canWrite">
-              <template #icon><t-icon name="add" /></template>
+          <Popover v-model:open="addVisible">
+<PopoverTrigger as-child><Button variant="ghost" size="sm" :disabled="!canWrite"><AppIcon name="add" />
+              
               {{ t('memorySettings.add') }}
-            </t-button>
-            <template #content>
+            </Button></PopoverTrigger>
+<PopoverContent class="gs-ui w-auto p-1 memory-add-popup-overlay">
               <div class="add-popup" @click.stop>
                 <div class="add-popup-title">{{ t('memorySettings.addTitle') }}</div>
                 <label class="add-field">
                   <span class="add-label">{{ t('memorySettings.addKindLabel') }}</span>
-                  <t-select
-                    v-model="draftKind"
-                    size="small"
-                    :popup-props="{ overlayClassName: 'memory-add-kind-popup' }"
-                  >
-                    <t-option v-for="kind in kinds" :key="kind" :value="kind" :label="kindLabel(kind)" />
-                  </t-select>
+                  <GsSelect v-model="draftKind" size="sm" :options="kinds.map((kind) => ({ value: kind, label: kindLabel(kind) }))" />
                   <span class="add-kind-hint">{{ kindHint(draftKind) }}</span>
                 </label>
                 <label class="add-field">
                   <span class="add-label">{{ t('memorySettings.addContentLabel') }}</span>
-                  <t-textarea
-                    v-model="draftContent"
-                    :placeholder="t('memorySettings.addPlaceholder')"
-                    :maxlength="300"
-                    :autosize="{ minRows: 3, maxRows: 6 }"
-                  />
+                  <Textarea v-model="draftContent" :placeholder="t('memorySettings.addPlaceholder')" :maxlength="300" rows="3" class="max-h-[148px]" />
                 </label>
                 <div class="add-popup-footer">
-                  <t-button size="small" variant="outline" @click="addVisible = false">
+                  <Button variant="outline" size="sm" @click="addVisible = false">
                     {{ t('common.cancel') }}
-                  </t-button>
-                  <t-button size="small" theme="primary" :disabled="!draftContent.trim()" @click="handleCreate">
+                  </Button>
+                  <Button size="sm" :disabled="!draftContent.trim()" @click="handleCreate">
                     {{ t('memorySettings.add') }}
-                  </t-button>
+                  </Button>
                 </div>
               </div>
-            </template>
-          </t-popup>
-          <t-button size="small" variant="text" @click="handleExport">
-            <template #icon><t-icon name="download" /></template>
+            </PopoverContent>
+</Popover>
+          <Button variant="ghost" size="sm" @click="handleExport"><AppIcon name="download" />
+            
             {{ t('memorySettings.export') }}
-          </t-button>
-          <t-popconfirm
-            :content="t('memorySettings.consolidateConfirm')"
-            :confirm-btn="{ content: t('memorySettings.consolidate') }"
-            :cancel-btn="t('common.cancel')"
-            placement="bottom"
-            @confirm="handleConsolidate"
-          >
-            <t-button
-              size="small"
-              variant="text"
-              :loading="consolidating"
-              :disabled="!canWrite || totalAll === 0"
-            >
-              <template #icon><t-icon name="swap" /></template>
+          </Button>
+          <GsConfirm :content="t('memorySettings.consolidateConfirm')" :confirm-text="t('memorySettings.consolidate')" :cancel-text="t('common.cancel')" @confirm="handleConsolidate">
+            <Button variant="ghost" size="sm" :disabled="(!canWrite || totalAll === 0) || (consolidating)"><Spinner v-if="consolidating" /><AppIcon v-else name="swap" />
+              
               {{ t('memorySettings.consolidate') }}
-            </t-button>
-          </t-popconfirm>
-          <t-popconfirm
-            theme="danger"
-            :content="t('memorySettings.clearConfirm')"
-            :confirm-btn="{ content: t('memorySettings.clear'), theme: 'danger' }"
-            :cancel-btn="t('common.cancel')"
-            placement="left"
-            @confirm="handleClear"
-          >
-            <t-button size="small" theme="danger" variant="text" :disabled="totalAll === 0 && trackingCount === 0 && documentCount === 0">
-              <template #icon><t-icon name="delete" /></template>
+            </Button>
+          </GsConfirm>
+          <GsConfirm destructive :content="t('memorySettings.clearConfirm')" :confirm-text="t('memorySettings.clear')" :cancel-text="t('common.cancel')" @confirm="handleClear">
+            <Button variant="ghost" size="sm" :disabled="totalAll === 0 && trackingCount === 0 && documentCount === 0" class="text-destructive hover:text-destructive"><AppIcon name="delete" />
+              
               {{ t('memorySettings.clear') }}
-            </t-button>
-          </t-popconfirm>
+            </Button>
+          </GsConfirm>
         </div>
       </div>
 
       <MemoryPersonaPanel />
       <MemoryThemesPanel />
-      <t-tabs :value="tab" class="status-tabs" @change="handleTabChange">
-        <t-tab-panel v-for="value in tabs" :key="value" :value="value">
-          <template #label>
+      <Tabs :model-value="tab" class="status-tabs" @update:model-value="(v) => handleTabChange(String(v))">
+        <TabsList class="max-w-full justify-start overflow-x-auto">
+          <TabsTrigger v-for="value in tabs" :key="value" :value="value" class="status-tab-trigger flex-none">
             <span class="status-tab-label">
-              <t-icon :name="tabIcon(value)" size="14px" />
+              <AppIcon :name="tabIcon(value)" :size="14" />
               <span>{{ tabLabel(value) }}</span>
               <span class="status-tab-count">{{ tabCount(value) }}</span>
             </span>
-          </template>
-        </t-tab-panel>
-      </t-tabs>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
-      <t-loading :loading="loading" class="memory-results">
+      <div class="relative memory-results">
         <div v-if="listIsEmpty" class="empty">
           <p class="empty-title">
             {{ emptyTitle }}
@@ -187,29 +143,15 @@
               </div>
             </div>
             <div class="memory-actions">
-              <t-button
-                size="small"
-                theme="primary"
-                variant="text"
-                :disabled="!doc.knowledge_base_id"
-                :title="doc.knowledge_base_id ? t('memorySettings.openDocument') : t('memorySettings.openDocumentUnavailable')"
-                @click="handleOpenDocument(doc)"
-              >
-                <template #icon><t-icon name="jump" /></template>
+              <Button variant="ghost" size="sm" :disabled="!doc.knowledge_base_id" :title="doc.knowledge_base_id ? t('memorySettings.openDocument') : t('memorySettings.openDocumentUnavailable')" @click="handleOpenDocument(doc)" class="text-primary hover:text-primary"><AppIcon name="jump" />
+                
                 {{ t('memorySettings.openDocument') }}
-              </t-button>
-              <t-popconfirm
-                theme="danger"
-                :content="t('memorySettings.stopTrackingDocumentConfirm')"
-                :confirm-btn="{ content: t('memorySettings.stopTrackingDocument'), theme: 'danger' }"
-                :cancel-btn="t('common.cancel')"
-                placement="left"
-                @confirm="handleStopTrackingDocument(doc)"
-              >
-                <t-button size="small" theme="default" variant="text">
+              </Button>
+              <GsConfirm destructive :content="t('memorySettings.stopTrackingDocumentConfirm')" :confirm-text="t('memorySettings.stopTrackingDocument')" :cancel-text="t('common.cancel')" @confirm="handleStopTrackingDocument(doc)">
+                <Button variant="ghost" size="sm">
                   {{ t('memorySettings.stopTrackingDocument') }}
-                </t-button>
-              </t-popconfirm>
+                </Button>
+              </GsConfirm>
             </div>
           </li>
         </ul>
@@ -218,7 +160,7 @@
             <div class="memory-main">
               <p class="memory-content">{{ topic.topic }}</p>
               <div class="topic-progress">
-                <t-progress :percentage="topicProgress(topic)" size="small" :label="false" />
+                <Progress :model-value="topicProgress(topic)" class="h-1.5" />
                 <span>{{ topicProgressText(topic) }}</span>
               </div>
               <div class="memory-meta">
@@ -234,28 +176,15 @@
               </div>
             </div>
             <div class="memory-actions">
-              <t-button
-                size="small"
-                theme="primary"
-                variant="text"
-                :disabled="!canWrite"
-                @click="handlePromoteTopic(topic)"
-              >
-                <template #icon><t-icon name="star" /></template>
+              <Button variant="ghost" size="sm" :disabled="!canWrite" @click="handlePromoteTopic(topic)" class="text-primary hover:text-primary"><AppIcon name="star" />
+                
                 {{ t('memorySettings.promoteTopic') }}
-              </t-button>
-              <t-popconfirm
-                theme="danger"
-                :content="t('memorySettings.dismissTopicConfirm')"
-                :confirm-btn="{ content: t('memorySettings.dismissTopic'), theme: 'danger' }"
-                :cancel-btn="t('common.cancel')"
-                placement="left"
-                @confirm="handleDismissTopic(topic)"
-              >
-                <t-button size="small" theme="default" variant="text">
+              </Button>
+              <GsConfirm destructive :content="t('memorySettings.dismissTopicConfirm')" :confirm-text="t('memorySettings.dismissTopic')" :cancel-text="t('common.cancel')" @confirm="handleDismissTopic(topic)">
+                <Button variant="ghost" size="sm">
                   {{ t('memorySettings.dismissTopic') }}
-                </t-button>
-              </t-popconfirm>
+                </Button>
+              </GsConfirm>
             </div>
           </li>
         </ul>
@@ -280,47 +209,27 @@
             </div>
             <div class="memory-actions">
               <template v-if="item.status === 'pending'">
-                <t-button
-                  size="small"
-                  theme="primary"
-                  variant="text"
-                  :disabled="!canWrite"
-                  @click="handleConfirm(item)"
-                >
-                  <template #icon><t-icon name="check" /></template>
+                <Button variant="ghost" size="sm" :disabled="!canWrite" @click="handleConfirm(item)" class="text-primary hover:text-primary"><AppIcon name="check" />
+                  
                   {{ t('memorySettings.confirmGuess') }}
-                </t-button>
-                <t-button size="small" theme="default" variant="text" @click="handleReject(item)">
-                  <template #icon><t-icon name="close" /></template>
+                </Button>
+                <Button variant="ghost" size="sm" @click="handleReject(item)"><AppIcon name="close" />
+                  
                   {{ t('memorySettings.rejectGuess') }}
-                </t-button>
+                </Button>
               </template>
-              <t-popup
-                v-if="item.status === 'active'"
-                :visible="editingId === item.id"
-                trigger="click"
-                placement="bottom-right"
-                destroy-on-close
-                @visible-change="(visible: boolean) => { if (visible) startEdit(item); else editingId = '' }"
-              >
-                <t-button
-                  size="small"
-                  theme="default"
-                  variant="text"
-                  shape="square"
-                  :disabled="!canWrite"
-                  :title="t('common.edit')"
-                  :aria-label="t('common.edit')"
-                >
-                  <template #icon><t-icon name="edit" /></template>
-                </t-button>
-                <template #content>
+              <Popover v-if="item.status === 'active'" :open="editingId === item.id" @update:open="(visible: boolean) => { if (visible) startEdit(item); else editingId = '' }">
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :disabled="!canWrite" :title="t('common.edit')" :aria-label="t('common.edit')"><AppIcon name="edit" />
+                  
+                </Button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1">
                   <div class="memory-edit-popup" @click.stop @keydown.esc="editingId = ''">
                     <div class="memory-edit-title">{{ t('common.edit') }}</div>
-                    <t-textarea
+                    <Textarea
                       v-model="editingContent"
                       :aria-label="t('memorySettings.addContentLabel')"
-                      :autosize="{ minRows: 3, maxRows: 8 }"
+                      rows="3"
+                      class="max-h-[192px]"
                       autofocus
                       @keydown.enter.ctrl.prevent="handleSaveEdit(item)"
                       @keydown.enter.meta.prevent="handleSaveEdit(item)"
@@ -328,65 +237,59 @@
                     <div class="memory-edit-footer">
                       <span class="memory-edit-kind">{{ kindLabel(item.kind) }}</span>
                       <div class="memory-edit-actions">
-                        <t-button size="small" theme="default" variant="text" @click="editingId = ''">
+                        <Button variant="ghost" size="sm" @click="editingId = ''">
                           {{ t('common.cancel') }}
-                        </t-button>
-                        <t-button size="small" theme="primary" :disabled="!editingContent.trim()"
-                          @click="handleSaveEdit(item)">
+                        </Button>
+                        <Button size="sm" :disabled="!editingContent.trim()" @click="handleSaveEdit(item)">
                           {{ t('common.save') }}
-                        </t-button>
+                        </Button>
                       </div>
                     </div>
                   </div>
-                </template>
-              </t-popup>
+                </PopoverContent>
+</Popover>
               <!-- Rejecting a guess already drops it and remembers the refusal, so a
                    delete button on a pending row is a weaker duplicate of "No". -->
-              <t-popconfirm
-                v-if="item.status !== 'pending'"
-                theme="danger"
-                :content="t('memorySettings.deleteConfirm')"
-                :confirm-btn="{ content: t('common.delete'), theme: 'danger' }"
-                :cancel-btn="t('common.cancel')"
-                placement="left"
-                @confirm="handleDelete(item)"
-              >
-                <t-button
-                  size="small"
-                  theme="danger"
-                  variant="text"
-                  shape="square"
-                  :style="{ visibility: editingId === item.id ? 'hidden' : undefined }"
-                  :title="t('common.delete')"
-                >
-                  <template #icon><t-icon name="delete" /></template>
-                </t-button>
-              </t-popconfirm>
+              <GsConfirm v-if="item.status !== 'pending'" destructive :content="t('memorySettings.deleteConfirm')" :confirm-text="t('common.delete')" :cancel-text="t('common.cancel')" @confirm="handleDelete(item)">
+                <Button variant="ghost" size="icon-sm" :style="{ visibility: editingId === item.id ? 'hidden' : undefined }" :title="t('common.delete')" class="text-destructive hover:text-destructive"><AppIcon name="delete" />
+                  
+                </Button>
+              </GsConfirm>
             </div>
           </li>
         </ul>
-      </t-loading>
+      <div v-if="loading" class="absolute inset-0 z-[1] grid place-items-center bg-background/60"><Spinner /></div></div>
 
-      <t-pagination
+      <GsPagination
         v-if="listTotal > pageSize"
         class="memory-pagination"
+        :page="page"
         :total="listTotal"
         :page-size="pageSize"
-        :current="page"
-        :show-jumper="false"
-        :show-page-size="false"
-        @current-change="handlePageChange"
+        @update:page="handlePageChange"
       />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import GsPagination from '@/components/gs/GsPagination.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Progress } from '@/components/ui/progress'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import MemoryThemesPanel from '@/views/settings/MemoryThemesPanel.vue'
 import MemoryPersonaPanel from '@/views/settings/MemoryPersonaPanel.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import {
   clearMemoryItems,
@@ -679,27 +582,27 @@ const reload = async () => {
 const handlePromoteTopic = async (topic: MemoryTopic) => {
   try {
     await promoteMemoryTopic(topic.id)
-    MessagePlugin.success(t('memorySettings.promoteSuccess'))
+    toast.success(t('memorySettings.promoteSuccess'))
     tab.value = 'active'
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('memorySettings.promoteFailed'))
+    toast.error(error?.message || t('memorySettings.promoteFailed'))
   }
 }
 
 const handleDismissTopic = async (topic: MemoryTopic) => {
   try {
     await deleteMemoryTopic(topic.id)
-    MessagePlugin.success(t('memorySettings.dismissSuccess'))
+    toast.success(t('memorySettings.dismissSuccess'))
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('memorySettings.dismissFailed'))
+    toast.error(error?.message || t('memorySettings.dismissFailed'))
   }
 }
 
 const handleOpenDocument = (doc: MemoryDoc) => {
   if (!doc.knowledge_base_id) {
-    MessagePlugin.warning(t('memorySettings.openDocumentUnavailable'))
+    toast.warning(t('memorySettings.openDocumentUnavailable'))
     return
   }
   router.push({
@@ -712,30 +615,30 @@ const handleOpenDocument = (doc: MemoryDoc) => {
 const handleStopTrackingDocument = async (doc: MemoryDoc) => {
   try {
     await deleteMemoryDocument(doc.id)
-    MessagePlugin.success(t('memorySettings.stopTrackingDocumentSuccess'))
+    toast.success(t('memorySettings.stopTrackingDocumentSuccess'))
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('memorySettings.stopTrackingDocumentFailed'))
+    toast.error(error?.message || t('memorySettings.stopTrackingDocumentFailed'))
   }
 }
 
 const handleConfirm = async (item: MemoryItem) => {
   try {
     await confirmMemoryItem(item.id)
-    MessagePlugin.success(t('memorySettings.confirmSuccess'))
+    toast.success(t('memorySettings.confirmSuccess'))
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('memorySettings.confirmFailed'))
+    toast.error(error?.message || t('memorySettings.confirmFailed'))
   }
 }
 
 const handleReject = async (item: MemoryItem) => {
   try {
     await rejectMemoryItem(item.id)
-    MessagePlugin.success(t('memorySettings.rejectSuccess'))
+    toast.success(t('memorySettings.rejectSuccess'))
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('memorySettings.rejectFailed'))
+    toast.error(error?.message || t('memorySettings.rejectFailed'))
   }
 }
 
@@ -754,12 +657,12 @@ const handleEnabledChange = async (value: boolean) => {
     const response = await updateMemoryEnabled(value)
     settings.value = response.data
     userEnabled.value = response.data.user_enabled
-    MessagePlugin.success(
+    toast.success(
       value ? t('memorySettings.toasts.enabled') : t('memorySettings.toasts.disabled'),
     )
   } catch (error: any) {
     userEnabled.value = !value
-    MessagePlugin.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
   }
 }
 
@@ -777,9 +680,9 @@ const handleCreate = async () => {
     tab.value = 'active'
     await reload()
     await loadSettings()
-    MessagePlugin.success(t('memorySettings.toasts.added'))
+    toast.success(t('memorySettings.toasts.added'))
   } catch (error: any) {
-    MessagePlugin.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
   }
 }
 
@@ -796,9 +699,9 @@ const handleSaveEdit = async (item: MemoryItem) => {
     await updateMemoryItem(item.id, { content, importance: editingImportance.value })
     editingId.value = ''
     await Promise.all([loadItems(), loadCounts()])
-    MessagePlugin.success(t('memorySettings.toasts.updated'))
+    toast.success(t('memorySettings.toasts.updated'))
   } catch (error: any) {
-    MessagePlugin.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
   }
 }
 
@@ -807,9 +710,9 @@ const handleDelete = async (item: MemoryItem) => {
     await deleteMemoryItem(item.id)
     await Promise.all([loadItems(), loadCounts()])
     await loadSettings()
-    MessagePlugin.success(t('memorySettings.toasts.deleted'))
+    toast.success(t('memorySettings.toasts.deleted'))
   } catch (error: any) {
-    MessagePlugin.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
   }
 }
 
@@ -818,9 +721,9 @@ const handleClear = async () => {
     const response = await clearMemoryItems()
     await reload()
     await loadSettings()
-    MessagePlugin.success(t('memorySettings.toasts.cleared', { count: response.removed || 0 }))
+    toast.success(t('memorySettings.toasts.cleared', { count: response.removed || 0 }))
   } catch (error: any) {
-    MessagePlugin.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
   }
 }
 
@@ -840,7 +743,7 @@ const handleConsolidate = async () => {
     const response = await consolidateMemory()
     const result = response.data
     if (result?.merged || result?.demoted || result?.expired) {
-      MessagePlugin.success(
+      toast.success(
         t('memorySettings.consolidateSuccess', {
           merged: result.merged || 0,
           demoted: result.demoted || 0,
@@ -850,13 +753,13 @@ const handleConsolidate = async () => {
     } else if (result?.skipped === 'model_unavailable') {
       // Nothing merged because nothing could be judged, which is a problem to
       // fix rather than a tidy store.
-      MessagePlugin.warning(t('memorySettings.consolidateModelUnavailable'))
+      toast.warning(t('memorySettings.consolidateModelUnavailable'))
     } else {
-      MessagePlugin.info(t(consolidateSkipMessage[result?.skipped ?? ''] ?? 'memorySettings.consolidateNothing'))
+      toast.info(t(consolidateSkipMessage[result?.skipped ?? ''] ?? 'memorySettings.consolidateNothing'))
     }
     await reload()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('memorySettings.consolidateFailed'))
+    toast.error(error?.message || t('memorySettings.consolidateFailed'))
   } finally {
     consolidating.value = false
   }
@@ -875,7 +778,7 @@ const handleExport = async () => {
     link.click()
     URL.revokeObjectURL(url)
   } catch (error: any) {
-    MessagePlugin.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
+    toast.error(t('memorySettings.toasts.saveFailed', { message: error?.message || '' }))
   }
 }
 
@@ -1002,62 +905,16 @@ onMounted(async () => {
   gap: 8px;
   flex-wrap: wrap;
 
-  :deep(.t-button) { .settings-list-action(); }
-  :deep(.t-button--theme-danger) {
-    color: var(--td-error-color);
-    .t-icon { color: inherit; }
-  }
 }
 
 .status-tabs {
   flex-shrink: 0;
   margin-top: 0;
 
-  :deep(.t-tabs__header) {
-    margin: 0;
-    background: transparent;
-  }
-
-  :deep(.t-tabs__nav-item) {
-    font-size: var(--app-text-md);
-  }
-
   .status-tab-label {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-  }
-
-  /* Spacing must live in padding, not margin: TDesign sums item widths
-     (excluding margin) to place the active underline. */
-  :deep(.t-tabs__nav-item-wrapper) {
-    padding: 0 12px;
-    margin: 0;
-  }
-
-  :deep(.t-tabs__bar + .t-tabs__nav-item .t-tabs__nav-item-wrapper) {
-    padding-left: 0;
-  }
-
-  :deep(.t-tabs__bar) {
-    height: 2px;
-  }
-
-  :deep(.t-tabs__nav-scroll) {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  :deep(.t-tabs__operations) {
-    display: none;
-  }
-
-  :deep(.t-tabs__content) {
-    display: none;
-  }
-
-  :deep(.t-tabs__nav-container) {
-    padding: 0;
   }
 }
 
@@ -1074,7 +931,7 @@ onMounted(async () => {
   font-variant-numeric: tabular-nums;
 }
 
-.status-tabs :deep(.t-is-active) .status-tab-count {
+.status-tabs :deep([data-state='active']) .status-tab-count {
   background: var(--td-brand-color-light);
   color: var(--td-brand-color);
 }
@@ -1146,7 +1003,7 @@ onMounted(async () => {
   margin: 6px 0 4px;
   max-width: 360px;
 
-  :deep(.t-progress) {
+  [data-slot='progress'] {
     flex: 1;
     min-width: 80px;
   }
@@ -1167,7 +1024,7 @@ onMounted(async () => {
   flex-direction: column;
   gap: 12px;
 
-  :deep(.t-textarea__inner) {
+  :deep(textarea) {
     border-radius: var(--app-radius-sm);
     font-size: var(--app-text-base);
     line-height: 1.6;
@@ -1231,23 +1088,10 @@ onMounted(async () => {
 }
 </style>
 
-<!-- t-popup renders into body, so the add form and usage popover have to be styled globally. -->
+<!-- Popover and HoverCard render into body, so the add form and usage popover have to be styled globally. -->
 <style lang="less">
 .memory-usage-popup-overlay {
   z-index: 3050 !important;
-
-  .t-popup__content {
-    padding: 0 !important;
-    width: 380px;
-    max-width: calc(100vw - 24px);
-    border-radius: var(--app-radius-xl) !important;
-    background: var(--td-bg-color-container) !important;
-    border: 0.5px solid var(--td-component-stroke) !important;
-    box-shadow:
-      0 0 0 0.5px rgba(0, 0, 0, 0.03),
-      0 2px 4px rgba(0, 0, 0, 0.04),
-      0 8px 24px rgba(0, 0, 0, 0.1) !important;
-  }
 
   .usage-popup {
     padding: 14px 16px 12px;
@@ -1294,14 +1138,6 @@ onMounted(async () => {
   }
 }
 
-:root[theme-mode='dark'] .memory-usage-popup-overlay .t-popup__content {
-  background: rgba(36, 36, 36, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.05),
-    0 2px 4px rgba(0, 0, 0, 0.12),
-    0 8px 32px rgba(0, 0, 0, 0.28) !important;
-}
 
 .memory-add-popup-overlay {
   z-index: 3050;

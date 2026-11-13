@@ -86,8 +86,8 @@ async function fixture(options: {
       if (name === 'vue') return require('vue')
       if (name === 'vue-i18n') return { useI18n: () => ({ t: (key: string) => key, te: () => false, locale: { value: 'en-US' } }) }
       if (name === '@/stores/ui') return { useUIStore: () => ({}) }
-      if (name === 'tdesign-vue-next') return {
-        MessagePlugin: Object.fromEntries(['success', 'error', 'warning', 'info'].map(key => [key, (text: string) => toasts.push(text)])),
+      if (name === 'vue-sonner') return {
+        toast: Object.fromEntries(['success', 'error', 'warning', 'info'].map(key => [key, (text: string) => toasts.push(text)])),
       }
       if (name === '@/api/initialization') return {
         checkRemoteModel: check, testEmbeddingModel: check, checkRerankModel: check, checkASRModel: check,
@@ -132,7 +132,6 @@ async function fixture(options: {
   if (!options.draft) {
     Object.assign(vm.formData, { modelName: 'draft-model', baseUrl: 'https://example.com/v1', apiKey: options.edit ? '' : 'draft-key' })
   }
-  vm.formRef = { validate: async () => true }
   await nextTick()
   return { vm, props, requests, saves, toasts, visibility, resolves, catalogEvents, catalogRequests, close: () => app.unmount() }
 }
@@ -245,8 +244,6 @@ for (const type of ['chat', 'embedding', 'rerank', 'vllm', 'asr']) {
       f.vm.catalogFilled = { contextWindow: 64000 }
       f.vm.advancedOpen = true
       f.vm.saveError = 'old error'
-      let cleared = 0
-      f.vm.formRef = { clearValidate: () => { cleared++ } }
 
       await f.vm.selectModelType(type)
       await nextTick()
@@ -270,7 +267,6 @@ for (const type of ['chat', 'embedding', 'rerank', 'vllm', 'asr']) {
         assert.equal(f.vm[field], false, field)
       }
       for (const field of ['remoteMessage', 'dimensionMessage', 'saveError']) assert.equal(f.vm[field], '', field)
-      assert.ok(cleared > 0)
     } finally { f.close() }
   })
 }
@@ -530,7 +526,7 @@ test('failed saves retain draft and drawer, show the error and allow a successfu
 test('failed form validation prevents persistence and leaves the drawer open', async () => {
   const f = await fixture()
   try {
-    f.vm.formRef = { validate: async () => ({ modelName: [{ result: false }] }) }
+    f.vm.formData.modelName = '   '
     await f.vm.handleConfirm()
     assert.equal(f.saves.length, 0)
     assert.equal(f.props.visible, true)
@@ -566,7 +562,7 @@ for (const edit of [false, true]) {
       currentModelType: { value: 'chat' }, editingModel: { value: edit ? { id: 'saved-model' } : null },
       getModelType: () => 'KnowledgeQA', t: (key: string) => key,
       createModel: api, updateModelAPI: api,
-      MessagePlugin: { success() {}, error() {}, warning() {} }, loadModels: async () => {},
+      toast: { success() {}, error() {}, warning() {} }, loadModels: async () => {},
     })
     const valid = { modelName: 'model', source: 'remote', baseUrl: 'https://example.com/v1' }
     await assert.rejects(save(valid), /API rejected/)
@@ -889,7 +885,7 @@ test('parent save serializes extra_config, spec.compat and max_output_tokens fro
     currentModelType: { value: 'chat' }, editingModel: { value: null },
     getModelType: () => 'KnowledgeQA', t: (key: string) => key,
     createModel: async (data: any) => { payloads.push(data) }, updateModelAPI: async () => {},
-    MessagePlugin: { success() {}, error() {}, warning() {} }, loadModels: async () => {},
+    toast: { success() {}, error() {}, warning() {} }, loadModels: async () => {},
   })
   await save({
     modelName: 'gpt-5', source: 'remote', baseUrl: 'https://api.openai.com/v1', provider: 'openai',
@@ -919,7 +915,7 @@ test('parent save sends an empty extra_config so cleared vendor fields really cl
     getModelType: () => 'KnowledgeQA', t: (key: string) => key,
     createModel: async (data: any) => { creates.push(data) },
     updateModelAPI: async (_id: string, data: any) => { updates.push(data) },
-    MessagePlugin: { success() {}, error() {}, warning() {} }, loadModels: async () => {},
+    toast: { success() {}, error() {}, warning() {} }, loadModels: async () => {},
   })
   await save({
     modelName: 'gpt-5', source: 'remote', baseUrl: 'https://api.openai.com/v1', provider: 'openai',
@@ -1214,10 +1210,10 @@ test('every vendor-declared string in the form goes through a locale resolver', 
   // Options: scope to the extra-field select, because `opt` is also the loop
   // variable of the model-type list and the catalog model list, whose labels
   // come from i18n and from the catalog's own names.
-  const optionLoop = /v-for="opt in \(field\.options \|\| \[\]\)"[^>]*/.exec(template)
-  assert.ok(optionLoop, 'the extra-field select should loop over field.options')
+  const optionLoop = /\(field\.options \|\| \[\]\)\.map\(\(opt\) => \(\{[^}]*\}\)\)/.exec(template)
+  assert.ok(optionLoop, 'the extra-field select should map over field.options')
   assert.match(
-    optionLoop[0], /:label="extraFieldDisplayOptionLabel\(opt\)"/,
+    optionLoop[0], /label: extraFieldDisplayOptionLabel\(opt\)/,
     'extra-field option labels must resolve the locale',
   )
 

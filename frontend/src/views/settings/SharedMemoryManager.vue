@@ -1,49 +1,36 @@
 <template>
   <div class="shared-memory-manager">
     <div class="manager-toolbar">
-      <t-radio-group v-model="scope" variant="default-filled" @change="reload">
-        <t-radio-button v-for="s in availableScopes" :key="s" :value="s">
+      <ToggleGroup type="single" variant="outline" size="sm" :model-value="scope" @update:model-value="(v) => { if (v) { scope = v as typeof scope; reload(); } }">
+        <ToggleGroupItem v-for="s in availableScopes" :key="s" :value="s" class="px-3">
           {{ t(`sharedMemory.scopes.${s}`) }}
-        </t-radio-button>
-      </t-radio-group>
-      <t-select
-        v-if="scope === 'agent'"
-        v-model="agentId"
-        :options="agentOptions"
-        :placeholder="t('sharedMemory.chooseAgent')"
-        filterable
-        style="width: 240px;"
-        @change="reload"
-      />
-      <t-radio-group v-model="status" size="small" @change="reload">
-        <t-radio-button value="active">{{ t('sharedMemory.statusActive') }}</t-radio-button>
-        <t-radio-button value="pending">
+        </ToggleGroupItem>
+      </ToggleGroup>
+      <GsSearchSelect v-if="scope === 'agent'" v-model="agentId" :options="agentOptions" :placeholder="t('sharedMemory.chooseAgent')" @update:model-value="reload" />
+      <ToggleGroup type="single" variant="outline" size="sm" :model-value="status" @update:model-value="(v) => { if (v) { status = v as typeof status; reload(); } }">
+        <ToggleGroupItem value="active" class="px-3">{{ t('sharedMemory.statusActive') }}</ToggleGroupItem>
+        <ToggleGroupItem value="pending" class="px-3">
           {{ t('sharedMemory.statusPending') }}
-          <t-tag v-if="pendingCount > 0" size="small" theme="warning" variant="light" class="count-tag">
+          <Badge variant="warning" v-if="pendingCount > 0" class="count-tag">
             {{ pendingCount }}
-          </t-tag>
-        </t-radio-button>
-        <t-radio-button value="archived">{{ t('sharedMemory.statusArchived') }}</t-radio-button>
-      </t-radio-group>
+          </Badge>
+        </ToggleGroupItem>
+        <ToggleGroupItem value="archived" class="px-3">{{ t('sharedMemory.statusArchived') }}</ToggleGroupItem>
+      </ToggleGroup>
     </div>
 
     <p v-if="scope === 'agent' && !agentId" class="hint">{{ t('sharedMemory.pickAgentHint') }}</p>
 
     <template v-else>
       <div v-if="status === 'active'" class="add-row">
-        <t-select v-model="draft.kind" :options="kindOptions" style="width: 160px;" />
-        <t-input
-          v-model="draft.content"
-          :placeholder="t(`sharedMemory.addPlaceholder.${scope}`)"
-          :maxlength="300"
-          @enter="add"
-        />
-        <t-button theme="primary" :loading="adding" :disabled="!draft.content.trim()" @click="add">
+        <GsSelect v-model="draft.kind" :options="kindOptions" />
+        <Input v-model="draft.content" :placeholder="t(`sharedMemory.addPlaceholder.${scope}`)" :maxlength="300" @keydown.enter="add" />
+        <Button :disabled="(!draft.content.trim()) || (adding)" @click="add"><Spinner v-if="adding" />
           {{ t('sharedMemory.add') }}
-        </t-button>
+        </Button>
       </div>
 
-      <t-loading :loading="loading" size="small">
+      <div class="relative">
         <EmptyState
           v-if="!loading && items.length === 0"
           compact
@@ -53,46 +40,55 @@
         <ul v-else class="item-list">
           <li v-for="item in items" :key="item.id" class="item">
             <div class="item-body">
-              <t-tag size="small" variant="light">{{ t(`sharedMemory.kinds.${item.kind}`) }}</t-tag>
+              <Badge variant="secondary">{{ t(`sharedMemory.kinds.${item.kind}`) }}</Badge>
               <span v-if="editingId !== item.id" class="item-content">{{ item.content }}</span>
-              <t-input v-else v-model="editContent" :maxlength="300" @enter="saveEdit(item)" />
+              <Input v-model="editContent" v-else :maxlength="300" @keydown.enter="saveEdit(item)" />
               <span class="item-meta">{{ originLabel(item) }}</span>
             </div>
             <div class="item-actions">
               <template v-if="status === 'pending'">
-                <t-button size="small" theme="primary" variant="outline" @click="confirm(item)">
+                <Button variant="outline" size="sm" @click="confirm(item)" class="border-primary text-primary hover:text-primary">
                   {{ t('sharedMemory.approve') }}
-                </t-button>
-                <t-button size="small" theme="danger" variant="text" @click="reject(item)">
+                </Button>
+                <Button variant="ghost" size="sm" @click="reject(item)" class="text-destructive hover:text-destructive">
                   {{ t('sharedMemory.reject') }}
-                </t-button>
+                </Button>
               </template>
               <template v-else-if="editingId === item.id">
-                <t-button size="small" theme="primary" @click="saveEdit(item)">{{ t('common.save') }}</t-button>
-                <t-button size="small" variant="text" @click="editingId = ''">{{ t('common.cancel') }}</t-button>
+                <Button size="sm" @click="saveEdit(item)">{{ t('common.save') }}</Button>
+                <Button variant="ghost" size="sm" @click="editingId = ''">{{ t('common.cancel') }}</Button>
               </template>
               <template v-else>
-                <t-button size="small" variant="text" shape="square" :title="t('common.edit')" @click="startEdit(item)">
-                  <template #icon><t-icon name="edit" /></template>
-                </t-button>
-                <t-popconfirm :content="t('sharedMemory.deleteConfirm')" @confirm="remove(item)">
-                  <t-button size="small" variant="text" theme="danger" shape="square" :title="t('common.delete')">
-                    <template #icon><t-icon name="delete" /></template>
-                  </t-button>
-                </t-popconfirm>
+                <Button variant="ghost" size="icon-sm" :title="t('common.edit')" @click="startEdit(item)"><AppIcon name="edit" />
+                  
+                </Button>
+                <GsConfirm :content="t('sharedMemory.deleteConfirm')" @confirm="remove(item)">
+                  <Button variant="ghost" size="icon-sm" :title="t('common.delete')" class="text-destructive hover:text-destructive"><AppIcon name="delete" />
+                    
+                  </Button>
+                </GsConfirm>
               </template>
             </div>
           </li>
         </ul>
-      </t-loading>
+      <div v-if="loading" class="absolute inset-0 z-[1] grid place-items-center bg-background/60"><Spinner /></div></div>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import {
   confirmSharedMemoryItem,
   createSharedMemoryItem,
@@ -158,7 +154,7 @@ async function reload() {
     pendingCount.value = pending.total || 0
   } catch (err) {
     items.value = []
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     loading.value = false
   }
@@ -176,7 +172,7 @@ async function add() {
     draft.content = ''
     await reload()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   } finally {
     adding.value = false
   }
@@ -195,7 +191,7 @@ async function saveEdit(item: MemoryItem) {
     })
     await reload()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 
@@ -204,17 +200,17 @@ async function remove(item: MemoryItem) {
     await deleteSharedMemoryItem(scope.value, ref_.value, item.id)
     await reload()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 
 async function confirm(item: MemoryItem) {
   try {
     await confirmSharedMemoryItem(scope.value, ref_.value, item.id)
-    MessagePlugin.success(t('sharedMemory.approved'))
+    toast.success(t('sharedMemory.approved'))
     await reload()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 
@@ -223,7 +219,7 @@ async function reject(item: MemoryItem) {
     await rejectSharedMemoryItem(scope.value, ref_.value, item.id)
     await reload()
   } catch (err) {
-    MessagePlugin.error(errorMessage(err))
+    toast.error(errorMessage(err))
   }
 }
 

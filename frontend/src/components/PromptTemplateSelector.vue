@@ -1,32 +1,24 @@
 <template>
-  <div class="prompt-template-selector" :class="{ 'position-corner': position === 'corner' }">
+  <div class="gs-ui prompt-template-selector" :class="{ 'position-corner': position === 'corner' }">
     <div class="template-btn-group">
       <!-- 恢复默认按钮 -->
-      <t-button
-        variant="text"
-        size="small"
-        class="template-default-btn"
-        :loading="resettingDefault"
-        @click="handleResetToDefault"
-      >
-        <t-icon name="rollback" />
+      <Button variant="ghost" size="sm" :disabled="resettingDefault" @click="handleResetToDefault" class="template-default-btn"><Spinner v-if="resettingDefault" />
+        <AppIcon name="rollback" />
         <span>{{ $t('promptTemplate.resetDefault') }}</span>
-      </t-button>
+      </Button>
       <!-- 选择模板按钮 -->
-      <t-popup
-        v-if="showTemplatePicker"
-        trigger="click"
-        placement="top-right"
-        :visible="popupVisible"
-        @visible-change="handleVisibleChange"
-      >
-        <template #content>
+      <Popover v-if="showTemplatePicker" :open="popupVisible" @update:open="handleVisibleChange">
+<PopoverTrigger as-child><Button variant="outline" size="sm" :disabled="loading" class="template-trigger-btn"><Spinner v-if="loading" />
+          <AppIcon name="view-module" />
+          <span>{{ $t('promptTemplate.useTemplate') }}</span>
+        </Button></PopoverTrigger>
+<PopoverContent side="top" align="end" class="gs-ui w-auto p-1">
           <div class="template-popup">
             <div class="template-header">
               <span class="template-title">{{ $t('promptTemplate.selectTemplate') }}</span>
             </div>
             <div v-if="loading" class="template-loading">
-              <t-loading size="small" />
+              <Spinner />
             </div>
             <div v-else-if="templates.length === 0" class="template-empty">
               {{ $t('promptTemplate.noTemplates') }}
@@ -44,11 +36,11 @@
                     {{ $t('promptTemplate.default') }}
                   </span>
                   <span v-if="template.has_knowledge_base" class="template-tag kb-tag">
-                    <t-icon name="folder" size="12px" />
+                    <AppIcon name="folder" :size="12" />
                     {{ $t('promptTemplate.withKnowledgeBase') }}
                   </span>
                   <span v-if="template.has_web_search" class="template-tag web-tag">
-                    <t-icon name="internet" size="12px" />
+                    <AppIcon name="internet" :size="12" />
                     {{ $t('promptTemplate.withWebSearch') }}
                   </span>
                 </div>
@@ -56,22 +48,17 @@
               </div>
             </div>
           </div>
-        </template>
-        <t-button
-          variant="outline"
-          size="small"
-          class="template-trigger-btn"
-          :loading="loading"
-        >
-          <t-icon name="view-module" />
-          <span>{{ $t('promptTemplate.useTemplate') }}</span>
-        </t-button>
-      </t-popup>
+        </PopoverContent>
+</Popover>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PromptTemplate, PromptTemplatesConfig } from '@/api/system';
@@ -240,16 +227,10 @@ onMounted(() => {
     color: var(--td-brand-color);
   }
   
-  :deep(.t-button__text) {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-  }
-  
-  :deep(.t-icon) {
-    font-size: var(--app-text-base);
+  :deep(svg) {
+    width: var(--app-text-base);
+    height: var(--app-text-base);
     vertical-align: middle;
-    line-height: 1;
   }
 }
 
@@ -270,15 +251,8 @@ onMounted(() => {
     background: var(--td-bg-color-secondarycontainer);
   }
   
-  :deep(.t-button__text) {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  
-  :deep(.t-icon) {
+  :deep(svg) {
     vertical-align: middle;
-    line-height: 1;
   }
 }
 

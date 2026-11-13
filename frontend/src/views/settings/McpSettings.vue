@@ -1,5 +1,5 @@
 <template>
-  <div class="mcp-settings">
+  <div class="gs-ui mcp-settings">
     <div class="section-header">
       <h2>{{ $t('mcpSettings.title') }}</h2>
       <p class="section-description">
@@ -8,26 +8,23 @@
     </div>
 
     <div v-if="loading" class="loading-container">
-      <t-loading :text="$t('common.loading')" />
+      <Spinner />
     </div>
 
     <template v-else>
       <Teleport to="#toolbox-toolbar" defer>
-        <t-input v-if="services.length > 0" v-model="query" class="list-search" :placeholder="$t('menu.search')"
-          :aria-label="$t('menu.search')" clearable>
-          <template #prefix-icon><t-icon name="search" size="16px" /></template>
-        </t-input>
+        <GsSearchInput v-if="services.length > 0" v-model="query" class="list-search" :placeholder="$t('menu.search')" />
       </Teleport>
       <div v-if="services.length === 0 && !authStore.hasRole('admin')" class="empty-state">
-        <t-empty :description="$t('mcpSettings.empty')" />
+        <Empty><EmptyDescription>{{ $t('mcpSettings.empty') }}</EmptyDescription></Empty>
       </div>
 
       <div v-else-if="services.length > 0 && filteredServices.length === 0" class="empty-state">
-        <t-empty :description="$t('common.noResult')" />
-        <t-button variant="outline" @click="query = ''">{{ $t('common.clear') }}</t-button>
-        <t-button v-if="authStore.hasRole('admin')" variant="text" @click="handleAdd">
+        <Empty><EmptyDescription>{{ $t('common.noResult') }}</EmptyDescription></Empty>
+        <Button variant="outline" @click="query = ''">{{ $t('common.clear') }}</Button>
+        <Button variant="ghost" v-if="authStore.hasRole('admin')" @click="handleAdd">
           {{ $t('mcpSettings.addService') }}
-        </t-button>
+        </Button>
       </div>
       <div v-else class="services-grid">
         <article v-for="service in filteredServices" :key="service.id" class="service-card">
@@ -35,19 +32,19 @@
             <div class="service-card__body">
               <div class="service-card__header">
                 <div class="service-card__badge" aria-hidden="true">
-                  <t-icon name="tools" size="14px" />
+                  <AppIcon name="tools" :size="14" />
                 </div>
                 <h3 class="service-card__title" :title="service.name">{{ service.name }}</h3>
                 <span v-if="service.is_builtin" class="service-card__builtin">{{ $t('mcpSettings.builtin') }}</span>
                 <div v-if="authStore.hasRole('admin')" class="service-card__actions">
                   <button type="button" class="service-card__icon-btn" :title="$t('common.edit')"
                     :aria-label="`${service.name} · ${$t('common.edit')}`" @click="handleEdit(service)">
-                    <t-icon name="edit" size="14px" />
+                    <AppIcon name="edit" :size="14" />
                   </button>
                   <button v-if="!service.is_builtin" type="button" class="service-card__icon-btn service-card__icon-btn--danger"
                     :disabled="togglingIds.has(service.id)" :title="$t('common.delete')"
                     :aria-label="`${service.name} · ${$t('common.delete')}`" @click="handleDelete(service)">
-                    <t-icon name="delete" size="14px" />
+                    <AppIcon name="delete" :size="14" />
                   </button>
                 </div>
               </div>
@@ -57,7 +54,7 @@
               <div v-else class="service-card__empty-usage">
                 <button v-if="authStore.hasRole('admin') && !service.is_builtin" type="button"
                   class="service-card__add-usage" @click="handleEdit(service, 1)">
-                  <t-icon name="add" size="14px" />
+                  <AppIcon name="add" :size="14" />
                   {{ $t('mcpSettings.addUsageInstructions') }}
                 </button>
                 <span v-else>{{ $t('mcpSettings.noUsageInstructions') }}</span>
@@ -69,12 +66,12 @@
                     :class="{ 'is-stale': service.catalog?.stale, 'is-missing': !service.catalog }"
                     :title="$t('mcpMetadata.toolsAndUsage')"
                     @click="authStore.hasRole('admin') && handleEdit(service, 1)">
-                    <t-icon v-if="service.catalog?.stale" name="error-circle" size="14px" />
+                    <AppIcon v-if="service.catalog?.stale" name="error-circle" :size="14" />
                     <span class="service-card__tools-label">
                       {{ service.catalog ? $t('mcpSettings.toolCount', { count: service.catalog.tool_count }) : $t('mcpSettings.toolsNotSynced') }}
                       <template v-if="service.catalog?.stale"> · {{ $t('mcpSettings.toolsStale') }}</template>
                     </span>
-                    <t-icon v-if="authStore.hasRole('admin')" name="chevron-right" size="14px" />
+                    <AppIcon v-if="authStore.hasRole('admin')" name="chevron-right" :size="14" />
                   </component>
                   <span class="service-card__type">{{ getTransportTypeLabel(service.transport_type) }}</span>
                 </div>
@@ -87,7 +84,7 @@
                   :disabled="togglingIds.has(service.id)"
                   :title="!service.is_builtin && authStore.hasRole('admin') ? $t(service.enabled ? 'common.off' : 'common.on') : undefined"
                   @click="handleToggleEnabled(service)">
-                  <t-loading v-if="togglingIds.has(service.id)" size="12px" />
+                  <Spinner v-if="togglingIds.has(service.id)" />
                   <span v-else class="service-card__status-dot" aria-hidden="true" />
                   {{ $t(service.enabled || service.is_builtin ? 'common.on' : 'common.off') }}
                 </component>
@@ -122,10 +119,14 @@
 </template>
 
 <script setup lang="ts">
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { MessagePlugin } from 'tdesign-vue-next'
-import { AddIcon } from 'tdesign-icons-vue-next'
 import { useI18n } from 'vue-i18n'
 import {
   listMCPServices,
@@ -177,7 +178,7 @@ const loadServices = async () => {
     services.value = await listMCPServices()
     emit('count', services.value.length)
   } catch (error) {
-    MessagePlugin.error(t('mcpSettings.toasts.loadFailed'))
+    toast.error(t('mcpSettings.toasts.loadFailed'))
     console.error('Failed to load MCP services:', error)
   } finally {
     loading.value = false
@@ -227,9 +228,9 @@ const handleToggleEnabled = async (service: MCPService) => {
   try {
     await updateMCPService(service.id, { enabled })
     service.enabled = enabled
-    MessagePlugin.success(enabled ? t('mcpSettings.toasts.enabled') : t('mcpSettings.toasts.disabled'))
+    toast.success(enabled ? t('mcpSettings.toasts.enabled') : t('mcpSettings.toasts.disabled'))
   } catch (error) {
-    MessagePlugin.error(t('mcpSettings.toasts.updateStateFailed'))
+    toast.error(t('mcpSettings.toasts.updateStateFailed'))
     console.error('Failed to update MCP service:', error)
   } finally {
     togglingIds.value.delete(service.id)
@@ -245,10 +246,10 @@ const handleDelete = (service: MCPService) => {
     onConfirm: async () => {
       try {
         await deleteMCPService(service.id)
-        MessagePlugin.success(t('mcpSettings.toasts.deleted'))
+        toast.success(t('mcpSettings.toasts.deleted'))
         loadServices()
       } catch (error) {
-        MessagePlugin.error(t('mcpSettings.toasts.deleteFailed'))
+        toast.error(t('mcpSettings.toasts.deleteFailed'))
         console.error('Failed to delete MCP service:', error)
       }
     }
@@ -278,7 +279,7 @@ const openRequestedService = () => {
   const { service_id: _id, ...rest } = route.query
   void router.replace({ path: route.path, query: rest })
   if (service) handleEdit(service)
-  else MessagePlugin.warning(t('mcpSettings.toasts.linkedServiceMissing'))
+  else toast.warning(t('mcpSettings.toasts.linkedServiceMissing'))
 }
 
 const openServiceDraft = (draft: AssistantMcpServiceDraft) => {
@@ -338,9 +339,7 @@ defineExpose({ openAdd: handleAdd })
   padding: 80px 0;
   text-align: center;
 
-  :deep(.t-empty__description) {
-    font-size: var(--app-text-base);
-    color: var(--td-text-color-placeholder);
+  > :deep(*:first-child) {
     margin-bottom: 16px;
   }
 }
@@ -427,7 +426,7 @@ defineExpose({ openAdd: handleAdd })
   .provider-card-badge(28px, 8px);
   font-size: var(--app-text-md);
 
-  :deep(.t-icon) {
+  :deep(svg) {
     display: block;
     line-height: 1;
   }
@@ -496,7 +495,7 @@ defineExpose({ openAdd: handleAdd })
   color: var(--td-text-color-placeholder);
   cursor: pointer;
 
-  :deep(.t-icon) {
+  :deep(svg) {
     display: block;
     line-height: 1;
   }
@@ -587,7 +586,7 @@ defineExpose({ openAdd: handleAdd })
   line-height: 18px;
   text-align: left;
 
-  :deep(.t-icon) { flex-shrink: 0; }
+  :deep(svg) { flex-shrink: 0; }
 
   &.is-stale {
     color: var(--td-warning-color);

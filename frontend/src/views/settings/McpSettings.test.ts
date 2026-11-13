@@ -57,7 +57,7 @@ async function fixture(
       if (name === 'vue-i18n') return { useI18n: () => ({ t: (key: string) => key }) }
       if (name === '@/stores/auth') return { useAuthStore: () => ({ hasRole: () => admin }) }
       if (name === '@/components/settings/useConfirmDelete') return { useConfirmDelete: () => (data: unknown) => deletes.push(data) }
-      if (name === 'tdesign-vue-next') return { MessagePlugin: {
+      if (name === 'vue-sonner') return { toast: {
         success() {}, error: (message: string) => errors.push(message), warning: (message: string) => warnings.push(message),
       } }
       if (name === '@/utils/assistantDataChange') return {

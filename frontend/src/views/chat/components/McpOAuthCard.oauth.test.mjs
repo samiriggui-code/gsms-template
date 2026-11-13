@@ -51,14 +51,15 @@ test('settings distinguishes refreshable tokens from usable authorization', () =
 test('settings wizard requires a synchronized directory before save', () => {
   assert.match(settingsSource, /step === 1 && !toolsSynced/)
   assert.match(settingsSource, /mcpMetadata\.syncRequired/)
-  assert.match(settingsSource, /formRef\.value\?\.validate\(\)/)
-  assert.match(settingsSource, /if \(valid !== true\) return null/)
+  // Le t-form n'avait aucun t-form-item : ses règles ne s'appliquaient pas. Ce sont ces contrôles qui bloquent l'enregistrement.
+  assert.match(settingsSource, /if \(!formData\.value\.name\.trim\(\)\) \{ toast\.warning\(t\('mcpServiceDialog\.rules\.nameRequired'\)\); return null \}/)
+  assert.match(settingsSource, /catch \{ toast\.warning\(t\('mcpServiceDialog\.rules\.urlInvalid'\)\); return null \}/)
 })
 
 test('tools step auto-fetches a missing directory without a banner CTA', () => {
   const panelSource = readFileSync(join(here, '../../settings/components/McpMetadataPanel.vue'), 'utf8')
   assert.match(panelSource, /if \(!saved && !props\.disabled\)/)
   assert.match(panelSource, /refreshFrom\(current\)/)
-  assert.match(panelSource, /variant="text"/)
+  assert.match(panelSource, /variant="ghost"/)
   assert.doesNotMatch(panelSource, /t-alert/)
 })

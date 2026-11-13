@@ -1,5 +1,5 @@
 <template>
-  <div class="storage-backend-settings">
+  <div class="gs-ui storage-backend-settings">
     <div class="section-header">
       <div class="section-header__top">
         <div>
@@ -9,11 +9,9 @@
       </div>
     </div>
 
-    <t-loading :loading="loading" size="small" class="backend-list-loading">
-      <t-empty
-        v-if="!loading && backends.length === 0 && !authStore.hasRole('admin')"
-        :description="t('settings.storageBackend.empty')"
-      />
+    <div class="backend-list-loading relative">
+      <div v-if="loading" class="flex justify-center py-8"><Spinner /></div>
+      <Empty v-if="!loading && backends.length === 0 && !authStore.hasRole('admin')"><EmptyDescription>{{ t('settings.storageBackend.empty') }}</EmptyDescription></Empty>
       <div v-else-if="!loading" class="backend-grid">
         <div
           v-for="backend in backends"
@@ -45,19 +43,21 @@
           <div class="backend-card__body">
             <div class="backend-card__header">
               <h3 class="backend-card__title">{{ backend.name }}</h3>
-              <t-tag v-if="backend.id === defaultID" theme="primary" variant="light" size="small">{{ t('settings.storageBackend.defaultTag') }}</t-tag>
+              <Badge variant="info" v-if="backend.id === defaultID">{{ t('settings.storageBackend.defaultTag') }}</Badge>
               <div v-if="hasActions(backend)" class="backend-card__actions" @click.stop>
-                <t-dropdown
-                  :options="getBackendOptions(backend)"
-                  placement="bottom-right"
-                  attach="body"
-                  trigger="click"
-                  @click="(data: any) => handleMenuAction(data.value, backend)"
-                >
-                  <t-button variant="text" shape="square" size="small" class="backend-card__action-btn">
-                    <t-icon name="ellipsis" />
-                  </t-button>
-                </t-dropdown>
+                <DropdownMenu>
+                  <DropdownMenuTrigger as-child>
+                      <Button :aria-label="$t('modelSettings.actions.more')" variant="ghost" size="icon-sm" class="backend-card__action-btn">
+                        <AppIcon name="ellipsis" />
+                      </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem v-for="opt in getBackendOptions(backend)" :key="opt.value"
+                      :variant="opt.theme === 'error' ? 'destructive' : 'default'" @select="handleMenuAction(opt.value, backend)">
+                      {{ opt.content }}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
             <p class="backend-card__subtitle">
@@ -77,12 +77,12 @@
           @click="openCreate"
         >
           <span class="backend-card--add__icon" aria-hidden="true">
-            <add-icon />
+            <PlusIcon />
           </span>
           <span class="backend-card--add__label">{{ t('settings.storageBackend.add') }}</span>
         </button>
       </div>
-    </t-loading>
+    </div>
 
     <SettingDrawer
       v-model:visible="visible"
@@ -110,23 +110,16 @@
         <span>{{ editing ? t('settings.storageBackend.editSubtitle') : t('settings.storageBackend.createSubtitle') }}</span>
       </template>
 
-      <t-form :data="form" layout="vertical">
+      <div class="gs-ui">
         <section class="setting-drawer__section">
           <h4 class="setting-drawer__section-title">{{ t('settings.storageBackend.basicSection') }}</h4>
           <div class="form-item">
             <label class="form-label required">{{ t('settings.storageBackend.nameLabel') }}</label>
-            <t-input v-model="form.name" :placeholder="t('settings.storageBackend.namePlaceholder')" clearable />
+            <Input v-model="form.name" :placeholder="t('settings.storageBackend.namePlaceholder')" />
           </div>
           <div class="form-item">
             <label class="form-label required">{{ t('settings.storageBackend.providerLabel') }}</label>
-            <t-select v-model="form.provider" :disabled="!!editing" @change="resetConfig">
-              <t-option
-                v-for="provider in providers"
-                :key="provider"
-                :value="provider"
-                :label="provider.toUpperCase()"
-              />
-            </t-select>
+            <GsSelect v-model="form.provider" :disabled="!!editing" :options="[...(providers).map((provider) => ({ label: provider.toUpperCase(), value: provider }))]" @update:model-value="resetConfig" />
           </div>
           <div v-if="form.provider === 'minio'" class="form-item">
             <label class="form-label">{{ t('settings.storageBackend.modeLabel') }}</label>
@@ -138,7 +131,7 @@
                 :disabled="!!editing"
                 @click="form.config.mode = 'remote'"
               >
-                <t-icon name="cloud" class="source-option__icon" />
+                <AppIcon name="cloud" class="source-option__icon" />
                 <span class="source-option__label">{{ t('settings.storageBackend.modeRemote') }}</span>
               </button>
               <button
@@ -148,7 +141,7 @@
                 :disabled="!!editing"
                 @click="form.config.mode = 'docker'"
               >
-                <t-icon name="server" class="source-option__icon" />
+                <AppIcon name="server" class="source-option__icon" />
                 <span class="source-option__label">{{ t('settings.storageBackend.modeEnv') }}</span>
               </button>
             </div>
@@ -159,38 +152,44 @@
           <h4 class="setting-drawer__section-title">{{ t('settings.storageBackend.connectionSection') }}</h4>
           <div v-if="needsEndpoint" class="form-item">
             <label class="form-label required">Endpoint</label>
-            <t-input
-              v-model="form.config.endpoint"
-              :disabled="!!editing"
-              :placeholder="form.provider === 'minio' ? 'storage.example.com:9000' : 'https://storage.example.com'"
-              clearable
-            />
+            <Input v-model="form.config.endpoint" :disabled="!!editing" :placeholder="form.provider === 'minio' ? 'storage.example.com:9000' : 'https://storage.example.com'" />
           </div>
           <div v-if="needsRegion" class="form-item">
             <label class="form-label required">Region</label>
-            <t-input v-model="form.config.region" :disabled="!!editing" clearable />
+            <Input v-model="form.config.region" :disabled="!!editing" />
           </div>
           <template v-if="needsCredentials">
             <div class="form-item">
               <label class="form-label required">Access Key / Secret ID</label>
-              <t-input v-model="form.config.access_key_id" placeholder="***" clearable>
-                <template #prefix-icon><t-icon name="lock-on" /></template>
-              </t-input>
+              <InputGroup>
+                <InputGroupAddon><LockIcon /></InputGroupAddon>
+                <InputGroupInput v-model="form.config.access_key_id" placeholder="***" aria-label="Access Key / Secret ID" />
+                <InputGroupAddon v-if="form.config.access_key_id" align="inline-end">
+                  <InputGroupButton size="icon-xs" :aria-label="$t('common.clear')" @click="form.config.access_key_id = ''"><XIcon /></InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
             </div>
             <div class="form-item">
               <label class="form-label required">Secret Key</label>
-              <t-input v-model="form.config.secret_access_key" type="password" placeholder="***" clearable>
-                <template #prefix-icon><t-icon name="lock-on" /></template>
-              </t-input>
+              <InputGroup>
+                <InputGroupAddon><LockIcon /></InputGroupAddon>
+                <InputGroupInput v-model="form.config.secret_access_key" :type="revealed.secret_access_key ? 'text' : 'password'" placeholder="***" autocomplete="new-password" spellcheck="false" />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton v-if="form.config.secret_access_key" size="icon-xs" :aria-label="$t('common.clear')" @click="form.config.secret_access_key = ''"><XIcon /></InputGroupButton>
+                  <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.secret_access_key" @click="revealed.secret_access_key = !revealed.secret_access_key">
+                    <EyeOffIcon v-if="revealed.secret_access_key" /><EyeIcon v-else />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
             </div>
           </template>
           <div v-if="form.provider !== 'local'" class="form-item">
             <label class="form-label required">Bucket</label>
-            <t-input v-model="form.config.bucket_name" :disabled="!!editing" clearable />
+            <Input v-model="form.config.bucket_name" :disabled="!!editing" />
           </div>
           <div v-if="form.provider === 'cos'" class="form-item">
             <label class="form-label">App ID</label>
-            <t-input v-model="form.config.app_id" :disabled="!!editing" :placeholder="t('settings.storageBackend.optionalPlaceholder')" clearable />
+            <Input v-model="form.config.app_id" :disabled="!!editing" :placeholder="t('settings.storageBackend.optionalPlaceholder')" />
           </div>
         </section>
 
@@ -198,56 +197,65 @@
           <h4 class="setting-drawer__section-title">{{ t('settings.storageBackend.advancedSection') }}</h4>
           <div class="form-item">
             <label class="form-label">{{ t('settings.storageBackend.pathPrefixLabel') }}</label>
-            <t-input v-model="form.config.path_prefix" :disabled="!!editing" placeholder="weknora/" clearable />
+            <Input v-model="form.config.path_prefix" :disabled="!!editing" placeholder="weknora/" />
           </div>
           <div v-if="form.provider === 'minio'" class="form-item">
             <div class="vision-toggle">
-              <t-switch v-model="form.config.use_ssl" />
+              <Switch v-model="form.config.use_ssl" />
               <span class="form-desc form-desc--inline">{{ t('settings.storageBackend.useSslDesc') }}</span>
             </div>
           </div>
           <div v-if="form.provider === 's3'" class="form-item">
             <div class="vision-toggle">
-              <t-switch v-model="form.config.force_path_style" />
+              <Switch v-model="form.config.force_path_style" />
               <span class="form-desc form-desc--inline">{{ t('settings.storageBackend.forcePathStyleDesc') }}</span>
             </div>
           </div>
           <div v-if="form.provider === 'oss'" class="form-item">
             <div class="vision-toggle">
-              <t-switch v-model="form.config.use_temp_bucket" />
+              <Switch v-model="form.config.use_temp_bucket" />
               <span class="form-desc form-desc--inline">{{ t('settings.storageBackend.useTempBucketDesc') }}</span>
             </div>
           </div>
           <template v-if="['cos', 'tos'].includes(form.provider) || (form.provider === 'oss' && form.config.use_temp_bucket)">
             <div class="form-item">
               <label class="form-label">{{ t('settings.storageBackend.tempBucketLabel') }}</label>
-              <t-input v-model="form.config.temp_bucket_name" :placeholder="t('settings.storageBackend.tempBucketPlaceholder')" clearable />
+              <Input v-model="form.config.temp_bucket_name" :placeholder="t('settings.storageBackend.tempBucketPlaceholder')" />
             </div>
             <div class="form-item">
               <label class="form-label">{{ t('settings.storageBackend.tempRegionLabel') }}</label>
-              <t-input v-model="form.config.temp_region" :placeholder="t('settings.storageBackend.tempRegionPlaceholder')" clearable />
+              <Input v-model="form.config.temp_region" :placeholder="t('settings.storageBackend.tempRegionPlaceholder')" />
             </div>
           </template>
         </section>
-      </t-form>
+      </div>
 
       <template #footer-left>
-        <t-button variant="outline" :loading="testing" @click="testRaw">
-          <template #icon>
-            <t-icon v-if="!testing && rawTestResult === 'ok'" name="check-circle-filled" class="status-icon available" />
-            <t-icon v-else-if="!testing && rawTestResult === 'error'" name="close-circle-filled" class="status-icon unavailable" />
-          </template>
+        <Button variant="outline" :disabled="testing" @click="testRaw"><Spinner v-if="testing" /><AppIcon v-else-if="rawTestResult === 'ok'" name="check-circle-filled" class="status-icon available" />
+            <AppIcon v-else-if="!testing && rawTestResult === 'error'" name="close-circle-filled" class="status-icon unavailable" />
+          
           {{ t('settings.storageBackend.testConnection') }}
-        </t-button>
+        </Button>
       </template>
     </SettingDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
-import { AddIcon } from 'tdesign-icons-vue-next'
+import { confirmDialog } from '@/lib/confirm'
+import { EyeIcon, EyeOffIcon, LockIcon, PlusIcon, XIcon } from '@lucide/vue'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
@@ -262,6 +270,8 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 const loading = ref(false), saving = ref(false), testing = ref(false), visible = ref(false)
 const backends = ref<StorageBackend[]>([]), providers = ref<string[]>([]), defaultID = ref('')
+// Champs secrets affichés en clair (bouton œil).
+const revealed = reactive<Record<string, boolean>>({})
 const editing = ref<StorageBackend | null>(null)
 const rawTestResult = ref<'ok' | 'error' | null>(null)
 const blankConfig = (): StorageBackendConfig => ({ mode: 'remote', endpoint: '', region: '', access_key_id: '', secret_access_key: '', bucket_name: '', path_prefix: '', use_ssl: true })
@@ -340,23 +350,24 @@ async function testRaw() {
   rawTestResult.value = null
   try {
     const r: any = editing.value ? await testStorageBackendByID(editing.value.id) : await testStorageBackend(form)
-    if (r.success) { rawTestResult.value = 'ok'; MessagePlugin.success(t('settings.storageBackend.testSuccess')) }
-    else { rawTestResult.value = 'error'; MessagePlugin.error(r.error || t('settings.storageBackend.testFailed')) }
+    if (r.success) { rawTestResult.value = 'ok'; toast.success(t('settings.storageBackend.testSuccess')) }
+    else { rawTestResult.value = 'error'; toast.error(r.error || t('settings.storageBackend.testFailed')) }
   } finally { testing.value = false }
 }
-async function testSaved(backend: StorageBackend) { const r: any = await testStorageBackendByID(backend.id); r.success ? MessagePlugin.success(t('settings.storageBackend.testSuccess')) : MessagePlugin.error(r.error || t('settings.storageBackend.testFailed')) }
+async function testSaved(backend: StorageBackend) { const r: any = await testStorageBackendByID(backend.id); r.success ? toast.success(t('settings.storageBackend.testSuccess')) : toast.error(r.error || t('settings.storageBackend.testFailed')) }
 async function save() {
-  if (!form.name.trim()) { MessagePlugin.warning(t('settings.storageBackend.nameRequired')); return }
+  if (!form.name.trim()) { toast.warning(t('settings.storageBackend.nameRequired')); return }
   saving.value = true
   try {
     const payload = { name: form.name.trim(), provider: form.provider, config: { ...form.config } }
     if (editing.value) await updateStorageBackend(editing.value.id, payload); else await createStorageBackend(payload)
-    MessagePlugin.success(t('settings.storageBackend.saveSuccess')); visible.value = false; await load()
-  } catch (e: any) { MessagePlugin.error(e?.message || t('settings.storageBackend.saveFailed')) } finally { saving.value = false }
+    toast.success(t('settings.storageBackend.saveSuccess')); visible.value = false; await load()
+  } catch (e: any) { toast.error(e?.message || t('settings.storageBackend.saveFailed')) } finally { saving.value = false }
 }
-async function makeDefault(backend: StorageBackend) { await setDefaultStorageBackend(backend.id); defaultID.value = backend.id; MessagePlugin.success(t('settings.storageBackend.defaultUpdated')) }
-function remove(backend: StorageBackend) {
-  const dialog = DialogPlugin.confirm({ theme: 'danger', confirmBtn: { content: t('common.delete'), theme: 'danger' }, header: t('settings.storageBackend.deleteTitle'), body: t('settings.storageBackend.deleteConfirm', { name: backend.name }), onConfirm: async () => { dialog.destroy(); try { await deleteStorageBackend(backend.id); await load(); MessagePlugin.success(t('settings.storageBackend.deleted')) } catch (e: any) { MessagePlugin.error(e?.message || t('settings.storageBackend.deleteFailed')) } }, onCancel: () => dialog.destroy() })
+async function makeDefault(backend: StorageBackend) { await setDefaultStorageBackend(backend.id); defaultID.value = backend.id; toast.success(t('settings.storageBackend.defaultUpdated')) }
+async function remove(backend: StorageBackend) {
+  if (!(await confirmDialog({ title: t('settings.storageBackend.deleteTitle'), body: t('settings.storageBackend.deleteConfirm', { name: backend.name }), confirmText: t('common.delete'), destructive: true }))) return
+  try { await deleteStorageBackend(backend.id); await load(); toast.success(t('settings.storageBackend.deleted')) } catch (e: any) { toast.error(e?.message || t('settings.storageBackend.deleteFailed')) }
 }
 onMounted(load)
 </script>
@@ -583,13 +594,6 @@ onMounted(load)
   &--inline {
     margin: 0;
   }
-}
-
-:deep(.t-input),
-:deep(.t-select),
-:deep(.t-textarea) {
-  width: 100%;
-  font-size: var(--app-text-md);
 }
 
 .vision-toggle {

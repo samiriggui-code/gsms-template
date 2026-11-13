@@ -1,5 +1,5 @@
 <template>
-  <div class="tenant-info">
+  <div class="gs-ui tenant-info">
     <div class="section-header">
       <h2>{{ $t('tenant.title') }}</h2>
       <p class="section-description">{{ $t('tenant.sectionDescription') }}</p>
@@ -7,17 +7,13 @@
 
     <!-- Loading state -->
     <div v-if="loading" class="loading-inline">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('tenant.loadingInfo') }}</span>
     </div>
 
     <!-- Error state -->
     <div v-else-if="error" class="error-inline">
-      <t-alert theme="error" :message="error">
-        <template #operation>
-          <t-button size="small" @click="loadInfo">{{ $t('tenant.retry') }}</t-button>
-        </template>
-      </t-alert>
+      <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ error }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="loadInfo">{{ $t('tenant.retry') }}</Button></div></AlertDescription></Alert>
     </div>
 
     <!-- Content：信息列表 + 危险操作分区，避免与 setting-row 底边线混用虚线 -->
@@ -45,25 +41,19 @@
                原地编辑取代弹窗：少一层视觉打断，与其它行的展示节奏一致。 -->
             <template v-if="!editing">
               <span class="info-value">{{ tenantInfo?.name || '-' }}</span>
-              <t-button v-if="canEditTenant" theme="default" variant="text" shape="square" size="small"
-                class="edit-btn" :title="$t('tenant.details.editName')" :aria-label="$t('tenant.details.editName')"
-                @click="startEditName">
-                <template #icon>
-                  <t-icon name="edit" />
-                </template>
-              </t-button>
+              <Button variant="ghost" size="icon-sm" v-if="canEditTenant" :title="$t('tenant.details.editName')" :aria-label="$t('tenant.details.editName')" @click="startEditName" class="edit-btn"><AppIcon name="edit" />
+                
+              </Button>
             </template>
             <!-- 编辑态：输入框 + 保存/取消。回车保存，Esc 取消。 -->
             <div v-else class="inline-edit">
-              <t-input v-model="editName" :placeholder="$t('tenant.details.editNamePlaceholder')" :maxlength="64"
-                :disabled="saving" autofocus class="inline-edit-input" @enter="saveTenantName"
-                @keydown="onEditKeydown" />
-              <t-button theme="primary" size="small" :loading="saving" :disabled="!canSubmit" @click="saveTenantName">
+              <Input v-model="editName" :placeholder="$t('tenant.details.editNamePlaceholder')" :maxlength="64" :disabled="saving" autofocus class="inline-edit-input" @keydown="onEditKeydown" @keydown.enter="saveTenantName" />
+              <Button size="sm" :disabled="(!canSubmit) || (saving)" @click="saveTenantName"><Spinner v-if="saving" />
                 {{ $t('tenant.details.editNameConfirm') }}
-              </t-button>
-              <t-button theme="default" variant="outline" size="small" :disabled="saving" @click="cancelEditName">
+              </Button>
+              <Button variant="outline" size="sm" :disabled="saving" @click="cancelEditName">
                 {{ $t('tenant.details.editNameCancel') }}
-              </t-button>
+              </Button>
             </div>
           </div>
         </div>
@@ -81,30 +71,21 @@
               <span class="info-value description-value" :class="{ 'is-empty': !tenantInfo?.description }">
                 {{ tenantInfo?.description || $t('tenant.details.descriptionEmptyPlaceholder') }}
               </span>
-              <t-button v-if="canEditTenant" theme="default" variant="text" shape="square" size="small"
-                class="edit-btn" :title="$t('tenant.details.editDescription')"
-                :aria-label="$t('tenant.details.editDescription')" @click="startEditDescription">
-                <template #icon>
-                  <t-icon name="edit" />
-                </template>
-              </t-button>
+              <Button variant="ghost" size="icon-sm" v-if="canEditTenant" :title="$t('tenant.details.editDescription')" :aria-label="$t('tenant.details.editDescription')" @click="startEditDescription" class="edit-btn"><AppIcon name="edit" />
+                
+              </Button>
             </template>
             <!-- 编辑态：textarea + 保存/取消。Esc 取消、Ctrl/⌘+Enter 保存；
                textarea 上 Enter 默认换行更顺手，不接管 Enter 提交。 -->
             <div v-else class="inline-edit inline-edit-description">
-              <t-textarea v-model="editDescription"
-                :placeholder="$t('tenant.details.editDescriptionPlaceholder')" :maxlength="512"
-                :autosize="{ minRows: 2, maxRows: 6 }" :disabled="savingDescription" autofocus
-                class="inline-edit-textarea" @keydown="onEditDescriptionKeydown" />
+              <Textarea v-model="editDescription" :placeholder="$t('tenant.details.editDescriptionPlaceholder')" :maxlength="512" rows="2" :disabled="savingDescription" autofocus @keydown="onEditDescriptionKeydown" class="inline-edit-textarea max-h-[148px]" />
               <div class="inline-edit-actions">
-                <t-button theme="primary" size="small" :loading="savingDescription"
-                  :disabled="!canSubmitDescription" @click="saveTenantDescription">
+                <Button size="sm" :disabled="(!canSubmitDescription) || (savingDescription)" @click="saveTenantDescription"><Spinner v-if="savingDescription" />
                   {{ $t('tenant.details.editNameConfirm') }}
-                </t-button>
-                <t-button theme="default" variant="outline" size="small" :disabled="savingDescription"
-                  @click="cancelEditDescription">
+                </Button>
+                <Button variant="outline" size="sm" :disabled="savingDescription" @click="cancelEditDescription">
                   {{ $t('tenant.details.editNameCancel') }}
-                </t-button>
+                </Button>
               </div>
             </div>
           </div>
@@ -128,9 +109,9 @@
             <p class="desc">{{ $t('tenant.details.statusDescription') }}</p>
           </div>
           <div class="setting-control">
-            <t-tag :theme="getStatusTheme(tenantInfo?.status)" variant="light" size="small">
+            <Badge :variant="tagVariant(getStatusTheme(tenantInfo?.status))">
               {{ getStatusText(tenantInfo?.status) }}
-            </t-tag>
+            </Badge>
           </div>
         </div>
 
@@ -176,9 +157,9 @@
           <div class="setting-control">
             <div class="usage-control">
               <span class="usage-text">{{ getUsagePercentage() }}%</span>
-              <!-- t-progress: theme = 形态（line/plump/circle）；颜色用 status -->
-              <t-progress :percentage="getUsagePercentage()" :show-info="false" size="small"
-                :status="getUsagePercentage() > 80 ? 'warning' : 'success'" style="flex: 1;" />
+              <!-- Au-delà de 80 %, la barre passe en couleur d'alerte. -->
+              <Progress :model-value="getUsagePercentage()" class="h-1.5 flex-1"
+                :class="getUsagePercentage() > 80 ? '[&_[data-slot=progress-indicator]]:bg-amber-500' : '[&_[data-slot=progress-indicator]]:bg-emerald-500'" />
             </div>
           </div>
         </div>
@@ -192,9 +173,9 @@
             <p class="leave-space-panel-desc">{{ $t('tenant.leaveDangerZone.desc') }}</p>
           </div>
           <div class="leave-space-panel-action">
-            <t-button theme="danger" variant="outline" size="medium" @click="confirmLeaveTenant">
+            <Button variant="outline" @click="confirmLeaveTenant" class="text-destructive hover:text-destructive">
               {{ $t('tenant.leaveDangerZone.button') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </aside>
@@ -207,41 +188,63 @@
             <p class="leave-space-panel-desc">{{ $t('tenant.deleteDangerZone.desc') }}</p>
           </div>
           <div class="leave-space-panel-action">
-            <t-button theme="danger" size="medium" @click="confirmDeleteTenant">
+            <Button variant="destructive" @click="confirmDeleteTenant">
               {{ $t('tenant.deleteDangerZone.button') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </aside>
 
     </div>
 
-    <t-dialog v-model:visible="deleteTenantVisible" :header="$t('tenant.deleteDangerZone.confirmTitle')"
-      :confirm-btn="{
-        content: $t('tenant.deleteDangerZone.confirm'),
-        theme: 'danger',
-        disabled: deleteConfirmName.trim() !== (tenantInfo?.name || ''),
-        loading: deletingTenant,
-      }" :cancel-btn="$t('common.cancel')" :close-on-overlay-click="!deletingTenant"
-      :close-btn="!deletingTenant" @confirm="deleteCurrentTenant">
-      <div class="delete-tenant-confirm">
-        <p class="delete-tenant-confirm-body">
-          {{ $t('tenant.deleteDangerZone.confirmBody', { name: tenantInfo?.name || '' }) }}
-        </p>
-        <p class="delete-tenant-confirm-hint">
-          {{ $t('tenant.deleteDangerZone.confirmHint', { name: tenantInfo?.name || '' }) }}
-        </p>
-        <t-input v-model="deleteConfirmName" :placeholder="tenantInfo?.name || ''" :disabled="deletingTenant"
-          clearable />
-      </div>
-    </t-dialog>
+    <Dialog :open="deleteTenantVisible" @update:open="(v) => { if (!deletingTenant) deleteTenantVisible = v }">
+      <DialogContent class="gs-ui sm:max-w-md" :show-close-button="!deletingTenant"
+        @interact-outside="(e: Event) => { if (deletingTenant) e.preventDefault() }"
+        @escape-key-down="(e: Event) => { if (deletingTenant) e.preventDefault() }">
+        <DialogHeader>
+          <DialogTitle>{{ $t('tenant.deleteDangerZone.confirmTitle') }}</DialogTitle>
+        </DialogHeader>
+        <div class="delete-tenant-confirm">
+          <p class="delete-tenant-confirm-body">
+            {{ $t('tenant.deleteDangerZone.confirmBody', { name: tenantInfo?.name || '' }) }}
+          </p>
+          <p class="delete-tenant-confirm-hint">
+            {{ $t('tenant.deleteDangerZone.confirmHint', { name: tenantInfo?.name || '' }) }}
+          </p>
+          <Input v-model="deleteConfirmName" :placeholder="tenantInfo?.name || ''" :disabled="deletingTenant"
+            @keydown.enter="deleteConfirmName.trim() === (tenantInfo?.name || '') && !deletingTenant && deleteCurrentTenant()" />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" :disabled="deletingTenant" @click="deleteTenantVisible = false">
+            {{ $t('common.cancel') }}
+          </Button>
+          <Button variant="destructive"
+            :disabled="deletingTenant || deleteConfirmName.trim() !== (tenantInfo?.name || '')"
+            @click="deleteCurrentTenant"><Spinner v-if="deletingTenant" />
+            {{ $t('tenant.deleteDangerZone.confirm') }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { CircleAlertIcon } from '@lucide/vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useAssistantDataChange } from '@/utils/assistantDataChange'
-import { DialogPlugin, MessagePlugin } from 'tdesign-vue-next'
+import { confirmDialog } from '@/lib/confirm'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Progress } from '@/components/ui/progress'
 import { getCurrentUser, type TenantInfo } from '@/api/auth'
 import { deleteTenant as deleteTenantApi, updateTenant as updateTenantApi } from '@/api/tenant'
 import {
@@ -338,33 +341,31 @@ function confirmLeaveTenant() {
   const tid = Number(tenantInfo.value?.id ?? 0)
   if (!tid) return
 
-  const dlg = DialogPlugin.confirm({
-    header: t('tenantMember.leave.confirmTitle'),
+  void confirmDialog({
+    title: t('tenantMember.leave.confirmTitle'),
     body: t('tenantMember.leave.confirmBody'),
-    confirmBtn: { content: t('tenantMember.leave.confirm'), theme: 'danger' },
-    cancelBtn: t('common.cancel'),
+    confirmText: t('tenantMember.leave.confirm'),
+    cancelText: t('common.cancel'),
+    destructive: true,
     onConfirm: async () => {
       try {
         const resp = await leaveTenant(tid)
         if (resp.success) {
-          MessagePlugin.success(t('tenantMember.leave.success'))
+          toast.success(t('tenantMember.leave.success'))
           authStore.logout()
           window.location.href = '/login'
         } else {
-          MessagePlugin.error(resp.message || t('tenantMember.errors.generic'))
+          toast.error(resp.message || t('tenantMember.errors.generic'))
         }
       } catch (err: any) {
         const status = err?.status
         if (status === 409) {
-          MessagePlugin.error(t('tenantMember.errors.lastOwner'))
+          toast.error(t('tenantMember.errors.lastOwner'))
         } else {
-          MessagePlugin.error(err?.message || t('tenantMember.errors.generic'))
+          toast.error(err?.message || t('tenantMember.errors.generic'))
         }
-      } finally {
-        dlg.destroy()
       }
     },
-    onClose: () => dlg.destroy(),
   })
 }
 
@@ -381,14 +382,14 @@ async function deleteCurrentTenant() {
   const tenantName = tenantInfo.value?.name || ''
   if (!tid || !tenantName) return
   if (deleteConfirmName.value.trim() !== tenantName) {
-    MessagePlugin.warning(t('tenant.deleteDangerZone.nameMismatch'))
+    toast.warning(t('tenant.deleteDangerZone.nameMismatch'))
     return
   }
   try {
     deletingTenant.value = true
     const resp = await deleteTenantApi(tid)
     if (resp.success) {
-      MessagePlugin.success(t('tenant.deleteDangerZone.success'))
+      toast.success(t('tenant.deleteDangerZone.success'))
       authStore.setMemberships(
         (authStore.memberships ?? []).filter((m) => m.tenant_id !== tid),
       )
@@ -416,10 +417,10 @@ async function deleteCurrentTenant() {
       authStore.logout()
       window.location.href = '/login'
     } else {
-      MessagePlugin.error(resp.message || t('tenant.deleteDangerZone.failed'))
+      toast.error(resp.message || t('tenant.deleteDangerZone.failed'))
     }
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('tenant.deleteDangerZone.failed'))
+    toast.error(err?.message || t('tenant.deleteDangerZone.failed'))
   } finally {
     deletingTenant.value = false
     deleteConfirmName.value = ''
@@ -522,13 +523,13 @@ const saveTenantDescription = async () => {
       if (tenantInfo.value) {
         tenantInfo.value = { ...tenantInfo.value, description: newDesc }
       }
-      MessagePlugin.success(t('tenant.details.editDescriptionSuccess'))
+      toast.success(t('tenant.details.editDescriptionSuccess'))
       editingDescription.value = false
     } else {
-      MessagePlugin.error(resp.message || t('tenant.details.editDescriptionFailed'))
+      toast.error(resp.message || t('tenant.details.editDescriptionFailed'))
     }
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('tenant.details.editDescriptionFailed'))
+    toast.error(err?.message || t('tenant.details.editDescriptionFailed'))
   } finally {
     savingDescription.value = false
   }
@@ -537,7 +538,7 @@ const saveTenantDescription = async () => {
 const saveTenantName = async () => {
   const newName = editNameTrimmed.value
   if (!newName) {
-    MessagePlugin.warning(t('tenant.details.editNameRequired'))
+    toast.warning(t('tenant.details.editNameRequired'))
     return
   }
   if (!tenantInfo.value?.id) return
@@ -567,13 +568,13 @@ const saveTenantName = async () => {
         )
         authStore.setMemberships(next)
       }
-      MessagePlugin.success(t('tenant.details.editNameSuccess'))
+      toast.success(t('tenant.details.editNameSuccess'))
       editing.value = false
     } else {
-      MessagePlugin.error(resp.message || t('tenant.details.editNameFailed'))
+      toast.error(resp.message || t('tenant.details.editNameFailed'))
     }
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('tenant.details.editNameFailed'))
+    toast.error(err?.message || t('tenant.details.editNameFailed'))
   } finally {
     saving.value = false
   }

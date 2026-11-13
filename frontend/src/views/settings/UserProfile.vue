@@ -1,5 +1,5 @@
 <template>
-  <div class="user-profile">
+  <div class="gs-ui user-profile">
     <div class="section-header">
       <h2>{{ $t('userProfile.title') }}</h2>
       <p class="section-description">{{ $t('userProfile.description') }}</p>
@@ -7,17 +7,13 @@
 
     <!-- Loading -->
     <div v-if="loading" class="loading-inline">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('tenant.loadingInfo') }}</span>
     </div>
 
     <!-- Error -->
     <div v-else-if="error" class="error-inline">
-      <t-alert theme="error" :message="error">
-        <template #operation>
-          <t-button size="small" @click="loadInfo">{{ $t('tenant.retry') }}</t-button>
-        </template>
-      </t-alert>
+      <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ error }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="loadInfo">{{ $t('tenant.retry') }}</Button></div></AlertDescription></Alert>
     </div>
 
     <!-- Content -->
@@ -93,86 +89,45 @@
           </template>
           <template v-else>
             <span class="info-value password-mask" aria-hidden="true">••••••••</span>
-            <t-popup
-              v-model="passwordPopupVisible"
-              trigger="click"
-              placement="bottom-end"
-              destroy-on-close
-              overlay-class-name="wk-popover wk-popover--form user-profile-password-popup-overlay"
-            >
-              <t-button
-                theme="default"
-                variant="text"
-                shape="square"
-                size="small"
-                class="edit-btn"
-                :title="$t('userProfile.changePassword.label')"
-                :aria-label="$t('userProfile.changePassword.label')"
-              >
-                <template #icon>
-                  <t-icon name="edit" />
-                </template>
-              </t-button>
-              <template #content>
+            <Popover v-model:open="passwordPopupVisible">
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :title="$t('userProfile.changePassword.label')" :aria-label="$t('userProfile.changePassword.label')" class="edit-btn"><AppIcon name="edit" />
+                
+              </Button></PopoverTrigger>
+<PopoverContent class="gs-ui w-auto p-1 wk-popover wk-popover--form user-profile-password-popup-overlay">
                 <div class="password-popup-inner" @click.stop>
                   <div class="password-popup-title">{{ $t('userProfile.changePassword.label') }}</div>
                   <p class="password-popup-hint">{{ $t('userProfile.changePassword.description') }}</p>
-                  <t-form
-                    ref="passwordFormRef"
-                    :data="passwordForm"
-                    :rules="passwordRules"
-                    label-align="top"
-                    class="password-popup-form"
-                    @submit.prevent
-                  >
-                    <t-form-item :label="$t('userProfile.changePassword.currentLabel')" name="oldPassword">
-                      <t-input
-                        v-model="passwordForm.oldPassword"
-                        type="password"
-                        autocomplete="current-password"
-                        :disabled="passwordSubmitting"
-                        :placeholder="$t('userProfile.changePassword.currentPlaceholder')"
-                      />
-                    </t-form-item>
-                    <t-form-item :label="$t('userProfile.changePassword.newLabel')" name="newPassword">
-                      <t-input
-                        v-model="passwordForm.newPassword"
-                        type="password"
-                        autocomplete="new-password"
-                        :disabled="passwordSubmitting"
-                        :placeholder="$t('userProfile.changePassword.newPlaceholder')"
-                      />
-                    </t-form-item>
-                    <t-form-item :label="$t('userProfile.changePassword.confirmLabel')" name="confirmPassword">
-                      <t-input
-                        v-model="passwordForm.confirmPassword"
-                        type="password"
-                        autocomplete="new-password"
-                        :disabled="passwordSubmitting"
-                        :placeholder="$t('userProfile.changePassword.confirmPlaceholder')"
-                        @enter="submitPasswordChange"
-                      />
-                    </t-form-item>
-                  </t-form>
+                  <form class="password-popup-form flex flex-col gap-4" novalidate @submit.prevent="submitPasswordChange">
+                    <Field :data-invalid="!!passwordErrors.oldPassword || undefined">
+                      <FieldLabel for="pwd-oldPassword">{{ $t('userProfile.changePassword.currentLabel') }}</FieldLabel>
+                      <Input id="pwd-oldPassword" v-model="passwordForm.oldPassword" type="password" autocomplete="current-password" :disabled="passwordSubmitting"
+                        :placeholder="$t('userProfile.changePassword.currentPlaceholder')" :aria-invalid="!!passwordErrors.oldPassword || undefined" />
+                      <FieldError v-if="passwordErrors.oldPassword">{{ passwordErrors.oldPassword }}</FieldError>
+                    </Field>
+                    <Field :data-invalid="!!passwordErrors.newPassword || undefined">
+                      <FieldLabel for="pwd-newPassword">{{ $t('userProfile.changePassword.newLabel') }}</FieldLabel>
+                      <Input id="pwd-newPassword" v-model="passwordForm.newPassword" type="password" autocomplete="new-password" :disabled="passwordSubmitting"
+                        :placeholder="$t('userProfile.changePassword.newPlaceholder')" :aria-invalid="!!passwordErrors.newPassword || undefined" />
+                      <FieldError v-if="passwordErrors.newPassword">{{ passwordErrors.newPassword }}</FieldError>
+                    </Field>
+                    <Field :data-invalid="!!passwordErrors.confirmPassword || undefined">
+                      <FieldLabel for="pwd-confirmPassword">{{ $t('userProfile.changePassword.confirmLabel') }}</FieldLabel>
+                      <Input id="pwd-confirmPassword" v-model="passwordForm.confirmPassword" type="password" autocomplete="new-password" :disabled="passwordSubmitting"
+                        :placeholder="$t('userProfile.changePassword.confirmPlaceholder')" :aria-invalid="!!passwordErrors.confirmPassword || undefined" @keydown.enter="submitPasswordChange" />
+                      <FieldError v-if="passwordErrors.confirmPassword">{{ passwordErrors.confirmPassword }}</FieldError>
+                    </Field>
+                  </form>
                   <div class="password-popup-footer">
-                    <t-button
-                      variant="outline"
-                      :disabled="passwordSubmitting"
-                      @click="closePasswordPopup"
-                    >
+                    <Button variant="outline" :disabled="passwordSubmitting" @click="closePasswordPopup">
                       {{ $t('common.cancel') }}
-                    </t-button>
-                    <t-button
-                      theme="primary"
-                      :loading="passwordSubmitting"
-                      @click="submitPasswordChange"
-                    >
+                    </Button>
+                    <Button :disabled="passwordSubmitting" @click="submitPasswordChange"><Spinner v-if="passwordSubmitting" />
                       {{ $t('userProfile.changePassword.submit') }}
-                    </t-button>
+                    </Button>
                   </div>
                 </div>
-              </template>
-            </t-popup>
+              </PopoverContent>
+</Popover>
           </template>
         </div>
       </div>
@@ -181,10 +136,18 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { CircleAlertIcon } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { MessagePlugin } from 'tdesign-vue-next'
-import type { FormInstanceFunctions, FormRule } from 'tdesign-vue-next'
+import { validateForm, type FieldRule } from '@/lib/formRules'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import {
   getCurrentUser,
   getAuthConfig,
@@ -207,12 +170,23 @@ const loading = ref(true)
 const error = ref('')
 
 const passwordPopupVisible = ref(false)
-const passwordFormRef = ref<FormInstanceFunctions | null>(null)
+// Erreurs du formulaire de mot de passe (mêmes règles qu'avant, appliquées par lib/formRules).
+const passwordErrors = ref<Record<string, string>>({})
+
 const passwordSubmitting = ref(false)
 const passwordForm = reactive({
   oldPassword: '',
   newPassword: '',
   confirmPassword: '',
+})
+// Un champ corrigé perd son erreur, comme avec t-form.
+watch(() => ({ ...passwordForm }), (now, before) => {
+  for (const key of Object.keys(now) as (keyof typeof now)[]) {
+    if (now[key] !== before?.[key] && passwordErrors.value[key]) {
+      const { [key]: _gone, ...rest } = passwordErrors.value
+      passwordErrors.value = rest
+    }
+  }
 })
 
 const loadPasswordPolicy = async () => {
@@ -237,7 +211,7 @@ watch(passwordPopupVisible, (open) => {
   void loadPasswordPolicy()
 })
 
-const passwordRules = computed<Record<string, FormRule[]>>(() => ({
+const passwordRules = computed<Record<string, FieldRule[]>>(() => ({
   oldPassword: [
     { required: true, message: t('userProfile.changePassword.currentRequired'), type: 'error' },
   ],
@@ -297,7 +271,7 @@ const resetPasswordForm = () => {
   passwordForm.oldPassword = ''
   passwordForm.newPassword = ''
   passwordForm.confirmPassword = ''
-  passwordFormRef.value?.clearValidate?.()
+  passwordErrors.value = {}
 }
 
 const closePasswordPopup = () => {
@@ -308,8 +282,8 @@ const closePasswordPopup = () => {
 
 const submitPasswordChange = async () => {
   if (passwordSubmitting.value) return
-  const result = await passwordFormRef.value?.validate?.()
-  if (result !== true) return
+  passwordErrors.value = await validateForm(passwordForm, passwordRules.value)
+  if (Object.keys(passwordErrors.value).length) return
 
   passwordSubmitting.value = true
   try {
@@ -318,12 +292,12 @@ const submitPasswordChange = async () => {
       new_password: passwordForm.newPassword,
     })
     if (!resp.success) {
-      MessagePlugin.error(resp.message || t('userProfile.changePassword.failed'))
+      toast.error(resp.message || t('userProfile.changePassword.failed'))
       return
     }
 
     passwordPopupVisible.value = false
-    MessagePlugin.success(t('userProfile.changePassword.success'))
+    toast.success(t('userProfile.changePassword.success'))
     resetPasswordForm()
 
     // Backend revokes all sessions on success; mirror that locally and
@@ -336,7 +310,7 @@ const submitPasswordChange = async () => {
     authStore.logout()
     router.push('/login')
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('userProfile.changePassword.failed'))
+    toast.error(err?.message || t('userProfile.changePassword.failed'))
   } finally {
     passwordSubmitting.value = false
   }
@@ -434,16 +408,6 @@ onMounted(loadInfo)
   color: var(--td-text-color-secondary);
 }
 
-.password-popup-form {
-  :deep(.t-form__item) {
-    margin-bottom: 14px;
-
-    &:last-child {
-      margin-bottom: 4px;
-    }
-  }
-}
-
 .password-popup-footer {
   display: flex;
   justify-content: flex-end;
@@ -453,18 +417,10 @@ onMounted(loadInfo)
 </style>
 
 <style lang="less">
-/* t-popup 挂到 body，需全局样式；z-index 需高于设置全屏遮罩（2000）。 */
+/* 浮层挂到 body，需全局样式；z-index 需高于设置全屏遮罩（2000）。 */
 .user-profile-password-popup-overlay {
   z-index: 3050 !important;
 
 }
 
-:root[theme-mode='dark'] .user-profile-password-popup-overlay .t-popup__content {
-  background: rgba(36, 36, 36, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.05),
-    0 2px 4px rgba(0, 0, 0, 0.12),
-    0 8px 32px rgba(0, 0, 0, 0.28) !important;
-}
 </style>

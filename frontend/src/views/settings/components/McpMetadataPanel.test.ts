@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { change, fixture, flush } from '../../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../../test-utils/shadcnStubs.ts'
 
 const panel = new URL('./McpMetadataPanel.vue', import.meta.url)
 const snapshot = (name: string) => ({ service_id: 'svc', stale: false, tools: [{ name }] })
@@ -11,6 +12,7 @@ test('assistant sync reloads the open directory once without reconnecting upstre
   const getMCPMetadata = t.mock.fn(async (_id: string) => saved)
   const refreshMCPMetadata = t.mock.fn(async () => assert.fail('change events must not synchronize'))
   const { vm, close } = f.component(panel, {
+    ...shadcnStubs,
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
     '@/api/mcp-service': { getMCPMetadata, refreshMCPMetadata },
   }, { serviceId: 'svc' })
@@ -47,6 +49,7 @@ test('a late directory read cannot overwrite a newer sync or update an unmounted
     ? new Promise<ReturnType<typeof snapshot>>(resolve => { complete = resolve })
     : snapshot('initial')
   const { vm, close } = f.component(panel, {
+    ...shadcnStubs,
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
     '@/api/mcp-service': { getMCPMetadata, refreshMCPMetadata: async () => snapshot('fresh') },
   }, { serviceId: 'svc' })
@@ -74,6 +77,7 @@ test('a slow initial read cannot replace the directory loaded after an assistant
   let initial!: (value: ReturnType<typeof snapshot>) => void
   let reads = 0
   const { vm } = f.component(panel, {
+    ...shadcnStubs,
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
     '@/api/mcp-service': {
       getMCPMetadata: async () => ++reads === 1

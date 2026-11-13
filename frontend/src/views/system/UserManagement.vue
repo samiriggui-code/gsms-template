@@ -1,34 +1,29 @@
 <template>
-  <section class="user-management" :aria-label="t('system.globalSettings.userList.rowLabel')">
+  <section class="gs-ui user-management" :aria-label="t('system.globalSettings.userList.rowLabel')">
     <Teleport to="#system-users-actions">
       <div v-show="active">
         <CreateUserDialog v-model:visible="createVisible" :active="active" @created="fetchPage(0)" @announced="announce">
-          <t-button variant="text" size="small" class="user-management__create"
-            :disabled="loading || busyId !== null || resetVisibleId !== null">
-            <template #icon><t-icon name="add" size="16px" /></template>
+          <Button variant="ghost" size="sm" :disabled="loading || busyId !== null || resetVisibleId !== null" class="user-management__create"><AppIcon name="add" :size="16" />
+            
             {{ t('system.globalSettings.createUser.action') }}
-          </t-button>
+          </Button>
         </CreateUserDialog>
       </div>
     </Teleport>
     <Teleport to="#system-users-toolbar">
       <div v-show="active" class="user-management__tools">
-        <t-input v-model="search" :disabled="locked" class="user-management__search" clearable
+        <GsSearchInput v-model="search" :disabled="locked" class="user-management__search"
           :placeholder="t('system.globalSettings.userList.searchPlaceholder')"
-          :aria-label="t('system.globalSettings.userList.searchPlaceholder')">
-          <template #prefix-icon><t-icon name="search" size="16px" /></template>
-        </t-input>
-        <t-button variant="text" shape="square" :loading="loading" :disabled="locked"
-          :title="t('system.globalSettings.userList.refresh')" :aria-label="t('system.globalSettings.userList.refresh')"
-          @click="fetchPage(offset)">
-          <template #icon><t-icon name="refresh" size="16px" /></template>
-        </t-button>
+          :aria-label="t('system.globalSettings.userList.searchPlaceholder')" />
+        <Button variant="ghost" size="icon" :disabled="(locked) || (loading)" :title="t('system.globalSettings.userList.refresh')" :aria-label="t('system.globalSettings.userList.refresh')" @click="fetchPage(offset)"><Spinner v-if="loading" /><AppIcon v-else name="refresh" :size="16" />
+          
+        </Button>
       </div>
     </Teleport>
-    <t-alert v-if="loadError" theme="error" :message="loadError" />
+    <Alert variant="destructive" v-if="loadError"><CircleAlertIcon /><AlertDescription>{{ loadError }}</AlertDescription></Alert>
     <div class="user-management__table">
       <div class="user-management__scroll">
-        <t-table :aria-label="t('system.globalSettings.userList.title')" row-key="id" :data="filteredUsers" :columns="columns" :loading="loading" size="medium" hover>
+        <GsDataTable :aria-label="t('system.globalSettings.userList.title')" row-key="id" :data="filteredUsers" :columns="columns" :loading="loading" size="medium" hover>
           <template #user="{ row }">
             <div class="user-management__identity">
               <span class="user-management__name">{{ row.username }}
@@ -47,20 +42,10 @@
             <span v-if="row.id === authStore.currentUserId" class="user-management__own-role">
               {{ t('system.globalSettings.userList.roleAdmin') }}
             </span>
-            <t-popconfirm v-else :visible="active && pendingRole?.id === row.id"
-              :content="row.is_system_admin
-                ? t('system.globalSettings.userList.confirmRevoke', { name: row.username })
-                : t('system.globalSettings.userList.confirmPromote', { name: row.username })"
-              :popup-props="{ trigger: 'context-menu', overlayClassName: 'wk-popover user-management-confirm-popup' }" placement="left" theme="warning"
-              :confirm-btn="{ content: t(row.is_system_admin ? 'system.globalSettings.userList.revokeBtn' : 'system.globalSettings.userList.promoteBtn'), theme: row.is_system_admin ? 'danger' : 'primary', loading: busyId === row.id }"
-              :cancel-btn="t('common.cancel')" @confirm="changeRole(row)" @cancel="pendingRole = null"
-              @visible-change="(v: boolean) => { if (!v && !busyId) pendingRole = null }">
-              <t-select :model-value="row.is_system_admin ? 'admin' : 'user'" :options="roleOptions"
-                :aria-label="`${row.username} · ${t('system.globalSettings.userList.colRole')}`" :borderless="true"
-                class="user-management__role" :disabled="loading || locked"
-                :popup-props="{ overlayClassName: 'wk-popover user-management-role-popup' }"
-                @change="(value: unknown) => { if (value !== (row.is_system_admin ? 'admin' : 'user')) pendingRole = row }" />
-            </t-popconfirm>
+            <GsSelect v-else :model-value="row.is_system_admin ? 'admin' : 'user'" :options="roleOptions"
+              :aria-label="`${row.username} · ${t('system.globalSettings.userList.colRole')}`" size="sm"
+              class="user-management__role" :disabled="loading || locked"
+              @update:model-value="(value) => onRolePick(row, value)" />
           </template>
           <template #created="{ row }"><span class="user-management__date">{{ formatDate(row.created_at) }}</span></template>
           <template #actions="{ row }">
@@ -68,49 +53,47 @@
               <ResetPasswordDialog :visible="resetVisibleId === row.id" :active="active" :email="row.email"
                 @update:visible="value => { resetVisibleId = value ? row.id : null }"
                 @busy-change="resetBusy = $event" @announced="announce">
-                <t-button variant="text" class="user-management__action"
-                  :disabled="loading || busyId !== null || resetBusy || (resetVisibleId !== null && resetVisibleId !== row.id) || createVisible || row.id === authStore.currentUserId || !row.is_active"
-                  :title="t('system.globalSettings.userList.resetPassword')" :aria-label="t('system.globalSettings.userList.resetPassword')">
+                <Button variant="ghost" :disabled="loading || busyId !== null || resetBusy || (resetVisibleId !== null && resetVisibleId !== row.id) || createVisible || row.id === authStore.currentUserId || !row.is_active" :title="t('system.globalSettings.userList.resetPassword')" :aria-label="t('system.globalSettings.userList.resetPassword')" class="user-management__action">
                   {{ t('system.globalSettings.userList.resetPassword') }}
-                </t-button>
+                </Button>
               </ResetPasswordDialog>
-              <t-popconfirm :visible="active && statusVisibleId === row.id" placement="left" theme="warning"
-                :popup-props="{ overlayClassName: 'wk-popover user-management-confirm-popup' }"
-                :content="t(row.is_active ? 'system.globalSettings.userList.confirmDisable' : 'system.globalSettings.userList.confirmEnable', { name: row.username })"
-                :confirm-btn="{ content: t(row.is_active ? 'system.globalSettings.userList.disable' : 'system.globalSettings.userList.enable'), theme: row.is_active ? 'danger' : 'primary', loading: busyId === row.id }"
-                :cancel-btn="t('common.cancel')" @visible-change="(value: boolean) => { statusVisibleId = value ? row.id : null }"
-                @confirm="changeStatus(row)">
-                <t-button variant="text" class="user-management__action"
-                  :disabled="loading || locked || row.id === authStore.currentUserId"
-                  :title="t(row.is_active ? 'system.globalSettings.userList.disable' : 'system.globalSettings.userList.enable')"
-                  :aria-label="t(row.is_active ? 'system.globalSettings.userList.disable' : 'system.globalSettings.userList.enable')">
+              <GsConfirm :content="t(row.is_active ? 'system.globalSettings.userList.confirmDisable' : 'system.globalSettings.userList.confirmEnable', { name: row.username })" :confirm-text="t(row.is_active ? 'system.globalSettings.userList.disable' : 'system.globalSettings.userList.enable')" :cancel-text="t('common.cancel')" @confirm="changeStatus(row)">
+                <Button variant="ghost" :disabled="loading || locked || row.id === authStore.currentUserId" :title="t(row.is_active ? 'system.globalSettings.userList.disable' : 'system.globalSettings.userList.enable')" :aria-label="t(row.is_active ? 'system.globalSettings.userList.disable' : 'system.globalSettings.userList.enable')" class="user-management__action">
                   {{ t(row.is_active ? 'system.globalSettings.userList.disable' : 'system.globalSettings.userList.enable') }}
-                </t-button>
-              </t-popconfirm>
+                </Button>
+              </GsConfirm>
             </div>
           </template>
-        </t-table>
+        </GsDataTable>
       </div>
       <div class="user-management__pager">
         <span class="user-management__count">{{ t('system.globalSettings.userList.pageCount', { shown: filteredUsers.length, total: users.length }) }}</span>
-        <t-button variant="text" shape="square" size="small" :disabled="offset === 0 || loading || locked"
-          :aria-label="t('system.globalSettings.userList.prev')" :title="t('system.globalSettings.userList.prev')" @click="fetchPage(offset - limit)">
-          <template #icon><t-icon name="chevron-left" /></template>
-        </t-button>
+        <Button variant="ghost" size="icon-sm" :disabled="offset === 0 || loading || locked" :aria-label="t('system.globalSettings.userList.prev')" :title="t('system.globalSettings.userList.prev')" @click="fetchPage(offset - limit)"><AppIcon name="chevron-left" />
+          
+        </Button>
         <span class="user-management__page">{{ Math.floor(offset / limit) + 1 }}</span>
-        <t-button variant="text" shape="square" size="small" :disabled="!hasMore || loading || locked"
-          :aria-label="t('system.globalSettings.userList.next')" :title="t('system.globalSettings.userList.next')" @click="fetchPage(offset + limit)">
-          <template #icon><t-icon name="chevron-right" /></template>
-        </t-button>
+        <Button variant="ghost" size="icon-sm" :disabled="!hasMore || loading || locked" :aria-label="t('system.globalSettings.userList.next')" :title="t('system.globalSettings.userList.next')" @click="fetchPage(offset + limit)"><AppIcon name="chevron-right" />
+          
+        </Button>
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { CircleAlertIcon } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsDataTable from '@/components/gs/GsDataTable.vue'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { confirmDialog } from '@/lib/confirm'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { listAllUsers, setUserStatus, promoteUserToSystemAdmin, revokeSystemAdmin, type SystemAdminUser } from '@/api/system'
 import { useAuthStore } from '@/stores/auth'
 import CreateUserDialog from './CreateUserDialog.vue'
@@ -179,11 +162,26 @@ async function changeStatus(row: SystemAdminUser) {
     const response = await setUserStatus({ user_id: row.id, is_active: !row.is_active })
     row.is_active = response.is_active
     const message = t(row.is_active ? 'system.globalSettings.userList.enabledMsg' : 'system.globalSettings.userList.disabledMsg', { name: row.username })
-    MessagePlugin.success(message)
+    toast.success(message)
     announce(message)
-  } catch (error) { MessagePlugin.error(errorMessage(error, 'system.globalSettings.userList.actionFailed')) }
+  } catch (error) { toast.error(errorMessage(error, 'system.globalSettings.userList.actionFailed')) }
   finally { busyId.value = null; statusVisibleId.value = null }
 }
+// Le choix d'un rôle demande confirmation avant l'appel (comme l'ancienne bulle de confirmation).
+async function onRolePick(row: SystemAdminUser, value: unknown) {
+  if (value === (row.is_system_admin ? 'admin' : 'user')) return
+  pendingRole.value = row
+  const ok = await confirmDialog({
+    title: row.is_system_admin
+      ? t('system.globalSettings.userList.confirmRevoke', { name: row.username })
+      : t('system.globalSettings.userList.confirmPromote', { name: row.username }),
+    confirmText: t(row.is_system_admin ? 'system.globalSettings.userList.revokeBtn' : 'system.globalSettings.userList.promoteBtn'),
+    cancelText: t('common.cancel'),
+  })
+  if (ok) await changeRole(row)
+  else if (!busyId.value) pendingRole.value = null
+}
+
 async function changeRole(row: SystemAdminUser) {
   if (busyId.value || row.id === authStore.currentUserId) return
   busyId.value = row.id
@@ -191,9 +189,9 @@ async function changeRole(row: SystemAdminUser) {
     const updated = row.is_system_admin ? await revokeSystemAdmin(row.id) : await promoteUserToSystemAdmin({ user_id: row.id })
     row.is_system_admin = updated.is_system_admin
     const message = t(row.is_system_admin ? 'system.globalSettings.userList.promotedMsg' : 'system.globalSettings.userList.revokedMsg', { name: row.username })
-    MessagePlugin.success(message)
+    toast.success(message)
     announce(message)
-  } catch (error) { MessagePlugin.error(errorMessage(error, 'system.globalSettings.userList.roleFailed')) }
+  } catch (error) { toast.error(errorMessage(error, 'system.globalSettings.userList.roleFailed')) }
   finally { busyId.value = null; pendingRole.value = null }
 }
 watch(() => props.active, active => {

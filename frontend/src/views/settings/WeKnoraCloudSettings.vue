@@ -11,20 +11,20 @@
           rel="noopener noreferrer"
         >
           {{ $t('settings.weknoraCloud.viewDocs') }}
-          <t-icon name="link" class="link-icon" />
+          <AppIcon name="link" class="link-icon" />
         </a>
       </p>
     </div>
 
     <!-- 未配置 -->
     <div v-if="credentialState === 'unconfigured'" class="credential-status unconfigured">
-      <t-icon name="info-circle" style="font-size: 16px; flex-shrink: 0;" />
+      <AppIcon name="info-circle" style="font-size: 16px; flex-shrink: 0;" />
       <span>{{ $t('settings.weknoraCloud.unconfigured') }}</span>
     </div>
 
     <!-- 凭证失效 -->
     <div v-else-if="credentialState === 'expired'" class="credential-warning">
-      <t-icon name="error-circle" style="font-size: 16px; color: #f97316; flex-shrink: 0; margin-top: 1px;" />
+      <AppIcon name="error-circle" style="font-size: 16px; color: #f97316; flex-shrink: 0; margin-top: 1px;" />
       <div class="warning-text">
         <strong>{{ $t('settings.weknoraCloud.expired') }}</strong><br />
         {{ reinitReason || $t('settings.weknoraCloud.expiredDefault') }}
@@ -33,18 +33,12 @@
 
     <!-- 已配置正常 -->
     <div v-else-if="credentialState === 'configured'" class="credential-status success">
-      <t-icon name="check-circle" style="font-size: 16px; color: var(--td-brand-color); flex-shrink: 0;" />
+      <AppIcon name="check-circle" style="font-size: 16px; color: var(--td-brand-color); flex-shrink: 0;" />
       <span class="status-text">{{ $t('settings.weknoraCloud.configured') }}</span>
-      <t-button
-        v-if="!formExpanded"
-        variant="outline"
-        theme="default"
-        size="small"
-        @click="formExpanded = true"
-      >
-        <template #icon><t-icon name="edit" /></template>
+      <Button variant="outline" size="sm" v-if="!formExpanded" @click="formExpanded = true"><AppIcon name="edit" />
+        
         {{ $t('settings.weknoraCloud.reconfigure') }}
-      </t-button>
+      </Button>
     </div>
 
     <!-- 配置表单 -->
@@ -55,12 +49,7 @@
           <p class="setting-desc">{{ $t('settings.weknoraCloud.appIdDesc') }}</p>
         </div>
         <div class="setting-control">
-          <t-input
-            v-model="form.appId"
-            :placeholder="$t('settings.weknoraCloud.appIdPlaceholder')"
-            autocomplete="off"
-            style="width: 280px;"
-          />
+          <Input v-model="form.appId" :placeholder="$t('settings.weknoraCloud.appIdPlaceholder')" autocomplete="off" style="width: 280px;" />
         </div>
       </div>
 
@@ -70,13 +59,7 @@
           <p class="setting-desc">{{ $t('settings.weknoraCloud.appSecretDesc') }}</p>
         </div>
         <div class="setting-control">
-          <t-input
-            v-model="form.appSecret"
-            type="password"
-            :placeholder="$t('settings.weknoraCloud.appSecretPlaceholder')"
-            autocomplete="new-password"
-            style="width: 280px;"
-          />
+          <Input v-model="form.appSecret" type="password" :placeholder="$t('settings.weknoraCloud.appSecretPlaceholder')" autocomplete="new-password" style="width: 280px;" />
         </div>
       </div>
 
@@ -85,14 +68,9 @@
           <p class="setting-desc">{{ $t('settings.weknoraCloud.saveHint') }}</p>
         </div>
         <div class="setting-control">
-          <t-button
-            theme="primary"
-            :loading="saving"
-            :disabled="!form.appId || !form.appSecret"
-            @click="handleSave"
-          >
+          <Button :disabled="(!form.appId || !form.appSecret) || (saving)" @click="handleSave"><Spinner v-if="saving" />
             {{ $t('settings.weknoraCloud.saveBtn') }}
-          </t-button>
+          </Button>
         </div>
       </div>
     </div>
@@ -124,36 +102,17 @@
             <code class="model-row__id">{{ WKC_MODEL_NAME_BY_KIND[kind] }}</code>
           </div>
           <div class="model-row__action">
-            <t-tag
-              v-if="credentialState === 'configured' && existingKinds.has(kind)"
-              theme="success"
-              variant="light"
-              size="small"
-            >
+            <Badge variant="success" v-if="credentialState === 'configured' && existingKinds.has(kind)">
               {{ $t('settings.weknoraCloud.modelsSection.statusAdded') }}
-            </t-tag>
-            <t-popconfirm
-              v-else-if="credentialState === 'configured'"
-              :content="$t('settings.weknoraCloud.modelsSection.confirmAddOne', {
+            </Badge>
+            <GsConfirm v-else-if="credentialState === 'configured'" :content="$t('settings.weknoraCloud.modelsSection.confirmAddOne', {
                 type: kindLabel(kind),
                 name: WKC_MODEL_NAME_BY_KIND[kind],
-              })"
-              :confirm-btn="{ content: $t('settings.weknoraCloud.modelsSection.addOne'), theme: 'primary' }"
-              :cancel-btn="{ content: $t('common.cancel') }"
-              placement="left"
-              @confirm="addModels([kind])"
-            >
-              <t-button
-                size="small"
-                variant="outline"
-                theme="primary"
-                :loading="addingKind === kind"
-                :disabled="addingModels && addingKind !== kind"
-                @click.stop
-              >
+              })" :confirm-text="$t('settings.weknoraCloud.modelsSection.addOne')" @confirm="addModels([kind])">
+              <Button variant="outline" size="sm" :disabled="(addingModels && addingKind !== kind) || (addingKind === kind)" @click.stop class="border-primary text-primary hover:text-primary"><Spinner v-if="addingKind === kind" />
                 {{ $t('settings.weknoraCloud.modelsSection.addOne') }}
-              </t-button>
-            </t-popconfirm>
+              </Button>
+            </GsConfirm>
             <span v-else class="model-row__pending">
               {{ $t('settings.weknoraCloud.modelsSection.statusPending') }}
             </span>
@@ -165,32 +124,18 @@
         v-if="credentialState === 'configured' && missingKinds.length > 1"
         class="models-section__batch"
       >
-        <t-popconfirm
-          :content="$t('settings.weknoraCloud.modelsSection.confirmAddAll', { count: missingKinds.length })"
-          :confirm-btn="{
-            content: $t('settings.weknoraCloud.modelsSection.addAllConfirm'),
-            theme: 'primary',
-          }"
-          :cancel-btn="{ content: $t('common.cancel') }"
-          placement="top"
-          @confirm="addModels([...missingKinds])"
-        >
-          <t-button
-            theme="primary"
-            size="small"
-            :loading="addingModels && !addingKind"
-            :disabled="addingModels && !!addingKind"
-          >
+        <GsConfirm :content="$t('settings.weknoraCloud.modelsSection.confirmAddAll', { count: missingKinds.length })" :confirm-text="$t('settings.weknoraCloud.modelsSection.addAllConfirm')" @confirm="addModels([...missingKinds])">
+          <Button size="sm" :disabled="(addingModels && !!addingKind) || (addingModels && !addingKind)"><Spinner v-if="addingModels && !addingKind" />
             {{ $t('settings.weknoraCloud.modelsSection.addAllBtn', { count: missingKinds.length }) }}
-          </t-button>
-        </t-popconfirm>
+          </Button>
+        </GsConfirm>
       </div>
 
       <p
         v-else-if="credentialState === 'configured' && missingKinds.length === 0"
         class="models-section__ready"
       >
-        <t-icon name="check-circle-filled" class="models-section__ready-icon" />
+        <AppIcon name="check-circle-filled" class="models-section__ready-icon" />
         {{ $t('settings.weknoraCloud.modelsSection.allReady') }}
       </p>
     </section>
@@ -204,8 +149,14 @@
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, onMounted } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { saveWeKnoraCloudCredentials, getWeKnoraCloudStatus, createModel, listModels } from '@/api/model'
 import { useChatResourcesStore } from '@/stores/chatResources'
@@ -308,11 +259,11 @@ const addModels = async (kinds: WkcModelKind[]) => {
     }
 
     if (success > 0 && failed === 0) {
-      MessagePlugin.success(t('settings.weknoraCloud.addModelsSuccess', { count: success }))
+      toast.success(t('settings.weknoraCloud.addModelsSuccess', { count: success }))
     } else if (success > 0) {
-      MessagePlugin.warning(t('settings.weknoraCloud.addModelsPartial', { success, failed }))
+      toast.warning(t('settings.weknoraCloud.addModelsPartial', { success, failed }))
     } else {
-      MessagePlugin.error(t('settings.weknoraCloud.addModelsFailed'))
+      toast.error(t('settings.weknoraCloud.addModelsFailed'))
     }
   } finally {
     addingModels.value = false
@@ -322,7 +273,7 @@ const addModels = async (kinds: WkcModelKind[]) => {
 
 const handleSave = async () => {
   if (!form.value.appId || !form.value.appSecret) {
-    MessagePlugin.warning(t('settings.weknoraCloud.fillRequired'))
+    toast.warning(t('settings.weknoraCloud.fillRequired'))
     return
   }
   saving.value = true
@@ -331,7 +282,7 @@ const handleSave = async () => {
       app_id: form.value.appId,
       app_secret: form.value.appSecret,
     })
-    MessagePlugin.success(t('settings.weknoraCloud.saveSuccess'))
+    toast.success(t('settings.weknoraCloud.saveSuccess'))
     form.value.appId = ''
     form.value.appSecret = ''
     needsReinit.value = false
@@ -340,7 +291,7 @@ const handleSave = async () => {
     formExpanded.value = false
     await refreshExistingKinds()
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('settings.weknoraCloud.saveFailed'))
+    toast.error(err?.message || t('settings.weknoraCloud.saveFailed'))
   } finally {
     saving.value = false
   }

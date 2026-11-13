@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { reactive, ref } from 'vue'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 test('assistant profile changes refresh the workspace page without discarding an unfinished edit', async t => {
   const f = fixture(t)
@@ -10,7 +11,9 @@ test('assistant profile changes refresh the workspace page without discarding an
   const auth = reactive({ currentTenantId: 7, currentTenantRole: 'owner', hasRole: () => true })
   const { vm, close } = f.component(new URL('./TenantInfo.vue', import.meta.url), {
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key, locale: ref('en-US') }) },
-    'tdesign-vue-next': { MessagePlugin: { error: assert.fail }, DialogPlugin: {} },
+    ...shadcnStubs,
+    // Aucun message d'erreur attendu (comme avant avec MessagePlugin.error).
+    'vue-sonner': { toast: { success() {}, warning() {}, info() {}, error: assert.fail } },
     '@/api/auth': { getCurrentUser: read },
     '@/api/tenant': {},
     '@/api/tenant/members': { fetchAllTenantMembers: async () => [{ user_id: 'owner', role: 'owner' }] },

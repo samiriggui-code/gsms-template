@@ -1,19 +1,19 @@
 <template>
   <div class="tools-directory">
-    <t-input v-if="tools.length > pageSize" v-model="query" clearable :placeholder="t('mcpMetadata.searchTools')">
-      <template #prefix-icon><t-icon name="search" /></template>
-    </t-input>
-    <t-alert v-if="policyError" theme="error" :message="policyError">
-      <template #operation><t-button variant="text" size="small" @click="loadPolicies">{{ t('mcpMetadata.retry') }}</t-button></template>
-    </t-alert>
+    <GsSearchInput v-if="tools.length > pageSize" v-model="query" :placeholder="t('mcpMetadata.searchTools')" />
+    <Alert v-if="policyError" variant="destructive">
+      <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+        <span>{{ policyError }}</span>
+        <Button variant="ghost" size="sm" @click="loadPolicies">{{ t('mcpMetadata.retry') }}</Button>
+      </AlertDescription>
+    </Alert>
     <div v-if="visibleTools.length" class="tools-list" :class="{ 'has-controls': !!serviceId }">
       <div class="tools-list__header">
         <span class="tools-list__header-tool">
           {{ t('mcpMetadata.columnTool') }}
-          <t-tooltip v-if="serviceId" :content="t('mcpMetadata.policyHint')" placement="top"
-            :overlay-inner-style="{ maxWidth: '280px', whiteSpace: 'normal' }">
-            <t-icon name="help-circle" size="14px" class="tools-list__help" />
-          </t-tooltip>
+          <GsTooltip v-if="serviceId" :content="t('mcpMetadata.policyHint')" side="top">
+            <AppIcon name="help-circle" :size="14" class="tools-list__help" />
+          </GsTooltip>
         </span>
         <template v-if="serviceId">
           <span class="tools-list__header-col">{{ t('mcpMetadata.columnEnabled') }}</span>
@@ -24,25 +24,16 @@
         <div class="tool-main">
           <div class="tool-heading">
             <span class="tool-name">{{ tool.name }}</span>
-            <t-popup
-              :visible="openTool === tool.name"
-              trigger="click"
-              placement="bottom-left"
-              attach="body"
-              destroy-on-close
-              overlay-class-name="mcp-tool-detail-popup"
-              :overlay-inner-style="{ padding: 0 }"
-              @visible-change="(visible: boolean) => setOpenTool(tool.name, visible)"
-            >
-              <button
+            <Popover :open="openTool === tool.name" @update:open="(visible: boolean) => setOpenTool(tool.name, visible)">
+<PopoverTrigger as-child><button
                 type="button"
                 class="tool-details"
                 :class="{ 'is-open': openTool === tool.name }"
                 :aria-expanded="openTool === tool.name"
               >
                 {{ t('mcpMetadata.details') }}
-              </button>
-              <template #content>
+              </button></PopoverTrigger>
+<PopoverContent align="start" class="gs-ui w-[380px] max-w-[calc(100vw-24px)] overflow-hidden p-0 mcp-tool-detail-popup">
                 <div class="tool-detail" @click.stop>
                   <div class="tool-detail__tabs" role="tablist">
                     <button
@@ -76,36 +67,42 @@
                     <p v-else class="tool-detail__empty">{{ t('mcpMetadata.noParameters') }}</p>
                   </div>
                 </div>
-              </template>
-            </t-popup>
+              </PopoverContent>
+</Popover>
           </div>
           <p v-if="tool.description" class="tool-description">{{ tool.description }}</p>
         </div>
         <template v-if="serviceId">
           <div class="tool-cell">
-            <t-switch :value="policy(tool.name).enabled" size="small" :disabled="loading || !!policyError || !!busy.get(tool.name)" :loading="busy.get(tool.name) === 'enabled'"
-              :aria-label="`${tool.name} ${t('mcpMetadata.enabled')}`" @change="(value: boolean) => savePolicy(tool.name, 'enabled', value)" />
+            <Switch :model-value="policy(tool.name).enabled" :disabled="(loading || !!policyError || !!busy.get(tool.name)) || (busy.get(tool.name) === 'enabled')" :aria-label="`${tool.name} ${t('mcpMetadata.enabled')}`" @update:model-value="(value: boolean) => savePolicy(tool.name, 'enabled', value)" />
           </div>
           <div class="tool-cell">
-            <t-switch :value="policy(tool.name).require_approval" size="small" :disabled="loading || !!policyError || !!busy.get(tool.name)" :loading="busy.get(tool.name) === 'require_approval'"
-              :aria-label="`${tool.name} ${t('mcpMetadata.approval')}`" @change="(value: boolean) => savePolicy(tool.name, 'require_approval', value)" />
+            <Switch :model-value="policy(tool.name).require_approval" :disabled="(loading || !!policyError || !!busy.get(tool.name)) || (busy.get(tool.name) === 'require_approval')" :aria-label="`${tool.name} ${t('mcpMetadata.approval')}`" @update:model-value="(value: boolean) => savePolicy(tool.name, 'require_approval', value)" />
           </div>
         </template>
       </article>
     </div>
-    <t-empty v-else :description="t('mcpMetadata.noTools')" size="small" />
+    <Empty v-else><EmptyDescription>{{ t('mcpMetadata.noTools') }}</EmptyDescription></Empty>
     <div v-if="filtered.length > pageSize" class="tools-pagination">
-      <t-button variant="text" size="small" :disabled="page === 1" @click="page--">{{ t('mcpMetadata.previous') }}</t-button>
+      <Button variant="ghost" size="sm" :disabled="page === 1" @click="page--">{{ t('mcpMetadata.previous') }}</Button>
       <span>{{ page }} / {{ Math.ceil(filtered.length / pageSize) }}</span>
-      <t-button variant="text" size="small" :disabled="page * pageSize >= filtered.length" @click="page++">{{ t('mcpMetadata.next') }}</t-button>
+      <Button variant="ghost" size="sm" :disabled="page * pageSize >= filtered.length" @click="page++">{{ t('mcpMetadata.next') }}</Button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { getMCPToolApprovals, setMCPToolApproval, setMCPToolEnabled, type MCPTool, type MCPToolApprovalRow } from '@/api/mcp-service'
 import { mcpSchemaParameters } from '@/utils/mcpToolDisplay'
 
@@ -173,7 +170,7 @@ async function savePolicy(name: string, field: 'enabled' | 'require_approval', v
     if (field === 'enabled') await setMCPToolEnabled(props.serviceId, name, value)
     else await setMCPToolApproval(props.serviceId, name, value)
     if (current === generation) policies.value.set(name, { ...policy(name), [field]: value })
-  } catch { if (current === generation) MessagePlugin.error(t('mcpMetadata.policySaveFailed')) }
+  } catch { if (current === generation) toast.error(t('mcpMetadata.policySaveFailed')) }
   finally {
     if (current === generation) { busy.value.delete(name); emit('busy', busy.value.size > 0) }
   }
@@ -243,30 +240,12 @@ onBeforeUnmount(() => { generation++; emit('busy', false) })
 .tools-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: var(--app-text-sm); color: var(--td-text-color-secondary); }
 </style>
 
-<!-- t-popup attaches to body; z-index must sit above SettingDrawer (2500). -->
+<!-- The popover attaches to body; z-index must sit above SettingDrawer (2500). -->
 <style lang="less">
 .mcp-tool-detail-popup {
   z-index: 3100 !important;
-
-  .t-popup__content {
-    padding: 0 !important;
-    width: 380px;
-    max-width: calc(100vw - 24px);
-    border-radius: var(--app-radius-xl) !important;
-    background: var(--td-bg-color-container) !important;
-    border: 0.5px solid var(--td-component-stroke) !important;
-    box-shadow:
-      0 0 0 0.5px rgba(0, 0, 0, 0.03),
-      0 2px 4px rgba(0, 0, 0, 0.04),
-      0 8px 24px rgba(0, 0, 0, 0.1) !important;
-    overflow: hidden;
-  }
 }
 
-:root[theme-mode='dark'] .mcp-tool-detail-popup .t-popup__content {
-  background: rgba(36, 36, 36, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
 
 .tool-detail__tabs {
   display: inline-flex;

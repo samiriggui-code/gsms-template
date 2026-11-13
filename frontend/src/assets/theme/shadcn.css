@@ -37,6 +37,16 @@
 @source "../../views/espace-ia/BriefReaderBar.vue";
 @source "../../views/pilotage";
 @source "../../components/pilotage";
+/* Lot 7 : paramètres et administration */
+@source "../../views/settings";
+@source "../../views/system";
+@source "../../components/settings";
+@source "../../components/SettingsModalShell.vue";
+@source "../../components/ModelEditorDialog.vue";
+@source "../../components/ModelSelector.vue";
+@source "../../components/ModelDebugDrawer.vue";
+@source "../../components/AvatarPicker.vue";
+@source "../../components/PromptTemplateSelector.vue";
 /* Lot 6 : agents, automatisations, intégrations, espaces partagés, Productions, Assistant */
 @source "../../views/agent";
 @source "../../views/automation";

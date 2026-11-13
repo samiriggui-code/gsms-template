@@ -9,13 +9,13 @@ const list = readFileSync(join(here, 'McpToolsList.vue'), 'utf8')
 const panel = readFileSync(join(here, 'McpMetadataPanel.vue'), 'utf8')
 
 test('tool details open in a popup with description, parameters and schema tabs', () => {
-  assert.match(list, /t-popup/)
+  assert.match(list, /<Popover\b/)
   assert.match(list, /mcp-tool-detail-popup/)
   assert.match(list, /mcpMetadata.details/)
   assert.match(list, /mcpMetadata.description/)
   assert.match(list, /schemaView === tab/)
   assert.match(list, /mcpSchemaParameters/)
-  assert.doesNotMatch(list, /t-dialog/)
+  assert.doesNotMatch(list, /<Dialog\b|t-dialog/)
   assert.doesNotMatch(list, /hideParameters/)
 })
 

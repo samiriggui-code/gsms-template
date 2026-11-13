@@ -1,5 +1,5 @@
 <template>
-  <div class="websearch-settings">
+  <div class="gs-ui websearch-settings">
     <div class="section-header">
       <h2>{{ t('webSearchSettings.title') }}</h2>
       <p class="section-description">{{ t('webSearchSettings.description') }}</p>
@@ -9,7 +9,7 @@
 
     <!-- Provider cards keep their page-specific actions beside the provider details. -->
     <div v-if="providerEntities.length === 0 && !authStore.hasRole('admin')" class="empty-state">
-      <t-empty :description="t('webSearchSettings.noProvidersDesc')" />
+      <Empty><EmptyDescription>{{ t('webSearchSettings.noProvidersDesc') }}</EmptyDescription></Empty>
     </div>
     <div v-else class="provider-grid">
       <div
@@ -46,17 +46,19 @@
               class="provider-card__actions"
               @click.stop
             >
-              <t-dropdown
-                :options="getProviderOptions(entity)"
-                placement="bottom-right"
-                attach="body"
-                trigger="click"
-                @click="(data: any) => handleMenuAction({ value: data.value }, entity)"
-              >
-                <t-button variant="text" shape="square" size="small" class="provider-card__more">
-                  <t-icon name="ellipsis" />
-                </t-button>
-              </t-dropdown>
+              <DropdownMenu>
+                <DropdownMenuTrigger as-child>
+                    <Button :aria-label="$t('modelSettings.actions.more')" variant="ghost" size="icon-sm" class="provider-card__more">
+                      <AppIcon name="ellipsis" />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem v-for="opt in getProviderOptions(entity)" :key="opt.value"
+                    :variant="opt.theme === 'error' ? 'destructive' : 'default'" @select="handleMenuAction({ value: opt.value }, entity)">
+                    {{ opt.content }}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
           <div class="provider-card__subtitle">
@@ -70,12 +72,12 @@
             {{ entity.parameters.proxy_url }}
           </div>
           <div v-if="clientsOf(entity.provider)" class="provider-card__clients">
-            <t-tag size="small" variant="light">
+            <Badge variant="secondary">
               {{ t('webSearchSettings.clients.search') }} · {{ readerLabel(clientsOf(entity.provider)!.search) }}
-            </t-tag>
-            <t-tag size="small" variant="light">
+            </Badge>
+            <Badge variant="secondary">
               {{ t('webSearchSettings.clients.fetch') }} · {{ readerLabel(clientsOf(entity.provider)!.fetch) }}
-            </t-tag>
+            </Badge>
           </div>
         </div>
       </div>
@@ -86,7 +88,7 @@
         @click="openAddDialog"
       >
         <span class="provider-card--add__icon" aria-hidden="true">
-          <add-icon />
+          <PlusIcon />
         </span>
         <span class="provider-card--add__label">{{ t('webSearchSettings.addProvider') }}</span>
       </button>
@@ -134,7 +136,7 @@
           class="doc-link doc-link--inline"
         >
           {{ t('webSearchSettings.viewDocs') }}
-          <t-icon name="link" class="link-icon" />
+          <AppIcon name="link" class="link-icon" />
         </a>
       </template>
 
@@ -148,29 +150,19 @@
         统一控制，缺哪个必填字段就置灰。
       -->
       <template v-if="selectedProviderType" #footer-left>
-        <t-button
-          variant="outline"
-          :loading="testing"
-          :disabled="!canTestConnection"
-          @click="testConnection"
-        >
-          <template #icon>
-            <t-icon
-              v-if="!testing && lastTestOk === true"
+        <Button variant="outline" :disabled="(!canTestConnection) || (testing)" @click="testConnection"><Spinner v-if="testing" /><AppIcon v-else-if="lastTestOk === true"
               name="check-circle-filled"
-              class="status-icon available"
-            />
-            <t-icon
+              class="status-icon available" />
+            <AppIcon
               v-else-if="!testing && lastTestOk === false"
               name="close-circle-filled"
-              class="status-icon unavailable"
-            />
-          </template>
+              class="status-icon unavailable" />
+          
           {{ testing ? t('webSearchSettings.testing') : t('webSearchSettings.testConnection') }}
-        </t-button>
+        </Button>
       </template>
 
-      <t-form ref="formRef" :data="providerForm" label-align="top" class="provider-form">
+      <div class="gs-ui provider-form">
         <!-- Section 1 — 基本信息 -->
         <section class="setting-drawer__section">
           <h4 class="setting-drawer__section-title">{{ t('webSearchSettings.basicSection', '基本信息') }}</h4>
@@ -178,35 +170,33 @@
           <!-- providerType 选择器：仅在新建时可改 -->
           <div class="form-item">
             <label class="form-label required">{{ t('webSearchSettings.providerTypeLabel') }}</label>
-            <t-select
-              v-model="providerForm.provider"
-              :disabled="!!editingProvider"
-              :popup-props="{ overlayClassName: 'websearch-type-popup' }"
-              @change="onProviderTypeChange"
-            >
-              <!--
-                Just provider name in each option — we used to append a "免费"
-                t-tag for providers that don't take an api_key, but the
-                "免费"分类对用户决策没什么帮助（DuckDuckGo / SearXNG 也都
-                需要可用的网络/自托管实例），反而占视觉空间。
-              -->
-              <t-option v-for="pt in providerTypeGroups.main" :key="pt.id" :value="pt.id" :label="pt.name" />
-              <!-- Search engines aimed at China: collapsed group (config/hiddenFeatures.ts). -->
-              <t-option-group v-if="providerTypeOthersOpen && providerTypeGroups.others.length"
-                :label="t('hiddenIntegrations.autresFournisseurs')">
-                <t-option v-for="pt in providerTypeGroups.others" :key="pt.id" :value="pt.id" :label="pt.name" />
-              </t-option-group>
-              <template v-if="providerTypeGroups.others.length && !providerTypeOthersForced" #panelBottomContent>
-                <button type="button" class="provider-others-toggle"
+            <!--
+              Just provider name in each option (no « free » tag). Search engines
+              aimed at China sit in a collapsed group (config/hiddenFeatures.ts).
+            -->
+            <Select v-model="providerForm.provider" :disabled="!!editingProvider"
+              @update:model-value="onProviderTypeChange">
+              <SelectTrigger class="w-full" :aria-label="t('webSearchSettings.providerTypeLabel')">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent class="websearch-type-popup">
+                <SelectGroup>
+                  <SelectItem v-for="pt in providerTypeGroups.main" :key="pt.id" :value="pt.id">{{ pt.name }}</SelectItem>
+                </SelectGroup>
+                <SelectGroup v-if="providerTypeOthersOpen && providerTypeGroups.others.length">
+                  <SelectLabel>{{ t('hiddenIntegrations.autresFournisseurs') }}</SelectLabel>
+                  <SelectItem v-for="pt in providerTypeGroups.others" :key="pt.id" :value="pt.id">{{ pt.name }}</SelectItem>
+                </SelectGroup>
+                <button v-if="providerTypeGroups.others.length && !providerTypeOthersForced" type="button" class="provider-others-toggle"
                   :aria-expanded="providerTypeOthersOpen"
                   @click="providerTypeOthersExpanded = !providerTypeOthersExpanded">
-                  <t-icon :name="providerTypeOthersOpen ? 'chevron-up' : 'chevron-down'" size="14px" />
+                  <AppIcon :name="providerTypeOthersOpen ? 'chevron-up' : 'chevron-down'" :size="14" />
                   {{ providerTypeOthersOpen
                     ? t('hiddenIntegrations.masquerAutres')
                     : t('hiddenIntegrations.afficherAutres', { n: providerTypeGroups.others.length }) }}
                 </button>
-              </template>
-            </t-select>
+              </SelectContent>
+            </Select>
           </div>
 
           <div v-if="selectedClients" class="form-item">
@@ -226,18 +216,12 @@
 
           <div class="form-item">
             <label class="form-label">{{ t('webSearchSettings.providerNameLabel') }}</label>
-            <t-input
-              v-model="providerForm.name"
-              :placeholder="selectedProviderType?.name || t('webSearchSettings.providerNamePlaceholder')"
-            />
+            <Input v-model="providerForm.name" :placeholder="selectedProviderType?.name || t('webSearchSettings.providerNamePlaceholder')" />
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ t('webSearchSettings.providerDescLabel') }}</label>
-            <t-input
-              v-model="providerForm.description"
-              :placeholder="t('webSearchSettings.providerDescPlaceholder')"
-            />
+            <Input v-model="providerForm.description" :placeholder="t('webSearchSettings.providerDescPlaceholder')" />
           </div>
         </section>
 
@@ -250,10 +234,7 @@
 
           <div v-if="selectedProviderType?.requires_base_url" class="form-item">
             <label class="form-label required">{{ t('webSearchSettings.baseUrlLabel') }}</label>
-            <t-input
-              v-model="providerForm.parameters.base_url"
-              :placeholder="t('webSearchSettings.baseUrlPlaceholder')"
-            />
+            <Input v-model="providerForm.parameters.base_url" :placeholder="t('webSearchSettings.baseUrlPlaceholder')" />
           </div>
 
           <!--
@@ -273,22 +254,20 @@
               :fields="credentialFields"
               :meta="credentialMeta"
             />
-            <t-input
-              v-else
-              v-model="providerForm.parameters.api_key"
-              type="password"
-              :placeholder="apiKeyPlaceholder"
-            >
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
+            <InputGroup v-else>
+              <InputGroupAddon><LockIcon /></InputGroupAddon>
+              <InputGroupInput v-model="providerForm.parameters.api_key" :type="revealed.api_key ? 'text' : 'password'" :placeholder="apiKeyPlaceholder" autocomplete="new-password" spellcheck="false" />
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.api_key" @click="revealed.api_key = !revealed.api_key">
+                  <EyeOffIcon v-if="revealed.api_key" /><EyeIcon v-else />
+                </InputGroupButton>
+              </InputGroupAddon>
+            </InputGroup>
           </div>
 
           <div v-if="selectedProviderType?.requires_engine_id" class="form-item">
             <label class="form-label required">{{ t('webSearchSettings.engineIdLabel') }}</label>
-            <t-input
-              v-model="providerForm.parameters.engine_id"
-              :placeholder="t('webSearchSettings.engineIdLabel')"
-            />
+            <Input v-model="providerForm.parameters.engine_id" :placeholder="t('webSearchSettings.engineIdLabel')" />
           </div>
 
           <div
@@ -299,17 +278,7 @@
             <label class="form-label" :class="{ required: field.required }">
               {{ configFieldText(field.label_key, field.label) }}
             </label>
-            <t-select
-              v-if="field.type === 'select'"
-              v-model="providerForm.parameters.extra_config[field.key]"
-            >
-              <t-option
-                v-for="option in field.options || []"
-                :key="option.value"
-                :value="option.value"
-                :label="configFieldText(option.label_key, option.label)"
-              />
-            </t-select>
+            <GsSelect v-if="field.type === 'select'" v-model="providerForm.parameters.extra_config[field.key]" :options="[...(field.options || []).map((option) => ({ label: configFieldText(option.label_key, option.label), value: option.value }))]" />
             <p v-if="field.description" class="form-desc">
               {{ configFieldText(field.description_key, field.description) }}
             </p>
@@ -325,32 +294,40 @@
 
           <div v-if="selectedProviderType?.supports_proxy" class="form-item">
             <label class="form-label">{{ t('webSearchSettings.proxyUrlLabel') }}</label>
-            <t-input
-              v-model="providerForm.parameters.proxy_url"
-              :placeholder="t('webSearchSettings.proxyUrlPlaceholder')"
-            />
+            <Input v-model="providerForm.parameters.proxy_url" :placeholder="t('webSearchSettings.proxyUrlPlaceholder')" />
             <p class="form-desc">{{ t('webSearchSettings.proxyUrlHelp') }}</p>
           </div>
 
           <div class="form-item">
             <label class="form-label">{{ t('webSearchSettings.setAsDefault') }}</label>
             <div class="vision-toggle">
-              <t-switch v-model="providerForm.is_default" />
+              <Switch v-model="providerForm.is_default" />
               <span class="form-desc form-desc--inline">{{ t('webSearchSettings.setAsDefaultDesc') }}</span>
             </div>
           </div>
         </section>
-      </t-form>
+      </div>
     </SettingDrawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import { Input } from '@/components/ui/input'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useAssistantDataChange } from '@/utils/assistantDataChange'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
-import { AddIcon } from 'tdesign-icons-vue-next'
+import { EyeIcon, EyeOffIcon, LockIcon, PlusIcon } from '@lucide/vue'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   listWebSearchProviderTypes,
   createWebSearchProvider,
@@ -399,7 +376,8 @@ const showAddProviderDialog = ref(false)
 const editingProvider = ref<WebSearchProviderEntity | null>(null)
 const testing = ref(false)
 const saving = ref(false)
-const formRef = ref<any>()
+// Champs secrets affichés en clair (bouton œil).
+const revealed = reactive<Record<string, boolean>>({})
 
 // Tri-state hint icon next to the test button: null=neutral, true=just
 // succeeded, false=just failed. Cleared whenever the user changes the
@@ -633,13 +611,6 @@ const editProvider = (entity: WebSearchProviderEntity) => {
 }
 
 const saveProvider = async () => {
-  const validateResult = await formRef.value?.validate()
-  if (validateResult !== true && validateResult !== undefined) {
-    const firstError = typeof validateResult === 'object' ? Object.values(validateResult)[0] : ''
-    MessagePlugin.warning(typeof firstError === 'string' ? firstError : 'Please check the form fields')
-    return
-  }
-
   saving.value = true
   try {
     // Build the parameters payload. api_key only flows in on initial
@@ -671,15 +642,15 @@ const saveProvider = async () => {
 
     if (editingProvider.value) {
       await updateWebSearchProvider(editingProvider.value.id!, data)
-      MessagePlugin.success(t('webSearchSettings.toasts.providerUpdated'))
+      toast.success(t('webSearchSettings.toasts.providerUpdated'))
     } else {
       await createWebSearchProvider(data)
-      MessagePlugin.success(t('webSearchSettings.toasts.providerCreated'))
+      toast.success(t('webSearchSettings.toasts.providerCreated'))
     }
     showAddProviderDialog.value = false
     await loadProviderEntities()
   } catch (error: any) {
-    MessagePlugin.error(error?.message || 'Failed to save provider')
+    toast.error(error?.message || 'Failed to save provider')
   } finally {
     saving.value = false
   }
@@ -691,10 +662,10 @@ const deleteProvider = (entity: WebSearchProviderEntity) => {
     onConfirm: async () => {
       try {
         await deleteWebSearchProviderAPI(entity.id!)
-        MessagePlugin.success(t('webSearchSettings.toasts.providerDeleted'))
+        toast.success(t('webSearchSettings.toasts.providerDeleted'))
         await loadProviderEntities()
       } catch (error: any) {
-        MessagePlugin.error(error?.message || 'Failed to delete provider')
+        toast.error(error?.message || 'Failed to delete provider')
       }
     }
   })
@@ -713,22 +684,22 @@ const testConnection = async () => {
       const res = await testWebSearchProvider(editingProvider.value.id!)
       ok = !!res.success
       if (res.success) {
-        MessagePlugin.success(t('webSearchSettings.toasts.testSuccess'))
+        toast.success(t('webSearchSettings.toasts.testSuccess'))
       } else {
-        MessagePlugin.error(res.error || t('webSearchSettings.toasts.testFailed'))
+        toast.error(res.error || t('webSearchSettings.toasts.testFailed'))
       }
     } else {
       const res = await testWebSearchProvider(undefined, data)
       ok = !!res.success
       if (res.success) {
-        MessagePlugin.success(t('webSearchSettings.toasts.testSuccess'))
+        toast.success(t('webSearchSettings.toasts.testSuccess'))
       } else {
-        MessagePlugin.error(res.error || t('webSearchSettings.toasts.testFailed'))
+        toast.error(res.error || t('webSearchSettings.toasts.testFailed'))
       }
     }
     lastTestOk.value = ok
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('webSearchSettings.toasts.testFailed'))
+    toast.error(error?.message || t('webSearchSettings.toasts.testFailed'))
     lastTestOk.value = false
   } finally {
     testing.value = false
@@ -996,9 +967,7 @@ onMounted(async () => {
   padding: 64px 0;
   text-align: center;
 
-  :deep(.t-empty__description) {
-    font-size: var(--app-text-base);
-    color: var(--td-text-color-placeholder);
+  > :deep(*:first-child) {
     margin-bottom: 16px;
   }
 }
@@ -1041,19 +1010,6 @@ onMounted(async () => {
   &--inline {
     margin: 0;
   }
-}
-
-:deep(.t-input),
-:deep(.t-select),
-:deep(.t-textarea),
-:deep(.t-input-number) {
-  width: 100%;
-  font-size: var(--app-text-md);
-}
-
-// 隐藏 t-form 默认的 form-item 容器 — 我们走自定义 .form-item / .form-label。
-:deep(.t-form) .t-form-item {
-  display: none;
 }
 
 .vision-toggle {

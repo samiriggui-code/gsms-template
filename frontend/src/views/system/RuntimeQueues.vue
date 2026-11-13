@@ -1,5 +1,5 @@
 <template>
-  <div class="runtime-queues">
+  <div class="gs-ui runtime-queues">
     <header class="section-header rq-header">
       <div class="rq-title-block">
         <h2>{{ t('system.globalSettings.runtime.title') }}</h2>
@@ -9,11 +9,7 @@
         <label class="rq-auto-refresh">
           <span class="rq-live-dot" :class="{ 'rq-live-dot--active': autoRefresh }" />
           <span>{{ t('system.globalSettings.runtime.autoRefresh') }}</span>
-          <t-switch
-            v-model="autoRefresh"
-            size="small"
-            :aria-label="t('system.globalSettings.runtime.autoRefresh')"
-          />
+          <Switch v-model="autoRefresh" :aria-label="t('system.globalSettings.runtime.autoRefresh')" />
         </label>
         <button
           type="button"
@@ -23,47 +19,33 @@
           :aria-label="t('system.globalSettings.runtime.refresh')"
           @click="reload"
         >
-          <t-icon
+          <AppIcon
             :name="loading ? 'loading' : 'refresh'"
-            :class="{ 'rq-refresh-spin': loading }"
-          />
+            :class="{ 'rq-refresh-spin': loading }" />
         </button>
       </div>
     </header>
 
     <div v-if="loading && !loadedOnce" class="rq-loading" aria-live="polite">
       <div class="rq-loading-metrics">
-        <t-skeleton
-          v-for="n in 4"
-          :key="n"
-          animation="gradient"
-          :row-col="[{ width: '42%', height: '28px' }, { width: '66%', height: '14px' }]"
-        />
+        <div v-for="n in 4" :key="n" class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
       </div>
-      <t-skeleton
-        animation="gradient"
-        :row-col="[
-          { width: '100%', height: '42px' },
-          { width: '100%', height: '48px' },
-          { width: '100%', height: '48px' },
-          { width: '100%', height: '48px' },
-        ]"
-      />
+      <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
     </div>
 
     <div v-else-if="error" class="rq-state rq-state--error" role="alert">
-      <div class="rq-state-icon"><t-icon name="error-circle" size="24px" /></div>
+      <div class="rq-state-icon"><AppIcon name="error-circle" :size="24" /></div>
       <div class="rq-state-copy">
         <strong>{{ t('system.globalSettings.runtime.errors.generic') }}</strong>
         <span>{{ error }}</span>
       </div>
-      <t-button size="small" variant="outline" @click="reload">
+      <Button variant="outline" size="sm" @click="reload">
         {{ t('system.globalSettings.runtime.retry') }}
-      </t-button>
+      </Button>
     </div>
 
     <div v-else-if="!available && !modelLimiterAvailable" class="rq-state">
-      <div class="rq-state-icon"><t-icon name="info-circle" size="24px" /></div>
+      <div class="rq-state-icon"><AppIcon name="info-circle" :size="24" /></div>
       <div class="rq-state-copy">
         <strong>{{ t('system.globalSettings.runtime.unavailableTitle') }}</strong>
         <span>{{ t('system.globalSettings.runtime.unavailable') }}</span>
@@ -74,7 +56,7 @@
       <template v-if="available">
       <section class="rq-overview" :aria-label="t('system.globalSettings.runtime.summary.title')">
         <div class="rq-overview-title">
-          <span class="rq-overview-mark"><t-icon name="chart-line" /></span>
+          <span class="rq-overview-mark"><AppIcon name="chart-line" /></span>
           <span>{{ t('system.globalSettings.runtime.summary.title') }}</span>
         </div>
         <div class="rq-overview-metrics">
@@ -135,14 +117,14 @@
             <p>{{ t('system.globalSettings.runtime.detailsDescription') }}</p>
           </div>
           <span v-if="updatedAt" class="rq-updated-at">
-            <t-icon name="time" />
+            <AppIcon name="time" />
             {{ t('system.globalSettings.runtime.updatedAt', { value: updatedAt }) }}
           </span>
         </div>
 
         <div v-if="totalArchived > 0" class="rq-failed-notice" role="status">
           <span class="rq-failed-notice__icon" aria-hidden="true">
-            <t-icon name="error-circle" />
+            <AppIcon name="error-circle" />
           </span>
           <div class="rq-failed-notice__text">
             <p class="rq-failed-notice__title">
@@ -155,12 +137,12 @@
         </div>
 
         <div v-if="queues.length === 0" class="rq-empty">
-          <t-icon name="queue" size="28px" />
+          <AppIcon name="queue" :size="28" />
           <span>{{ t('system.globalSettings.runtime.empty') }}</span>
         </div>
 
         <div v-else class="data-table-shell rq-table-shell">
-          <t-table
+          <GsDataTable
             row-key="name"
             :data="queues"
             :columns="columns"
@@ -174,69 +156,30 @@
               </div>
             </template>
             <template #active="{ row }">
-              <t-button
-                v-if="row.active > 0"
-                variant="text"
-                size="small"
-                class="rq-task-count rq-task-count--active"
-                @click="openRuntimeTasks(row, 'active')"
-              >
-                {{ row.active }}<t-icon name="chevron-right" />
-              </t-button>
+              <Button variant="ghost" size="sm" v-if="row.active > 0" @click="openRuntimeTasks(row, 'active')" class="rq-task-count rq-task-count--active">
+                {{ row.active }}<AppIcon name="chevron-right" />
+              </Button>
               <span v-else class="rq-number">0</span>
             </template>
             <template #pending="{ row }">
               <div class="rq-backlog">
-                <t-button
-                  v-if="row.pending > 0"
-                  variant="text"
-                  size="small"
-                  class="rq-task-count"
-                  @click="openRuntimeTasks(row, 'pending')"
-                >{{ row.pending }}<t-icon name="chevron-right" /></t-button>
+                <Button variant="ghost" size="sm" v-if="row.pending > 0" @click="openRuntimeTasks(row, 'pending')" class="rq-task-count">{{ row.pending }}<AppIcon name="chevron-right" /></Button>
                 <span v-else class="rq-number">0</span>
-                <t-button
-                  v-if="row.scheduled > 0"
-                  variant="text"
-                  size="small"
-                  class="rq-scheduled-count"
-                  @click="openRuntimeTasks(row, 'scheduled')"
-                >+{{ row.scheduled }} {{ t('system.globalSettings.runtime.columns.scheduled') }}</t-button>
+                <Button variant="ghost" size="sm" v-if="row.scheduled > 0" @click="openRuntimeTasks(row, 'scheduled')" class="rq-scheduled-count">+{{ row.scheduled }} {{ t('system.globalSettings.runtime.columns.scheduled') }}</Button>
               </div>
             </template>
             <template #retry="{ row }">
-              <t-button
-                v-if="row.retry > 0"
-                variant="text"
-                theme="warning"
-                size="small"
-                class="rq-task-count"
-                @click="openRuntimeTasks(row, 'retry')"
-              >{{ row.retry }}<t-icon name="chevron-right" /></t-button>
+              <Button variant="ghost" size="sm" v-if="row.retry > 0" @click="openRuntimeTasks(row, 'retry')" class="rq-task-count">{{ row.retry }}<AppIcon name="chevron-right" /></Button>
               <span v-else class="rq-number">0</span>
             </template>
             <template #archived="{ row }">
-              <t-button
-                v-if="row.archived > 0"
-                variant="text"
-                theme="danger"
-                size="small"
-                class="rq-task-count rq-failed-count"
-                :aria-label="t('system.globalSettings.runtime.tasks.openAria', { state: taskStateLabel('archived'), queue: queueLabel(row.name), count: row.archived })"
-                @click="openRuntimeTasks(row, 'archived')"
-              >
-                {{ row.archived }}<t-icon name="chevron-right" />
-              </t-button>
+              <Button variant="ghost" size="sm" v-if="row.archived > 0" :aria-label="t('system.globalSettings.runtime.tasks.openAria', { state: taskStateLabel('archived'), queue: queueLabel(row.name), count: row.archived })" @click="openRuntimeTasks(row, 'archived')" class="rq-task-count rq-failed-count text-destructive hover:text-destructive">
+                {{ row.archived }}<AppIcon name="chevron-right" />
+              </Button>
               <span v-else class="rq-number">0</span>
             </template>
             <template #completed="{ row }">
-              <t-button
-                v-if="row.completed > 0"
-                variant="text"
-                size="small"
-                class="rq-task-count rq-task-count--completed"
-                @click="openRuntimeTasks(row, 'completed')"
-              >{{ row.completed }}<t-icon name="chevron-right" /></t-button>
+              <Button variant="ghost" size="sm" v-if="row.completed > 0" @click="openRuntimeTasks(row, 'completed')" class="rq-task-count rq-task-count--completed">{{ row.completed }}<AppIcon name="chevron-right" /></Button>
               <span v-else class="rq-number">0</span>
             </template>
             <template #latency_ms="{ row }">
@@ -247,7 +190,7 @@
                 <i />{{ queueState(row).label }}
               </span>
             </template>
-          </t-table>
+          </GsDataTable>
         </div>
       </section>
       </template>
@@ -261,15 +204,15 @@
           <span class="rq-pools-note">{{ t('system.globalSettings.runtime.models.scope') }}</span>
         </div>
         <div v-if="!modelLimiterAvailable" class="rq-empty">
-          <t-icon name="info-circle" size="28px" />
+          <AppIcon name="info-circle" :size="28" />
           <span>{{ t('system.globalSettings.runtime.models.disabled') }}</span>
         </div>
         <div v-else-if="models.length === 0" class="rq-empty">
-          <t-icon name="server" size="28px" />
+          <AppIcon name="server" :size="28" />
           <span>{{ t('system.globalSettings.runtime.models.empty') }}</span>
         </div>
         <div v-else class="data-table-shell rq-table-shell">
-          <t-table row-key="model_id" :data="models" :columns="modelColumns" size="medium" hover>
+          <GsDataTable row-key="model_id" :data="models" :columns="modelColumns" size="medium" hover>
             <template #model_id="{ row }">
               <div class="rq-queue-cell">
                 <span class="rq-queue-name">{{ row.name || row.model_id }}</span>
@@ -280,14 +223,14 @@
             <template #waiting="{ row }"><span class="rq-number" :class="{ 'rq-number--warning': row.waiting > 0 }">{{ row.waiting }}</span></template>
             <template #usage="{ row }">
               <div class="rq-model-usage">
-                <t-progress :percentage="modelUsage(row)" size="small" :label="false" />
+                <Progress :model-value="modelUsage(row)" class="h-1.5 flex-1" />
                 <span>{{ row.active }} / {{ row.limit }}</span>
               </div>
             </template>
             <template #status="{ row }">
               <span class="rq-status" :class="`rq-status--${modelState(row).tone}`"><i />{{ modelState(row).label }}</span>
             </template>
-          </t-table>
+          </GsDataTable>
         </div>
       </section>
 
@@ -340,49 +283,30 @@
             {{ t('system.globalSettings.runtime.tasks.listTitle', { state: taskStateLabel(taskState) }) }}
           </h4>
           <div class="rq-failed-section-actions">
-            <t-popconfirm
-              v-if="taskState === 'archived' && tasks.length > 0"
-              theme="danger"
-              :content="t('system.globalSettings.runtime.tasks.purgeArchivedConfirm', { count: taskStateCount(taskQueue, 'archived') })"
-              @confirm="purgeArchivedTasks"
-            >
-              <t-button
-                variant="text"
-                size="small"
-                theme="danger"
-                :loading="purging"
-                :disabled="Boolean(taskActionID)"
-              >
-                <template #icon><t-icon name="clear" /></template>
+            <GsConfirm v-if="taskState === 'archived' && tasks.length > 0" destructive :content="t('system.globalSettings.runtime.tasks.purgeArchivedConfirm', { count: taskStateCount(taskQueue, 'archived') })" @confirm="purgeArchivedTasks">
+              <Button variant="ghost" size="sm" :disabled="(Boolean(taskActionID)) || (purging)" class="text-destructive hover:text-destructive"><Spinner v-if="purging" /><AppIcon v-else name="clear" />
+                
                 {{ t('system.globalSettings.runtime.tasks.purgeArchived') }}
-              </t-button>
-            </t-popconfirm>
-            <t-button
-              variant="text"
-              size="small"
-              :loading="tasksLoading && !tasksLoadingMore"
-              @click="reloadRuntimeTasks"
-            >
-              <template #icon><t-icon name="refresh" /></template>
+              </Button>
+            </GsConfirm>
+            <Button variant="ghost" size="sm" :disabled="tasksLoading && !tasksLoadingMore" @click="reloadRuntimeTasks"><Spinner v-if="tasksLoading && !tasksLoadingMore" /><AppIcon v-else name="refresh" />
+              
               {{ t('system.globalSettings.runtime.refresh') }}
-            </t-button>
+            </Button>
           </div>
         </div>
 
         <div v-if="tasksLoading && tasks.length === 0" class="rq-failed-loading">
-          <t-loading size="small" />
+          <Spinner />
           <span>{{ t('system.globalSettings.runtime.loading') }}</span>
         </div>
         <div v-else-if="tasksError" class="rq-failed-error-state">
           <span>{{ tasksError }}</span>
-          <t-button size="small" variant="outline" @click="reloadRuntimeTasks">
+          <Button variant="outline" size="sm" @click="reloadRuntimeTasks">
             {{ t('system.globalSettings.runtime.retry') }}
-          </t-button>
+          </Button>
         </div>
-        <t-empty
-          v-else-if="tasks.length === 0"
-          :description="t('system.globalSettings.runtime.tasks.empty', { state: taskStateLabel(taskState) })"
-        />
+        <Empty v-else-if="tasks.length === 0"><EmptyDescription>{{ t('system.globalSettings.runtime.tasks.empty', { state: taskStateLabel(taskState) }) }}</EmptyDescription></Empty>
         <div v-else class="rq-failed-list-panel">
           <article
             v-for="task in tasks"
@@ -416,63 +340,19 @@
             </div>
 
             <div v-if="task.allowed_actions.length > 0" class="rq-failed-row-actions">
-              <t-popconfirm
-                v-if="task.allowed_actions.includes('cancel')"
-                theme="danger"
-                :content="t('system.globalSettings.runtime.tasks.cancelConfirm')"
-                @confirm="runTaskAction(task, 'cancel')"
-              >
-                <t-button
-                  shape="square"
-                  variant="text"
-                  size="small"
-                  theme="danger"
-                  class="rq-failed-icon-btn"
-                  :title="t('system.globalSettings.runtime.tasks.cancel')"
-                  :aria-label="t('system.globalSettings.runtime.tasks.cancel')"
-                  :loading="taskActionID === task.id && taskAction === 'cancel'"
-                  :disabled="Boolean(taskActionID)"
-                ><t-icon name="close-circle" /></t-button>
-              </t-popconfirm>
-              <t-popconfirm
-                v-if="task.allowed_actions.includes('run_now')"
-                theme="warning"
-                :content="t('system.globalSettings.runtime.tasks.runNowConfirm')"
-                @confirm="runTaskAction(task, 'run_now')"
-              >
-                <t-button
-                  shape="square"
-                  variant="text"
-                  size="small"
-                  class="rq-failed-icon-btn"
-                  :title="t('system.globalSettings.runtime.tasks.runNow')"
-                  :aria-label="t('system.globalSettings.runtime.tasks.runNow')"
-                  :loading="taskActionID === task.id && taskAction === 'run_now'"
-                  :disabled="Boolean(taskActionID)"
-                >
-                  <t-icon name="refresh" />
-                </t-button>
-              </t-popconfirm>
-              <t-popconfirm
-                v-if="task.allowed_actions.includes('delete')"
-                theme="danger"
-                :content="t('system.globalSettings.runtime.tasks.deleteConfirm')"
-                @confirm="runTaskAction(task, 'delete')"
-              >
-                <t-button
-                  shape="square"
-                  variant="text"
-                  size="small"
-                  theme="danger"
-                  class="rq-failed-icon-btn"
-                  :title="t('system.globalSettings.runtime.tasks.deleteRecord')"
-                  :aria-label="t('system.globalSettings.runtime.tasks.deleteRecord')"
-                  :loading="taskActionID === task.id && taskAction === 'delete'"
-                  :disabled="Boolean(taskActionID)"
-                >
-                  <t-icon name="delete" />
-                </t-button>
-              </t-popconfirm>
+              <GsConfirm v-if="task.allowed_actions.includes('cancel')" destructive :content="t('system.globalSettings.runtime.tasks.cancelConfirm')" @confirm="runTaskAction(task, 'cancel')">
+                <Button variant="ghost" size="icon-sm" :disabled="(Boolean(taskActionID)) || (taskActionID === task.id && taskAction === 'cancel')" :title="t('system.globalSettings.runtime.tasks.cancel')" :aria-label="t('system.globalSettings.runtime.tasks.cancel')" class="rq-failed-icon-btn text-destructive hover:text-destructive"><Spinner v-if="taskActionID === task.id && taskAction === 'cancel'" /><AppIcon name="close-circle" /></Button>
+              </GsConfirm>
+              <GsConfirm v-if="task.allowed_actions.includes('run_now')" :content="t('system.globalSettings.runtime.tasks.runNowConfirm')" @confirm="runTaskAction(task, 'run_now')">
+                <Button variant="ghost" size="icon-sm" :disabled="(Boolean(taskActionID)) || (taskActionID === task.id && taskAction === 'run_now')" :title="t('system.globalSettings.runtime.tasks.runNow')" :aria-label="t('system.globalSettings.runtime.tasks.runNow')" class="rq-failed-icon-btn"><Spinner v-if="taskActionID === task.id && taskAction === 'run_now'" />
+                  <AppIcon name="refresh" />
+                </Button>
+              </GsConfirm>
+              <GsConfirm v-if="task.allowed_actions.includes('delete')" destructive :content="t('system.globalSettings.runtime.tasks.deleteConfirm')" @confirm="runTaskAction(task, 'delete')">
+                <Button variant="ghost" size="icon-sm" :disabled="(Boolean(taskActionID)) || (taskActionID === task.id && taskAction === 'delete')" :title="t('system.globalSettings.runtime.tasks.deleteRecord')" :aria-label="t('system.globalSettings.runtime.tasks.deleteRecord')" class="rq-failed-icon-btn text-destructive hover:text-destructive"><Spinner v-if="taskActionID === task.id && taskAction === 'delete'" />
+                  <AppIcon name="delete" />
+                </Button>
+              </GsConfirm>
             </div>
           </article>
 
@@ -490,15 +370,9 @@
                 {{ t('system.globalSettings.runtime.tasks.loadedSummary', { count: tasks.length }) }}
               </template>
             </span>
-            <t-button
-              v-if="tasksHasMore"
-              variant="outline"
-              block
-              :loading="tasksLoadingMore"
-              @click="loadMoreRuntimeTasks"
-            >
+            <Button variant="outline" :disabled="tasksLoadingMore" v-if="tasksHasMore" @click="loadMoreRuntimeTasks" class="w-full"><Spinner v-if="tasksLoadingMore" />
               {{ t('system.globalSettings.runtime.tasks.loadMore') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </section>
@@ -507,9 +381,18 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
+import GsDataTable from '@/components/gs/GsDataTable.vue'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import { mergeRuntimeTaskPage } from './runtimeTaskPagination'
 import {
@@ -828,7 +711,7 @@ function attachTasksScrollObserver() {
   detachTasksScrollObserver()
   const sentinel = tasksSentinelRef.value
   if (!sentinel || !taskDrawerVisible.value || !tasksHasMore.value) return
-  const root = sentinel.closest('.t-drawer__body') as HTMLElement | null
+  const root = sentinel.closest('.setting-drawer__chrome-body') as HTMLElement | null
   if (!root) return
   tasksScrollObserver = new IntersectionObserver(
     (entries) => {
@@ -870,11 +753,11 @@ async function runTaskAction(task: RuntimeTask, action: RuntimeTaskAction) {
   taskAction.value = action
   try {
     await mutateRuntimeTask(queue, task.id, action)
-    MessagePlugin.success(t(`system.globalSettings.runtime.tasks.actionSuccess.${action}`))
+    toast.success(t(`system.globalSettings.runtime.tasks.actionSuccess.${action}`))
     await Promise.all([reloadRuntimeTasks(), load(false)])
     taskQueue.value = queues.value.find((item) => item.name === queue) ?? taskQueue.value
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t(`system.globalSettings.runtime.tasks.actionError.${action}`))
+    toast.error(err?.message || t(`system.globalSettings.runtime.tasks.actionError.${action}`))
   } finally {
     taskActionID.value = ''
     taskAction.value = ''
@@ -887,11 +770,11 @@ async function purgeArchivedTasks() {
   purging.value = true
   try {
     const { deleted } = await purgeArchivedRuntimeTasks(queue)
-    MessagePlugin.success(t('system.globalSettings.runtime.tasks.purgeArchivedSuccess', { count: deleted }))
+    toast.success(t('system.globalSettings.runtime.tasks.purgeArchivedSuccess', { count: deleted }))
     await Promise.all([reloadRuntimeTasks(), load(false)])
     taskQueue.value = queues.value.find((item) => item.name === queue) ?? taskQueue.value
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('system.globalSettings.runtime.tasks.purgeArchivedError'))
+    toast.error(err?.message || t('system.globalSettings.runtime.tasks.purgeArchivedError'))
   } finally {
     purging.value = false
   }
@@ -1039,8 +922,9 @@ onUnmounted(() => {
   cursor: pointer;
   transition: color var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1), background var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1);
 
-  :deep(.t-icon) {
-    font-size: var(--app-text-sm);
+  :deep(svg) {
+    width: var(--app-text-sm);
+    height: var(--app-text-sm);
   }
 
   &:hover:not(:disabled) {
@@ -1101,7 +985,7 @@ onUnmounted(() => {
   border-radius: var(--app-radius-lg);
   background: var(--td-component-stroke);
 
-  :deep(.t-skeleton) {
+  > .grid {
     padding: 18px;
     background: var(--td-bg-color-container);
   }
@@ -1603,11 +1487,7 @@ onUnmounted(() => {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 
-  :deep(.t-button__text) {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-  }
+  gap: 2px;
 }
 
 .rq-task-count--active {
@@ -1693,7 +1573,7 @@ onUnmounted(() => {
     background-color: var(--td-bg-color-secondarycontainer) !important;
   }
 
-  &:deep(.t-table td) {
+  &:deep(td) {
     height: 56px;
     padding-top: 10px;
     padding-bottom: 10px;
@@ -1702,16 +1582,16 @@ onUnmounted(() => {
   }
 
   /* Metric columns: center short numbers under multi-char headers. */
-  &:deep(.t-table th.t-align-center),
-  &:deep(.t-table td.t-align-center) {
+  &:deep(th.text-center),
+  &:deep(td.text-center) {
     text-align: center;
   }
 
-  &:deep(td.t-align-center .rq-task-count) {
+  &:deep(td.text-center .rq-task-count) {
     margin-inline: auto;
   }
 
-  &:deep(.t-table__body tr:last-child td) {
+  &:deep(tbody tr:last-child td) {
     border-bottom: 0;
   }
 }
@@ -1958,7 +1838,7 @@ onUnmounted(() => {
   .rq-state {
     grid-template-columns: auto minmax(0, 1fr);
 
-    .t-button {
+    [data-slot='button'] {
       grid-column: 2;
       justify-self: start;
     }

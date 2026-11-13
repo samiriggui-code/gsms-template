@@ -1,5 +1,5 @@
 <template>
-  <div class="retrieval-settings">
+  <div class="gs-ui retrieval-settings">
     <h2 class="settings-title">{{ t('retrievalSettings.title') }}</h2>
     <div class="settings-tabs" role="tablist" :aria-label="t('retrievalSettings.title')">
       <button v-for="(tab, index) in tabs" :id="`retrieval-tab-${tab.key}`" :key="tab.key"
@@ -18,14 +18,7 @@
             <span>{{ t('retrievalSettings.embeddingTopKLabel') }}</span>
             <span class="value-display">{{ localConfig.embedding_top_k }}</span>
           </div>
-          <t-slider
-            v-model="localConfig.embedding_top_k"
-            :min="1"
-            :max="100"
-            :step="1"
-            :disabled="!canEdit"
-            @change="handleParamChange"
-          />
+          <Slider :model-value="[localConfig.embedding_top_k]" :min="1" :max="100" :step="1" :disabled="!canEdit" @update:model-value="(v) => { if (v) { localConfig.embedding_top_k = v[0]; handleParamChange() } }" />
         </div>
 
         <!-- Vector Threshold -->
@@ -34,14 +27,7 @@
             <span>{{ t('retrievalSettings.vectorThresholdLabel') }}</span>
             <span class="value-display">{{ localConfig.vector_threshold.toFixed(2) }}</span>
           </div>
-          <t-slider
-            v-model="localConfig.vector_threshold"
-            :min="0"
-            :max="1"
-            :step="0.05"
-            :disabled="!canEdit"
-            @change="handleParamChange"
-          />
+          <Slider :model-value="[localConfig.vector_threshold]" :min="0" :max="1" :step="0.05" :disabled="!canEdit" @update:model-value="(v) => { if (v) { localConfig.vector_threshold = v[0]; handleParamChange() } }" />
         </div>
 
         <!-- Keyword Threshold -->
@@ -50,14 +36,7 @@
             <span>{{ t('retrievalSettings.keywordThresholdLabel') }}</span>
             <span class="value-display">{{ localConfig.keyword_threshold.toFixed(2) }}</span>
           </div>
-          <t-slider
-            v-model="localConfig.keyword_threshold"
-            :min="0"
-            :max="1"
-            :step="0.05"
-            :disabled="!canEdit"
-            @change="handleParamChange"
-          />
+          <Slider :model-value="[localConfig.keyword_threshold]" :min="0" :max="1" :step="0.05" :disabled="!canEdit" @update:model-value="(v) => { if (v) { localConfig.keyword_threshold = v[0]; handleParamChange() } }" />
         </div>
       </div>
     </div>
@@ -66,19 +45,13 @@
         <div v-for="field in rrfFields" :key="field.key" class="rrf-row">
           <div class="rrf-label">
             <label :for="field.key">{{ field.label }}</label>
-            <t-tooltip :content="field.description" placement="top" :overlay-style="{ maxWidth: '280px' }">
+            <GsTooltip :content="field.description" side="top">
               <button type="button" class="rrf-help" :aria-label="field.description">
-                <t-icon name="help-circle" size="14px" />
+                <AppIcon name="help-circle" :size="14" />
               </button>
-            </t-tooltip>
+            </GsTooltip>
           </div>
-          <t-input-number
-            theme="column"
-            :value="localConfig[field.key] ?? field.defaultValue"
-            :min="0" :step="field.step" :decimal-places="field.key === 'rrf_k' ? 0 : undefined"
-            :disabled="!canEdit" :input-props="{ id: field.key, 'aria-label': field.label }"
-            @change="handleRrfChange(field.key, $event)"
-          />
+          <NumberField class="rrf-number" :model-value="localConfig[field.key] ?? field.defaultValue" :min="0" :step="field.step" :format-options="{ maximumFractionDigits: field.key === 'rrf_k' ? 0 : undefined }" :disabled="!canEdit" @update:model-value="handleRrfChange(field.key, $event)"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
         </div>
       </div>
     </div>
@@ -109,14 +82,7 @@
             <span>{{ t('retrievalSettings.rerankTopKLabel') }}</span>
             <span class="value-display">{{ localConfig.rerank_top_k }}</span>
           </div>
-          <t-slider
-            v-model="localConfig.rerank_top_k"
-            :min="1"
-            :max="100"
-            :step="1"
-            :disabled="!canEdit"
-            @change="handleParamChange"
-          />
+          <Slider :model-value="[localConfig.rerank_top_k]" :min="1" :max="100" :step="1" :disabled="!canEdit" @update:model-value="(v) => { if (v) { localConfig.rerank_top_k = v[0]; handleParamChange() } }" />
         </div>
 
         <!-- Rerank Threshold -->
@@ -125,14 +91,7 @@
             <span>{{ t('retrievalSettings.rerankThresholdLabel') }}</span>
             <span class="value-display">{{ localConfig.rerank_threshold.toFixed(2) }}</span>
           </div>
-          <t-slider
-            v-model="localConfig.rerank_threshold"
-            :min="-10"
-            :max="10"
-            :step="0.1"
-            :disabled="!canEdit"
-            @change="handleParamChange"
-          />
+          <Slider :model-value="[localConfig.rerank_threshold]" :min="-10" :max="10" :step="0.1" :disabled="!canEdit" @update:model-value="(v) => { if (v) { localConfig.rerank_threshold = v[0]; handleParamChange() } }" />
         </div>
       </div>
     </div>
@@ -145,8 +104,12 @@ const pendingRetrievalSaves = new Map<number | null, Promise<unknown>>()
 </script>
 
 <script setup lang="ts">
+import { Slider } from '@/components/ui/slider'
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { reactive, computed, onMounted, onUnmounted, nextTick, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ModelSelector from '@/components/ModelSelector.vue'
 import {
@@ -266,12 +229,12 @@ const saveConfig = async () => {
     if (!response.data) throw new Error('Missing retrieval configuration in save response')
     // 只能确认本次提交的快照，不能把请求期间的新编辑也标记为已保存。
     initialConfig = submittedConfig
-    if (!hasConfigChanged()) MessagePlugin.success(t('retrievalSettings.toasts.saveSuccess'))
+    if (!hasConfigChanged()) toast.success(t('retrievalSettings.toasts.saveSuccess'))
   } catch (error: any) {
     if (!isCurrentView()) return
     console.error('Failed to save retrieval config:', error)
     const errorMessage = error?.message || 'Unknown error'
-    MessagePlugin.error(t('retrievalSettings.toasts.saveFailed', { message: errorMessage }))
+    toast.error(t('retrievalSettings.toasts.saveFailed', { message: errorMessage }))
   } finally {
     if (request && pendingRetrievalSaves.get(configTenantId) === request) {
       pendingRetrievalSaves.delete(configTenantId)
@@ -360,7 +323,6 @@ onMounted(loadConfig)
   flex-direction: column;
   gap: 0;
   margin-top: 4px;
-  :deep(.t-input) { border-radius: var(--app-radius-md); }
 }
 
 .setting-item {
@@ -422,7 +384,7 @@ onMounted(loadConfig)
   padding: 16px 0;
   border-bottom: 1px solid var(--td-component-stroke);
   &:last-child { border-bottom: none; }
-  :deep(.t-input-number) { width: 112px; flex-shrink: 0; }
+  > :deep(.rrf-number) { width: 112px; flex-shrink: 0; }
   :deep(input) { font-variant-numeric: tabular-nums; }
 }
 .rrf-label { display: flex; align-items: center; gap: 4px; font-size: var(--app-text-md); font-weight: 500; }

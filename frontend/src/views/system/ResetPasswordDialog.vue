@@ -7,12 +7,11 @@
   live region.
 -->
 <template>
-  <t-popup :visible="visible && active" trigger="click" placement="left-top" destroy-on-close
-    overlay-class-name="wk-popover wk-popover--form system-admin-action-popup-overlay" @visible-change="onVisibleChange">
-    <span class="system-admin-action-popup-anchor">
+  <Popover :open="visible && active" @update:open="onVisibleChange">
+<PopoverTrigger as-child><span class="system-admin-action-popup-anchor">
       <slot />
-    </span>
-    <template #content>
+    </span></PopoverTrigger>
+<PopoverContent side="left" align="start" class="gs-ui w-auto p-1 wk-popover wk-popover--form system-admin-action-popup-overlay">
       <div class="system-admin-action-popup-inner" @click.stop>
         <div class="system-admin-action-popup-title">
           {{ t('system.globalSettings.passwordReset.dialogTitle') }}
@@ -20,40 +19,56 @@
         <p class="system-admin-action-popup-hint">
           {{ t('system.globalSettings.passwordReset.warning') }}
         </p>
-        <t-form ref="formRef" :data="form" :rules="rules" label-align="top" class="system-admin-action-popup-form">
-          <t-form-item :label="t('system.globalSettings.passwordReset.emailLabel')" name="email">
+        <form class="system-admin-action-popup-form flex flex-col gap-3" novalidate @submit.prevent="submit">
+          <Field :data-invalid="!!formErrors.email || undefined">
+            <FieldLabel>{{ t('system.globalSettings.passwordReset.emailLabel') }}</FieldLabel>
             <div class="system-admin-action-popup-target">{{ email }}</div>
-          </t-form-item>
-          <t-form-item :label="t('system.globalSettings.passwordReset.newPasswordLabel')" name="newPassword">
-            <t-input v-model="form.newPassword" type="password" autocomplete="new-password" :disabled="submitting"
-              :placeholder="t('system.globalSettings.passwordReset.newPasswordPlaceholder')">
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
-          </t-form-item>
-          <t-form-item :label="t('system.globalSettings.passwordReset.confirmPasswordLabel')" name="confirmPassword">
-            <t-input v-model="form.confirmPassword" type="password" autocomplete="new-password" :disabled="submitting"
-              :placeholder="t('system.globalSettings.passwordReset.confirmPasswordPlaceholder')" @enter="submit">
-              <template #prefix-icon><t-icon name="lock-on" /></template>
-            </t-input>
-          </t-form-item>
-        </t-form>
+            <FieldError v-if="formErrors.email">{{ formErrors.email }}</FieldError>
+          </Field>
+          <Field :data-invalid="!!formErrors.newPassword || undefined">
+            <FieldLabel :for="`reset-newPassword`">{{ t('system.globalSettings.passwordReset.newPasswordLabel') }}</FieldLabel>
+            <InputGroup>
+              <InputGroupAddon><AppIcon name="lock-on" /></InputGroupAddon>
+              <InputGroupInput :id="`reset-newPassword`" v-model="form.newPassword" type="password" autocomplete="new-password"
+                :disabled="submitting" :aria-invalid="!!formErrors.newPassword || undefined"
+                :placeholder="t('system.globalSettings.passwordReset.newPasswordPlaceholder')" />
+            </InputGroup>
+            <FieldError v-if="formErrors.newPassword">{{ formErrors.newPassword }}</FieldError>
+          </Field>
+          <Field :data-invalid="!!formErrors.confirmPassword || undefined">
+            <FieldLabel :for="`reset-confirmPassword`">{{ t('system.globalSettings.passwordReset.confirmPasswordLabel') }}</FieldLabel>
+            <InputGroup>
+              <InputGroupAddon><AppIcon name="lock-on" /></InputGroupAddon>
+              <InputGroupInput :id="`reset-confirmPassword`" v-model="form.confirmPassword" type="password" autocomplete="new-password"
+                :disabled="submitting" :aria-invalid="!!formErrors.confirmPassword || undefined"
+                :placeholder="t('system.globalSettings.passwordReset.confirmPasswordPlaceholder')" @keydown.enter="submit" />
+            </InputGroup>
+            <FieldError v-if="formErrors.confirmPassword">{{ formErrors.confirmPassword }}</FieldError>
+          </Field>
+        </form>
         <div class="system-admin-action-popup-footer">
-          <t-button variant="outline" :disabled="submitting" @click="emit('update:visible', false)">
+          <Button variant="outline" :disabled="submitting" @click="emit('update:visible', false)">
             {{ t('system.globalSettings.confirm.cancelBtn') }}
-          </t-button>
-          <t-button theme="danger" :loading="submitting" @click="submit">
+          </Button>
+          <Button variant="destructive" :disabled="submitting" @click="submit"><Spinner v-if="submitting" />
             {{ t('system.globalSettings.passwordReset.confirmBtn') }}
-          </t-button>
+          </Button>
         </div>
       </div>
-    </template>
-  </t-popup>
+    </PopoverContent>
+</Popover>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
-import type { FormInstanceFunctions, FormRule } from 'tdesign-vue-next'
+import { validateForm, type FieldRule } from '@/lib/formRules'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { useI18n } from 'vue-i18n'
 import { resetUserPassword } from '@/api/system'
 import { getAuthConfig } from '@/api/auth'
@@ -71,7 +86,8 @@ const { t } = useI18n()
 
 const submitting = ref(false)
 watch(submitting, value => emit('busy-change', value), { flush: 'sync' })
-const formRef = ref<FormInstanceFunctions>()
+// Erreurs par champ (mêmes règles qu'avant, appliquées par lib/formRules).
+const formErrors = ref<Record<string, string>>({})
 const form = reactive({
   email: '',
   newPassword: '',
@@ -85,12 +101,12 @@ const loadAuthConfig = async () => {
     complexPasswordEnabled.value = !!resp.complex_password_enabled
   } catch (err: any) {
     const msg = err?.message || t('system.globalSettings.messages.loadFailed')
-    MessagePlugin.error(msg)
+    toast.error(msg)
     complexPasswordEnabled.value = false
   }
 }
 
-const rules = computed<Record<string, FormRule[]>>(() => ({
+const rules = computed<Record<string, FieldRule[]>>(() => ({
   email: [
     { required: true, message: t('auth.emailRequired'), type: 'error' },
     { email: true, message: t('auth.emailInvalid'), type: 'error' }
@@ -110,7 +126,7 @@ function resetFormFields() {
   form.email = props.email
   form.newPassword = ''
   form.confirmPassword = ''
-  formRef.value?.clearValidate?.()
+  formErrors.value = {}
 }
 
 // destroy-on-close remounts the form DOM on every open, so the fields
@@ -123,7 +139,7 @@ watch(() => props.visible, async (visible) => {
   resetFormFields()
   await loadAuthConfig()
   await nextTick()
-  formRef.value?.clearValidate?.()
+  formErrors.value = {}
 })
 
 function onVisibleChange(visible: boolean) {
@@ -138,20 +154,20 @@ async function submit() {
   if (submitting.value) return
   submitting.value = true
   try {
-    const valid = await formRef.value?.validate?.()
-    if (valid !== true) return
+    formErrors.value = await validateForm(form, rules.value)
+    if (Object.keys(formErrors.value).length) return
     await resetUserPassword({
       email: form.email.trim(),
       new_password: form.newPassword,
     })
     const success = t('system.globalSettings.passwordReset.success')
     emit('announced', success)
-    MessagePlugin.success(success)
+    toast.success(success)
     emit('update:visible', false)
   } catch (err: any) {
     const msg = err?.message || t('system.globalSettings.passwordReset.failed')
     emit('announced', msg)
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     submitting.value = false
   }

@@ -6,56 +6,38 @@
         <p class="desc">{{ team ? t('memoryLayer3.teamDescription') : t('memoryLayer3.description') }}</p>
       </div>
       <div v-if="!editing" class="persona-actions">
-        <t-button size="small" variant="outline" :disabled="loading" @click="startEdit">
-          <template #icon><t-icon name="edit" /></template>
+        <Button variant="outline" size="sm" :disabled="loading" @click="startEdit"><AppIcon name="edit" />
+          
           {{ t('memoryLayer3.edit') }}
-        </t-button>
-        <t-popconfirm
-          v-if="persona?.edited_at"
-          :content="t('memoryLayer3.rebuildEditedConfirm')"
-          :confirm-btn="t('memoryLayer3.rebuild')"
-          :cancel-btn="t('common.cancel')"
-          @confirm="rebuild"
-        >
-          <t-button size="small" variant="outline" :loading="rebuilding">
-            <template #icon><t-icon name="refresh" /></template>
+        </Button>
+        <GsConfirm v-if="persona?.edited_at" :content="t('memoryLayer3.rebuildEditedConfirm')" :confirm-text="t('memoryLayer3.rebuild')" :cancel-text="t('common.cancel')" @confirm="rebuild">
+          <Button variant="outline" size="sm" :disabled="rebuilding"><Spinner v-if="rebuilding" /><AppIcon v-else name="refresh" />
+            
             {{ t('memoryLayer3.rebuild') }}
-          </t-button>
-        </t-popconfirm>
-        <t-button v-else size="small" variant="outline" :loading="rebuilding" @click="rebuild">
-          <template #icon><t-icon name="refresh" /></template>
+          </Button>
+        </GsConfirm>
+        <Button variant="outline" size="sm" :disabled="rebuilding" v-else @click="rebuild"><Spinner v-if="rebuilding" /><AppIcon v-else name="refresh" />
+          
           {{ t('memoryLayer3.rebuild') }}
-        </t-button>
-        <t-popconfirm
-          v-if="persona?.content"
-          :content="t('memoryLayer3.deleteConfirm')"
-          :confirm-btn="{ content: t('memoryLayer3.delete'), theme: 'danger' }"
-          :cancel-btn="t('common.cancel')"
-          @confirm="remove"
-        >
-          <t-button size="small" theme="danger" variant="text">
-            <template #icon><t-icon name="delete" /></template>
+        </Button>
+        <GsConfirm v-if="persona?.content" :content="t('memoryLayer3.deleteConfirm')" :confirm-text="t('memoryLayer3.delete')" destructive :cancel-text="t('common.cancel')" @confirm="remove">
+          <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive"><AppIcon name="delete" />
+            
             {{ t('memoryLayer3.delete') }}
-          </t-button>
-        </t-popconfirm>
+          </Button>
+        </GsConfirm>
       </div>
     </div>
 
-    <t-alert v-if="persona?.last_error" theme="warning" class="persona-alert"
-      :message="t('memoryLayer3.lastError', { message: persona.last_error })" />
+    <Alert v-if="persona?.last_error" class="persona-alert border-warning/40 bg-warning/5 text-warning [&>svg]:text-warning"><AppIcon name="error-circle" /><AlertDescription>{{ t('memoryLayer3.lastError', { message: persona.last_error }) }}</AlertDescription></Alert>
 
-    <t-loading :loading="loading" size="small">
+    <div class="relative">
       <template v-if="editing">
-        <t-textarea
-          v-model="draft"
-          :autosize="{ minRows: 8, maxRows: 24 }"
-          :maxlength="4000"
-          :placeholder="t('memoryLayer3.placeholder')"
-        />
+        <Textarea v-model="draft" rows="8" :maxlength="4000" :placeholder="t('memoryLayer3.placeholder')" class="max-h-[544px]" />
         <p class="desc hint">{{ t('memoryLayer3.editHint') }}</p>
         <div class="persona-edit-actions">
-          <t-button size="small" variant="outline" @click="editing = false">{{ t('common.cancel') }}</t-button>
-          <t-button size="small" theme="primary" :loading="saving" @click="save">{{ t('memoryLayer3.save') }}</t-button>
+          <Button variant="outline" size="sm" @click="editing = false">{{ t('common.cancel') }}</Button>
+          <Button size="sm" :disabled="saving" @click="save"><Spinner v-if="saving" />{{ t('memoryLayer3.save') }}</Button>
         </div>
       </template>
       <template v-else>
@@ -64,9 +46,9 @@
         </p>
         <div v-else-if="persona?.content" class="persona-card">
           <div class="persona-meta">
-            <t-tag v-if="persona.edited_at" size="small" theme="warning" variant="light">
+            <Badge variant="warning" v-if="persona.edited_at">
               {{ t('memoryLayer3.editedTag') }}
-            </t-tag>
+            </Badge>
             <span v-else-if="persona.built_at" class="desc">
               {{ t('memoryLayer3.builtAt', { date: formatDate(persona.built_at) }) }}
             </span>
@@ -74,14 +56,21 @@
           <div class="persona-content">{{ persona.content }}</div>
         </div>
       </template>
-    </t-loading>
+    <div v-if="loading" class="absolute inset-0 z-[1] grid place-items-center bg-background/60"><Spinner /></div></div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import {
   deleteMemoryPersona,
   getMemoryPersona,
@@ -133,9 +122,9 @@ async function save() {
   try {
     persona.value = (await updateMemoryPersona(draft.value, props.team)).data
     editing.value = false
-    MessagePlugin.success(t('memoryLayer3.saved'))
+    toast.success(t('memoryLayer3.saved'))
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('memoryLayer3.genericError'))
+    toast.error(err?.message || t('memoryLayer3.genericError'))
   } finally {
     saving.value = false
   }
@@ -145,9 +134,9 @@ async function rebuild() {
   rebuilding.value = true
   try {
     await rebuildMemoryPersona(props.team)
-    MessagePlugin.success(t('memoryLayer3.rebuildQueued'))
+    toast.success(t('memoryLayer3.rebuildQueued'))
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('memoryLayer3.genericError'))
+    toast.error(err?.message || t('memoryLayer3.genericError'))
   } finally {
     rebuilding.value = false
   }
@@ -157,9 +146,9 @@ async function remove() {
   try {
     await deleteMemoryPersona(props.team)
     persona.value = null
-    MessagePlugin.success(t('memoryLayer3.deleted'))
+    toast.success(t('memoryLayer3.deleted'))
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('memoryLayer3.genericError'))
+    toast.error(err?.message || t('memoryLayer3.genericError'))
   }
 }
 

@@ -31,7 +31,7 @@ function fixture(generate: () => Promise<string> = async () => 'Query logs by mo
     require(name: string) {
       if (name === 'vue') return require('vue')
       if (name === 'vue-i18n') return { useI18n: () => ({ t: (key: string) => key, locale: ref('zh-CN') }) }
-      if (name === 'tdesign-vue-next') return { MessagePlugin: { warning: (text: string) => warnings.push(text), success: (text: string) => successes.push(text), error: (text: string) => errors.push(text) } }
+      if (name === 'vue-sonner') return { toast: { warning: (text: string) => warnings.push(text), success: (text: string) => successes.push(text), error: (text: string) => errors.push(text) } }
       if (name === '@/api/mcp-service') return {
         MCP_OAUTH_CALLBACK_PATH: '/callback',
         getMCPOAuthAuthorizationStatus: async () => ({ authorized: false, state: 'reauth_required' }),
@@ -244,7 +244,6 @@ test('closing and reopening another service discards an in-flight OAuth poll', a
 test('saving and rebinding the same service preserves its active OAuth attempt', async () => {
   const f = await oauthFixture({ getMCPOAuthStatus: async () => true })
   try {
-    f.vm.formRef = { validate: async () => true }
     await f.vm.handleAuthorize()
     assert.equal(f.updates.length, 1)
     f.props.service = { ...f.props.service, name: 'Saved service' }

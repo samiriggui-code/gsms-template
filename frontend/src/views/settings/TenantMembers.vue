@@ -1,15 +1,17 @@
 <template>
-  <div class="tenant-members">
+  <div class="gs-ui tenant-members">
     <div class="section-header">
       <div class="section-header-row">
         <div class="section-header-titlewrap">
           <h2>{{ $t('tenantMember.title') }}</h2>
-          <t-popup placement="bottom-left" trigger="hover" show-arrow overlay-class-name="wk-popover permissions-popup-overlay"
-            :overlay-inner-style="permissionsPopupInnerStyle">
+          <HoverCard :open-delay="100" :close-delay="150">
+            <HoverCardTrigger as-child>
             <button type="button" class="permissions-trigger-btn" :aria-label="$t('tenantMember.permissions.title')">
-              <t-icon name="help-circle" size="16px" />
+              <AppIcon name="help-circle" :size="16" />
             </button>
-            <template #content>
+            </HoverCardTrigger>
+            <HoverCardContent side="bottom" align="start"
+              class="gs-ui wk-popover permissions-popup-overlay overflow-hidden p-0" :style="permissionsPopupInnerStyle">
               <div class="permissions-compact permissions-compact--popover">
                 <div class="permissions-compact-header">
                   <span class="permissions-compact-title">{{ $t('tenantMember.permissions.title') }}</span>
@@ -19,35 +21,33 @@
                   <div v-for="r in roleMatrixOrder" :key="r"
                     :class="['perm-role-block', r, { 'is-me': currentRole === r }]">
                     <div class="perm-role-tag">
-                      <t-icon :name="roleMatrixIcon(r)" size="12px" />
+                      <AppIcon :name="roleMatrixIcon(r)" :size="12" />
                       <span>{{ $t('tenantMember.role.' + r) }}</span>
                       <span v-if="currentRole === r" class="me-badge">{{ $t('common.me') }}</span>
                     </div>
                     <div class="perm-items">
                       <span v-for="(perm, i) in roleMatrix[r]" :key="i" :class="['perm-item', perm.has ? 'has' : 'no']">
-                        <t-icon :name="perm.has ? 'check' : 'close'" size="12px" />
+                        <AppIcon :name="perm.has ? 'check' : 'close'" :size="12" />
                         {{ $t('tenantMember.permissions.' + perm.key) }}
                       </span>
                     </div>
                   </div>
                 </div>
               </div>
-            </template>
-          </t-popup>
+            </HoverCardContent>
+          </HoverCard>
         </div>
         <div class="members-header-actions">
-          <t-button v-if="canViewAudit" variant="text" size="small" class="header-audit-btn" @click="openAuditDrawer">
-            <template #icon><t-icon name="history" /></template>
+          <Button variant="ghost" size="sm" v-if="canViewAudit" @click="openAuditDrawer" class="header-audit-btn"><AppIcon name="history" />
+            
             {{ $t('tenantMember.audit.tabLabel') }}
-          </t-button>
-          <t-popup v-if="canManage" v-model="invitePopupVisible" trigger="click" placement="bottom-end"
-            destroy-on-close overlay-class-name="wk-popover wk-popover--form member-invite-popup-overlay">
-            <t-button theme="default" variant="text" size="small" class="members-list-add-btn"
-              :title="$t('tenantMember.add.button')" :aria-label="$t('tenantMember.add.button')">
-              <template #icon><t-icon name="user-add" /></template>
+          </Button>
+          <Popover v-if="canManage" v-model:open="invitePopupVisible">
+<PopoverTrigger as-child><Button variant="ghost" size="sm" :title="$t('tenantMember.add.button')" :aria-label="$t('tenantMember.add.button')" class="members-list-add-btn"><AppIcon name="user-add" />
+              
               {{ $t('tenantMember.add.button') }}
-            </t-button>
-            <template #content>
+            </Button></PopoverTrigger>
+<PopoverContent class="gs-ui w-auto p-1 wk-popover wk-popover--form member-invite-popup-overlay">
               <div class="member-invite-popup-inner" @click.stop>
                 <div class="member-invite-popup-title">
                   {{
@@ -56,16 +56,20 @@
                       : $t('tenantInvitation.confirmInviteTitle')
                   }}
                 </div>
-                <t-form v-if="addDialogStep === 'form'" ref="addFormRef" :data="addForm" :rules="addFormRules"
-                  :label-width="80" class="member-invite-form">
-                  <t-form-item :label="$t('tenantMember.add.emailLabel')" name="email">
-                    <t-input v-model="addForm.email" :placeholder="$t('tenantMember.add.emailPlaceholder')"
-                      clearable />
-                  </t-form-item>
-                  <t-form-item :label="$t('tenantMember.add.roleLabel')" name="role">
-                    <t-select v-model="addForm.role" :options="roleOptions" :popup-props="roleSelectPopupProps" />
-                  </t-form-item>
-                </t-form>
+                <form v-if="addDialogStep === 'form'" class="member-invite-form flex flex-col gap-3" novalidate
+                  @submit.prevent="submitAdd">
+                  <Field :data-invalid="!!addFormErrors.email || undefined">
+                    <FieldLabel for="member-invite-email">{{ $t('tenantMember.add.emailLabel') }}</FieldLabel>
+                    <Input id="member-invite-email" v-model="addForm.email" :placeholder="$t('tenantMember.add.emailPlaceholder')"
+                      :aria-invalid="!!addFormErrors.email || undefined" />
+                    <FieldError v-if="addFormErrors.email">{{ addFormErrors.email }}</FieldError>
+                  </Field>
+                  <Field :data-invalid="!!addFormErrors.role || undefined">
+                    <FieldLabel for="member-invite-role">{{ $t('tenantMember.add.roleLabel') }}</FieldLabel>
+                    <GsSelect id="member-invite-role" v-model="addForm.role" :options="roleOptions" />
+                    <FieldError v-if="addFormErrors.role">{{ addFormErrors.role }}</FieldError>
+                  </Field>
+                </form>
                 <div v-else class="invite-confirm-body">
                   {{ $t('tenantInvitation.confirmInviteBody', {
                     email: addConfirmEmail,
@@ -73,32 +77,28 @@
                   }) }}
                 </div>
                 <div class="invite-popup-footer">
-                  <t-button v-if="addDialogStep === 'form'" variant="outline" :disabled="adding"
-                    @click="invitePopupVisible = false">
+                  <Button variant="outline" :disabled="adding" v-if="addDialogStep === 'form'" @click="invitePopupVisible = false">
                     {{ $t('common.cancel') }}
-                  </t-button>
-                  <t-button v-else variant="outline" :disabled="adding" @click="goBackToForm">
+                  </Button>
+                  <Button variant="outline" :disabled="adding" v-else @click="goBackToForm">
                     {{ $t('common.back') }}
-                  </t-button>
-                  <t-button theme="primary" :loading="adding" @click="submitAdd">
+                  </Button>
+                  <Button :disabled="adding" @click="submitAdd"><Spinner v-if="adding" />
                     {{ dialogConfirmLabel }}
-                  </t-button>
+                  </Button>
                 </div>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+</Popover>
           <!-- Share-link generator. Sits next to the invite-by-email
                popup so the two flows live side-by-side: "I know who"
                (email input) vs "I don't" (one link, group chat). -->
-          <t-popup v-if="canManage" v-model="shareLinkPopupVisible" trigger="click" placement="bottom-end"
-            destroy-on-close overlay-class-name="wk-popover wk-popover--form member-invite-popup-overlay">
-            <t-button theme="default" variant="text" size="small" class="members-list-add-btn"
-              :title="$t('tenantInvitation.shareLink.button')"
-              :aria-label="$t('tenantInvitation.shareLink.button')">
-              <template #icon><t-icon name="link" /></template>
+          <Popover v-if="canManage" v-model:open="shareLinkPopupVisible">
+<PopoverTrigger as-child><Button variant="ghost" size="sm" :title="$t('tenantInvitation.shareLink.button')" :aria-label="$t('tenantInvitation.shareLink.button')" class="members-list-add-btn"><AppIcon name="link" />
+              
               {{ $t('tenantInvitation.shareLink.button') }}
-            </t-button>
-            <template #content>
+            </Button></PopoverTrigger>
+<PopoverContent class="gs-ui w-auto p-1 wk-popover wk-popover--form member-invite-popup-overlay">
               <div class="member-invite-popup-inner" @click.stop>
                 <div class="member-invite-popup-title">
                   {{
@@ -111,12 +111,10 @@
                   <p class="invite-confirm-body">
                     {{ $t('tenantInvitation.shareLink.description', { days: INVITATION_TTL_DAYS }) }}
                   </p>
-                  <t-form :data="shareLinkForm" :label-width="80">
-                    <t-form-item :label="$t('tenantMember.add.roleLabel')" name="role">
-                      <t-select v-model="shareLinkForm.role" :options="roleOptions"
-                        :popup-props="roleSelectPopupProps" />
-                    </t-form-item>
-                  </t-form>
+                  <Field>
+                    <FieldLabel for="share-link-role">{{ $t('tenantMember.add.roleLabel') }}</FieldLabel>
+                    <GsSelect id="share-link-role" v-model="shareLinkForm.role" :options="roleOptions" />
+                  </Field>
                 </div>
                 <div v-else class="share-link-result">
                   <p class="invite-confirm-body">
@@ -126,29 +124,26 @@
                     <input class="share-link-row__input"
                       :value="absoluteInviteURL(shareLinkResult.invite_url || '')"
                       readonly @click="($event.target as HTMLInputElement).select()" />
-                    <t-button size="small" theme="primary" variant="outline"
-                      @click="copyText(absoluteInviteURL(shareLinkResult.invite_url || ''))">
-                      <template #icon><t-icon name="copy" /></template>
+                    <Button variant="outline" size="sm" @click="copyText(absoluteInviteURL(shareLinkResult.invite_url || ''))" class="border-primary text-primary hover:text-primary"><AppIcon name="copy" />
+                      
                       {{ $t('tenantInvitation.copyLink') }}
-                    </t-button>
+                    </Button>
                   </div>
                 </div>
                 <div class="invite-popup-footer">
-                  <t-button v-if="!shareLinkResult" variant="outline" :disabled="creatingShareLink"
-                    @click="shareLinkPopupVisible = false">
+                  <Button variant="outline" :disabled="creatingShareLink" v-if="!shareLinkResult" @click="shareLinkPopupVisible = false">
                     {{ $t('common.cancel') }}
-                  </t-button>
-                  <t-button v-else variant="outline" @click="shareLinkPopupVisible = false">
+                  </Button>
+                  <Button variant="outline" v-else @click="shareLinkPopupVisible = false">
                     {{ $t('common.close') }}
-                  </t-button>
-                  <t-button v-if="!shareLinkResult" theme="primary" :loading="creatingShareLink"
-                    @click="submitShareLink">
+                  </Button>
+                  <Button :disabled="creatingShareLink" v-if="!shareLinkResult" @click="submitShareLink"><Spinner v-if="creatingShareLink" />
                     {{ $t('tenantInvitation.shareLink.generate') }}
-                  </t-button>
+                  </Button>
                 </div>
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+</Popover>
         </div>
       </div>
       <p class="section-description">
@@ -160,32 +155,28 @@
           rel="noopener noreferrer"
         >
           {{ $t('tenantMember.learnRbacGuide') }}
-          <t-icon name="link" class="link-icon" />
+          <AppIcon name="link" class="link-icon" />
         </a>
       </p>
     </div>
 
     <div class="members-tabbar">
-      <t-tabs v-model="activeListTab" class="members-tabs">
-        <t-tab-panel value="members">
-          <template #label>
-            <span class="members-tab-label"><t-icon name="usergroup" size="16px" />
+      <Tabs v-model="activeListTab" class="members-tabs">
+        <TabsList class="members-tabs__list">
+          <TabsTrigger value="members" class="members-tabs__trigger">
+            <span class="members-tab-label"><AppIcon name="usergroup" :size="16" />
               {{ $t('tenantMember.listTitle') }}<span class="members-list-count-badge">{{ membersTotal }}</span>
             </span>
-          </template>
-        </t-tab-panel>
-        <t-tab-panel v-if="canManage" value="invitations">
-          <template #label>
-            <span class="members-tab-label"><t-icon name="mail" size="16px" />
+          </TabsTrigger>
+          <TabsTrigger v-if="canManage" value="invitations" class="members-tabs__trigger">
+            <span class="members-tab-label"><AppIcon name="mail" :size="16" />
               {{ $t('tenantInvitation.pendingSectionTitle') }}<span class="members-list-count-badge">{{ invitationsTotal }}</span>
             </span>
-          </template>
-        </t-tab-panel>
-      </t-tabs>
-      <t-input v-show="activeListTab === 'members'" v-model="searchQuery" class="members-list-search"
-        :placeholder="$t('tenantMember.searchPlaceholder')" :aria-label="$t('tenantMember.searchPlaceholder')" clearable>
-        <template #prefix-icon><t-icon name="search" size="16px" /></template>
-      </t-input>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+      <GsSearchInput v-show="activeListTab === 'members'" v-model="searchQuery" class="members-list-search"
+        :placeholder="$t('tenantMember.searchPlaceholder')" :aria-label="$t('tenantMember.searchPlaceholder')" />
     </div>
 
     <div class="members-tab-layout">
@@ -196,27 +187,23 @@
           </span>
         </div>
         <div v-if="invitationsLoading" class="loading-inline">
-          <t-loading size="small" />
+          <Spinner />
           <span>{{ $t('tenantMember.loading') }}</span>
         </div>
         <div v-else-if="invitationsError" class="error-inline">
-          <t-alert theme="error" :message="invitationsError">
-            <template #operation>
-              <t-button size="small" @click="loadInvitations">{{ $t('tenantMember.retry') }}</t-button>
-            </template>
-          </t-alert>
+          <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ invitationsError }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="loadInvitations">{{ $t('tenantMember.retry') }}</Button></div></AlertDescription></Alert>
         </div>
         <div v-else-if="invitationsTotal === 0" class="pending-invitations-empty">
           {{ $t('tenantInvitation.pendingEmpty') }}
         </div>
         <div v-else class="data-table-shell data-table-shell--with-footer pending-invitations-table">
           <div class="data-table-shell__scroll">
-            <t-table row-key="id" :data="invitations" :columns="invitationColumns" size="medium" hover>
+            <GsDataTable row-key="id" :data="invitations" :columns="invitationColumns" size="medium" hover>
               <template #invitee="{ row }">
                 <div class="member-cell">
                   <template v-if="row.is_share_link">
                     <span class="member-name share-link-title">
-                      <t-icon name="link" size="14px" />
+                      <AppIcon name="link" :size="14" />
                       {{ $t('tenantInvitation.shareLink.cellTitle') }}
                     </span>
                     <span class="member-email">
@@ -233,83 +220,76 @@
                 </div>
               </template>
               <template #role="{ row }">
-                <t-tag :theme="roleTagTheme(row.role)" size="small">
+                <Badge :variant="tagVariant(roleTagTheme(row.role))">
                   {{ $t('tenantMember.role.' + row.role) }}
-                </t-tag>
+                </Badge>
               </template>
               <template #inviter="{ row }">
                 <span>{{ inviterPrimary(row) }}</span>
               </template>
               <template #expires_at="{ row }">{{ formatDate(row.expires_at) }}</template>
               <template #status="{ row }">
-                <t-tag :theme="invitationStatusTheme(row.status)" size="small">
+                <Badge :variant="tagVariant(invitationStatusTheme(row.status))">
                   {{ row.is_share_link && row.status === 'pending'
                     ? $t('tenantInvitation.status.shareLinkActive')
                     : $t('tenantInvitation.status.' + row.status) }}
-                </t-tag>
+                </Badge>
               </template>
               <template #actions="{ row }">
                 <!-- Per-row "copy link" for active share-link rows.
                      Icon-only with tooltip so two actions ("copy" +
                      "revoke") fit inside the actions column without
                      clipping; the full label was too wide. -->
-                <t-tooltip v-if="row.status === 'pending' && row.invite_url"
-                  :content="$t('tenantInvitation.copyLink')" placement="top">
-                  <t-button shape="square" variant="text" size="small"
-                    @click="copyText(absoluteInviteURL(row.invite_url))">
-                    <template #icon><t-icon name="copy" /></template>
-                  </t-button>
-                </t-tooltip>
+                <GsTooltip v-if="row.status === 'pending' && row.invite_url" :content="$t('tenantInvitation.copyLink')" side="top">
+                  <Button variant="ghost" size="icon-sm" @click="copyText(absoluteInviteURL(row.invite_url))"><AppIcon name="copy" />
+                    
+                  </Button>
+                </GsTooltip>
                 <!-- Inline popconfirm anchored to the revoke button.
                        Avoids spawning a top-level modal for a simple
                        yes/no decision; the popover stays inside the
                        table cell so the user keeps spatial context. -->
-                <t-popconfirm v-if="row.status === 'pending'" theme="warning"
-                  :content="row.is_share_link
+                <GsConfirm v-if="row.status === 'pending'" :content="row.is_share_link
                     ? $t('tenantInvitation.shareLink.revokeConfirm')
                     : $t('tenantInvitation.revoke.confirmBody', {
                         email: row.invitee_email || row.invitee_user_id,
-                      })"
-                  :confirm-btn="{ content: $t('tenantInvitation.revoke.confirm'), theme: 'danger' }"
-                  :cancel-btn="$t('common.cancel')" placement="left" @confirm="doRevokeInvitation(row)">
-                  <t-tooltip :content="$t('tenantInvitation.revoke.button')" placement="top">
-                    <t-button theme="danger" shape="square" variant="text" size="small">
-                      <template #icon><t-icon name="close" /></template>
-                    </t-button>
-                  </t-tooltip>
-                </t-popconfirm>
+                      })" :confirm-text="$t('tenantInvitation.revoke.confirm')" destructive :cancel-text="$t('common.cancel')" @confirm="doRevokeInvitation(row)">
+                  <GsTooltip :content="$t('tenantInvitation.revoke.button')" side="top">
+                    <Button variant="ghost" size="icon-sm" class="text-destructive hover:text-destructive"><AppIcon name="close" />
+                      
+                    </Button>
+                  </GsTooltip>
+                </GsConfirm>
               </template>
-            </t-table>
+            </GsDataTable>
           </div>
           <div v-if="invitationsTotal > 0" class="data-table-shell__pager">
-            <t-pagination v-model="invitationsPage" v-model:page-size="invitationsPageSize" :total="invitationsTotal"
-              size="small" :show-jumper="false" show-page-number :show-page-size="invitationsTotal > 10"
-              :page-size-options="INVITATIONS_PAGE_SIZE_OPTIONS" @change="onInvitationsPageChange" />
+            <GsSelect v-if="invitationsTotal > 10" :model-value="invitationsPageSize" size="sm" class="w-[88px]"
+              :options="pageSizeOptions(INVITATIONS_PAGE_SIZE_OPTIONS)" :aria-label="$t('tenantMember.pageSize')"
+              @update:model-value="(v) => { invitationsPageSize = Number(v); invitationsPage = 1; onInvitationsPageChange() }" />
+            <GsPagination v-model:page="invitationsPage" :total="invitationsTotal" :page-size="invitationsPageSize"
+              @change="onInvitationsPageChange" />
           </div>
         </div>
       </div>
 
       <div v-show="activeListTab === 'members'" class="members-list-wrap">
         <div v-if="loading && members.length === 0" class="loading-inline">
-          <t-loading size="small" />
+          <Spinner />
           <span>{{ $t('tenantMember.loading') }}</span>
         </div>
         <div v-else-if="error" class="error-inline">
-          <t-alert theme="error" :message="error">
-            <template #operation>
-              <t-button size="small" @click="loadMembers">{{ $t('tenantMember.retry') }}</t-button>
-            </template>
-          </t-alert>
+          <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ error }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="loadMembers">{{ $t('tenantMember.retry') }}</Button></div></AlertDescription></Alert>
         </div>
         <div v-else-if="membersTotal === 0" class="empty-state">
-          <t-empty :description="searchQuery.trim()
+          <Empty><EmptyDescription>{{ searchQuery.trim()
             ? $t('tenantMember.emptySearch', { q: searchQuery })
             : $t('tenantMember.empty')
-            " />
+             }}</EmptyDescription></Empty>
         </div>
         <div v-else class="data-table-shell data-table-shell--with-footer">
           <div class="data-table-shell__scroll">
-            <t-table row-key="user_id" :data="members" :columns="columns" size="medium" hover :loading="loading">
+            <GsDataTable row-key="user_id" :data="members" :columns="columns" size="medium" hover :loading="loading">
               <template #member="{ row }">
                 <div class="member-identity">
                   <span class="member-avatar" aria-hidden="true">
@@ -332,45 +312,45 @@
                        stay" ownership handoff even when another Owner
                        already exists. Remove stays gated below — leaving
                        the space is TenantInfo's leave flow. -->
-                  <t-select v-if="canManage" :model-value="row.role"
-                    class="member-role-select" :borderless="true" :popup-props="roleSelectPopupProps"
-                    :aria-label="`${memberPrimary(row)} · ${$t('tenantMember.columns.role')}`"
-                    @change="(val: string) => onRoleChange(row, val)">
-                    <template #prefixIcon><t-icon :name="roleIcon(row.role)" size="14px" /></template>
-                    <t-option v-for="opt in roleOptions" :key="opt.value" :value="opt.value" :label="opt.label">
-                      <span class="role-option">
-                        <t-icon :name="roleIcon(opt.value)" class="role-option-icon" />
-                        <span>{{ opt.label }}</span>
-                      </span>
-                    </t-option>
-                  </t-select>
+                  <Select v-if="canManage" :model-value="row.role"
+                    @update:model-value="(val) => onRoleChange(row, String(val))">
+                    <SelectTrigger size="sm" class="member-role-select"
+                      :aria-label="`${memberPrimary(row)} · ${$t('tenantMember.columns.role')}`">
+                      <AppIcon :name="roleIcon(row.role)" :size="14" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent class="gs-ui tenant-members-role-select-popup">
+                      <SelectItem v-for="opt in roleOptions" :key="opt.value" :value="opt.value" :text-value="opt.label">
+                        <span class="role-option">
+                          <AppIcon :name="roleIcon(opt.value)" class="role-option-icon" />
+                          <span>{{ opt.label }}</span>
+                        </span>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
                   <span v-else class="member-role-label">
-                    <t-icon :name="roleIcon(row.role)" size="14px" />
+                    <AppIcon :name="roleIcon(row.role)" :size="14" />
                     {{ $t('tenantMember.role.' + row.role) }}
                   </span>
                 </div>
               </template>
               <template #joined_at="{ row }">{{ formatDate(row.joined_at) }}</template>
               <template #actions="{ row }">
-                <t-popconfirm
-                  v-if="canManage && row.user_id !== currentUserId"
-                  :content="$t('tenantMember.remove.confirmBody', { name: row.username || row.email })"
-                  :confirm-btn="{ content: $t('tenantMember.remove.confirm'), theme: 'danger' }"
-                  :cancel-btn="{ content: $t('common.cancel') }"
-                  placement="left"
-                  @confirm="removeRow(row)">
-                  <t-tooltip :content="$t('tenantMember.remove.button')" placement="top">
-                    <t-button theme="danger" shape="square" variant="text" size="small" @click.stop>
-                      <template #icon><t-icon name="user-clear" /></template>
-                    </t-button>
-                  </t-tooltip>
-                </t-popconfirm>
+                <GsConfirm v-if="canManage && row.user_id !== currentUserId" :content="$t('tenantMember.remove.confirmBody', { name: row.username || row.email })" :confirm-text="$t('tenantMember.remove.confirm')" destructive @confirm="removeRow(row)">
+                  <GsTooltip :content="$t('tenantMember.remove.button')" side="top">
+                    <Button variant="ghost" size="icon-sm" @click.stop class="text-destructive hover:text-destructive"><AppIcon name="user-clear" />
+                      
+                    </Button>
+                  </GsTooltip>
+                </GsConfirm>
               </template>
-            </t-table>
+            </GsDataTable>
           </div>
           <div v-if="membersTotal > 0" class="data-table-shell__pager">
-            <t-pagination v-model="membersPage" v-model:page-size="membersPageSize" :total="membersTotal" size="small"
-              :show-jumper="false" show-page-number :show-page-size="membersTotal > 10" :page-size-options="MEMBERS_PAGE_SIZE_OPTIONS"
+            <GsSelect v-if="membersTotal > 10" :model-value="membersPageSize" size="sm" class="w-[88px]"
+              :options="pageSizeOptions(MEMBERS_PAGE_SIZE_OPTIONS)" :aria-label="$t('tenantMember.pageSize')"
+              @update:model-value="(v) => { membersPageSize = Number(v); membersPage = 1; onMembersPageChange() }" />
+            <GsPagination v-model:page="membersPage" :total="membersTotal" :page-size="membersPageSize"
               @change="onMembersPageChange" />
           </div>
         </div>
@@ -388,118 +368,129 @@
       <div class="audit-drawer-inner audit-panel audit-panel--drawer">
         <div class="audit-header">
           <span class="audit-desc">{{ $t('tenantMember.audit.description') }}</span>
-          <t-button variant="text" size="small" class="audit-refresh-btn"
-            :loading="auditLoading" :disabled="auditLoading" @click="reloadAuditLog">
-            <template #icon><t-icon name="refresh" /></template>
+          <Button variant="ghost" size="sm" :disabled="(auditLoading) || (auditLoading)" @click="reloadAuditLog" class="audit-refresh-btn"><Spinner v-if="auditLoading" /><AppIcon v-else name="refresh" />
+            
             {{ $t('tenantMember.audit.refresh') }}
-          </t-button>
+          </Button>
         </div>
 
         <div class="audit-drawer-fill">
           <div v-if="auditError" class="audit-drawer-branch audit-drawer-branch--error">
             <div class="error-inline">
-              <t-alert theme="error" :message="auditError">
-                <template #operation>
-                  <t-button size="small" @click="reloadAuditLog">
+              <Alert variant="destructive"><CircleAlertIcon /><AlertDescription>{{ auditError }}<div class="mt-2 flex flex-wrap items-center gap-2"><Button size="sm" @click="reloadAuditLog">
                     {{ $t('tenantMember.retry') }}
-                  </t-button>
-                </template>
-              </t-alert>
+                  </Button></div></AlertDescription></Alert>
             </div>
           </div>
 
           <div v-else-if="!auditLoading && auditEntries.length === 0"
             class="audit-drawer-branch audit-drawer-branch--empty empty-state empty-state--audit">
-            <t-empty :description="$t('tenantMember.audit.empty')" />
+            <Empty><EmptyDescription>{{ $t('tenantMember.audit.empty') }}</EmptyDescription></Empty>
           </div>
 
           <div v-else class="audit-scroll-area narrow-scrollbar audit-drawer-branch" ref="auditScrollRoot">
             <div class="data-table-shell audit-table-shell">
-              <t-table
-                row-key="id"
-                :data="auditEntries"
-                :columns="auditColumns"
-                size="medium"
-                hover
-                expand-on-row-click
-                :expanded-row-keys="auditExpandedRowKeys"
-                @expand-change="onAuditExpandChange"
-              >
-                <template #created_at="{ row }">
-                  <div class="audit-time">
-                    <span class="audit-time-date">{{ formatAuditDatePart(row.created_at) }}</span>
-                    <span class="audit-time-clock">{{ formatAuditTimePart(row.created_at) }}</span>
-                  </div>
-                </template>
-                <template #actor="{ row }">
-                  <div class="audit-actor">
-                    <span class="audit-actor-name">
-                      {{ row.actor_user_id ? actorDisplayName(row.actor_user_id) :
-                        $t('tenantMember.audit.systemActor') }}
-                    </span>
-                    <span v-if="row.actor_role" class="audit-actor-role">
-                      {{ $t('tenantMember.role.' + row.actor_role) }}
-                    </span>
-                  </div>
-                </template>
-                <template #action="{ row }">
-                  <t-tag :theme="auditActionTheme(row.action)" size="small" variant="light-outline">
-                    {{ formatAuditAction(row.action) }}
-                  </t-tag>
-                </template>
-                <template #target="{ row }">
-                  <div class="audit-target">
-                    <span v-if="auditTargetSubject(row)" class="audit-target-key">{{ auditTargetSubject(row) }}</span>
-                    <span v-if="auditTargetDiff(row)" class="audit-target-diff">{{ auditTargetDiff(row) }}</span>
-                    <span v-else-if="!auditTargetSubject(row)" class="audit-target-empty">—</span>
-                  </div>
-                </template>
-                <template #request_path="{ row }">
-                  <span v-if="row.request_path" class="audit-path">
-                    <span v-if="row.request_method" class="audit-method">{{ row.request_method }}</span>
-                    {{ row.request_path }}
-                  </span>
-                  <span v-else class="audit-target-empty">—</span>
-                </template>
-                <template #outcome="{ row }">
-                  <t-tag :theme="auditOutcomeTheme(row.outcome)" size="small" variant="light">
-                    {{ $t('tenantMember.audit.outcome.' + row.outcome) }}
-                  </t-tag>
-                </template>
-                <template #expandedRow="{ row }">
-                  <div class="audit-expanded">
-                    <div class="audit-expanded-grid">
-                      <div class="audit-expanded-cell">
-                        <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.actorId') }}</span>
-                        <span class="audit-expanded-value mono">{{ row.actor_user_id || '—' }}</span>
+              <Table>
+                <TableHeader>
+                  <TableRow class="hover:bg-transparent">
+                    <TableHead class="audit-expand-cell" />
+                    <TableHead v-for="col in auditColumns" :key="col.colKey"
+                      :class="col.align === 'center' ? 'text-center' : ''"
+                      :style="{ width: col.width ? `${col.width}px` : undefined, minWidth: col.minWidth ? `${col.minWidth}px` : undefined }">
+                      {{ col.title }}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <template v-for="row in auditEntries" :key="row.id">
+                  <TableRow class="audit-row" @click="toggleAuditRow(row.id)">
+                    <TableCell class="audit-expand-cell">
+                      <button type="button" class="audit-expand-btn" :aria-expanded="auditExpandedRowKeys.includes(row.id)"
+                        :aria-label="formatAuditAction(row.action)" @click.stop="toggleAuditRow(row.id)">
+                        <ChevronRightIcon class="size-4 transition-transform"
+                          :class="{ 'rotate-90': auditExpandedRowKeys.includes(row.id) }" />
+                      </button>
+                    </TableCell>
+                    <TableCell>
+                        <div class="audit-time">
+                          <span class="audit-time-date">{{ formatAuditDatePart(row.created_at) }}</span>
+                          <span class="audit-time-clock">{{ formatAuditTimePart(row.created_at) }}</span>
+                        </div>
+                    </TableCell>
+                    <TableCell>
+                        <div class="audit-actor">
+                          <span class="audit-actor-name">
+                            {{ row.actor_user_id ? actorDisplayName(row.actor_user_id) :
+                              $t('tenantMember.audit.systemActor') }}
+                          </span>
+                          <span v-if="row.actor_role" class="audit-actor-role">
+                            {{ $t('tenantMember.role.' + row.actor_role) }}
+                          </span>
+                        </div>
+                    </TableCell>
+                    <TableCell>
+                        <Badge :variant="tagVariant(auditActionTheme(row.action))">
+                          {{ formatAuditAction(row.action) }}
+                        </Badge>
+                    </TableCell>
+                    <TableCell>
+                        <div class="audit-target">
+                          <span v-if="auditTargetSubject(row)" class="audit-target-key">{{ auditTargetSubject(row) }}</span>
+                          <span v-if="auditTargetDiff(row)" class="audit-target-diff">{{ auditTargetDiff(row) }}</span>
+                          <span v-else-if="!auditTargetSubject(row)" class="audit-target-empty">—</span>
+                        </div>
+                    </TableCell>
+                    <TableCell>
+                        <span v-if="row.request_path" class="audit-path">
+                          <span v-if="row.request_method" class="audit-method">{{ row.request_method }}</span>
+                          {{ row.request_path }}
+                        </span>
+                        <span v-else class="audit-target-empty">—</span>
+                    </TableCell>
+                    <TableCell class="text-center">
+                        <Badge :variant="tagVariant(auditOutcomeTheme(row.outcome))">
+                          {{ $t('tenantMember.audit.outcome.' + row.outcome) }}
+                        </Badge>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow v-if="auditExpandedRowKeys.includes(row.id)" class="audit-expanded-row hover:bg-transparent">
+                    <TableCell :colspan="auditColumns.length + 1" class="whitespace-normal">
+                      <div class="audit-expanded">
+                        <div class="audit-expanded-grid">
+                          <div class="audit-expanded-cell">
+                            <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.actorId') }}</span>
+                            <span class="audit-expanded-value mono">{{ row.actor_user_id || '—' }}</span>
+                          </div>
+                          <div v-if="row.target_user_id" class="audit-expanded-cell">
+                            <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.targetUserId') }}</span>
+                            <span class="audit-expanded-value mono">{{ row.target_user_id }}</span>
+                          </div>
+                          <div v-if="row.target_type" class="audit-expanded-cell">
+                            <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.targetType') }}</span>
+                            <span class="audit-expanded-value mono">{{ row.target_type }}</span>
+                          </div>
+                          <div v-if="row.target_id" class="audit-expanded-cell">
+                            <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.targetId') }}</span>
+                            <span class="audit-expanded-value mono">{{ row.target_id }}</span>
+                          </div>
+                        </div>
+                        <div class="audit-expanded-details">
+                          <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.details') }}</span>
+                          <pre class="audit-expanded-json mono">{{ auditDetailsJSON(row) }}</pre>
+                        </div>
                       </div>
-                      <div v-if="row.target_user_id" class="audit-expanded-cell">
-                        <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.targetUserId') }}</span>
-                        <span class="audit-expanded-value mono">{{ row.target_user_id }}</span>
-                      </div>
-                      <div v-if="row.target_type" class="audit-expanded-cell">
-                        <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.targetType') }}</span>
-                        <span class="audit-expanded-value mono">{{ row.target_type }}</span>
-                      </div>
-                      <div v-if="row.target_id" class="audit-expanded-cell">
-                        <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.targetId') }}</span>
-                        <span class="audit-expanded-value mono">{{ row.target_id }}</span>
-                      </div>
-                    </div>
-                    <div class="audit-expanded-details">
-                      <span class="audit-expanded-label">{{ $t('tenantMember.audit.expanded.details') }}</span>
-                      <pre class="audit-expanded-json mono">{{ auditDetailsJSON(row) }}</pre>
-                    </div>
-                  </div>
-                </template>
-              </t-table>
+                    </TableCell>
+                  </TableRow>
+                  </template>
+                </TableBody>
+              </Table>
             </div>
 
             <!-- 触底 sentinel：IntersectionObserver root 指向 audit-scroll-area -->
             <div ref="auditLoadSentinelEl" class="audit-load-sentinel" aria-hidden="true" />
 
             <div v-if="auditLoading && auditEntries.length > 0" class="audit-loading-more">
-              <t-loading size="small" />
+              <Spinner />
               <span>{{ $t('tenantMember.loading') }}</span>
             </div>
 
@@ -514,9 +505,31 @@
 </template>
 
 <script setup lang="ts">
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { ChevronRightIcon, CircleAlertIcon } from '@lucide/vue'
+import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import GsDataTable from '@/components/gs/GsDataTable.vue'
+import GsPagination from '@/components/gs/GsPagination.vue'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { validateForm, type FieldRule } from '@/lib/formRules'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Empty, EmptyDescription } from '@/components/ui/empty'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, onBeforeUnmount, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import { copyWithToast } from '@/utils/clipboard'
 import { useAuthStore } from '@/stores/auth'
@@ -574,7 +587,7 @@ const shareLinkResult = ref<TenantInvitation | null>(null)
 // Two-step invite inside the popup: 'form' renders the email/role inputs;
 // 'confirm' swaps the body for an in-place summary; primary CTA toggles label.
 const addDialogStep = ref<'form' | 'confirm'>('form')
-const addFormRef = ref<any>(null)
+const addFormErrors = ref<Record<string, string>>({})
 const searchQuery = ref('')
 const activeListTab = ref('members')
 /** 已应用到服务端筛选的检索词（相对输入框防抖） */
@@ -613,6 +626,7 @@ const INVITATION_TTL_DAYS = 7
 
 const MEMBERS_PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
 const INVITATIONS_PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
+const pageSizeOptions = (sizes: number[]) => sizes.map((n) => ({ label: String(n), value: n }))
 
 // Audit log moved out of t-tabs into a right-side drawer; this flag
 // controls its visibility. Default closed — most operators come here
@@ -685,11 +699,6 @@ const roleOptions = computed(() => [
   { label: t('tenantMember.role.viewer'), value: 'viewer' },
 ])
 
-/** 下拉层须高于邀请浮层（3050）与组织设置全屏遮罩，否则会被压住 */
-const roleSelectPopupProps = {
-  zIndex: 6200,
-  overlayClassName: 'tenant-members-role-select-popup',
-}
 
 // Static role-permissions matrix. The keys reference i18n strings under
 // `tenantMember.permissions.*` so each locale can rephrase per culture.
@@ -760,7 +769,7 @@ function memberSecondary(row: { username?: string; email?: string }) {
   return ''
 }
 
-const addFormRules = {
+const addFormRules: Record<string, FieldRule[]> = {
   email: [
     { required: true, message: t('tenantMember.errors.emailRequired'), trigger: 'blur' },
     { email: true, message: t('tenantMember.errors.emailFormat'), trigger: 'blur' },
@@ -783,7 +792,7 @@ function roleTagTheme(role: TenantRole): 'primary' | 'warning' | 'success' | 'de
   }
 }
 
-/** 成员表/下拉与权限矩阵共用图标（crown 不在 tdesign-icons-vue-next 中）。 */
+/** 成员表/下拉与权限矩阵共用图标（crown 不在旧图标库中）。 */
 function roleIcon(role: TenantRole | string): string {
   if (role === 'owner' || role === 'admin' || role === 'contributor' || role === 'viewer') {
     return roleMatrixIcon(role as TenantRole)
@@ -1022,18 +1031,18 @@ async function doRevokeInvitation(row: TenantInvitation) {
     const resp = await revokeInvitation(activeTenantId.value, row.id)
     if (resp.success) {
       await loadInvitations()
-      MessagePlugin.success(t('tenantInvitation.revoke.success'))
+      toast.success(t('tenantInvitation.revoke.success'))
     } else {
-      MessagePlugin.error(resp.message || t('tenantInvitation.errors.generic'))
+      toast.error(resp.message || t('tenantInvitation.errors.generic'))
     }
   } catch (err: any) {
     const status = err?.status
     if (status === 404) {
-      MessagePlugin.error(t('tenantInvitation.errors.notFound'))
+      toast.error(t('tenantInvitation.errors.notFound'))
     } else if (status === 409) {
-      MessagePlugin.error(err?.message || t('tenantInvitation.errors.notPending'))
+      toast.error(err?.message || t('tenantInvitation.errors.notPending'))
     } else {
-      MessagePlugin.error(err?.message || t('tenantInvitation.errors.generic'))
+      toast.error(err?.message || t('tenantInvitation.errors.generic'))
     }
   }
 }
@@ -1180,6 +1189,11 @@ function auditTargetDiff(row: AuditLog): string {
 // in the collapsed view.
 const auditExpandedRowKeys = ref<number[]>([])
 
+function toggleAuditRow(id: number) {
+  const keys = auditExpandedRowKeys.value
+  onAuditExpandChange(keys.includes(id) ? keys.filter((k) => k !== id) : [...keys, id])
+}
+
 function onAuditExpandChange(value: (string | number)[]) {
   auditExpandedRowKeys.value = value
     .map((v) => (typeof v === 'number' ? v : Number(v)))
@@ -1311,6 +1325,7 @@ watch(invitePopupVisible, (open) => {
   if (!open) return
   addForm.email = ''
   addForm.role = 'contributor'
+  addFormErrors.value = {}
   addDialogStep.value = 'form'
 })
 
@@ -1342,14 +1357,14 @@ async function submitShareLink() {
   try {
     const resp = await createInviteLink(activeTenantId.value, { role: shareLinkForm.role })
     if (!resp.success || !resp.data) {
-      MessagePlugin.error(resp.message || t('tenantInvitation.errors.generic'))
+      toast.error(resp.message || t('tenantInvitation.errors.generic'))
       return
     }
     shareLinkResult.value = resp.data
     invitationsPage.value = 1
     await loadInvitations()
   } catch (err: any) {
-    MessagePlugin.error(err?.message || t('tenantInvitation.errors.generic'))
+    toast.error(err?.message || t('tenantInvitation.errors.generic'))
   } finally {
     creatingShareLink.value = false
   }
@@ -1367,8 +1382,8 @@ const addConfirmRoleLabel = computed(() => t('tenantMember.role.' + addForm.role
 // confirm step entirely and fire the API right after validation.
 async function submitAdd() {
   if (addDialogStep.value === 'form') {
-    const valid = await addFormRef.value?.validate?.()
-    if (valid !== true) return
+    addFormErrors.value = await validateForm(addForm, addFormRules)
+    if (Object.keys(addFormErrors.value).length) return
     if (authStore.autoAcceptInvitation) {
       await sendInvitation(addForm.email.trim(), addForm.role)
       return
@@ -1408,30 +1423,30 @@ async function sendInvitation(email: string, role: TenantRole) {
       } else {
         invitationsPage.value = 1
         await loadInvitations()
-        MessagePlugin.success(t('tenantInvitation.inviteSuccess'))
+        toast.success(t('tenantInvitation.inviteSuccess'))
       }
     } else {
-      MessagePlugin.error(resp.message || t('tenantInvitation.errors.generic'))
+      toast.error(resp.message || t('tenantInvitation.errors.generic'))
     }
   } catch (err: any) {
     const status = err?.status
     if (status === 404) {
-      MessagePlugin.error(t('tenantMember.errors.userNotFound'))
+      toast.error(t('tenantMember.errors.userNotFound'))
     } else if (status === 409) {
       // Server returns the same 409 for both "already a member" and
       // "already a pending invite". The message body discriminates,
       // but for the toast we show both possibilities folded into one
       // helpful line.
-      MessagePlugin.error(
+      toast.error(
         err?.message ||
         `${t('tenantInvitation.errors.alreadyMember')} / ${t(
           'tenantInvitation.errors.pendingExists',
         )}`,
       )
     } else if (status === 400) {
-      MessagePlugin.error(err?.message || t('tenantMember.errors.invalidRole'))
+      toast.error(err?.message || t('tenantMember.errors.invalidRole'))
     } else {
-      MessagePlugin.error(err?.message || t('tenantInvitation.errors.generic'))
+      toast.error(err?.message || t('tenantInvitation.errors.generic'))
     }
   } finally {
     adding.value = false
@@ -1448,7 +1463,7 @@ async function onRoleChange(row: TenantMember, newRole: string) {
     if (resp.success) {
       // Mutate the row by replacing it in `members.value` instead of
       // assigning `row.role = next` in place. The `row` argument here
-      // is the row object handed in by t-table's slot scope, which in
+      // is the row object handed in by the table's slot scope, which in
       // some TDesign versions is a shallow copy that doesn't share
       // reactivity with the `members` array — assigning `row.role`
       // updates the local handle but not the rendered cell, so the
@@ -1474,18 +1489,18 @@ async function onRoleChange(row: TenantMember, newRole: string) {
           ),
         )
       }
-      MessagePlugin.success(t('tenantMember.roleChange.success'))
+      toast.success(t('tenantMember.roleChange.success'))
       return
     }
-    MessagePlugin.error(resp.message || t('tenantMember.errors.generic'))
+    toast.error(resp.message || t('tenantMember.errors.generic'))
   } catch (err: any) {
     const status = err?.status
     if (status === 409) {
-      MessagePlugin.error(t('tenantMember.errors.lastOwner'))
+      toast.error(t('tenantMember.errors.lastOwner'))
     } else if (status === 404) {
-      MessagePlugin.error(t('tenantMember.errors.notFound'))
+      toast.error(t('tenantMember.errors.notFound'))
     } else {
-      MessagePlugin.error(err?.message || t('tenantMember.errors.generic'))
+      toast.error(err?.message || t('tenantMember.errors.generic'))
     }
     // The t-select is bound via :model-value (one-way), so its rendered
     // value stays at `prev` automatically — no DOM hack needed.
@@ -1500,18 +1515,18 @@ async function removeRow(row: TenantMember) {
     const resp = await removeMember(activeTenantId.value, row.user_id)
     if (resp.success) {
       await loadMembers()
-      MessagePlugin.success(t('tenantMember.remove.success'))
+      toast.success(t('tenantMember.remove.success'))
     } else {
-      MessagePlugin.error(resp.message || t('tenantMember.errors.generic'))
+      toast.error(resp.message || t('tenantMember.errors.generic'))
     }
   } catch (err: any) {
     const status = err?.status
     if (status === 409) {
-      MessagePlugin.error(t('tenantMember.errors.lastOwner'))
+      toast.error(t('tenantMember.errors.lastOwner'))
     } else if (status === 404) {
-      MessagePlugin.error(t('tenantMember.errors.notFound'))
+      toast.error(t('tenantMember.errors.notFound'))
     } else {
-      MessagePlugin.error(err?.message || t('tenantMember.errors.generic'))
+      toast.error(err?.message || t('tenantMember.errors.generic'))
     }
   }
 }
@@ -1650,8 +1665,8 @@ watch(
   gap: 8px;
 }
 
-.header-audit-btn.t-button,
-.members-list-add-btn.t-button {
+.header-audit-btn,
+.members-list-add-btn {
   .settings-list-action();
 }
 
@@ -1685,9 +1700,8 @@ watch(
     border-top: 1px solid var(--td-component-stroke);
     background-color: var(--td-bg-color-container);
 
-    :deep(.t-pagination) {
+    > * {
       flex-wrap: wrap;
-      justify-content: flex-end;
       row-gap: 8px;
     }
   }
@@ -1719,26 +1733,42 @@ watch(
   min-width: 0;
   background: transparent;
 
-  :deep(.t-tabs__nav-item) { height: 44px; margin-right: 24px; font-size: var(--app-text-base); }
-  :deep(.t-tabs__nav-item-wrapper) { margin: 0; padding: 0 2px; }
-  :deep(.t-tabs__nav-item:not(.t-is-disabled):hover .t-tabs__nav-item-wrapper) { background: transparent; }
-  :deep(.t-tabs__nav-container.t-is-top::after),
-  :deep(.t-tabs__bar), :deep(.t-tabs__content), :deep(.t-tabs__operations) { display: none; }
-  :deep(.t-tabs__nav-scroll) { overflow-x: auto; scrollbar-width: none; }
-  :deep(.t-tabs__nav-item.t-is-active) {
-    color: var(--td-text-color-primary);
-    text-shadow: none;
-    .t-icon { color: var(--td-brand-color); }
-    .members-list-count-badge { color: var(--td-brand-color); background: var(--td-brand-color-light); }
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: var(--td-brand-color);
-      border-radius: var(--app-radius-pill);
+  .members-tabs__list {
+    height: 44px;
+    gap: 24px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .members-tabs__trigger {
+    position: relative;
+    flex: 0 0 auto;
+    height: 44px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--td-text-color-secondary);
+    font-size: var(--app-text-base);
+
+    &[data-state='active'] {
+      color: var(--td-text-color-primary);
+      :deep(svg) { color: var(--td-brand-color); }
+      .members-list-count-badge { color: var(--td-brand-color); background: var(--td-brand-color-light); }
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--td-brand-color);
+        border-radius: var(--app-radius-pill);
+      }
     }
   }
 }
@@ -1762,7 +1792,6 @@ watch(
 .members-list-search {
   flex: 0 0 240px;
   width: 240px;
-  :deep(.t-input) { border-radius: var(--app-radius-sm); }
 }
 
 @container (max-width: 700px) {
@@ -1786,26 +1815,26 @@ watch(
   font-size: var(--app-text-md);
   line-height: 26px;
 
-  .t-icon { flex-shrink: 0; color: var(--td-text-color-secondary); }
+  svg { flex-shrink: 0; color: var(--td-text-color-secondary); }
 }
 
 .member-role-select {
   width: 128px;
   flex: 0 0 128px;
 
-  :deep(.t-input) {
-    height: 28px;
-    min-height: 28px;
-    padding: 0 8px;
-    border: 1px solid transparent;
-    border-radius: var(--app-radius-sm);
-    background: var(--td-bg-color-secondarycontainer);
-    font-size: var(--app-text-md);
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--app-radius-sm);
+  background: var(--td-bg-color-secondarycontainer);
+  box-shadow: none;
+  font-size: var(--app-text-md);
 
-    &:hover { border-color: var(--td-component-stroke); }
-    &.t-is-focused { border-color: var(--td-brand-color); }
-  }
-  :deep(.t-input__prefix) { margin-right: 6px; color: var(--td-text-color-secondary); }
+  &:hover { border-color: var(--td-component-stroke); }
+  &:focus-visible, &[data-state='open'] { border-color: var(--td-brand-color); }
+  > svg:first-child { color: var(--td-text-color-secondary); }
 }
 
 .data-table-shell {
@@ -1818,8 +1847,8 @@ watch(
     color: var(--td-text-color-secondary);
     font-weight: 500;
   }
-  :deep(.t-table tbody tr:last-child td) { border-bottom: 0; }
-  :deep(.t-table__content > table) { min-width: 640px; }
+  :deep(tbody tr:last-child td) { border-bottom: 0; }
+  :deep(table) { min-width: 640px; }
 
   // 角色标签与下拉控件保持同宽，文字与图标沿同一列对齐。
   &:deep(.role-cell) {
@@ -1836,8 +1865,9 @@ watch(
    from the base block don't kick in. The selector is more specific
    than `.data-table-shell` alone so the per-cell overrides win. */
 .audit-table-shell {
-  &:deep(.t-table td),
-  &:deep(.t-table th) {
+  &:deep(td),
+  &:deep(th) {
+    white-space: normal;
     /* See SystemSettings audit table: middle keeps the row weight
        unified across single-line tag cells and multi-line diff cells. */
     vertical-align: middle;
@@ -1858,17 +1888,37 @@ watch(
     box-shadow: inset 0 -1px 0 var(--td-component-stroke);
   }
 
-  &:deep(.t-table tbody tr:hover > td) {
+  .audit-row {
+    cursor: pointer;
+  }
+
+  .audit-row:hover > td {
     background-color: var(--td-bg-color-container-hover);
   }
 
-  &:deep(.t-table tbody tr.t-table__expanded-row > td) {
+  .audit-expanded-row > td {
     padding: 0 !important;
     background-color: transparent;
   }
 
-  &:deep(.t-table__expandable-icon-cell) {
+  .audit-expand-cell {
     width: 36px;
+    padding-left: 8px;
+    padding-right: 0;
+  }
+
+  .audit-expand-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--app-radius-sm);
+    background: transparent;
+    color: var(--td-text-color-secondary);
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid var(--td-brand-color); }
   }
 }
 
@@ -1943,7 +1993,7 @@ watch(
         font-size: var(--app-text-md);
         line-height: 1.5;
 
-        .t-icon {
+        svg {
           margin-top: 2px;
           flex-shrink: 0;
         }
@@ -1951,7 +2001,7 @@ watch(
         &.has {
           color: var(--td-text-color-secondary);
 
-          .t-icon {
+          svg {
             color: var(--td-brand-color);
           }
         }
@@ -1959,7 +2009,7 @@ watch(
         &.no {
           color: var(--td-text-color-disabled);
 
-          .t-icon {
+          svg {
             color: var(--td-text-color-disabled);
           }
         }
@@ -2017,7 +2067,7 @@ watch(
           line-height: 1.35;
           gap: 4px;
 
-          .t-icon {
+          svg {
             margin-top: 1px;
             flex-shrink: 0;
           }
@@ -2054,15 +2104,6 @@ watch(
   line-height: 1.35;
 }
 
-.member-invite-form {
-  &:deep(.t-form__item) {
-    margin-bottom: 14px;
-
-    &:last-child {
-      margin-bottom: 4px;
-    }
-  }
-}
 
 .invite-confirm-body {
   padding: 4px 0 8px;
@@ -2153,7 +2194,7 @@ watch(
   padding-top: 8px;
 }
 
-/* Inside the drawer the t-drawer body already gives us padding, so
+/* Inside the drawer the drawer body already gives us padding, so
    drop the top offset; otherwise the audit-header floats away from
    the drawer title with no visual anchor. */
 .audit-panel--drawer {
@@ -2399,7 +2440,7 @@ watch(
 </style>
 
 <style lang="less">
-/* 权限说明弹出层（t-popup 挂到 body，须全局样式） */
+/* 权限说明弹出层（浮层挂到 body，须全局样式） */
 .permissions-popup-overlay {
   z-index: 3050 !important;
 
@@ -2479,19 +2520,19 @@ watch(
           line-height: 1.35;
           color: var(--td-text-color-secondary);
 
-          .t-icon {
+          svg {
             margin-top: 1px;
             flex-shrink: 0;
           }
 
-          &.has .t-icon {
+          &.has svg {
             color: var(--td-brand-color);
           }
 
           &.no {
             color: var(--td-text-color-disabled);
 
-            .t-icon {
+            svg {
               color: var(--td-text-color-disabled);
             }
           }
@@ -2501,37 +2542,19 @@ watch(
   }
 }
 
-:root[theme-mode='dark'] .permissions-popup-overlay .t-popup__content {
-  background: rgba(36, 36, 36, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.05),
-    0 2px 4px rgba(0, 0, 0, 0.12),
-    0 8px 32px rgba(0, 0, 0, 0.28) !important;
-}
-
 @media (max-width: 480px) {
   .permissions-popup-overlay .permissions-compact.permissions-compact--popover .permissions-compact-grid {
     grid-template-columns: 1fr;
   }
 }
 
-/* t-popup 挂到 body，需全局样式；z-index 需高于设置全屏遮罩（2000）。 */
+/* 浮层挂到 body，需全局样式；z-index 需高于设置全屏遮罩（2000）。 */
 .member-invite-popup-overlay {
   z-index: 3050 !important;
 
 }
 
-:root[theme-mode='dark'] .member-invite-popup-overlay .t-popup__content {
-  background: rgba(36, 36, 36, 0.92) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  box-shadow:
-    0 0 0 0.5px rgba(255, 255, 255, 0.05),
-    0 2px 4px rgba(0, 0, 0, 0.12),
-    0 8px 32px rgba(0, 0, 0, 0.28) !important;
-}
-
-/* 角色下拉挂到 body 时可能被邀请 Popup / 设置遮罩盖住，类名挂在 t-popup 根节点 */
+/* 角色下拉挂到 body 时可能被邀请浮层 / 设置遮罩盖住，类名挂在下拉内容根节点 */
 .tenant-members-role-select-popup {
   z-index: 6200 !important;
 
@@ -2547,7 +2570,7 @@ watch(
 }
 
 /* 成员页审计抽屉 teleport 到 body，须全局样式才能把 body 高度链拉满以便内层滚动 */
-.t-drawer.tenant-members-audit-drawer.t-drawer--right .t-drawer__content-wrapper--right {
+.tenant-members-audit-drawer {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -2556,7 +2579,7 @@ watch(
   height: 100%;
 }
 
-.t-drawer.tenant-members-audit-drawer .t-drawer__body {
+.tenant-members-audit-drawer .setting-drawer__chrome-body {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -2565,7 +2588,7 @@ watch(
   overflow: hidden !important;
 }
 
-.t-drawer.tenant-members-audit-drawer .setting-drawer__body {
+.tenant-members-audit-drawer .setting-drawer__body {
   flex: 1 1 auto;
   min-height: 0;
 }

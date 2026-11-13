@@ -9,7 +9,7 @@
          across sessions. That makes the feature easy to miss, so the intro
          states plainly what turning it on does. -->
     <div class="intro">
-      <t-icon name="info-circle" class="intro-icon" />
+      <AppIcon name="info-circle" class="intro-icon" />
       <div>
         <p class="intro-title">{{ t('memoryWorkspaceSettings.introTitle') }}</p>
         <p class="intro-desc">{{ t('memoryWorkspaceSettings.introDescription') }}</p>
@@ -23,7 +23,7 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.enableDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch v-model="config.enabled" :disabled="!canEdit" @change="debouncedSave" />
+          <Switch v-model="config.enabled" :disabled="!canEdit" @update:model-value="debouncedSave" />
         </div>
       </div>
 
@@ -40,14 +40,14 @@
           </p>
         </div>
         <div class="setting-control">
-          <t-radio-group v-model="config.write_mode" :disabled="!canEdit" @change="debouncedSave">
-            <t-radio-button value="explicit_only">
+          <ToggleGroup type="single" variant="outline" size="sm" :model-value="config.write_mode" :disabled="!canEdit" @update:model-value="(v) => { if (v) { config.write_mode = v as typeof config.write_mode; debouncedSave(); } }">
+            <ToggleGroupItem value="explicit_only" class="px-3">
               {{ t('memoryWorkspaceSettings.writeModeExplicit') }}
-            </t-radio-button>
-            <t-radio-button value="auto">
+            </ToggleGroupItem>
+            <ToggleGroupItem value="auto" class="px-3">
               {{ t('memoryWorkspaceSettings.writeModeAuto') }}
-            </t-radio-button>
-          </t-radio-group>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -73,15 +73,13 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.extractDelayDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-input-number
-            v-model="config.extract_delay_seconds"
-            :min="5"
-            :max="3600"
-            :step="15"
-            suffix="s"
-            :disabled="!canEdit"
-            @change="debouncedSave"
-          />
+          <div class="flex items-center gap-2"><NumberField v-model="config.extract_delay_seconds" :min="5" :max="3600" :step="15" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField><span class="text-sm text-muted-foreground">s</span></div>
         </div>
       </div>
 
@@ -91,15 +89,13 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.extractMinIntervalDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-input-number
-            v-model="config.extract_min_interval_seconds"
-            :min="0"
-            :max="86400"
-            :step="60"
-            suffix="s"
-            :disabled="!canEdit"
-            @change="debouncedSave"
-          />
+          <div class="flex items-center gap-2"><NumberField v-model="config.extract_min_interval_seconds" :min="0" :max="86400" :step="60" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField><span class="text-sm text-muted-foreground">s</span></div>
         </div>
       </div>
 
@@ -109,7 +105,7 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.vectorRecallDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch v-model="config.vector_recall" :disabled="!canEdit" @change="debouncedSave" />
+          <Switch v-model="config.vector_recall" :disabled="!canEdit" @update:model-value="debouncedSave" />
         </div>
       </div>
 
@@ -136,11 +132,7 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.conditioningDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch
-            v-model="config.retrieval_conditioning"
-            :disabled="!canEdit"
-            @change="debouncedSave"
-          />
+          <Switch v-model="config.retrieval_conditioning" :disabled="!canEdit" @update:model-value="debouncedSave" />
         </div>
       </div>
 
@@ -150,14 +142,13 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.interestThresholdDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-input-number
-            v-model="config.interest_threshold"
-            :min="1"
-            :max="20"
-            :step="1"
-            :disabled="!canEdit"
-            @change="debouncedSave"
-          />
+          <NumberField v-model="config.interest_threshold" :min="1" :max="20" :step="1" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField>
         </div>
       </div>
 
@@ -167,14 +158,7 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.instructionsDescription') }}</p>
         </div>
         <div class="setting-control instructions-control">
-          <t-textarea
-            v-model="config.extract_instructions"
-            :autosize="{ minRows: 3, maxRows: 8 }"
-            :maxlength="1000"
-            :disabled="!canEdit"
-            :placeholder="t('memoryWorkspaceSettings.instructionsPlaceholder')"
-            @blur="debouncedSave"
-          />
+          <Textarea v-model="config.extract_instructions" rows="3" :maxlength="1000" :disabled="!canEdit" :placeholder="t('memoryWorkspaceSettings.instructionsPlaceholder')" @blur="debouncedSave" class="max-h-[192px]" />
         </div>
       </div>
 
@@ -184,14 +168,13 @@
           <p class="desc">{{ t('memoryWorkspaceSettings.maxItemsDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-input-number
-            v-model="config.max_items"
-            :min="10"
-            :max="2000"
-            :step="10"
-            :disabled="!canEdit"
-            @change="debouncedSave"
-          />
+          <NumberField v-model="config.max_items" :min="10" :max="2000" :step="10" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField>
         </div>
       </div>
     </div>
@@ -213,11 +196,11 @@
               <p class="desc hint">{{ t(`sharedMemory.modeHints.${config.scopes[scope].mode}`) }}</p>
             </div>
             <div class="setting-control">
-              <t-radio-group v-model="config.scopes[scope].mode" :disabled="!canEdit" @change="debouncedSave">
-                <t-radio-button value="off">{{ t('sharedMemory.modes.off') }}</t-radio-button>
-                <t-radio-button value="explicit_only">{{ t('sharedMemory.modes.explicit_only') }}</t-radio-button>
-                <t-radio-button value="auto">{{ t('sharedMemory.modes.auto') }}</t-radio-button>
-              </t-radio-group>
+              <ToggleGroup type="single" variant="outline" size="sm" :model-value="config.scopes[scope].mode" :disabled="!canEdit" @update:model-value="(v) => { if (v) { config.scopes[scope].mode = v as MemoryScopeMode; debouncedSave(); } }">
+                <ToggleGroupItem value="off" class="px-3">{{ t('sharedMemory.modes.off') }}</ToggleGroupItem>
+                <ToggleGroupItem value="explicit_only" class="px-3">{{ t('sharedMemory.modes.explicit_only') }}</ToggleGroupItem>
+                <ToggleGroupItem value="auto" class="px-3">{{ t('sharedMemory.modes.auto') }}</ToggleGroupItem>
+              </ToggleGroup>
             </div>
           </div>
           <template v-if="config.scopes[scope].mode !== 'off'">
@@ -227,11 +210,7 @@
                 <p class="desc">{{ t('sharedMemory.approvalDescription') }}</p>
               </div>
               <div class="setting-control">
-                <t-switch
-                  v-model="config.scopes[scope].require_approval"
-                  :disabled="!canEdit"
-                  @change="debouncedSave"
-                />
+                <Switch v-model="config.scopes[scope].require_approval" :disabled="!canEdit" @update:model-value="debouncedSave" />
               </div>
             </div>
             <div class="setting-row sub-row">
@@ -240,14 +219,13 @@
                 <p class="desc">{{ t('sharedMemory.maxItemsDescription') }}</p>
               </div>
               <div class="setting-control">
-                <t-input-number
-                  v-model="config.scopes[scope].max_items"
-                  :min="10"
-                  :max="5000"
-                  :step="50"
-                  :disabled="!canEdit"
-                  @change="debouncedSave"
-                />
+                <NumberField v-model="config.scopes[scope].max_items" :min="10" :max="5000" :step="50" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField>
               </div>
             </div>
             <div class="setting-row sub-row">
@@ -256,14 +234,13 @@
                 <p class="desc">{{ t('sharedMemory.recallDescription') }}</p>
               </div>
               <div class="setting-control">
-                <t-input-number
-                  v-model="config.scopes[scope].recall_max_items"
-                  :min="1"
-                  :max="20"
-                  :step="1"
-                  :disabled="!canEdit"
-                  @change="debouncedSave"
-                />
+                <NumberField v-model="config.scopes[scope].recall_max_items" :min="1" :max="20" :step="1" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField>
               </div>
             </div>
           </template>
@@ -282,7 +259,7 @@
             <p class="desc">{{ t('memoryLayer2.projectsHint') }}</p>
           </div>
           <div class="setting-control">
-            <t-switch v-model="config.projects.enabled" :disabled="!canEdit" @change="debouncedSave" />
+            <Switch v-model="config.projects.enabled" :disabled="!canEdit" @update:model-value="debouncedSave" />
           </div>
         </div>
         <div v-if="config.projects.enabled" class="setting-row sub-row">
@@ -291,7 +268,7 @@
             <p class="desc">{{ t('memoryLayer2.autoUpdateHint') }}</p>
           </div>
           <div class="setting-control">
-            <t-switch v-model="config.projects.auto_update" :disabled="!canEdit" @change="debouncedSave" />
+            <Switch v-model="config.projects.auto_update" :disabled="!canEdit" @update:model-value="debouncedSave" />
           </div>
         </div>
         <div class="setting-row">
@@ -300,7 +277,7 @@
             <p class="desc">{{ t('memoryLayer2.themesHint') }}</p>
           </div>
           <div class="setting-control">
-            <t-switch v-model="config.themes.enabled" :disabled="!canEdit" @change="debouncedSave" />
+            <Switch v-model="config.themes.enabled" :disabled="!canEdit" @update:model-value="debouncedSave" />
           </div>
         </div>
         <template v-if="config.themes.enabled">
@@ -310,13 +287,13 @@
               <p class="desc">{{ t('memoryLayer2.maxThemesHint') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number
-                v-model="config.themes.max_themes"
-                :min="1"
-                :max="30"
-                :disabled="!canEdit"
-                @change="debouncedSave"
-              />
+              <NumberField v-model="config.themes.max_themes" :min="1" :max="30" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField>
             </div>
           </div>
           <div class="setting-row sub-row">
@@ -325,14 +302,13 @@
               <p class="desc">{{ t('memoryLayer2.rebuildHoursHint') }}</p>
             </div>
             <div class="setting-control">
-              <t-input-number
-                v-model="config.themes.rebuild_hours"
-                :min="1"
-                :max="720"
-                suffix="h"
-                :disabled="!canEdit"
-                @change="debouncedSave"
-              />
+              <div class="flex items-center gap-2"><NumberField v-model="config.themes.rebuild_hours" :min="1" :max="720" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField><span class="text-sm text-muted-foreground">h</span></div>
             </div>
           </div>
         </template>
@@ -366,7 +342,7 @@
             <p class="desc">{{ t('memoryLayer3.personalHint') }}</p>
           </div>
           <div class="setting-control">
-            <t-switch v-model="config.persona.enabled" :disabled="!canEdit" @change="debouncedSave" />
+            <Switch v-model="config.persona.enabled" :disabled="!canEdit" @update:model-value="debouncedSave" />
           </div>
         </div>
         <div class="setting-row">
@@ -376,11 +352,7 @@
             <p v-if="config.scopes.workspace.mode === 'off'" class="desc warn">{{ t('memoryLayer3.teamNeedsScope') }}</p>
           </div>
           <div class="setting-control">
-            <t-switch
-              v-model="config.persona.team"
-              :disabled="!canEdit || config.scopes.workspace.mode === 'off'"
-              @change="debouncedSave"
-            />
+            <Switch v-model="config.persona.team" :disabled="!canEdit || config.scopes.workspace.mode === 'off'" @update:model-value="debouncedSave" />
           </div>
         </div>
         <div v-if="config.persona.enabled || config.persona.team" class="setting-row sub-row">
@@ -389,13 +361,13 @@
             <p class="desc">{{ t('memoryLayer3.minNewNotesHint') }}</p>
           </div>
           <div class="setting-control">
-            <t-input-number
-              v-model="config.persona.min_new_notes"
-              :min="1"
-              :max="200"
-              :disabled="!canEdit"
-              @change="debouncedSave"
-            />
+            <NumberField v-model="config.persona.min_new_notes" :min="1" :max="200" :disabled="!canEdit" @update:model-value="debouncedSave">
+<NumberFieldContent>
+<NumberFieldDecrement />
+<NumberFieldInput />
+<NumberFieldIncrement />
+</NumberFieldContent>
+</NumberField>
           </div>
         </div>
       </div>
@@ -426,8 +398,13 @@
 </template>
 
 <script setup lang="ts">
+import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ModelSelector from '@/components/ModelSelector.vue'
 import SharedMemoryManager from '@/views/settings/SharedMemoryManager.vue'
@@ -442,6 +419,7 @@ import {
   type MemoryConfig,
   type MemoryPersonaPolicy,
   type MemoryProjectsPolicy,
+  type MemoryScopeMode,
   type MemoryScopePolicy,
   type MemoryThemesPolicy,
   type SharedMemoryScope,
@@ -546,9 +524,9 @@ const saveConfig = async () => {
       themes: { ...config.themes },
       persona: { ...config.persona },
     })
-    MessagePlugin.success(t('memoryWorkspaceSettings.toasts.saveSuccess'))
+    toast.success(t('memoryWorkspaceSettings.toasts.saveSuccess'))
   } catch (error: any) {
-    MessagePlugin.error(
+    toast.error(
       t('memoryWorkspaceSettings.toasts.saveFailed', { message: error?.message || '' }),
     )
   }

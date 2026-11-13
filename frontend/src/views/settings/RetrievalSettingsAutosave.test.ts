@@ -5,6 +5,7 @@ import { compileScript, parse } from '@vue/compiler-sfc'
 import * as vue from 'vue'
 import type { RetrievalConfig } from '../../api/retrieval'
 import { fixture, flush } from '../../test-utils/vueFixture'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 type SettingsState = {
   canEdit: boolean
@@ -61,11 +62,14 @@ function settingsFixture(t: TestContext, options: { canEdit?: boolean; deferLoad
   ])
   // 同一模块的两个实例共享生产代码自己的状态，用于覆盖关闭后立即重开。
   const compiled = f.evaluate(script, {
+    ...shadcnStubs,
     vue,
     '@/components/ModelSelector.vue': { default: {} },
+    '@/components/gs/GsTooltip.vue': { default: {} },
+    '@/components/gs/AppIcon.vue': { default: {} },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': {
-      MessagePlugin: {
+    'vue-sonner': {
+      toast: {
         success: (message: string) => successMessages.push(message),
         error: (message: string) => errorMessages.push(message),
       },

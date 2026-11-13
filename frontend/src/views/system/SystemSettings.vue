@@ -27,7 +27,7 @@
     inline t-popconfirm (same as Reset / bulk-apply) before persisting;
     cancelling rolls the in-progress edit back to the canonical value.
   -->
-  <div class="system-settings">
+  <div class="gs-ui system-settings">
     <div class="section-header">
       <div class="section-header__titlewrap">
         <h2>{{ t('system.globalSettings.title') }}</h2>
@@ -35,12 +35,12 @@
       </div>
       <div class="section-description">
         <p>{{ activeSectionDescription }}</p>
-        <t-popup placement="bottom-start" trigger="hover" :overlay-inner-style="{ maxWidth: '420px' }">
+        <GsTooltip side="bottom">
           <button type="button" class="hint-trigger" :aria-label="t('system.globalSettings.priorityHint.disclosure')">
-            <t-icon name="info-circle" size="16px" />
+            <AppIcon name="info-circle" :size="16" />
           </button>
           <template #content>
-            <div class="hint-popover">
+            <div class="hint-popover max-w-[420px]">
               <p class="hint-popover__scope">{{ t('system.globalSettings.description') }}</p>
               <p class="hint-popover__title">{{ t('system.globalSettings.priorityHint.disclosure') }}</p>
               <ul class="hint-popover__list">
@@ -50,7 +50,7 @@
               </ul>
             </div>
           </template>
-        </t-popup>
+        </GsTooltip>
         <span v-if="activeSettingsSection === 'runtime'" class="section-description__note">
           {{ t('system.globalSettings.sections.runtime.restartHint') }}
         </span>
@@ -58,11 +58,11 @@
     </div>
 
     <div v-if="loading && settings.length === 0" class="loading-state">
-      <t-loading :text="t('system.globalSettings.loading')" />
+      <Spinner />
     </div>
 
     <div v-else-if="settings.length === 0" class="empty-state">
-      <t-icon name="info-circle" size="24px" />
+      <AppIcon name="info-circle" :size="24" />
       <span>{{ t('system.globalSettings.empty') }}</span>
     </div>
 
@@ -74,7 +74,7 @@
             :aria-selected="activeSettingsSection === tab.key" :tabindex="activeSettingsSection === tab.key ? 0 : -1"
             :aria-controls="tab.key === 'users' ? 'system-settings-users' : 'system-settings-values'"
             @click="showPanel(tab.key)" @keydown="onTabKeydown($event, tab.key)">
-            <t-icon :name="tab.icon" size="16px" />
+            <AppIcon :name="tab.icon" :size="16" />
             <span>{{ tab.label }}</span>
           </button>
         </div>
@@ -92,17 +92,14 @@
             <div class="setting-info">
               <div class="setting-label">
                 <span>{{ keyLabel(item.key) }}</span>
-                <t-tag v-if="item.requires_restart" theme="warning" variant="light" size="small"
-                  class="setting-badge">{{
-                    t('system.globalSettings.badgeRequiresRestart') }}</t-tag>
-                <t-tag v-if="item.is_secret" theme="primary" variant="light" size="small" class="setting-badge">{{
-                  t('system.globalSettings.badgeSecret') }}</t-tag>
-                <t-tag v-if="isHighImpactKey(item.key)" theme="danger" variant="light" size="small"
-                  class="setting-badge">{{
-                    t('system.globalSettings.badgeHighRisk') }}</t-tag>
-                <t-tag v-if="hasOverride(item)" theme="success" variant="light" size="small" class="setting-badge"
-                  :title="t('system.globalSettings.badgeOverrideTooltip')">{{ t('system.globalSettings.badgeOverride')
-                  }}</t-tag>
+                <Badge variant="warning" v-if="item.requires_restart" class="setting-badge">{{
+                    t('system.globalSettings.badgeRequiresRestart') }}</Badge>
+                <Badge variant="info" v-if="item.is_secret" class="setting-badge">{{
+                  t('system.globalSettings.badgeSecret') }}</Badge>
+                <Badge variant="destructive" v-if="isHighImpactKey(item.key)" class="setting-badge">{{
+                    t('system.globalSettings.badgeHighRisk') }}</Badge>
+                <Badge variant="success" v-if="hasOverride(item)" class="setting-badge" :title="t('system.globalSettings.badgeOverrideTooltip')">{{ t('system.globalSettings.badgeOverride')
+                  }}</Badge>
               </div>
               <p v-if="settingDescription(item)" class="desc">{{ settingDescription(item) }}</p>
               <div v-if="modifiedMeta(item)" class="setting-meta">
@@ -121,56 +118,43 @@
             action close to the value it affects.
           -->
               <div class="setting-control-row">
-                <t-popconfirm v-if="hasEnum(item) && isHighRiskKey(item.key)"
-                  v-model:visible="highRiskPopconfirm.visible" :content="highRiskPopconfirm.content"
-                  :theme="highRiskPopconfirm.theme" :confirm-btn="highRiskPopconfirm.confirmBtn"
-                  :cancel-btn="t('system.globalSettings.confirm.cancelBtn')"
-                  :popup-props="PROGRAMMATIC_POPCONFIRM_PROPS" placement="left"
-                  @confirm="highRiskPopconfirm.finish(true)" @cancel="highRiskPopconfirm.finish(false)"
-                  @visible-change="highRiskPopconfirm.onVisibleChange">
+                <GsConfirm v-if="hasEnum(item) && isHighRiskKey(item.key)" v-model:visible="highRiskPopconfirm.visible" :content="highRiskPopconfirm.content" :destructive="(highRiskPopconfirm.theme) === 'danger'" :confirm-text="highRiskPopconfirm.confirmBtn" :cancel-text="t('system.globalSettings.confirm.cancelBtn')" @confirm="highRiskPopconfirm.finish(true)" @cancel="highRiskPopconfirm.finish(false)" @visible-change="highRiskPopconfirm.onVisibleChange">
                   <div class="setting-control-anchor">
-                    <t-select v-model="editValues[item.key]" :options="enumOptions(item)"
-                      :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input"
-                      @change="onHighRiskSelectChange(item)" />
+                    <GsSelect v-model="editValues[item.key]" :options="enumOptions(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" @update:model-value="onHighRiskSelectChange(item)" />
                   </div>
-                </t-popconfirm>
-                <t-select v-else-if="hasEnum(item)" v-model="editValues[item.key]" :options="enumOptions(item)"
-                  :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input"
-                  @change="onChange(item)" />
-                <t-popconfirm v-else-if="item.value_type === 'bool' && isHighRiskKey(item.key)"
-                  v-model:visible="highRiskPopconfirm.visible" :content="highRiskPopconfirm.content"
-                  :theme="highRiskPopconfirm.theme" :confirm-btn="highRiskPopconfirm.confirmBtn"
-                  :cancel-btn="t('system.globalSettings.confirm.cancelBtn')"
-                  :popup-props="PROGRAMMATIC_POPCONFIRM_PROPS" placement="left"
-                  @confirm="highRiskPopconfirm.finish(true)" @cancel="highRiskPopconfirm.finish(false)"
-                  @visible-change="highRiskPopconfirm.onVisibleChange">
+                </GsConfirm>
+                <GsSelect v-else-if="hasEnum(item)" v-model="editValues[item.key]" :options="enumOptions(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" @update:model-value="onChange(item)" />
+                <GsConfirm v-else-if="item.value_type === 'bool' && isHighRiskKey(item.key)" v-model:visible="highRiskPopconfirm.visible" :content="highRiskPopconfirm.content" :destructive="(highRiskPopconfirm.theme) === 'danger'" :confirm-text="highRiskPopconfirm.confirmBtn" :cancel-text="t('system.globalSettings.confirm.cancelBtn')" @confirm="highRiskPopconfirm.finish(true)" @cancel="highRiskPopconfirm.finish(false)" @visible-change="highRiskPopconfirm.onVisibleChange">
                   <div class="setting-control-anchor">
-                    <t-switch v-model="editValues[item.key]" :aria-label="keyLabel(item.key)"
-                      :disabled="savingKey === item.key" @change="onHighRiskBoolChange(item)" />
+                    <Switch v-model="editValues[item.key]" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" @update:model-value="onHighRiskBoolChange(item)" />
                   </div>
-                </t-popconfirm>
-                <t-switch v-else-if="item.value_type === 'bool'" v-model="editValues[item.key]"
-                  :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" @change="onChange(item)" />
-                <t-input-number v-else-if="item.value_type === 'int'" v-model="editValues[item.key]"
-                  :placeholder="placeholderFor(item)" :aria-label="keyLabel(item.key)"
-                  :disabled="savingKey === item.key" theme="normal" :step="1" :min="minimumFor(item)"
-                  class="setting-input" @blur="onChange(item)" />
-                <t-popconfirm v-else-if="item.value_type === 'string_list' && item.key === 'ssrf.whitelist'"
-                  v-model:visible="ssrfPopconfirm.visible" :content="ssrfPopconfirm.content"
-                  :theme="ssrfPopconfirm.theme" :confirm-btn="ssrfPopconfirm.confirmBtn"
-                  :cancel-btn="t('system.globalSettings.confirm.cancelBtn')"
-                  :popup-props="PROGRAMMATIC_POPCONFIRM_PROPS" placement="left" @confirm="ssrfPopconfirm.finish(true)"
-                  @cancel="ssrfPopconfirm.finish(false)" @visible-change="ssrfPopconfirm.onVisibleChange">
+                </GsConfirm>
+                <Switch v-model="editValues[item.key]" v-else-if="item.value_type === 'bool'" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" @update:model-value="onChange(item)" />
+                <NumberField v-else-if="item.value_type === 'int'" v-model="editValues[item.key]"
+                  :disabled="savingKey === item.key" :step="1" :min="minimumFor(item)"
+                  :format-options="{ useGrouping: false }" class="setting-input">
+                  <NumberFieldContent>
+                    <NumberFieldInput :placeholder="placeholderFor(item)" :aria-label="keyLabel(item.key)"
+                      class="text-left" @blur="onChange(item)" />
+                  </NumberFieldContent>
+                </NumberField>
+                <GsConfirm v-else-if="item.value_type === 'string_list' && item.key === 'ssrf.whitelist'" v-model:visible="ssrfPopconfirm.visible" :content="ssrfPopconfirm.content" :destructive="(ssrfPopconfirm.theme) === 'danger'" :confirm-text="ssrfPopconfirm.confirmBtn" :cancel-text="t('system.globalSettings.confirm.cancelBtn')" @confirm="ssrfPopconfirm.finish(true)" @cancel="ssrfPopconfirm.finish(false)" @visible-change="ssrfPopconfirm.onVisibleChange">
                   <div class="setting-control-anchor">
-                    <t-tag-input :key="`ssrf-tag-${ssrfTagInputKey()}`" :model-value="ssrfWhitelistModelValue()"
-                      :placeholder="emptyListPlaceholder" :aria-label="keyLabel(item.key)"
-                      :disabled="savingKey === item.key" class="setting-input setting-input--wide" clearable
-                      @update:model-value="onSsrfWhitelistModelUpdate" />
+                    <TagsInput :key="`ssrf-tag-${ssrfTagInputKey()}`" :model-value="ssrfWhitelistModelValue()"
+                      :disabled="savingKey === item.key" class="setting-input setting-input--wide"
+                      @update:model-value="(v) => onSsrfWhitelistModelUpdate(v.map(String))">
+                      <TagsInputItem v-for="entry in ssrfWhitelistModelValue()" :key="entry" :value="entry">
+                        <TagsInputItemText />
+                        <TagsInputItemDelete />
+                      </TagsInputItem>
+                      <TagsInputInput :placeholder="emptyListPlaceholder" :aria-label="keyLabel(item.key)" />
+                      <Button v-if="ssrfWhitelistModelValue().length && savingKey !== item.key" type="button"
+                        variant="ghost" size="icon-xs" class="ml-auto" :aria-label="t('common.clear')"
+                        @click="onSsrfWhitelistModelUpdate([])"><XIcon /></Button>
+                    </TagsInput>
                   </div>
-                </t-popconfirm>
-                <t-input v-else v-model="editValues[item.key]" :placeholder="placeholderFor(item)"
-                  :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" clearable
-                  @blur="onChange(item)" />
+                </GsConfirm>
+                <Input v-model="editValues[item.key]" v-else :placeholder="placeholderFor(item)" :aria-label="keyLabel(item.key)" :disabled="savingKey === item.key" class="setting-input" @blur="onChange(item)" />
 
                 <!--
             Per-row saving spinner. Appears next to the control while
@@ -178,12 +162,12 @@
             :disabled bindings above) so concurrent edits can't race.
           -->
                 <div v-if="savingKey === item.key" class="setting-save-state" role="status">
-                  <t-loading size="small" />
+                  <Spinner />
                   <span>{{ t('system.globalSettings.saving') }}</span>
                 </div>
                 <div v-else-if="savedKey === item.key" class="setting-save-state setting-save-state--success"
                   role="status">
-                  <t-icon name="check-circle-filled" />
+                  <AppIcon name="check-circle-filled" />
                   <span>{{ t('system.globalSettings.saved') }}</span>
                 </div>
               </div>
@@ -206,28 +190,19 @@
               while either quota row is dirty, so the confirmation
               always describes the saved effective default.
             -->
-                <t-popconfirm v-if="hasBulkAction(item)" :content="bulkActionConfirmBody()"
-                  :confirm-btn="{ content: t('system.globalSettings.bulkApply.confirmBtn'), theme: 'primary' }"
-                  :cancel-btn="{ content: t('system.globalSettings.confirm.cancelBtn') }" placement="left"
-                  @confirm="runBulkAction(item)">
-                  <t-button variant="text" size="small" :disabled="quotaActionDisabled"
-                    :title="t('system.globalSettings.bulkApply.tooltip')" class="setting-bulk-btn">
-                    <template #icon><t-icon name="usergroup" /></template>
+                <GsConfirm v-if="hasBulkAction(item)" :content="bulkActionConfirmBody()" :confirm-text="t('system.globalSettings.bulkApply.confirmBtn')" @confirm="runBulkAction(item)">
+                  <Button variant="ghost" size="sm" :disabled="quotaActionDisabled" :title="t('system.globalSettings.bulkApply.tooltip')" class="setting-bulk-btn"><AppIcon name="usergroup" />
+                    
                     {{ t('system.globalSettings.bulkApply.label') }}
-                  </t-button>
-                </t-popconfirm>
+                  </Button>
+                </GsConfirm>
 
-                <t-popconfirm v-if="hasOverride(item)"
-                  :content="t('system.globalSettings.reset.confirmBody', { label: keyLabel(item.key) })"
-                  :confirm-btn="{ content: t('system.globalSettings.reset.confirmBtn'), theme: 'warning' }"
-                  :cancel-btn="{ content: t('system.globalSettings.confirm.cancelBtn') }" placement="left"
-                  @confirm="resetSetting(item)">
-                  <t-button variant="text" size="small" :disabled="savingKey === item.key"
-                    :title="t('system.globalSettings.reset.tooltip')" class="setting-reset-btn">
-                    <template #icon><t-icon name="refresh" /></template>
+                <GsConfirm v-if="hasOverride(item)" :content="t('system.globalSettings.reset.confirmBody', { label: keyLabel(item.key) })" :confirm-text="t('system.globalSettings.reset.confirmBtn')" @confirm="resetSetting(item)">
+                  <Button variant="ghost" size="sm" :disabled="savingKey === item.key" :title="t('system.globalSettings.reset.tooltip')" class="setting-reset-btn"><AppIcon name="refresh" />
+                    
                     {{ t('system.globalSettings.reset.label') }}
-                  </t-button>
-                </t-popconfirm>
+                  </Button>
+                </GsConfirm>
               </div>
             </div>
           </div>
@@ -239,10 +214,22 @@
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Input } from '@/components/ui/input'
+import { NumberField, NumberFieldContent, NumberFieldInput } from '@/components/ui/number-field'
+import { TagsInput, TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText } from '@/components/ui/tags-input'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { XIcon } from '@lucide/vue'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, reactive, onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import {
   listSystemSettings,
   updateSystemSetting,
@@ -647,7 +634,7 @@ async function loadSettings() {
     }
   } catch (err: any) {
     const msg = err?.message || t('system.globalSettings.messages.loadFailed')
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     loading.value = false
   }
@@ -839,7 +826,7 @@ async function runBulkAction(item: SystemSettingItem) {
   savingKey.value = item.key
   try {
     const result = await applyDefaultStorageQuotaToAllTenants()
-    MessagePlugin.success(
+    toast.success(
       t('system.globalSettings.bulkApply.success', {
         count: result.affected,
         ...formatStorageQuota(result.quota_bytes),
@@ -849,7 +836,7 @@ async function runBulkAction(item: SystemSettingItem) {
   } catch (err: any) {
     const msg = err?.message || t('system.globalSettings.bulkApply.failed')
     saveAnnouncement.value = msg
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     savingKey.value = null
   }
@@ -868,12 +855,12 @@ async function resetSetting(item: SystemSettingItem) {
     await resetSystemSetting(item.key)
     await loadSettings()
     markSettingSaved(item)
-    MessagePlugin.success(t('system.globalSettings.reset.success'))
+    toast.success(t('system.globalSettings.reset.success'))
     await refreshSandboxDockerCapability(item.key)
   } catch (err: any) {
     const msg = err?.message || t('system.globalSettings.reset.failed')
     saveAnnouncement.value = msg
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     savingKey.value = null
   }
@@ -895,12 +882,12 @@ async function persistSetting(item: SystemSettingItem) {
       ? [...(updated.value as unknown[])]
       : updated.value
     markSettingSaved(updated)
-    MessagePlugin.success(t('system.globalSettings.messages.saveSuccess'))
+    toast.success(t('system.globalSettings.messages.saveSuccess'))
     await refreshSandboxDockerCapability(item.key)
   } catch (err: any) {
     const msg = err?.message || t('system.globalSettings.messages.saveFailed')
     saveAnnouncement.value = msg
-    MessagePlugin.error(msg)
+    toast.error(msg)
     // Roll the input back to the canonical value on failure. Without
     // this an invalid edit (e.g. SSRF whitelist with a malformed CIDR
     // that the backend 400'd) would stay rendered as if accepted, and
@@ -1066,7 +1053,7 @@ onUnmounted(() => {
   &:hover { color: var(--td-text-color-primary); }
   &[aria-selected='true'] {
     color: var(--td-text-color-primary);
-    > .t-icon { color: var(--td-brand-color); }
+    > svg { color: var(--td-brand-color); }
     &::after { background: var(--td-brand-color); }
   }
   &:focus-visible {

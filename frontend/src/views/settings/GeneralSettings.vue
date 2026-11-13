@@ -1,5 +1,5 @@
 <template>
-  <div class="general-settings">
+  <div class="gs-ui general-settings">
     <div class="section-header">
       <h2>{{ $t('general.title') }}</h2>
       <p class="section-description">{{ $t('general.description') }}</p>
@@ -13,15 +13,15 @@
           <p class="desc">{{ $t('language.languageDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-select
-            v-model="localLanguage"
-            :placeholder="$t('language.selectLanguage')"
-            @change="handleLanguageChange"
-            style="width: 280px;"
-          >
-            <t-option value="fr-FR" label="Français">Français</t-option>
-            <t-option value="en-US" :label="$t('language.enUS')">{{ $t('language.enUS') }}</t-option>
-          </t-select>
+          <Select :model-value="localLanguage" @update:model-value="(v) => { localLanguage = v as string; handleLanguageChange() }">
+            <SelectTrigger class="w-[280px] max-w-full" :aria-label="$t('language.selectLanguage')">
+              <SelectValue :placeholder="$t('language.selectLanguage')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="fr-FR">Français</SelectItem>
+              <SelectItem value="en-US">{{ $t('language.enUS') }}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -32,16 +32,16 @@
           <p class="desc">{{ $t('theme.themeDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-select
-            v-model="localTheme"
-            style="width: 280px;"
-            :placeholder="$t('theme.selectTheme')"
-            @change="handleThemeChange"
-          >
-            <t-option value="light" :label="$t('theme.light')">{{ $t('theme.light') }}</t-option>
-            <t-option value="dark" :label="$t('theme.dark')">{{ $t('theme.dark') }}</t-option>
-            <t-option value="system" :label="$t('theme.system')">{{ $t('theme.system') }}</t-option>
-          </t-select>
+          <Select :model-value="localTheme" @update:model-value="(v) => { localTheme = v as ThemeMode; handleThemeChange(v as ThemeMode) }">
+            <SelectTrigger class="w-[280px] max-w-full" :aria-label="$t('theme.selectTheme')">
+              <SelectValue :placeholder="$t('theme.selectTheme')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="light">{{ $t('theme.light') }}</SelectItem>
+              <SelectItem value="dark">{{ $t('theme.dark') }}</SelectItem>
+              <SelectItem value="system">{{ $t('theme.system') }}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -52,21 +52,16 @@
           <p class="desc">{{ $t('font.uiFontDescription') }}</p>
         </div>
         <div class="setting-control setting-control--stacked">
-          <t-select
-            v-model="localSansFont"
-            style="width: 280px;"
-            :placeholder="$t('font.selectFont')"
-            @change="handleSansFontChange"
-          >
-            <t-option
-              v-for="opt in sansFontOptions"
-              :key="opt.value"
-              :value="opt.value"
-              :label="opt.label"
-            >
-              <span :style="{ fontFamily: opt.preview }">{{ opt.label }}</span>
-            </t-option>
-          </t-select>
+          <Select :model-value="localSansFont" @update:model-value="(v) => { localSansFont = v as FontKey; handleSansFontChange(v as FontKey) }">
+            <SelectTrigger class="w-[280px] max-w-full" :aria-label="$t('font.selectFont')">
+              <SelectValue :placeholder="$t('font.selectFont')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="opt in sansFontOptions" :key="opt.value" :value="opt.value">
+                <span :style="{ fontFamily: opt.preview }">{{ opt.label }}</span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
           <div class="font-preview" :style="{ fontFamily: currentSansStack }">
             {{ $t('font.sansPreview') }}
           </div>
@@ -80,21 +75,16 @@
           <p class="desc">{{ $t('font.monoFontDescription') }}</p>
         </div>
         <div class="setting-control setting-control--stacked">
-          <t-select
-            v-model="localMonoFont"
-            style="width: 280px;"
-            :placeholder="$t('font.selectFont')"
-            @change="handleMonoFontChange"
-          >
-            <t-option
-              v-for="opt in monoFontOptions"
-              :key="opt.value"
-              :value="opt.value"
-              :label="opt.label"
-            >
-              <span :style="{ fontFamily: opt.preview }">{{ opt.label }}</span>
-            </t-option>
-          </t-select>
+          <Select :model-value="localMonoFont" @update:model-value="(v) => { localMonoFont = v as MonoFontKey; handleMonoFontChange(v as MonoFontKey) }">
+            <SelectTrigger class="w-[280px] max-w-full" :aria-label="$t('font.selectFont')">
+              <SelectValue :placeholder="$t('font.selectFont')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="opt in monoFontOptions" :key="opt.value" :value="opt.value">
+                <span :style="{ fontFamily: opt.preview }">{{ opt.label }}</span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
           <div class="font-preview font-preview--mono" :style="{ fontFamily: currentMonoStack }">
             {{ $t('font.monoPreview') }}
           </div>
@@ -108,14 +98,13 @@
           <p class="desc">{{ $t('font.fontSizeDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-radio-group
-            v-model="localFontSize"
-            @change="handleFontSizeChange"
-          >
-            <t-radio-button value="small">{{ $t('font.size.small') }}</t-radio-button>
-            <t-radio-button value="normal">{{ $t('font.size.normal') }}</t-radio-button>
-            <t-radio-button value="large">{{ $t('font.size.large') }}</t-radio-button>
-          </t-radio-group>
+          <ToggleGroup type="single" variant="outline" :model-value="localFontSize"
+            :aria-label="$t('font.fontSize')"
+            @update:model-value="(v) => { if (v) { localFontSize = v as typeof localFontSize; handleFontSizeChange(v as typeof localFontSize) } }">
+            <ToggleGroupItem value="small" class="px-3">{{ $t('font.size.small') }}</ToggleGroupItem>
+            <ToggleGroupItem value="normal" class="px-3">{{ $t('font.size.normal') }}</ToggleGroupItem>
+            <ToggleGroupItem value="large" class="px-3">{{ $t('font.size.large') }}</ToggleGroupItem>
+          </ToggleGroup>
         </div>
       </div>
 
@@ -126,9 +115,7 @@
           <p class="desc">{{ $t('settings.autoCheckUpdateDesc') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch
-            v-model="isAutoCheckUpdateEnabled"
-          />
+          <Switch v-model="isAutoCheckUpdateEnabled" />
         </div>
       </div>
     </div>
@@ -136,8 +123,11 @@
 </template>
 
 <script setup lang="ts">
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Switch } from '@/components/ui/switch'
+import { toast } from 'vue-sonner'
 import { ref, onMounted, computed, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { isSupportedLocale } from '@/i18n/resolveDefaultLocale'
 import { useSettingsStore } from '@/stores/settings'
@@ -233,7 +223,7 @@ onMounted(() => {
 const handleLanguageChange = () => {
   locale.value = localLanguage.value
   localStorage.setItem('locale', localLanguage.value)
-  MessagePlugin.success(t('language.languageSaved'))
+  toast.success(t('language.languageSaved'))
     }
 
 // 处理主题变化
