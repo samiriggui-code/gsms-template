@@ -16,6 +16,7 @@ Décision de samir du 13 nov. 2026, après la comparaison VeanUI / shadcn-vue (m
 
 - **Composants** : toute la bibliothèque du registre `new-york-v4` de shadcn-vue est copiée dans `frontend/src/components/ui/`. Ils viennent du clone `research/shadcn-vue` (commit `d1bf1b3`, licence MIT). Le code nous appartient : on peut le modifier. Imports : `@/components/ui/<nom>` et `@/lib/utils` (`cn`).
 - **Ajouter ou mettre à jour un composant** : `npx shadcn-vue@latest add <nom>` depuis `frontend/` (voir `components.json`), ou recopier depuis `research/shadcn-vue/apps/v4/registry/new-york-v4/ui/`.
+- **Classe `gs-ui`** : la racine de chaque écran migré porte `class="gs-ui"`. Elle active la remise à zéro du navigateur (l'équivalent du preflight) pour cet écran seulement : liens, boutons, titres, listes, images.
 - **Tailwind v4** sans « preflight » (la remise à zéro globale casserait TDesign) et dans des `@layer`, donc les styles TDesign ou Less existants restent prioritaires. Les utilitaires ne sont générés que pour les fichiers de `src/components/ui/`, `src/components/gs/` et `src/views/gs/` (directives `@source` dans `shadcn.css`). **Un nouveau dossier d'écrans migrés doit être ajouté là**, sinon ses classes Tailwind ne sortent pas.
 - **`lightningcss`** : l'override hérité de WeKnora le désactivait (`"none"`). Tailwind v4 en a besoin, il est donc fixé à `1.33.0`.
 - Quatre classes d'écrans existants portaient un nom d'utilitaire Tailwind et ont été renommées : `.table` → `.pk-list-table` (PkListPage), `.block` → `.cost-alert` et `.review-block` (Pilotage), `.filter` → `.rating-filter`, `.grid` → `.avatar-grid` (AvatarPicker).
@@ -25,7 +26,7 @@ Décision de samir du 13 nov. 2026, après la comparaison VeanUI / shadcn-vue (m
 | Lot | Contenu |
 | --- | --- |
 | 1 | Socle : bibliothèque, Tailwind, jetons, règle (ce document) |
-| 2 | Connexion et inscription (`views/auth/`) |
+| 2 | Connexion, inscription et choix de l'espace (`views/auth/`), notifications `vue-sonner` (`toast`) à la place de `MessagePlugin` |
 | 3 | Coque du back office : barre latérale, en-tête, tiroir mobile (`views/platform/`) |
 | 4 | Pilotage (coûts, évaluations, garde-fous) |
 | 5 | Bases de connaissances et documents |

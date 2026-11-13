@@ -7,6 +7,8 @@ import ProtectedResourcePreview from '@/components/ProtectedResourcePreview.vue'
 import ManualKnowledgeEditor from '@/components/manual-knowledge-editor.vue'
 import UploadConfirmHost from '@/components/UploadConfirmHost.vue'
 import PkCriticalHost from '@/components/page-kit/PkCriticalHost.vue'
+import { Toaster } from '@/components/ui/sonner'
+import 'vue-sonner/style.css'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { getCurrentUser, userInfoFromApi } from '@/api/auth'
@@ -276,6 +278,8 @@ onUnmounted(() => {
       <ProtectedResourcePreview />
       <UploadConfirmHost />
       <PkCriticalHost />
+      <!-- Notifications des écrans passés à shadcn-vue (toast de vue-sonner) -->
+      <Toaster rich-colors position="top-center" />
     </div>
   </t-config-provider>
 </template>
