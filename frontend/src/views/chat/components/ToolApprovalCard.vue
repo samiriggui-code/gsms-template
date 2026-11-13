@@ -1,5 +1,5 @@
 <template>
-  <div v-if="interactive" class="prompt-panel" @click.stop>
+  <div v-if="interactive" class="prompt-panel gs-ui" @click.stop>
     <div class="prompt-question">{{ question }}</div>
     <div v-if="delegatedTask" class="prompt-task">{{ $t('agentStream.toolApproval.delegatedTask') }} · {{ delegatedTask }}</div>
     <div v-if="descriptionParts.head" class="prompt-desc">{{ compactDescription }}</div>
@@ -26,22 +26,24 @@
         <span>{{ $t('agentStream.toolApproval.argsLabel') }}</span>
         <ChatTimelineIcon width="14" height="14" class="args-toggle-icon" :name="argsExpanded ? 'chevron-down' : 'chevron-right'" />
         <span v-if="!isJsonValid" class="args-status args-invalid">
-          <t-icon name="error-circle" />
+          <AppIcon name="error-circle" />
           {{ $t('agentStream.toolApproval.invalidJson') }}
         </span>
         <span v-else-if="argsDirty" class="args-status args-dirty">
           {{ $t('agentStream.toolApproval.argsModified') }}
         </span>
       </button>
-      <t-textarea v-if="argsExpanded" v-model="argsText" class="prompt-args-input"
-        :autosize="{ minRows: 2, maxRows: 10 }" placeholder="{}" />
+      <Textarea v-if="argsExpanded" v-model="argsText" :rows="2" placeholder="{}" class="prompt-args-input" />
     </div>
 
     <div v-if="grantLapsedText" class="prompt-grant-lapsed">{{ grantLapsedText }}</div>
-    <t-checkbox v-if="grantScope" v-model="allowInSession" class="prompt-grant">
-      {{ $t('agentStream.toolApproval.allowInSession') }}
-      <span class="prompt-grant-scope">{{ grantScope }}</span>
-    </t-checkbox>
+    <Label v-if="grantScope" class="prompt-grant flex items-center gap-2 font-normal">
+      <Checkbox v-model="allowInSession" />
+      <span>
+        {{ $t('agentStream.toolApproval.allowInSession') }}
+        <span class="prompt-grant-scope">{{ grantScope }}</span>
+      </span>
+    </Label>
 
     <div class="prompt-footer">
       <div class="prompt-footer-meta">
@@ -60,7 +62,7 @@
     </div>
   </div>
 
-  <div v-else class="action-card interaction-inline approval-inline" :class="{ 'action-pending': open }">
+  <div v-else class="action-card interaction-inline approval-inline gs-ui" :class="{ 'action-pending': open }">
     <div class="action-header no-results">
       <div class="action-title">
         <ChatTimelineIcon class="action-title-icon" :name="headerIcon" :active="open" />
@@ -93,9 +95,13 @@
 </template>
 
 <script setup lang="ts">
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
 import { ref, computed, inject, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { resolveToolApproval } from '@/api/mcp-service'
 import { resolveEmbedToolApproval } from '@/api/embed'
@@ -385,7 +391,7 @@ const submit = async (decision: 'approve' | 'reject') => {
         modified = JSON.parse(argsText.value || '{}') as Record<string, unknown>
       } catch {
         argsExpanded.value = true
-        MessagePlugin.error(t('agentStream.toolApproval.invalidJson'))
+        toast.error(t('agentStream.toolApproval.invalidJson'))
         return
       }
     }
@@ -411,11 +417,11 @@ const submit = async (decision: 'approve' | 'reject') => {
         allow_in_session: allowForSession(decision),
       }))
     markPromptSubmitted(props.pendingId, { approved: decision === 'approve' })
-    MessagePlugin.success(t('agentStream.toolApproval.submitted'))
+    toast.success(t('agentStream.toolApproval.submitted'))
     if (resumed) resumeSuspendedRun?.(props.pendingId)
   } catch (e: any) {
     const msg = e?.response?.data?.error?.message || e?.message || t('agentStream.toolApproval.submitFailed')
-    MessagePlugin.error(msg)
+    toast.error(msg)
   } finally {
     submitting.value = false
   }
@@ -436,6 +442,19 @@ defineExpose({ handleKey })
 
 <style scoped lang="less">
 @import './agent-interaction-card.less';
+
+// Zone d'édition des arguments (Textarea shadcn) : hauteur auto de 2 à 10 lignes, comme l'ancien autosize.
+.prompt-args-input {
+  min-height: calc(2 * 1.55em + 16px);
+  max-height: calc(10 * 1.55em + 16px);
+  font-family: var(--app-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: var(--agent-step-summary-size, 13px);
+  line-height: 1.55;
+  background: var(--td-bg-color-secondarycontainer);
+  border-color: transparent;
+  border-radius: var(--app-radius-md);
+  color: var(--td-text-color-secondary);
+}
 
 .approval-inline {
   min-width: 0;

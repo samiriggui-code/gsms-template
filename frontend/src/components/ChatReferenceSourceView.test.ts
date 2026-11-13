@@ -43,6 +43,8 @@ async function fixture(options: { details?: Record<string, unknown>; chunk?: Rec
     }
     if (name === '@/components/document-preview.vue') return Preview
     if (name.endsWith('.vue')) return { render: () => null }
+    // Composants shadcn-vue (Button, Spinner…) : rendus vides, comme l'étaient t-button et t-loading.
+    if (name.startsWith('@/components/ui/')) return new Proxy({}, { get: (_t, key) => (key === '__esModule' ? true : { render: () => null }) })
     if (name.startsWith('@/utils/')) return require(`../utils/${name.slice('@/utils/'.length)}.ts`)
     throw new Error(`Unexpected import: ${name}`)
   } })
@@ -55,7 +57,6 @@ async function fixture(options: { details?: Record<string, unknown>; chunk?: Rec
     setElementText() {}, setText() {}, patchProp() {}, parentNode: el => el.parent || null, nextSibling: () => null,
   })
   const app = renderer.createApp({ setup: () => () => h(exports.default, { ...props, onUnavailable: () => events.push('unavailable') }) })
-  for (const name of ['t-button', 't-icon', 't-loading']) app.component(name, { render: () => null })
   app.mount(node())
   await flush()
   return { props, requests, events, preview: () => preview, mounts: () => mounts, dispose: () => app.unmount() }

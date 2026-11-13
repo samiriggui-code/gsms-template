@@ -1,28 +1,27 @@
 <template>
-  <div class="embed-page" :style="pageStyle">
+  <div class="embed-page gs-ui" :style="pageStyle">
     <div v-if="loadError" class="embed-error">{{ loadError }}</div>
     <template v-else-if="config">
       <header v-if="sessionId" class="embed-header">
         <span class="embed-header__badge" :style="badgeStyle">
           <span v-if="config.agent_avatar" class="embed-header__avatar">{{ config.agent_avatar }}</span>
-          <t-icon v-else :name="headerIcon" size="18px" />
+          <AppIcon v-else :name="headerIcon" size="18px" />
         </span>
         <div class="embed-header__text">
           <h1 class="embed-header__title">{{ headerTitle }}</h1>
           <p v-if="headerSubtitle" class="embed-header__subtitle">{{ headerSubtitle }}</p>
         </div>
-        <t-button
-          variant="text"
-          shape="square"
-          size="small"
+        <Button
+          variant="ghost"
+          size="icon-xs"
           class="embed-header__action"
           :disabled="!chatHasMessages"
           :title="$t('embedPublish.newChat')"
           :aria-label="$t('embedPublish.newChat')"
           @click="handleNewChat"
         >
-          <template #icon><t-icon name="add" /></template>
-        </t-button>
+          <AppIcon name="add" class="size-4" />
+        </Button>
       </header>
 
       <EmbedChatView
@@ -53,6 +52,8 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -182,7 +183,10 @@ watch(headerTitle, (title) => {
   --td-brand-color: var(--embed-primary, var(--td-brand-color));
   --td-brand-color-hover: var(--embed-primary, var(--td-brand-color-hover));
   --td-brand-color-active: var(--embed-primary, var(--td-brand-color-active));
+  /* Les boutons shadcn (bg-primary) suivent aussi la couleur du canal. */
+  --primary: var(--td-brand-color);
 
+  /* Boutons TDesign encore présents dans le fil (réponses, outils) tant qu'ils ne sont pas migrés. */
   :deep(.t-button--theme-primary) {
     --td-brand-color: var(--embed-primary, var(--td-brand-color));
     --td-brand-color-hover: var(--embed-primary, var(--td-brand-color-hover));

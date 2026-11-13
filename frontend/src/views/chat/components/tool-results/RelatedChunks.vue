@@ -1,32 +1,28 @@
 <template>
-  <div class="related-chunks">
+  <div class="related-chunks gs-ui">
     <div v-if="data.chunks && data.chunks.length > 0" class="chunks-list">
       <div 
         v-for="chunk in data.chunks" 
         :key="chunk.chunk_id"
         class="result-item"
       >
-        <t-popup 
-          :overlayClassName="`chunk-popup-${chunk.chunk_id}`"
-          placement="bottom-left"
-          width="400"
-          :showArrow="false"
-          trigger="click"
-          destroy-on-close
-        >
-          <template #content>
-            <ContentPopup 
+        <Popover>
+          <PopoverTrigger as-child>
+            <div class="result-header">
+              <div class="result-title">
+                <span class="chunk-index">{{ $t('chat.chunkIndexLabel', { index: chunk.index }) }}</span>
+                <span class="chunk-position">{{ $t('chat.chunkPositionLabel', { position: chunk.chunk_index }) }}</span>
+              </div>
+            </div>
+          </PopoverTrigger>
+          <PopoverContent side="bottom" align="start"
+            :class="`gs-ui related-chunk-popup chunk-popup-${chunk.chunk_id} w-[400px] p-0`">
+            <ContentPopup
               :content="chunk.content"
               :chunk-id="chunk.chunk_id"
             />
-          </template>
-          <div class="result-header">
-            <div class="result-title">
-              <span class="chunk-index">{{ $t('chat.chunkIndexLabel', { index: chunk.index }) }}</span>
-              <span class="chunk-position">{{ $t('chat.chunkPositionLabel', { position: chunk.chunk_index }) }}</span>
-            </div>
-          </div>
-        </t-popup>
+          </PopoverContent>
+        </Popover>
       </div>
     </div>
 
@@ -40,6 +36,7 @@
 import { ref, computed } from 'vue';
 import type { RelatedChunksData } from '@/types/tool-results';
 import ContentPopup from './ContentPopup.vue';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 const props = defineProps<{
   data: RelatedChunksData;
@@ -128,27 +125,26 @@ const props = defineProps<{
 }
 
 
-// Popup overlay styles
-:deep([class*="chunk-popup-"]) {
-  .t-popup__content {
-    max-height: 400px;
-    max-width: 500px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding: 0;
-    border-radius: var(--app-radius-sm);
-    box-shadow: var(--td-shadow-3);
-    word-wrap: break-word;
-    word-break: break-word;
-  }
-}
-
 code {
   font-family: var(--app-font-family-mono);
   font-size: var(--app-text-xs);
   background: var(--td-bg-color-secondarycontainer);
   padding: 2px 4px;
   border-radius: 3px;
+}
+</style>
+
+<!-- Non-scoped: the popover content is teleported to <body>. -->
+<style lang="less">
+.related-chunk-popup {
+  max-height: 400px;
+  max-width: 500px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-radius: var(--app-radius-sm);
+  box-shadow: var(--td-shadow-3);
+  word-wrap: break-word;
+  word-break: break-word;
 }
 </style>
 

@@ -7,14 +7,9 @@
         <p v-if="statusText" class="reference-source__status" :class="`is-${status}`">{{ statusText }}</p>
       </div>
       <div ref="toolbarSlot" class="reference-source__toolbar" />
-      <t-button
-        v-if="mode === 'file' && locate"
-        theme="default" variant="text" size="small" shape="square"
-        :title="t('chat.referenceSourceRelocate')" :aria-label="t('chat.referenceSourceRelocate')"
-        @click="relocate"
-      >
-        <template #icon><t-icon name="location" /></template>
-      </t-button>
+      <Button variant="ghost" size="icon-sm" v-if="mode === 'file' && locate" :title="t('chat.referenceSourceRelocate')" :aria-label="t('chat.referenceSourceRelocate')" @click="relocate"><AppIcon name="location" />
+        
+      </Button>
       <a
         v-if="documentHref"
         class="reference-source__open"
@@ -24,12 +19,12 @@
         :title="t('chat.navigateToDocument')"
         :aria-label="t('chat.navigateToDocument')"
       >
-        <t-icon name="jump" size="16px" />
+        <AppIcon name="jump" :size="16" />
       </a>
     </div>
 
     <div v-if="mode === 'loading'" class="reference-source__placeholder">
-      <t-loading size="small" />
+      <Spinner />
     </div>
 
     <DocumentPreview
@@ -48,16 +43,19 @@
 
     <div v-else-if="mode === 'web'" class="reference-source__web">
       <p class="reference-source__quote">{{ webQuote }}</p>
-      <t-button theme="primary" variant="outline" size="small" @click="openWebSource">
-        <template #icon><t-icon name="jump" /></template>
+      <Button variant="outline" size="sm" @click="openWebSource" class="border-primary text-primary hover:text-primary"><AppIcon name="jump" />
+        
         {{ t('chat.referenceSourceOpenWeb') }}
-      </t-button>
+      </Button>
       <p class="reference-source__url">{{ meta.knowledgeSource }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import { sourceImageDigest } from '@/utils/sourceImage'
 import { buildProtectedFileRequest, resolveProtectedFileAccess } from '@/utils/protectedFileAccess'
 import { computed, reactive, ref, watch } from 'vue'

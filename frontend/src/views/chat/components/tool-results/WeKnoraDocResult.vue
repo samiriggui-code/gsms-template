@@ -1,7 +1,7 @@
 <template>
   <div class="doc-result">
-    <div v-if="plainError" class="doc-error" role="alert">
-      <t-icon name="error-circle" />
+    <div v-if="plainError" class="doc-error gs-ui" role="alert">
+      <AppIcon name="error-circle" />
       <pre>{{ plainError }}</pre>
     </div>
 
@@ -33,8 +33,8 @@
     </template>
 
     <template v-else>
-      <div v-if="read.error" class="doc-error" role="alert">
-        <t-icon name="error-circle" />
+      <div v-if="read.error" class="doc-error gs-ui" role="alert">
+        <AppIcon name="error-circle" />
         <pre>{{ read.error }}</pre>
       </div>
       <div v-if="read.title || read.url" class="doc-read__head">
@@ -65,6 +65,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue';
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

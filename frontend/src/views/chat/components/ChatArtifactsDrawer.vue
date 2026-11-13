@@ -32,62 +32,39 @@
         </div>
     </teleport>
 
-    <t-drawer
-        v-model:visible="internalVisible"
-        class="chat-artifacts-drawer"
+    <Sheet :open="internalVisible" @update:open="(open: boolean) => { if (!open) handleClose() }">
+    <SheetContent
+        side="right"
+        class="gs-ui chat-artifacts-drawer max-w-[100vw] gap-0 p-0 sm:max-w-[100vw]"
         :class="{ 'chat-artifacts-drawer--preview': !!previewItem, 'chat-artifacts-drawer--resizing': previewResizing }"
-        placement="right"
-        :size="drawerSize"
-        :z-index="2000"
-        attach="body"
-        :footer="false"
-        :close-btn="true"
-        :close-on-overlay-click="true"
-        :close-on-esc-keydown="true"
-        :destroy-on-close="false"
-        @close="handleClose"
+        :style="{ width: drawerSize }"
+        @escape-key-down="onDismissAttempt"
+        @interact-outside="onDismissAttempt"
     >
-        <template #header>
+        <SheetHeader class="chat-artifacts-drawer__header">
+            <SheetTitle class="sr-only">{{ previewItem ? previewItem.file_name : $t('agent.artifactDrawer.title') }}</SheetTitle>
+            <SheetDescription class="sr-only">{{ $t('agent.artifactDrawer.title') }}</SheetDescription>
             <div v-if="previewItem" class="artifact-drawer-header artifact-drawer-header--preview">
-                <t-button
-                    class="artifact-back"
-                    variant="text"
-                    shape="square"
-                    size="small"
-                    :title="$t('agent.artifactDrawer.previewBack')"
-                    :aria-label="$t('agent.artifactDrawer.previewBack')"
-                    @click="closePreview"
-                >
-                    <template #icon>
-                        <t-icon name="chevron-left" size="18px" />
-                    </template>
-                </t-button>
+                <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.previewBack')" :aria-label="$t('agent.artifactDrawer.previewBack')" @click="closePreview" class="artifact-back"><AppIcon name="chevron-left" :size="18" />
+                    
+                </Button>
                 <div class="artifact-drawer-header-icon">
-                    <t-icon :name="getFileIcon(previewItem.file_name)" />
+                    <AppIcon :name="getFileIcon(previewItem.file_name)" />
                 </div>
                 <div class="artifact-drawer-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
-                <t-button
-                    class="artifact-download"
-                    variant="text"
-                    shape="square"
-                    size="small"
-                    :title="$t('agent.artifactDrawer.download')"
-                    :loading="!!downloading[previewItem.index]"
-                    @click="handleDownload(previewItem)"
-                >
-                    <template #icon>
-                        <t-icon name="download" size="16px" />
-                    </template>
-                </t-button>
+                <Button variant="ghost" size="icon-sm" :disabled="!!downloading[previewItem.index]" :title="$t('agent.artifactDrawer.download')" @click="handleDownload(previewItem)" class="artifact-download"><Spinner v-if="!!downloading[previewItem.index]" /><AppIcon v-else name="download" :size="16" />
+                    
+                </Button>
                 <div ref="previewActions" class="artifact-preview-actions" />
             </div>
             <div v-else class="artifact-drawer-header">
                 <div class="artifact-drawer-header-icon">
-                    <t-icon name="folder" />
+                    <AppIcon name="folder" />
                 </div>
                 <div class="artifact-drawer-header-title">{{ $t('agent.artifactDrawer.title') }}</div>
             </div>
-        </template>
+        </SheetHeader>
+        <div class="chat-artifacts-drawer__body">
         <div v-if="previewItem" class="artifact-preview-body">
             <DocumentPreview
                 :toolbar-target="previewActions"
@@ -101,11 +78,11 @@
             />
         </div>
         <div v-else-if="loading" class="artifact-drawer-empty">
-            <t-loading size="small" />
+            <Spinner />
             <span>{{ $t('common.loading') }}</span>
         </div>
         <div v-else-if="!items.length" class="artifact-drawer-empty">
-            <t-icon name="folder-open" size="32px" />
+            <AppIcon name="folder-open" :size="32" />
             <span>{{ $t('agent.artifactDrawer.empty') }}</span>
         </div>
         <ul v-else class="artifact-list">
@@ -116,7 +93,7 @@
                 @click="openPreview(item)"
             >
                 <span class="artifact-icon">
-                    <t-icon :name="getFileIcon(item.file_name)" />
+                    <AppIcon :name="getFileIcon(item.file_name)" />
                 </span>
                 <div class="artifact-body">
                     <div class="artifact-name" :title="item.file_name">{{ item.file_name }}</div>
@@ -126,37 +103,25 @@
                         <span>{{ formatDateTime(item.created_at) }}</span>
                     </div>
                 </div>
-                <t-button
-                    class="artifact-preview-btn"
-                    variant="text"
-                    shape="square"
-                    size="small"
-                    :title="$t('agent.artifactDrawer.preview')"
-                    @click.stop="openPreview(item)"
-                >
-                    <template #icon>
-                        <t-icon name="browse" size="16px" />
-                    </template>
-                </t-button>
-                <t-button
-                    class="artifact-download"
-                    variant="text"
-                    shape="square"
-                    size="small"
-                    :title="$t('agent.artifactDrawer.download')"
-                    :loading="!!downloading[item.index]"
-                    @click.stop="handleDownload(item)"
-                >
-                    <template #icon>
-                        <t-icon name="download" size="16px" />
-                    </template>
-                </t-button>
+                <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.preview')" @click.stop="openPreview(item)" class="artifact-preview-btn"><AppIcon name="browse" :size="16" />
+                    
+                </Button>
+                <Button variant="ghost" size="icon-sm" :disabled="!!downloading[item.index]" :title="$t('agent.artifactDrawer.download')" @click.stop="handleDownload(item)" class="artifact-download"><Spinner v-if="!!downloading[item.index]" /><AppIcon v-else name="download" :size="16" />
+                    
+                </Button>
             </li>
         </ul>
-    </t-drawer>
+        </div>
+    </SheetContent>
+    </Sheet>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { toast } from 'vue-sonner'
 /*
  * Design notes:
  *   - The drawer is stateless w.r.t. the download itself; it delegates to
@@ -170,7 +135,7 @@
  *     stream payload). When empty, we pull from /artifacts on open so a
  *     refreshed page still shows something without waiting for the parent
  *     to re-hydrate.
- *   - Errors during download are surfaced via MessagePlugin.error but do
+ *   - Errors during download are surfaced via toast.error but do
  *     NOT close the drawer, matching spec §7: "抽屉保持打开以便重试其他文件".
  *   - Overlay / Esc while a file is previewed pop back to the list (same as
  *     the header chevron). TDesign still emits update:visible=false after
@@ -178,7 +143,6 @@
  */
 import { computed, onMounted, onUnmounted, ref, watch, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { downloadArtifact, listMessageArtifacts, type ArtifactMeta } from '@/api/chat'
 import { getFileIcon } from '@/utils/files'
 import { resolveFilePreviewExt } from '@/utils/filePreview'
@@ -356,6 +320,22 @@ function applyRequestedPreview() {
     previewOpenedDirectly.value = true
 }
 
+/**
+ * Échap ou clic hors du tiroir : depuis la liste, un aperçu revient à la liste au lieu de tout fermer.
+ * Un clic sur la poignée de largeur (hors du tiroir) ne ferme rien.
+ */
+function onDismissAttempt(e: Event) {
+    const target = (e as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent?.target ?? e.target
+    if (target instanceof Element && target.closest('.artifact-preview-resize-handle, .artifact-preview-resize-overlay')) {
+        e.preventDefault()
+        return
+    }
+    if (previewItem.value && !previewOpenedDirectly.value) {
+        e.preventDefault()
+        closePreview()
+    }
+}
+
 function handleClose(context?: { trigger?: string }) {
     const dismissedFromOutside = context?.trigger === 'overlay' || context?.trigger === 'esc'
     const popPreview = !!previewItem.value && !previewOpenedDirectly.value && dismissedFromOutside
@@ -401,7 +381,7 @@ function formatDateTime(raw: string): string {
 
 async function handleDownload(item: ArtifactMeta) {
     if (!props.sessionId || !props.messageId) {
-        MessagePlugin.error(t('agent.artifactDrawer.downloadFailed'))
+        toast.error(t('agent.artifactDrawer.downloadFailed'))
         return
     }
     downloading[item.index] = true
@@ -417,7 +397,7 @@ async function handleDownload(item: ArtifactMeta) {
         setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (err) {
         console.error('[ChatArtifactsDrawer] download failed:', err)
-        MessagePlugin.error(t('agent.artifactDrawer.downloadFailed'))
+        toast.error(t('agent.artifactDrawer.downloadFailed'))
     } finally {
         downloading[item.index] = false
     }
@@ -452,9 +432,6 @@ onUnmounted(() => {
     flex-shrink: 0;
     color: var(--td-text-color-secondary);
 
-    :deep(.t-button__icon) {
-        margin: 0;
-    }
 }
 
 .artifact-preview-actions {
@@ -585,15 +562,12 @@ onUnmounted(() => {
     flex-shrink: 0;
     color: var(--td-text-color-secondary);
 
-    :deep(.t-button__icon) {
-        margin: 0;
-    }
 }
 
 .artifact-preview-resize-overlay {
     position: fixed;
     inset: 0;
-    z-index: 2001;
+    z-index: 3001;
     cursor: col-resize;
 }
 
@@ -604,7 +578,7 @@ onUnmounted(() => {
     width: 12px;
     margin-left: -6px;
     // This drawer belongs to the conversation and overlays the assistant too.
-    z-index: 2002;
+    z-index: 3002;
     cursor: col-resize;
     display: flex;
     align-items: center;
@@ -628,48 +602,42 @@ onUnmounted(() => {
 </style>
 
 <style lang="less">
-.chat-artifacts-drawer.t-drawer {
-    .t-drawer__header {
+/* Tiroir téléporté dans body : styles globaux. */
+.chat-artifacts-drawer {
+    .chat-artifacts-drawer__header {
+        flex-direction: row;
+        align-items: center;
         height: var(--app-chat-header-height);
         min-height: var(--app-chat-header-height);
         padding: 0 12px;
         border-bottom: 1px solid var(--td-component-stroke);
         flex-shrink: 0;
-        font-weight: normal;
+        gap: 0;
     }
 
-    .t-drawer__close-btn {
-        top: calc((var(--app-chat-header-height) - 28px) / 2);
-        width: 28px;
-        height: 28px;
+    > button:last-child {
+        top: calc((var(--app-chat-header-height) - 16px) / 2);
+        right: 14px;
     }
 
-    .t-drawer__body {
+    .chat-artifacts-drawer__body {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
         padding: 4px 20px 16px;
     }
 }
 
-.t-drawer.chat-artifacts-drawer--preview {
-    .t-drawer__content-wrapper,
-    .t-drawer__content {
-        height: 100%;
-    }
-
-    .t-drawer__body {
-        flex: 1;
-        min-height: 0;
-        padding: 12px 16px 16px;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-    }
+.chat-artifacts-drawer--preview .chat-artifacts-drawer__body {
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
-.t-drawer.chat-artifacts-drawer--resizing .t-drawer__content {
+.chat-artifacts-drawer--resizing {
     transition: none !important;
-}
 
-.t-drawer.chat-artifacts-drawer--resizing {
     .artifact-preview-body,
     .document-preview,
     iframe,

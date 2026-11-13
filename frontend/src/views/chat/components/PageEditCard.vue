@@ -1,18 +1,18 @@
 <template>
-  <div class="page-edit-card" @click.stop @keydown.stop>
+  <div class="page-edit-card gs-ui" @click.stop @keydown.stop>
     <div class="page-edit-card__header">
-      <span class="page-edit-card__icon" aria-hidden="true"><t-icon name="edit-1" size="18px" /></span>
+      <span class="page-edit-card__icon" aria-hidden="true"><AppIcon name="edit-1" size="18px" /></span>
       <div class="page-edit-card__heading">
         <div v-if="fill.location" class="page-edit-card__eyebrow">{{ fill.location }}</div>
         <div class="page-edit-card__title">
           {{ undone ? t('agentStream.pageEdit.undone') : t('agentStream.pageEdit.title', { count: applied.length }) }}
         </div>
       </div>
-      <t-button v-if="undoable" class="page-edit-card__action" size="small" variant="outline" :loading="undoing"
-        @click="undo">
-        <template #icon><t-icon name="rollback" /></template>
+      <Button v-if="undoable" variant="outline" size="sm" class="page-edit-card__action" :disabled="undoing" @click="undo">
+        <Spinner v-if="undoing" />
+        <AppIcon v-else name="rollback" />
         {{ t('agentStream.pageEdit.undo') }}
-      </t-button>
+      </Button>
     </div>
     <ul v-if="applied.length && !undone" class="page-edit-card__list">
       <li v-for="item in applied" :key="item.ref">
@@ -21,15 +21,18 @@
       </li>
     </ul>
     <div v-if="!undone" class="page-edit-card__footer">
-      <t-icon name="info-circle" />{{ t('agentStream.pageEdit.unsaved') }}
+      <AppIcon name="info-circle" class="page-edit-card__footer-icon" />{{ t('agentStream.pageEdit.unsaved') }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { toast } from 'vue-sonner'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { canUndoFill, undoFill } from '@/utils/pageFill'
 
 export interface PageFillResult {
@@ -52,7 +55,7 @@ async function undo() {
   try {
     const { restored, skipped } = await undoFill(props.toolCallId)
     undone.value = restored > 0
-    if (skipped > 0) MessagePlugin.warning(t('agentStream.pageEdit.undoSkipped', { count: skipped }))
+    if (skipped > 0) toast.warning(t('agentStream.pageEdit.undoSkipped', { count: skipped }))
   } finally {
     undoing.value = false
   }
@@ -166,7 +169,7 @@ async function undo() {
   font-size: var(--app-text-xs, 12px);
   line-height: 18px;
 
-  .t-icon {
+  .page-edit-card__footer-icon {
     flex-shrink: 0;
     margin-top: 2px;
   }

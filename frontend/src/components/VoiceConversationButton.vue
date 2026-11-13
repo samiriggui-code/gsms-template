@@ -1,5 +1,5 @@
 <template>
-  <t-tooltip v-if="available" :content="$t('voice.conversation.open')" placement="top">
+  <GsTooltip v-if="available" class="gs-ui" :content="$t('voice.conversation.open')" side="top">
     <button
       type="button"
       class="control-btn voice-conversation-btn"
@@ -15,10 +15,11 @@
         <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
       </svg>
     </button>
-  </t-tooltip>
+  </GsTooltip>
 </template>
 
 <script setup lang="ts">
+import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { computed } from 'vue'
 import { useVoiceStatus } from '@/composables/useVoice'
 import { useVoiceConversation, voiceConversationSupported, type VoiceScope } from '@/composables/useVoiceConversation'

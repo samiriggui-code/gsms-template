@@ -4,32 +4,30 @@
     :empty-title="filtered ? t('pageKit.commun.aucunResultat') : t('conversations.aucune')"
     :empty-description="filtered ? t('pageKit.commun.aucunResultatFiltres') : t('conversations.aucuneAide')" @retry="load">
     <template #toolbar>
-      <t-select v-model="assistant" class="filter" :options="assistantOptions" :aria-label="t('conversations.filtrerAssistant')" />
-      <t-select v-model="period" class="filter" :options="periodOptions" :aria-label="t('conversations.filtrerDate')" />
-      <t-input v-model="query" class="search" :placeholder="t('conversations.rechercher')" :aria-label="t('conversations.rechercher')" clearable>
-        <template #prefix-icon><t-icon name="search" size="16px" /></template>
-      </t-input>
+      <GsSelect v-model="assistant" class="filter" :options="assistantOptions" :aria-label="t('conversations.filtrerAssistant')" />
+      <GsSelect v-model="period" class="filter" :options="periodOptions" :aria-label="t('conversations.filtrerDate')" />
+      <GsSearchInput v-model="query" class="search" :placeholder="t('conversations.rechercher')" :aria-label="t('conversations.rechercher')" />
       <!-- Dans la barre d'outils, qui ne défile pas : l'action reste visible quand on coche loin dans la liste. -->
       <div v-if="selected.length" class="selection-bar">
         <span class="selection-bar__count" aria-live="polite">{{ t('conversations.nSelectionnees', { n: selected.length }, selected.length) }}</span>
-        <t-button size="small" theme="danger" variant="outline" class="selection-bar__delete" @click="confirmDelete">
-          <template #icon><t-icon name="delete" /></template>{{ t('pageKit.commun.supprimer') }}
-        </t-button>
+        <Button variant="outline" size="sm" @click="confirmDelete" class="selection-bar__delete text-destructive hover:text-destructive"><AppIcon name="delete" />
+          {{ t('pageKit.commun.supprimer') }}
+        </Button>
       </div>
     </template>
 
     <template v-if="rows?.length" #before>
       <div class="select-all">
-        <t-checkbox :checked="allSelected" :indeterminate="someSelected" @change="toggleAll">{{ t('conversations.toutSelectionner') }}</t-checkbox>
+        <Label class="flex items-center gap-2 font-normal"><Checkbox :model-value="(someSelected) ? 'indeterminate' : (allSelected)" @update:model-value="(v) => toggleAll(v === true)" />{{ t('conversations.toutSelectionner') }}</Label>
       </div>
     </template>
 
     <template #cell-select="{ row }">
-      <span @click.stop><t-checkbox :checked="isSelected(row.id)" :aria-label="t('conversations.selectionner')" @change="toggle(row.id)" /></span>
+      <span @click.stop><Checkbox :model-value="isSelected(row.id)" :aria-label="t('conversations.selectionner')" @update:model-value="toggle(row.id)" /></span>
     </template>
     <template #cell-title="{ row }">
       <router-link :to="openPath(row)" class="cell-title" @click.stop>
-        <t-icon v-if="row.is_pinned" name="pin-filled" size="14px" class="pin" :aria-label="t('conversations.epinglee')" />{{ titleOf(row) }}
+        <AppIcon v-if="row.is_pinned" name="pin-filled" :size="14" class="pin" :aria-label="t('conversations.epinglee')" />{{ titleOf(row) }}
       </router-link>
     </template>
     <template #cell-assistant="{ row }">{{ assistantOf(row) || '—' }}</template>
@@ -44,15 +42,15 @@
       <article class="card">
         <div class="card-header">
           <div class="card-header-left conv-head">
-            <t-checkbox :checked="isSelected(item.id)" :aria-label="t('conversations.selectionner')" @change="toggle(item.id)" />
+            <Checkbox :model-value="isSelected(item.id)" :aria-label="t('conversations.selectionner')" @update:model-value="toggle(item.id)" />
             <router-link :to="openPath(item)" class="card-title conv-title" :title="titleOf(item)">{{ titleOf(item) }}</router-link>
-            <t-icon v-if="item.is_pinned" name="pin-filled" size="14px" class="pin" :aria-label="t('conversations.epinglee')" />
+            <AppIcon v-if="item.is_pinned" name="pin-filled" :size="14" class="pin" :aria-label="t('conversations.epinglee')" />
           </div>
         </div>
         <div class="card-bottom">
           <div class="card-meta">
-            <span v-if="assistantOf(item)"><t-icon name="user-circle" size="14px" />{{ assistantOf(item) }}</span>
-            <span><t-icon name="time" size="14px" /><time :datetime="item.updated_at" :title="exactDate(item.updated_at)">{{ fmtRelative(item.updated_at) }}</time></span>
+            <span v-if="assistantOf(item)"><AppIcon name="user-circle" :size="14" />{{ assistantOf(item) }}</span>
+            <span><AppIcon name="time" :size="14" /><time :datetime="item.updated_at" :title="exactDate(item.updated_at)">{{ fmtRelative(item.updated_at) }}</time></span>
           </div>
           <div class="row-actions card-actions">
             <router-link :to="openPath(item)" class="link-btn">{{ t('conversations.ouvrir') }}</router-link>
@@ -65,7 +63,7 @@
 
     <template v-if="hasMore" #after>
       <div class="load-more">
-        <t-button variant="outline" size="small" :loading="loadingMore" @click="loadMore">{{ t('pageKit.commun.chargerSuite') }}</t-button>
+        <Button variant="outline" size="sm" :disabled="loadingMore" @click="loadMore"><Spinner v-if="loadingMore" />{{ t('pageKit.commun.chargerSuite') }}</Button>
       </div>
     </template>
   </PkListPage>
@@ -75,6 +73,14 @@
 </template>
 
 <script setup lang="ts">
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import GsSelect from '@/components/gs/GsSelect.vue'
+import { Label } from '@/components/ui/label'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
 /**
  * Toutes les conversations de l'utilisateur : la barre latérale n'en montre que les plus récentes. Recherche et filtres
  * sont exécutés par l'API sur l'ensemble, jamais sur les seules lignes chargées. Aucune suppression automatique ici :
@@ -82,7 +88,6 @@
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { batchDelSessions, getSessionsList } from '@/api/chat'
 import { listAgents } from '@/api/agent'
 import { notifySessionMutation, renameSession, setSessionPinned } from '@/components/sessionMutations'
@@ -168,7 +173,7 @@ async function loadMore() {
     total.value = count
     page.value += 1
   } catch {
-    MessagePlugin.error(t('conversations.chargementEchec'))
+    toast.error(t('conversations.chargementEchec'))
   } finally {
     loadingMore.value = false
   }
@@ -232,7 +237,7 @@ async function confirmDelete() {
   if (!done) return
   ids.forEach((sessionId) => notifySessionMutation({ sessionId, removed: true }))
   selected.value = []
-  MessagePlugin.success(t('conversations.supprimees', { n: ids.length }, ids.length))
+  toast.success(t('conversations.supprimees', { n: ids.length }, ids.length))
   await load()
 }
 
@@ -242,7 +247,7 @@ const renameFields = computed(() => [{ name: 'title', label: t('conversations.co
 function openRename(row: ConversationRow) { Object.assign(rename, { visible: true, row }) }
 const saveRename = (v: Record<string, unknown>) => renameSession(rename.row!.id, String(v.title ?? '').trim(), rename.row!.description ?? '')
 async function renamed() {
-  MessagePlugin.success(t('pageKit.commun.enregistre'))
+  toast.success(t('pageKit.commun.enregistre'))
   await load()
 }
 
@@ -252,7 +257,7 @@ async function togglePin(row: ConversationRow) {
     await setSessionPinned(row.id, !row.is_pinned)
     await load()
   } catch {
-    MessagePlugin.error(t('conversations.epinglageEchec'))
+    toast.error(t('conversations.epinglageEchec'))
   } finally {
     pinning.value = ''
   }

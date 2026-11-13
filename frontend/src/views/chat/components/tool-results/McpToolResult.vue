@@ -1,7 +1,7 @@
 <template>
-  <div class="mcp-result">
+  <div class="mcp-result gs-ui">
     <div v-if="success === false" class="mcp-error" role="alert">
-      <t-icon name="error-circle" />
+      <AppIcon name="error-circle" />
       <pre>{{ output || $t('agentStream.mcp.failed') }}</pre>
     </div>
     <template v-else-if="discovery && isDiscoveryResult">
@@ -25,7 +25,7 @@
               <code class="mcp-item__name">{{ row.name }}</code>
               <span v-if="row.serverName && row.serverName !== serverName" class="mcp-item__meta">{{ row.serverName }}</span>
               <span v-else-if="statusLabel(row.status)" class="mcp-item__meta">{{ statusLabel(row.status) }}</span>
-              <t-icon
+              <AppIcon
                 v-if="row.description && mcpDescriptionNeedsExpand(row.description)"
                 class="mcp-item__chevron"
                 :name="openIndex === index ? 'chevron-up' : 'chevron-down'"
@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue';
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

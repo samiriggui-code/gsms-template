@@ -1,19 +1,17 @@
 <template>
-  <div class="result-row" :class="{ 'result-row--has-preview': showPopup }">
+  <div class="result-row gs-ui" :class="{ 'result-row--has-preview': showPopup }">
     <span class="result-row__index">#{{ index }}</span>
     <span class="result-row__title" :title="title">{{ title }}</span>
     <span v-if="meta" class="result-row__meta">{{ meta }}</span>
 
-    <t-popup
-      v-if="showPopup"
-      :overlayClassName="`tool-result-popup tool-result-popup-${popupKey}`"
-      placement="bottom-left"
-      :width="400"
-      :showArrow="false"
-      trigger="hover"
-      destroy-on-close
-    >
-      <template #content>
+    <HoverCard v-if="showPopup" :open-delay="100" :close-delay="100">
+      <HoverCardTrigger as-child>
+        <span class="result-row__preview" :aria-label="$t('chat.previewContent')">
+          <AppIcon name="browse" />
+        </span>
+      </HoverCardTrigger>
+      <HoverCardContent side="bottom" align="start"
+        :class="`gs-ui tool-result-popup tool-result-popup-${popupKey} w-[400px] max-w-[500px] border-0 bg-transparent p-0 shadow-none`">
         <ContentPopup
           :content="content"
           :chunks="chunks"
@@ -22,16 +20,14 @@
           :highlight="highlight"
           :regex="regex"
         />
-      </template>
-      <span class="result-row__preview" :aria-label="$t('chat.previewContent')">
-        <browse-icon />
-      </span>
-    </t-popup>
+      </HoverCardContent>
+    </HoverCard>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BrowseIcon } from 'tdesign-icons-vue-next';
+import AppIcon from '@/components/gs/AppIcon.vue';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import ContentPopup from './ContentPopup.vue';
 
 interface ChunkContent {
@@ -126,12 +122,3 @@ withDefaults(
 }
 </style>
 
-<!-- Non-scoped: the popup overlay is teleported to <body>, so style it globally. -->
-<style lang="less">
-.tool-result-popup .t-popup__content {
-  padding: 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-</style>

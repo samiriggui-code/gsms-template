@@ -1,5 +1,5 @@
 <template>
-  <div ref="bar" class="child-agent-tabs" :class="{ 'in-header': headerMode }" role="tablist" :aria-label="t('agentStream.collaboration.tabs')">
+  <div ref="bar" class="child-agent-tabs gs-ui" :class="{ 'in-header': headerMode }" role="tablist" :aria-label="t('agentStream.collaboration.tabs')">
     <button type="button" role="tab" class="child-agent-tab child-agent-tab-parent" :class="{ 'is-active': !activeId }"
       :aria-selected="!activeId" :tabindex="!activeId ? 0 : -1" @click="$emit('select', '')"
       @keydown="navigate($event, 0)">
@@ -16,7 +16,7 @@
         <span class="child-agent-tab-name" :class="{ 'is-running': tab.task.status === 'running' }">{{ tab.task.displayName || t('agentStream.collaboration.unnamed') }}</span>
       </button>
       <button type="button" class="child-agent-tab-close" :aria-label="`${t('common.close')} ${tab.task.displayName}`"
-        @click="closeTab(tab.id)"><CloseIcon aria-hidden="true" /></button>
+        @click="closeTab(tab.id)"><AppIcon name="close" /></button>
     </div>
     </div>
   </div>
@@ -24,7 +24,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CloseIcon } from 'tdesign-icons-vue-next'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import type { CollaborationTaskView } from '@/utils/collaborationDisplay'
 const props = defineProps<{ tabs: Array<{ id: string; task: CollaborationTaskView }>; activeId: string; attention?: boolean; headerMode?: boolean }>()
 const emit = defineEmits<{ select: [id: string]; close: [id: string] }>()

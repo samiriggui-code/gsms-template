@@ -1,6 +1,6 @@
 <template>
   <Transition name="sandbox-panel" :duration="{ enter: 240, leave: 300 }">
-    <div v-if="panel?.visible.value" class="chat-sandbox-panel-clip">
+    <div v-if="panel?.visible.value" class="gs-ui chat-sandbox-panel-clip">
       <aside
         class="chat-sandbox-panel"
         :class="{ 'is-shifted': shifted, 'is-resizing': resizing }"
@@ -24,7 +24,7 @@
             :aria-selected="panel?.activeTab.value === tab.id"
             @click="panel?.open(tab.id)"
           >
-            <t-icon :name="tab.icon" size="16px" />
+            <AppIcon :name="tab.icon" :size="16" />
             <span>{{ tab.label }}</span>
             <span
               v-if="tab.id === 'artifacts' && artifacts.length"
@@ -39,7 +39,7 @@
           :aria-label="t('common.close')"
           @click="panel?.close()"
         >
-          <t-icon name="close" size="16px" />
+          <AppIcon name="close" :size="16" />
         </button>
       </div>
 
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

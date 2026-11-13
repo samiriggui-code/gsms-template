@@ -1,6 +1,6 @@
 <template>
   <div
-    class="chat-memory-step"
+    class="chat-memory-step gs-ui"
     :class="variant === 'root'
       ? 'memory-root'
       : ['tree-child', 'memory-step', { 'tree-child-last': isLast }]"
@@ -30,7 +30,7 @@
           :title="t('chat.memoryForget')"
           @click.stop="emit('forget', memory)"
         >
-          <t-icon name="delete" />
+          <AppIcon name="delete" />
         </button>
       </div>
       <p class="memory-hint">{{ t('chat.memoryHint') }}</p>
@@ -40,6 +40,7 @@
 
 <script setup lang="ts">
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 
 type Memory = { id: string; kind: string; content: string }

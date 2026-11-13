@@ -1,15 +1,15 @@
 <template>
-  <button type="button" class="open-page-card" :disabled="!location" :title="actionLabel" @click.stop="activate" @keydown.stop>
+  <button type="button" class="open-page-card gs-ui" :disabled="!location" :title="actionLabel" @click.stop="activate" @keydown.stop>
     <span class="open-page-card__main">
-      <span class="open-page-card__icon" aria-hidden="true"><t-icon :name="icon" size="18px" /></span>
+      <span class="open-page-card__icon" aria-hidden="true"><AppIcon :name="icon" size="18px" /></span>
       <span class="open-page-card__body">
         <span class="open-page-card__title">{{ link.detail || link.label }}</span>
         <span v-if="meta" class="open-page-card__meta">{{ meta }}</span>
       </span>
       <span class="open-page-card__go">
-        <t-icon v-if="canReturn" name="rollback" size="14px" aria-hidden="true" />
+        <AppIcon v-if="canReturn" name="rollback" size="14px" />
         <span>{{ actionLabel }}</span>
-        <t-icon v-if="!canReturn" name="chevron-right" size="14px" aria-hidden="true" />
+        <AppIcon v-if="!canReturn" name="chevron-right" size="14px" />
       </span>
     </span>
     <span v-if="link.note || endpoint || draft" class="open-page-card__extra">
@@ -19,7 +19,7 @@
         <code>{{ endpoint }}</code>
       </span>
       <span v-if="draft" class="open-page-card__hint">
-        <t-icon name="info-circle" />{{ t('agentStream.openPage.draftHint') }}
+        <AppIcon name="info-circle" class="open-page-card__hint-icon" />{{ t('agentStream.openPage.draftHint') }}
       </span>
     </span>
   </button>
@@ -27,6 +27,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAssistantStore } from '@/stores/assistant'
@@ -247,7 +248,7 @@ function activate() {
   gap: 4px;
   color: var(--td-text-color-placeholder);
 
-  .t-icon {
+  .open-page-card__hint-icon {
     flex-shrink: 0;
     margin-top: 3px;
   }

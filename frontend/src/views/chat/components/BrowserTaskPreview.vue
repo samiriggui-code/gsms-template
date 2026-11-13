@@ -1,6 +1,6 @@
 <template>
   <Teleport :to="pipTarget || 'body'" :disabled="!pipTarget">
-    <aside v-if="status.selected" ref="previewElement" class="browser-task-preview"
+    <aside v-if="status.selected" ref="previewElement" class="browser-task-preview gs-ui"
       :class="{ 'is-dragging': dragging, 'is-pip': !!pipTarget, 'needs-help': status.needs_help }"
       :style="pipTarget ? {} : positionStyle" :aria-label="t('localBrowser.preview')">
       <div class="preview-heading" @pointerdown="!pipTarget && startDrag($event)" @pointermove="moveDrag"
@@ -10,20 +10,20 @@
         <button v-if="!(status.needs_help && status.action === 'tab_borrow')" class="preview-popout"
           :disabled="!status.connected || !status.task_id || busy || status.stopping"
           :title="t('localBrowser.locateWindow')" :aria-label="t('localBrowser.locateWindow')"
-          @pointerdown.stop @click="act('focus')"><t-icon name="jump" size="15px" /></button>
+          @pointerdown.stop @click="act('focus')"><AppIcon name="jump" size="15px" /></button>
         <button v-if="pipSupported" class="preview-popout" :disabled="pipOpening"
           :title="t(pipTarget ? 'localBrowser.pipReturn' : 'localBrowser.pipOpen')"
           :aria-label="t(pipTarget ? 'localBrowser.pipReturn' : 'localBrowser.pipOpen')"
-          @pointerdown.stop @click="togglePictureInPicture"><t-icon :name="pipTarget ? 'fullscreen-exit' : 'fullscreen'" size="15px" /></button>
+          @pointerdown.stop @click="togglePictureInPicture"><AppIcon :name="pipTarget ? 'fullscreen-exit' : 'fullscreen'" size="15px" /></button>
       </div>
       <section v-if="status.needs_help" class="preview-handoff" role="status" aria-live="polite">
         <strong>{{ t('localBrowser.needHelp') }}</strong>
         <p v-if="status.help_prompt" class="handoff-prompt">{{ status.help_prompt }}</p>
         <p>{{ t(status.action === 'tab_borrow' ? 'localBrowser.borrowHint' : 'localBrowser.helpHint') }}</p>
-        <t-button v-if="status.action !== 'tab_borrow'" class="handoff-locate" theme="default" variant="outline" size="small"
+        <Button v-if="status.action !== 'tab_borrow'" variant="outline" size="sm" class="handoff-locate"
           :disabled="!status.connected || !status.task_id || busy || status.stopping" @click="act('focus')">
-          <t-icon name="jump" />{{ t('localBrowser.locateWindow') }}
-        </t-button>
+          <AppIcon name="jump" />{{ t('localBrowser.locateWindow') }}
+        </Button>
       </section>
       <button v-if="!(status.needs_help && status.action === 'tab_borrow')" class="preview-image" :class="{ 'is-empty': !preview }"
         :disabled="!status.connected || !status.task_id || busy || status.stopping"
@@ -42,17 +42,19 @@
             :aria-label="t(status.paused ? 'localBrowser.resume' : 'localBrowser.pause')"
             :title="t(status.paused ? 'localBrowser.resume' : 'localBrowser.pauseHint')"
             :disabled="busy || status.stopping" @click="act(status.paused ? 'resume' : 'pause')">
-            <t-icon :name="status.paused ? 'play' : 'pause'" size="14px" />{{ t(status.paused ? 'localBrowser.resumeShort' : 'localBrowser.pauseShort') }}
+            <AppIcon :name="status.paused ? 'play' : 'pause'" size="14px" />{{ t(status.paused ? 'localBrowser.resumeShort' : 'localBrowser.pauseShort') }}
           </button>
           <button v-else class="preview-control" @click="openBrowserSettings">{{ t('localBrowser.settingsTitle') }}</button>
           <button class="preview-control" :title="t('localBrowser.stopHint')" :aria-label="t('localBrowser.stop')"
-            :disabled="busy || status.stopping" @click="act('stop')"><t-icon name="stop" size="14px" />{{ t('localBrowser.stopShort') }}</button>
+            :disabled="busy || status.stopping" @click="act('stop')"><AppIcon name="stop" size="14px" />{{ t('localBrowser.stopShort') }}</button>
         </div>
       </div>
     </aside>
   </Teleport>
 </template>
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { get, post } from '@/utils/request'
@@ -195,7 +197,7 @@ onBeforeUnmount(() => { alive = false; document.removeEventListener('visibilityc
   transition: background-color .16s, color .16s;
 }
 .preview-control { box-sizing: border-box; padding: 4px 8px; border: 1px solid var(--td-component-stroke); font-size: var(--app-text-sm); line-height: 18px; color: var(--td-text-color-primary); }
-.preview-control :deep(.t-icon) { flex-shrink: 0; color: var(--td-text-color-secondary); }
+.preview-control > svg { flex-shrink: 0; color: var(--td-text-color-secondary); }
 .preview-control:not(:disabled):hover, .preview-popout:not(:disabled):hover { background: var(--td-bg-color-container-hover); color: var(--td-text-color-primary); }
 .preview-control:focus-visible, .preview-popout:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 1px; }
 .preview-control:disabled, .preview-popout:disabled { opacity: .4; cursor: default; }

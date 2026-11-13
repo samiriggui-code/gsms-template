@@ -1,10 +1,10 @@
 <template>
-  <div v-if="visible" class="mention-menu" :style="[style, stableHeightStyle]" ref="menuRef" @click.stop>
+  <div v-if="visible" class="mention-menu gs-ui" :style="[style, stableHeightStyle]" ref="menuRef" @click.stop>
     <div class="mention-search">
       <div class="mention-search__box" :class="{ 'is-readonly': !searchable }">
         <span class="mention-search__icon">
-          <t-loading v-if="loading" size="12px" />
-          <t-icon v-else name="search" />
+          <Spinner v-if="loading" class="size-3" />
+          <AppIcon v-else name="search" />
         </span>
         <button
           v-if="currentGroup"
@@ -14,7 +14,7 @@
           @mousedown.prevent
           @click.stop="leaveGroup"
         >
-          <t-icon name="chevron-left" />
+          <AppIcon name="chevron-left" />
           <span>{{ currentGroup.label }}</span>
         </button>
         <input
@@ -49,11 +49,11 @@
           @mouseenter="groupActiveIndex = index"
         >
           <span class="mention-row__icon">
-            <t-icon :name="group.icon" />
+            <AppIcon :name="group.icon" />
           </span>
           <span class="mention-row__name">{{ group.label }}</span>
           <span class="mention-row__meta">{{ formatGroupCount(group) }}</span>
-          <t-icon class="mention-row__arrow" name="chevron-right" />
+          <AppIcon class="mention-row__arrow" name="chevron-right" />
         </button>
         <div v-if="groupRows.length === 0 && !loading" class="empty">
           {{ emptyHint || $t('common.noResult') }}
@@ -74,22 +74,19 @@
               @click.stop="enterGroup(group.type)"
             >
               {{ $t('mentionDetail.viewAll') }}
-              <t-icon name="chevron-right" />
+              <AppIcon name="chevron-right" />
             </button>
           </div>
           <div class="mention-group" :data-group-type="group.type">
-            <t-popup
+            <HoverCard
               v-for="(item, index) in group.visibleItems"
               :key="`${item.type}:${item.id}`"
-              placement="right-start"
-              trigger="hover"
-              :show-arrow="false"
-              :delay="[320, 80]"
-              :disabled="isScrolling"
-              :overlay-class-name="'mention-detail-popup'"
-              :overlay-inner-class-name="'mention-detail-popup-wrap'"
-              @visible-change="(v: boolean) => v && fetchDetail(item)"
+              :open-delay="320"
+              :close-delay="80"
+              :open="detailOpenKey === `${item.type}:${item.id}`"
+              @update:open="(v: boolean) => onDetailOpenChange(item, v)"
             >
+              <HoverCardTrigger as-child>
               <div
                 class="mention-row mention-item"
                 :class="{ active: group.offset + index === activeIndex }"
@@ -97,7 +94,7 @@
                 @mouseenter="$emit('update:activeIndex', group.offset + index)"
               >
                 <span class="mention-row__icon" :class="item.type === 'kb' && item.kbType === 'faq' ? 'faq-icon' : `${item.type}-icon`">
-                  <t-icon :name="itemIcon(item)" />
+                  <AppIcon :name="itemIcon(item)" />
                 </span>
                 <span class="mention-row__name">
                   <template v-for="(part, pi) in highlightParts(item.name)" :key="pi">
@@ -119,12 +116,14 @@
                   class="mention-row__meta mention-row__meta--text"
                 >{{ item.kbName }}</span>
               </div>
-              <template #content>
+              </HoverCardTrigger>
+              <HoverCardContent side="right" align="start" :side-offset="4"
+                class="gs-ui mention-detail-popup mention-detail-popup-wrap w-auto">
                 <div class="mention-detail-content">
                   <!-- 知识库详情 -->
                   <template v-if="item.type === 'kb'">
                     <template v-if="detailCache[item.id]?.loading">
-                      <div class="detail-loading"><t-loading size="small" /></div>
+                      <div class="detail-loading"><Spinner /></div>
                     </template>
                     <template v-else-if="detailCache[item.id]?.error">
                       <div class="detail-error">{{ detailCache[item.id].error }}</div>
@@ -164,7 +163,7 @@
                   <!-- 文件详情 -->
                   <template v-else-if="item.type === 'file'">
                     <template v-if="detailCache[item.id]?.loading">
-                      <div class="detail-loading"><t-loading size="small" /></div>
+                      <div class="detail-loading"><Spinner /></div>
                     </template>
                     <template v-else-if="detailCache[item.id]?.error">
                       <div class="detail-error">{{ detailCache[item.id].error }}</div>
@@ -176,7 +175,7 @@
                       <p v-if="detailCache[item.id].data.description" class="detail-desc">{{ detailCache[item.id].data.description }}</p>
                       <div class="detail-meta">
                         <span v-if="detailCache[item.id].data.knowledge_base_name || item.kbName" class="detail-kb">
-                          <t-icon name="folder" class="detail-icon" />
+                          <AppIcon name="folder" class="detail-icon" />
                           <span class="detail-label">{{ $t('mentionDetail.belongsToKb') }}</span>
                           <span
                             class="detail-value clickable"
@@ -207,7 +206,7 @@
                     <p v-if="item.description" class="detail-desc">{{ item.description }}</p>
                     <div v-if="item.type === 'mcp'" class="detail-meta">
                       <span class="detail-kb">
-                        <t-icon name="tools" class="detail-icon" />
+                        <AppIcon name="tools" class="detail-icon" />
                         <span v-if="item.catalogSynced" class="detail-value">
                           {{ $t('mentionDetail.mcpToolCount', { count: item.toolCount ?? 0 }) }}
                         </span>
@@ -219,7 +218,7 @@
                     </div>
                     <div v-else-if="item.kbName || item.serviceName" class="detail-meta">
                       <span v-if="item.kbName" class="detail-kb">
-                        <t-icon name="folder" class="detail-icon" />
+                        <AppIcon name="folder" class="detail-icon" />
                         <span class="detail-label">{{ $t('mentionDetail.belongsToKb') }}</span>
                         <span
                           class="detail-value clickable"
@@ -229,20 +228,20 @@
                         </span>
                       </span>
                       <span v-if="item.serviceName" class="detail-kb">
-                        <t-icon name="tools" class="detail-icon" />
+                        <AppIcon name="tools" class="detail-icon" />
                         <span class="detail-label">MCP：</span>
                         <span class="detail-value">{{ item.serviceName }}</span>
                       </span>
                     </div>
                   </template>
                 </div>
-              </template>
-            </t-popup>
+              </HoverCardContent>
+            </HoverCard>
           </div>
         </template>
 
         <div v-if="loading && currentGroupType === 'file' && visibleItems.length > 0" class="loading-more">
-          <t-loading size="small" />
+          <Spinner />
         </div>
 
         <div v-if="visibleItems.length === 0" class="empty">
@@ -255,6 +254,9 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { computed, watch, ref, nextTick, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -295,6 +297,8 @@ const listRef = ref<HTMLElement | null>(null);
 const searchInputRef = ref<HTMLInputElement | null>(null);
 const detailCache = ref<Record<string, DetailState>>({});
 const isScrolling = ref(false);
+// Fiche de détail ouverte au survol (une à la fois) ; rien ne s'ouvre pendant le défilement.
+const detailOpenKey = ref('');
 const isComposing = ref(false);
 const currentGroupType = ref<MentionItemType | null>(null);
 const groupActiveIndex = ref(0);
@@ -531,6 +535,21 @@ defineExpose({
   confirmActive,
   leaveGroup,
   enterActiveGroup,
+});
+
+const onDetailOpenChange = (item: MentionItem, open: boolean) => {
+  const key = `${item.type}:${item.id}`;
+  if (!open) {
+    if (detailOpenKey.value === key) detailOpenKey.value = '';
+    return;
+  }
+  if (isScrolling.value) return;
+  detailOpenKey.value = key;
+  fetchDetail(item);
+};
+
+watch(isScrolling, (scrolling) => {
+  if (scrolling) detailOpenKey.value = '';
 });
 
 const fetchDetail = (item: MentionItem) => {
@@ -899,7 +918,7 @@ const scrollToRow = (index: number) => {
 
 <style>
 /* 详情浮层在 Teleport 中，需全局样式 */
-.mention-detail-popup-wrap.t-popup__content {
+.mention-detail-popup-wrap {
   min-width: 220px;
   max-width: 280px;
   padding: 10px 12px;

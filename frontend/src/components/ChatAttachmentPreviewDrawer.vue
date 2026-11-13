@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import DocumentPreview from '@/components/document-preview.vue'
 import { useChatAttachmentPreviewDrawer } from '@/composables/useChatAttachmentPreviewDrawer'
@@ -78,6 +80,14 @@ function onWindowResize() {
   mainDrawerWidth.value = clampMainDrawerWidth(mainDrawerWidth.value)
 }
 
+/** Un clic sur la poignée de largeur (hors du tiroir) ne le ferme pas. */
+function onInteractOutside(e: Event) {
+  const target = (e as CustomEvent<{ originalEvent?: Event }>).detail?.originalEvent?.target ?? e.target
+  if (target instanceof Element && target.closest('.chat-attachment-drawer-resize-handle, .chat-attachment-drawer-resize-overlay')) {
+    e.preventDefault()
+  }
+}
+
 function close() {
   drawer?.close()
 }
@@ -113,28 +123,27 @@ onUnmounted(() => {
     </div>
   </teleport>
 
-  <t-drawer
-    :visible="visible"
-    :z-index="2000"
-    :size="`${mainDrawerWidth}px`"
-    attach="body"
-    :close-btn="true"
-    :footer="false"
-    :class="['chat-attachment-preview-drawer', { 'chat-attachment-preview-drawer--resizing': mainDrawerResizing }]"
-    @close="close"
+  <Sheet :open="visible" @update:open="(open: boolean) => { if (!open) close() }">
+  <SheetContent
+    side="right"
+    :class="['gs-ui chat-attachment-preview-drawer max-w-[100vw] gap-0 p-0 sm:max-w-[100vw]', { 'chat-attachment-preview-drawer--resizing': mainDrawerResizing }]"
+    :style="{ width: `min(${mainDrawerWidth}px, 100vw)` }"
+    @interact-outside="onInteractOutside"
   >
-    <template #header>
+    <SheetHeader class="chat-attachment-preview-drawer__header">
+      <SheetTitle class="sr-only">{{ target?.fileName || '' }}</SheetTitle>
+      <SheetDescription class="sr-only">{{ target?.fileName || '' }}</SheetDescription>
       <div class="chat-attachment-drawer-header">
         <div class="chat-attachment-drawer-header-icon">
-          <t-icon name="file" />
+          <AppIcon name="file" />
         </div>
         <div class="chat-attachment-drawer-header-text">
           <div class="chat-attachment-drawer-header-title">{{ target?.fileName || '' }}</div>
         </div>
       </div>
-    </template>
+    </SheetHeader>
 
-    <section v-if="target" class="chat-attachment-drawer-body">
+    <section v-if="target" class="chat-attachment-drawer-body chat-attachment-preview-drawer__body">
       <DocumentPreview
         :session-id="target.sessionId"
         :attachment-id="target.attachmentId"
@@ -144,14 +153,11 @@ onUnmounted(() => {
         fill-height
       />
     </section>
-  </t-drawer>
+  </SheetContent>
+  </Sheet>
 </template>
 
 <style scoped lang="less">
-:deep(.t-drawer__header) {
-  font-weight: normal;
-}
-
 .chat-attachment-drawer-header {
   display: flex;
   align-items: center;
@@ -199,7 +205,7 @@ onUnmounted(() => {
 .chat-attachment-drawer-resize-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2001;
+  z-index: 3001;
   cursor: col-resize;
 }
 
@@ -211,7 +217,7 @@ onUnmounted(() => {
   margin-left: -6px;
   // Its inline right is the drawer width; a docked assistant panel adds to it.
   margin-right: var(--assistant-dock-width, 0px);
-  z-index: 2002;
+  z-index: 3002;
   cursor: col-resize;
   display: flex;
   align-items: center;
@@ -235,41 +241,33 @@ onUnmounted(() => {
 </style>
 
 <style lang="less">
-.t-drawer.chat-attachment-preview-drawer {
-  .t-drawer__content-wrapper,
-  .t-drawer__content {
-    height: 100%;
-  }
-
-  .t-drawer__header {
+/* Tiroir téléporté dans body : styles globaux. */
+.chat-attachment-preview-drawer {
+  .chat-attachment-preview-drawer__header {
+    flex-direction: row;
+    align-items: center;
     height: var(--app-chat-header-height);
     min-height: var(--app-chat-header-height);
     padding: 0 12px;
     border-bottom: 1px solid var(--td-component-stroke);
     flex-shrink: 0;
+    gap: 0;
   }
 
-  .t-drawer__close-btn {
-    top: calc((var(--app-chat-header-height) - 28px) / 2);
-    width: 28px;
-    height: 28px;
+  > button:last-child {
+    top: calc((var(--app-chat-header-height) - 16px) / 2);
+    right: 14px;
   }
 
-  .t-drawer__body {
-    flex: 1;
-    min-height: 0;
+  .chat-attachment-preview-drawer__body {
     padding: 12px 16px 16px;
-    display: flex;
-    flex-direction: column;
     overflow: hidden;
   }
 }
 
-.t-drawer.chat-attachment-preview-drawer--resizing .t-drawer__content {
+.chat-attachment-preview-drawer--resizing {
   transition: none !important;
-}
 
-.t-drawer.chat-attachment-preview-drawer--resizing {
   .chat-attachment-drawer-body,
   .document-preview,
   iframe,

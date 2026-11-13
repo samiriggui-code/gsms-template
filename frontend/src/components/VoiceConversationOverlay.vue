@@ -2,7 +2,7 @@
   <Teleport to="body">
     <!-- Paused for an approval: the overlay steps aside so the card in the
          chat can be answered by hand. Never answered by voice. -->
-    <div v-if="active && paused" class="voice-pill" role="status" data-testid="voice-conversation-paused">
+    <div v-if="active && paused" class="voice-pill gs-ui" role="status" data-testid="voice-conversation-paused">
       <span class="voice-pill__icon" aria-hidden="true">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" /></svg>
@@ -14,34 +14,34 @@
         {{ $t('voice.conversation.resume') }}
       </button>
       <button type="button" class="voice-pill__close" :aria-label="$t('voice.conversation.end')" @click="close">
-        <t-icon name="close" size="18px" />
+        <AppIcon name="close" size="18px" />
       </button>
     </div>
 
-    <div v-else-if="active" class="voice-overlay" role="dialog" aria-modal="true"
+    <div v-else-if="active" class="voice-overlay gs-ui" role="dialog" aria-modal="true"
       :aria-label="$t('voice.conversation.title')" data-testid="voice-conversation-overlay"
       :data-state="machine.state" :style="{ '--voice-level': level.toFixed(3) }">
       <header class="voice-overlay__top">
         <span class="voice-overlay__title">{{ $t('voice.conversation.title') }}</span>
         <button ref="closeRef" type="button" class="voice-round voice-round--ghost"
           :aria-label="$t('voice.conversation.backToText')" @click="close">
-          <t-icon name="chevron-down" size="22px" />
+          <AppIcon name="chevron-down" size="22px" />
         </button>
       </header>
 
       <main class="voice-overlay__stage">
         <template v-if="machine.state === 'error'">
           <div class="voice-error" role="alert">
-            <t-icon :name="errorIcon" size="40px" class="voice-error__icon" />
+            <AppIcon :name="errorIcon" size="40px" class="voice-error__icon" />
             <p class="voice-error__title">{{ errorMessage }}</p>
             <p v-if="errorDetail" class="voice-error__detail">{{ errorDetail }}</p>
             <div class="voice-error__actions">
-              <t-button v-if="canRetry" theme="primary" shape="round" @click="tapOrb">
+              <Button v-if="canRetry" class="rounded-full" @click="tapOrb">
                 {{ $t('voice.conversation.retry') }}
-              </t-button>
-              <t-button variant="outline" shape="round" @click="close">
+              </Button>
+              <Button variant="outline" class="rounded-full" @click="close">
                 {{ $t('voice.conversation.backToText') }}
-              </t-button>
+              </Button>
             </div>
           </div>
         </template>
@@ -74,7 +74,7 @@
         </button>
         <button type="button" class="voice-round voice-round--end" :aria-label="$t('voice.conversation.end')"
           data-testid="voice-conversation-end" @click="close">
-          <t-icon name="close" size="24px" />
+          <AppIcon name="close" size="24px" />
         </button>
       </footer>
     </div>
@@ -82,6 +82,8 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useVoiceConversation, type VoiceScope } from '@/composables/useVoiceConversation'

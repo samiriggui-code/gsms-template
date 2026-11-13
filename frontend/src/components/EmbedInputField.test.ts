@@ -6,9 +6,12 @@ import { runInNewContext } from 'node:vm'
 import test from 'node:test'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
-import { createRenderer, defineComponent, h, nextTick } from 'vue'
+import * as vue from 'vue'
+import { createRenderer, nextTick } from 'vue'
+import { shadcnRenderStubs } from '../test-utils/shadcnRenderStubs.ts'
 
 const require = createRequire(import.meta.url)
+const renderStubs = shadcnRenderStubs(vue)
 const filename = fileURLToPath(new URL('./EmbedInputField.vue', import.meta.url))
 const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename })
 const compiled = ts.transpileModule(compileScript(descriptor, {
@@ -32,6 +35,8 @@ async function fixture(showFileUploadToggle = true) {
       if (name === '@/utils/embedToast') return { embedToast: (message: string) => alerts.push(message) }
       if (name === '@/utils/embedFile') return require('../utils/embedFile.ts')
       if (name.endsWith('.svg')) return 'send.svg'
+      const stub = renderStubs.resolve(name)
+      if (stub) return stub
       throw new Error(`Unexpected import: ${name}`)
     },
   })
@@ -49,9 +54,6 @@ async function fixture(showFileUploadToggle = true) {
       args[3]?.()
     },
   })
-  app.component('t-textarea', defineComponent({ props: ['modelValue'], setup: (props, { attrs }) => () => h('textarea', { ...attrs, value: props.modelValue }) }))
-  app.component('t-icon', { render: () => null })
-  app.component('t-tooltip', defineComponent({ props: ['placement', 'content'], setup: (_props, { slots }) => () => slots.default?.() }))
   const root = node('root')
   app.mount(root)
   await nextTick(); await nextTick()

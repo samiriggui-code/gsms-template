@@ -1,42 +1,57 @@
 <template>
-  <span v-if="enabled" class="answer-feedback">
-    <t-tooltip :content="current?.rating === FEEDBACK_UP ? t('answerFeedback.remove') : t('answerFeedback.up')">
-      <t-button size="small" variant="outline" shape="round" :class="{ 'is-active': current?.rating === FEEDBACK_UP }"
+  <span v-if="enabled" class="answer-feedback gs-ui">
+    <GsTooltip :content="current?.rating === FEEDBACK_UP ? t('answerFeedback.remove') : t('answerFeedback.up')">
+      <Button variant="outline" size="xs" class="rounded-full" :class="{ 'is-active': current?.rating === FEEDBACK_UP }"
         :aria-label="t('answerFeedback.up')" :aria-pressed="current?.rating === FEEDBACK_UP" :disabled="busy"
         @click.stop="toggleUp">
         <ChatActionIcon name="thumb-up" />
-      </t-button>
-    </t-tooltip>
-    <t-tooltip :content="t('answerFeedback.down')">
-      <t-button size="small" variant="outline" shape="round" :class="{ 'is-active': current?.rating === FEEDBACK_DOWN }"
+      </Button>
+    </GsTooltip>
+    <GsTooltip :content="t('answerFeedback.down')">
+      <Button variant="outline" size="xs" class="rounded-full" :class="{ 'is-active': current?.rating === FEEDBACK_DOWN }"
         :aria-label="t('answerFeedback.down')" :aria-pressed="current?.rating === FEEDBACK_DOWN" :disabled="busy"
         @click.stop="openDown">
         <ChatActionIcon name="thumb-down" />
-      </t-button>
-    </t-tooltip>
-    <t-dialog v-model:visible="dialogVisible" :header="t('answerFeedback.dialogTitle')" width="560px"
-      :confirm-btn="{ content: t('answerFeedback.send'), loading: busy }" :cancel-btn="t('answerFeedback.cancel')"
-      attach="body" destroy-on-close @confirm="sendDown">
-      <div class="answer-feedback__form">
-        <label>{{ t('answerFeedback.commentLabel') }}</label>
-        <t-textarea v-model="comment" :maxlength="MAX_FEEDBACK_COMMENT" :autosize="{ minRows: 2, maxRows: 5 }"
-          :placeholder="t('answerFeedback.commentPlaceholder')" />
-        <label>{{ t('answerFeedback.correctedLabel') }}</label>
-        <t-textarea v-model="corrected" :maxlength="MAX_FEEDBACK_ANSWER" :autosize="{ minRows: 3, maxRows: 10 }"
-          :placeholder="t('answerFeedback.correctedPlaceholder')" />
-        <p class="answer-feedback__hint">{{ t('answerFeedback.correctedHint') }}</p>
-        <t-button v-if="current?.rating === FEEDBACK_DOWN" variant="text" theme="danger" size="small"
-          :disabled="busy" @click="removeRating">
-          {{ t('answerFeedback.remove') }}
-        </t-button>
-      </div>
-    </t-dialog>
+      </Button>
+    </GsTooltip>
+    <Dialog v-model:open="dialogVisible">
+      <DialogContent class="gs-ui sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>{{ t('answerFeedback.dialogTitle') }}</DialogTitle>
+        </DialogHeader>
+        <div class="answer-feedback__form">
+          <label>{{ t('answerFeedback.commentLabel') }}</label>
+          <Textarea v-model="comment" :maxlength="MAX_FEEDBACK_COMMENT" rows="2"
+            :placeholder="t('answerFeedback.commentPlaceholder')" class="max-h-[126px]" />
+          <label>{{ t('answerFeedback.correctedLabel') }}</label>
+          <Textarea v-model="corrected" :maxlength="MAX_FEEDBACK_ANSWER" rows="3"
+            :placeholder="t('answerFeedback.correctedPlaceholder')" class="max-h-[236px]" />
+          <p class="answer-feedback__hint">{{ t('answerFeedback.correctedHint') }}</p>
+          <Button v-if="current?.rating === FEEDBACK_DOWN" variant="ghost" size="sm"
+            class="self-start text-destructive hover:text-destructive" :disabled="busy" @click="removeRating">
+            {{ t('answerFeedback.remove') }}
+          </Button>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="dialogVisible = false">{{ t('answerFeedback.cancel') }}</Button>
+          <Button :disabled="busy" @click="sendDown">
+            <Spinner v-if="busy" />
+            {{ t('answerFeedback.send') }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </span>
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Textarea } from '@/components/ui/textarea'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
 import { computed, onMounted, ref, watch } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import ChatActionIcon from '@/components/ChatActionIcon.vue'
 import { useAnswerFeedback } from '@/composables/useAnswerFeedback'
@@ -63,7 +78,7 @@ onMounted(load)
 watch(() => props.sessionId, load)
 
 const fail = (error: any) => {
-  MessagePlugin.error(t('answerFeedback.failed', { message: error?.message || '' }))
+  toast.error(t('answerFeedback.failed', { message: error?.message || '' }))
 }
 
 const toggleUp = async () => {
@@ -73,7 +88,7 @@ const toggleUp = async () => {
       await feedback.remove(props.messageId)
     } else {
       await feedback.rate(props.messageId, { rating: FEEDBACK_UP })
-      MessagePlugin.success(t('answerFeedback.saved'))
+      toast.success(t('answerFeedback.saved'))
     }
   } catch (error: any) {
     fail(error)
@@ -96,7 +111,7 @@ const sendDown = async () => {
       rating: FEEDBACK_DOWN, comment: comment.value.trim(), corrected_answer: corrected.value.trim(),
     })
     dialogVisible.value = false
-    MessagePlugin.success(t('answerFeedback.saved'))
+    toast.success(t('answerFeedback.saved'))
   } catch (error: any) {
     fail(error)
   } finally {
@@ -109,7 +124,7 @@ const removeRating = async () => {
   try {
     await feedback.remove(props.messageId)
     dialogVisible.value = false
-    MessagePlugin.success(t('answerFeedback.removed'))
+    toast.success(t('answerFeedback.removed'))
   } catch (error: any) {
     fail(error)
   } finally {

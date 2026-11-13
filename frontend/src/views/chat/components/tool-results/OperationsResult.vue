@@ -1,7 +1,7 @@
 <template>
   <div class="catalog-result">
-    <div v-if="plainError" class="catalog-error" role="alert">
-      <t-icon name="error-circle" />
+    <div v-if="plainError" class="catalog-error gs-ui" role="alert">
+      <AppIcon name="error-circle" />
       <pre>{{ plainError }}</pre>
     </div>
 
@@ -69,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue';
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {

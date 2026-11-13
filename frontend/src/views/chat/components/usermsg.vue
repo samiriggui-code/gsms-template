@@ -1,13 +1,13 @@
 <template>
-    <div class="user_msg_container" ref="containerRef" :class="{ 'is-embedded': embeddedMode, 'is-actions-pinned': rewindConfirmOpen }">
+    <div class="user_msg_container gs-ui" ref="containerRef" :class="{ 'is-embedded': embeddedMode, 'is-actions-pinned': rewindConfirmOpen }">
         <!-- 显示@的知识库和文件 -->
         <div v-if="mentioned_items && mentioned_items.length > 0" class="mentioned_items">
             <span v-for="item in mentioned_items" :key="item.id" class="mentioned_tag" :class="[
                 mentionTagClass(item)
             ]">
                 <span class="tag_icon">
-                    <t-icon v-if="item.type === 'kb'" :name="item.kb_type === 'faq' ? 'chat-bubble-help' : 'folder'" />
-                    <t-icon v-else :name="mentionTagIcon(item)" />
+                    <AppIcon v-if="item.type === 'kb'" :name="item.kb_type === 'faq' ? 'chat-bubble-help' : 'folder'" />
+                    <AppIcon v-else :name="mentionTagIcon(item)" />
                 </span>
                 <span class="tag_name">{{ item.name }}</span>
             </span>
@@ -38,48 +38,35 @@
                 {{ timestamp.kind === 'today' ? timestamp.time : fullTimestamp }}
             </time>
             <div v-if="content || canFork || canRewind" class="user_msg_actions">
-                <t-tooltip v-if="content" :content="t('agent.copy')">
+                <GsTooltip v-if="content" :content="t('agent.copy')">
                     <button type="button" class="user_msg_action" :aria-label="t('agent.copy')" @click="handleCopy">
                         <ChatActionIcon name="copy" />
                     </button>
-                </t-tooltip>
-                <t-tooltip v-if="canFork" :content="forkTooltip">
+                </GsTooltip>
+                <GsTooltip v-if="canFork" :content="forkTooltip">
                     <button type="button" class="user_msg_action" :aria-label="forkTooltip" @click="emit('fork', messageId)">
                         <ChatActionIcon name="git-branch" />
                     </button>
-                </t-tooltip>
-                <t-popconfirm
-                    v-if="canRewind"
-                    :confirm-btn="{ content: t('chat.rewind.confirmButton'), theme: 'danger', size: 'small' }"
-                    :cancel-btn="{ content: t('chat.rewind.cancelButton'), size: 'small' }"
-                    theme="warning"
-                    placement="top"
-                    :show-arrow="false"
-                    overlay-class-name="wk-popover chat-rewind-popconfirm"
-                    @visible-change="(visible) => (rewindConfirmOpen = visible)"
-                    @confirm="emit('rewind', messageId)"
-                >
-                    <template #content>
-                        <div class="chat-rewind-confirm__title">{{ t('chat.rewind.confirmTitle') }}</div>
-                        <div class="chat-rewind-confirm__body">{{ t('chat.rewind.confirmBody') }}</div>
-                    </template>
-                    <t-tooltip :content="rewindTooltip">
-                        <button type="button" class="user_msg_action" :class="{ 'is-active': rewindConfirmOpen }" :aria-label="rewindTooltip" @click.stop>
-                            <ChatActionIcon name="rollback" />
-                        </button>
-                    </t-tooltip>
-                </t-popconfirm>
+                </GsTooltip>
+                <GsTooltip v-if="canRewind" :content="rewindTooltip">
+                    <button type="button" class="user_msg_action" :class="{ 'is-active': rewindConfirmOpen }" :aria-label="rewindTooltip" @click.stop="confirmRewind">
+                        <ChatActionIcon name="rollback" />
+                    </button>
+                </GsTooltip>
             </div>
         </div>
         <div v-if="steerFailed" class="steer-failure" role="status">
             <span>{{ t('input.messages.steerFailed') }}</span>
-            <t-tooltip :content="t('input.steerRetry')"><button type="button" :aria-label="t('input.steerRetry')" @click="emit('retry-steer')"><t-icon name="refresh" /></button></t-tooltip>
-            <t-tooltip :content="t('common.remove')"><button type="button" :aria-label="t('common.remove')" @click="emit('remove-steer')"><t-icon name="close" /></button></t-tooltip>
+            <GsTooltip :content="t('input.steerRetry')"><button type="button" :aria-label="t('input.steerRetry')" @click="emit('retry-steer')"><AppIcon name="refresh" /></button></GsTooltip>
+            <GsTooltip :content="t('common.remove')"><button type="button" :aria-label="t('common.remove')" @click="emit('remove-steer')"><AppIcon name="close" /></button></GsTooltip>
         </div>
         <picturePreview :reviewImg="reviewImg" :reviewUrl="reviewUrl" @closePreImg="closePreImg" />
     </div>
 </template>
 <script setup>
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { confirmDialog } from '@/lib/confirm'
 import { computed, ref, watch, onMounted, nextTick } from "vue";
 import { hydrateProtectedFileImages } from '@/utils/security';
 import picturePreview from '@/components/picture-preview.vue';
@@ -167,6 +154,22 @@ const fullTimestamp = computed(() => formatMessageTimestamp(props.createdAt));
 const handleCopy = () => copyWithToast(props.content, 'common.copySuccess', 'common.copyFailed');
 const rewindTooltip = computed(() => t('chat.rewind.tooltip'));
 const rewindConfirmOpen = ref(false);
+// Confirmation du retour arrière : les actions restent épinglées tant que la boîte est ouverte.
+const confirmRewind = async () => {
+    rewindConfirmOpen.value = true;
+    try {
+        const ok = await confirmDialog({
+            title: t('chat.rewind.confirmTitle'),
+            body: t('chat.rewind.confirmBody'),
+            confirmText: t('chat.rewind.confirmButton'),
+            cancelText: t('chat.rewind.cancelButton'),
+            destructive: true,
+        });
+        if (ok) emit('rewind', props.messageId);
+    } finally {
+        rewindConfirmOpen.value = false;
+    }
+};
 
 const attachmentPreviewDrawer = useChatAttachmentPreviewDrawer();
 

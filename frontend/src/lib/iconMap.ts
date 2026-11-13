@@ -21,7 +21,8 @@ import {
   LayoutGrid as Grid, AppWindow, ZoomIn, ZoomOut, Bot, Package, Zap, Bookmark, ListChecks,
   SquareCheck, Columns2, Database, FileCode, FileSpreadsheet, ClipboardPaste, FileType, Presentation,
   FolderSymlink, Layers, Camera, Store, Sun, Bold, Italic, Strikethrough, Wallet, Building2,
-  UserCheck, Headset, Gauge, Library, Hammer, Text, WrapText,
+  UserCheck, Headset, Gauge, Library, Hammer, Text, WrapText, Play, Pause, Maximize, Minimize,
+  Minus, Mic, WifiOff,
 } from '@lucide/vue'
 
 export const ICON_MAP: Record<string, Component> = {
@@ -55,9 +56,10 @@ export const ICON_MAP: Record<string, Component> = {
   tools: Wrench, 'tree-list': Network, upload: Upload, user: User, 'user-add': UserPlus,
   'user-circle': CircleUser, 'user-clear': UserX, usergroup: Users, 'usergroup-add': UserPlus,
   video: Video, 'view-list': List, 'view-module': Grid, window: AppWindow, 'zoom-in': ZoomIn,
-  'zoom-out': ZoomOut,
+  'zoom-out': ZoomOut, play: Play, pause: Pause, fullscreen: Maximize, 'fullscreen-exit': Minimize,
+  remove: Minus, microphone: Mic, 'wifi-off': WifiOff,
   // noms propres à GsKnora (menus, outils)
-  agent: Bot, artifact: Package, assistant: Sparkles, automation: Zap, 'book-open': BookOpen,
+  agent: Bot, robot: Bot, artifact: Package, assistant: Sparkles, automation: Zap, 'book-open': BookOpen,
   bookmark: Bookmark, bulletpoint: ListChecks, 'check-rectangle': SquareCheck, 'column-layout': Columns2,
   'data-base': Database, 'file-code': FileCode, 'file-excel': FileSpreadsheet, 'file-paste': ClipboardPaste,
   'file-pdf': FileType, 'file-powerpoint': Presentation, 'file-word': FileText, 'folder-shared': FolderSymlink,

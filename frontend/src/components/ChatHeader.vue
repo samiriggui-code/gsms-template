@@ -1,5 +1,5 @@
 <template>
-  <header class="chat-header">
+  <header class="chat-header gs-ui">
     <form
       v-if="titleEditing"
       class="chat-header__edit"
@@ -23,7 +23,7 @@
       :title="displayTitle"
       @dblclick="startTitleEdit"
     >
-      <t-icon v-if="session?.is_pinned" name="pin" size="12px" class="chat-header__pin" />
+      <AppIcon v-if="session?.is_pinned" name="pin" size="12px" class="chat-header__pin" />
       <span ref="titleTextRef" class="chat-header__title-text">{{ displayTitle }}</span>
     </h1>
     <router-link
@@ -32,54 +32,47 @@
       :to="`/platform/automations/${encodeURIComponent(automation.id)}`"
       :title="t('chatHeader.automationOpen', { name: automation.name })"
     >
-      <t-icon name="time" size="12px" />
+      <AppIcon name="time" size="12px" />
       <span>{{ automation.name }}</span>
     </router-link>
     <span
       v-else-if="!titleEditing && session?.kind === 'automation'"
       class="chat-header__automation"
     >
-      <t-icon name="time" size="12px" />
+      <AppIcon name="time" size="12px" />
       <span>{{ t('chatHeader.automationTask') }}</span>
     </span>
-    <t-popup
-      v-if="!titleEditing"
-      v-model:visible="menuVisible"
-      :overlay-class-name="menuOverlayClass"
-      trigger="click"
-      destroy-on-close
-      placement="bottom-left"
-      :disabled="!session || Boolean(busyAction)"
-      @visible-change="onMenuVisibleChange"
-    >
-      <button
-        type="button"
-        class="chat-header__menu-btn"
-        :class="{ 'is-loading': Boolean(busyAction) }"
-        :disabled="!session || Boolean(busyAction)"
-        :aria-label="t('chatHeader.moreActions')"
-        @click.stop
-      >
-        <t-icon v-if="busyAction" name="loading" size="14px" class="chat-header__menu-loading" />
-        <t-icon v-else name="ellipsis" size="16px" />
-      </button>
-      <template #content>
+    <Popover v-if="!titleEditing" v-model:open="menuVisible" @update:open="onMenuVisibleChange">
+      <PopoverTrigger as-child>
+        <button
+          type="button"
+          class="chat-header__menu-btn"
+          :class="{ 'is-loading': Boolean(busyAction) }"
+          :disabled="!session || Boolean(busyAction)"
+          :aria-label="t('chatHeader.moreActions')"
+          @click.stop
+        >
+          <AppIcon v-if="busyAction" name="loading" size="14px" class="chat-header__menu-loading" />
+          <AppIcon v-else name="ellipsis" size="16px" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="start" :class="menuOverlayClass">
         <div class="card-menu" @click.stop>
           <template v-if="menuMode === 'menu'">
             <button type="button" class="card-menu-item" @click="onMenuAction('rename')">
-              <t-icon class="icon" name="edit-1" />
+              <AppIcon class="icon" name="edit-1" />
               <span>{{ t('menu.renameSession') }}</span>
             </button>
             <button type="button" class="card-menu-item" @click="enterGrantsMode">
-              <t-icon class="icon" name="lock-on" />
+              <AppIcon class="icon" name="lock-on" />
               <span>{{ t('chatHeader.grants.menu') }}</span>
             </button>
             <button type="button" class="card-menu-item" @click="onMenuAction('copyMarkdown')">
-              <t-icon class="icon" name="file-copy" />
+              <AppIcon class="icon" name="file-copy" />
               <span>{{ t('chatHeader.copyMarkdown') }}</span>
             </button>
             <button type="button" class="card-menu-item danger" @click="enterConfirmMode('delete')">
-              <t-icon class="icon" name="delete" />
+              <AppIcon class="icon" name="delete" />
               <span>{{ t('chatHeader.deleteSession') }}</span>
             </button>
           </template>
@@ -87,7 +80,7 @@
           <div v-else-if="menuMode === 'grants'" class="chat-header-confirm">
             <div class="chat-header-confirm__title">{{ t('chatHeader.grants.menu') }}</div>
             <div class="chat-header-confirm__body">{{ t('chatHeader.grants.description') }}</div>
-            <t-loading v-if="grantsLoading" size="small" />
+            <Spinner v-if="grantsLoading" />
             <div v-else-if="!grants.length" class="chat-header-grants__empty">{{ t('chatHeader.grants.empty') }}</div>
             <ul v-else class="chat-header-grants">
               <li v-for="grant in grants" :key="grant.id" class="chat-header-grants__item">
@@ -127,15 +120,18 @@
             </div>
           </div>
         </div>
-      </template>
-    </t-popup>
+      </PopoverContent>
+    </Popover>
   </header>
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
 import { copyToClipboard } from '@/utils/clipboard'
 import { getMessageList } from '@/api/chat'
 import { getAutomationBySession } from '@/api/automation'
@@ -189,7 +185,9 @@ watch(() => [props.session?.id, props.session?.kind] as const, async ([id, kind]
 const titleTextRef = ref<HTMLElement | null>(null)
 useSessionTitleMotion(titleTextRef, () => props.session?.id, () => displayTitle.value)
 const menuOverlayClass = computed(() => (
-  menuMode.value === 'menu' ? 'card-more chat-header-menu-popup' : 'card-more chat-header-menu-popup is-confirm'
+  menuMode.value === 'menu'
+    ? 'gs-ui card-more chat-header-menu-popup w-auto min-w-[148px] rounded-lg p-1'
+    : 'gs-ui card-more chat-header-menu-popup is-confirm w-[260px] rounded-lg p-3'
 ))
 
 function onMenuVisibleChange(visible: boolean): void {
@@ -213,7 +211,7 @@ async function enterGrantsMode(): Promise<void> {
   try {
     grants.value = await listAgentGrants(session.id)
   } catch {
-    MessagePlugin.error(t('chatHeader.grants.loadFailed'))
+    toast.error(t('chatHeader.grants.loadFailed'))
   } finally {
     grantsLoading.value = false
   }
@@ -225,9 +223,9 @@ async function revokeGrant(grant: AgentGrant): Promise<void> {
   try {
     await revokeAgentGrant(grant.id)
     grants.value = grants.value.filter((g) => g.id !== grant.id)
-    MessagePlugin.success(t('chatHeader.grants.revoked'))
+    toast.success(t('chatHeader.grants.revoked'))
   } catch {
-    MessagePlugin.error(t('chatHeader.grants.revokeFailed'))
+    toast.error(t('chatHeader.grants.revokeFailed'))
   } finally {
     revokingId.value = ''
   }
@@ -287,9 +285,9 @@ async function submitTitleEdit(): Promise<void> {
   busyAction.value = 'rename'
   try {
     await renameSession(session.id, title, session.description || '')
-    MessagePlugin.success(t('menu.renameSessionSuccess'))
+    toast.success(t('menu.renameSessionSuccess'))
   } catch {
-    MessagePlugin.error(t('menu.renameSessionFailed'))
+    toast.error(t('menu.renameSessionFailed'))
   } finally {
     busyAction.value = ''
   }
@@ -325,9 +323,9 @@ async function copyMarkdown(): Promise<void> {
       },
     })
     await copyText(markdown)
-    MessagePlugin.success(t('chatHeader.markdownCopied'))
+    toast.success(t('chatHeader.markdownCopied'))
   } catch {
-    MessagePlugin.error(t('chatHeader.markdownCopyFailed'))
+    toast.error(t('chatHeader.markdownCopyFailed'))
   } finally {
     busyAction.value = ''
   }
@@ -341,9 +339,9 @@ async function submitDeleteSession(): Promise<void> {
     await removeSession(session.id)
     menuVisible.value = false
     menuMode.value = 'menu'
-    MessagePlugin.success(t('chatHeader.deleteSuccess'))
+    toast.success(t('chatHeader.deleteSuccess'))
   } catch {
-    MessagePlugin.error(t('chat.deleteSessionFailed'))
+    toast.error(t('chat.deleteSessionFailed'))
   } finally {
     busyAction.value = ''
   }
@@ -484,12 +482,6 @@ async function submitDeleteSession(): Promise<void> {
 </style>
 
 <style lang="less">
-.card-more.chat-header-menu-popup.is-confirm .t-popup__content {
-  padding: 12px !important;
-  width: 260px !important;
-  min-width: 260px !important;
-}
-
 .chat-header-confirm {
   display: flex;
   flex-direction: column;

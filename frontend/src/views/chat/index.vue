@@ -10,7 +10,7 @@
         <div v-if="!embeddedMode" class="chat-topbar">
             <ChatHeader :session="currentSession" />
             <div v-if="!sandboxPanel.visible.value" class="sandbox-header-toggle">
-                <t-tooltip placement="bottom">
+                <GsTooltip side="bottom">
                     <template #content>{{ t('chatHeader.toggleSandboxPanel') }}</template>
                     <button type="button" class="sandbox-header-toggle__btn"
                         :aria-label="t('chatHeader.toggleSandboxPanel')" @click="sandboxPanel.open()">
@@ -22,7 +22,7 @@
                                 stroke-linecap="round" />
                         </svg>
                     </button>
-                </t-tooltip>
+                </GsTooltip>
             </div>
         </div>
         <ChildAgentTabBar v-if="!inheritedChildTabs && childTabs.tabs.value.length" :tabs="childTabs.tabs.value"
@@ -34,20 +34,16 @@
                         <!-- 消息列表骨架屏 -->
                         <div v-if="historyLoading && messagesList.length === 0" class="msg-skeleton-list">
                             <div class="msg-skeleton msg-skeleton-user">
-                                <t-skeleton animation="gradient"
-                                    :row-col="[{ width: '45%', height: '36px', type: 'rect' }]" />
+                                <Skeleton class="h-4 w-full" />
                             </div>
                             <div class="msg-skeleton msg-skeleton-bot">
-                                <t-skeleton animation="gradient"
-                                    :row-col="[{ width: '80%', height: '16px' }, { width: '100%', height: '16px' }, { width: '60%', height: '16px' }]" />
+                                <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
                             </div>
                             <div class="msg-skeleton msg-skeleton-user">
-                                <t-skeleton animation="gradient"
-                                    :row-col="[{ width: '35%', height: '36px', type: 'rect' }]" />
+                                <Skeleton class="h-4 w-full" />
                             </div>
                             <div class="msg-skeleton msg-skeleton-bot">
-                                <t-skeleton animation="gradient"
-                                    :row-col="[{ width: '70%', height: '16px' }, { width: '90%', height: '16px' }]" />
+                                <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
                             </div>
                         </div>
                         <!-- 推荐问题卡片 - 仅在新会话（无消息）时展示 -->
@@ -57,13 +53,11 @@
                             <!-- 骨架屏占位 -->
                             <div v-if="suggestedQuestionsLoading && suggestedQuestions.length === 0"
                                 class="suggested-questions-inner">
-                                <div class="suggested-questions-title"><t-skeleton animation="gradient"
-                                        :row-col="[{ width: '120px', height: '14px' }]" /></div>
+                                <div class="suggested-questions-title"><Skeleton class="h-4 w-full" /></div>
                                 <div class="suggested-questions-grid">
                                     <div v-for="n in 6" :key="'sq-skel-' + n"
                                         class="suggested-question-card sq-card-skeleton">
-                                        <t-skeleton animation="gradient"
-                                            :row-col="[{ width: '100%', height: '14px', type: 'rect' }]" />
+                                        <Skeleton class="h-4 w-full" />
                                     </div>
                                 </div>
                             </div>
@@ -78,7 +72,7 @@
                                                 :title="t('chat.refreshSuggestedQuestions')"
                                                 :aria-label="t('chat.refreshSuggestedQuestions')"
                                                 @click="fetchSuggestedQuestions">
-                                                <t-icon :name="suggestedQuestionsLoading ? 'loading' : 'refresh'"
+                                                <AppIcon :name="suggestedQuestionsLoading ? 'loading' : 'refresh'"
                                                     :class="{ 'sq-refresh-spin': suggestedQuestionsLoading }" />
                                             </button>
                                         </p>
@@ -172,12 +166,12 @@
                 <div class="input-container" :class="{ 'is-embedded': embeddedMode }">
                     <transition name="scroll-btn-fade">
                         <div v-show="userHasScrolledUp" class="scroll-to-bottom-btn" @click="onClickScrollToBottom">
-                            <t-icon name="chevron-down" size="18px" />
+                            <AppIcon name="chevron-down" :size="18" />
                         </div>
                     </transition>
                     <PendingPromptDock :embedded-mode="embeddedMode" />
                     <div v-if="isAutomationSession" class="automation-session-notice" role="note">
-                        <t-icon name="time" size="14px" />
+                        <AppIcon name="time" :size="14" />
                         <span>{{ t('automation.conversationNotice') }}</span>
                     </div>
                     <InputField v-else-if="embeddedMode || currentSession" ref="inputFieldRef" :auto-focus="focusComposerOnMount" compact
@@ -223,12 +217,23 @@
         :shift-width="referencesPanelWidth"
         :artifacts="sessionArtifacts" :artifacts-collecting="sessionArtifactsCollecting"
         @artifact-deleted="handleArtifactDeleted" />
-    <t-dialog v-model:visible="workOutputVisible" :header="viewingWorkTitle" :footer="false" width="720px">
-        <BackgroundWorkResults v-if="workOutputVisible && viewingWorkId && session_id" :session-id="String(session_id)"
-            :work-id="viewingWorkId" />
-    </t-dialog>
+    <Dialog v-model:open="workOutputVisible">
+        <DialogContent class="gs-ui max-h-[85vh] overflow-y-auto sm:max-w-[720px]">
+            <DialogHeader>
+                <DialogTitle>{{ viewingWorkTitle }}</DialogTitle>
+                <DialogDescription class="sr-only">{{ viewingWorkTitle }}</DialogDescription>
+            </DialogHeader>
+            <BackgroundWorkResults v-if="workOutputVisible && viewingWorkId && session_id" :session-id="String(session_id)"
+                :work-id="viewingWorkId" />
+        </DialogContent>
+    </Dialog>
 </template>
 <script setup>
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Skeleton } from '@/components/ui/skeleton'
+import { toast } from 'vue-sonner'
 import ChildAgentTabBar from './components/ChildAgentTabBar.vue';
 import ChildAgentStream from './components/ChildAgentStream.vue';
 import { createChildAgentTabs, childAgentTabsKey, childAgentTaskLookupKey, findChildAgentTask } from '@/composables/useChildAgentTabs';
@@ -259,7 +264,6 @@ import { resumeSuspendedRunKey } from '@/utils/suspendedRun';
 import { useMenuStore } from '@/stores/menu';
 import { useSettingsStore } from '@/stores/settings';
 import { useBrowserConnectionStore } from '@/stores/browserConnection';
-import { MessagePlugin } from 'tdesign-vue-next';
 import { useI18n } from 'vue-i18n';
 import { useUIStore } from '@/stores/ui';
 import KnowledgeBaseEditorModal from '@/views/knowledge/KnowledgeBaseEditorModal.vue';
@@ -603,10 +607,10 @@ async function handleFork(messageId) {
         await router.push(`/platform/chat/${data.session_id}`)
     } catch (err) {
         if (err?.status === 409 || err?.$httpStatus === 409) {
-            MessagePlugin.warning(t('chat.forkBusy'))
+            toast.warning(t('chat.forkBusy'))
             return
         }
-        MessagePlugin.error(t('chat.forkFailed'))
+        toast.error(t('chat.forkFailed'))
     } finally {
         forkInFlight = false
     }
@@ -665,7 +669,7 @@ async function handleRewind(messageId) {
             // created_at still points at the oldest message we actually hold.
             // Clearing it here would send the next scroll-up back to the newest
             // page, which this prefix already contains, instead of older ones.
-            MessagePlugin.warning(t('chat.rewind.reloadFailed'))
+            toast.warning(t('chat.rewind.reloadFailed'))
         } else {
             if (!canReplaceRewindTranscript(String(session_id.value || ''), sourceSessionId, undefined)) return
             messagesList.splice(0)
@@ -688,20 +692,20 @@ async function handleRewind(messageId) {
             return
         }
         if (data.workspace_reset) {
-            MessagePlugin.success(t('chat.rewind.success'))
+            toast.success(t('chat.rewind.success'))
             return
         }
         const skip = rewindSkipMessage(String(data.reason || ''), t)
         if (skip) {
-            MessagePlugin.info(skip)
+            toast.info(skip)
         }
     } catch (err) {
         const conflictCode = rewindHttpConflictCode(err)
         if (conflictCode || err?.status === 409 || err?.$httpStatus === 409) {
-            MessagePlugin.warning(t(rewindConflictI18nKey(conflictCode)))
+            toast.warning(t(rewindConflictI18nKey(conflictCode)))
             return
         }
-        MessagePlugin.error(t('chat.rewind.failed'))
+        toast.error(t('chat.rewind.failed'))
     } finally {
         rewindInFlight.value = false
         rewindLockSessionId.value = ''
@@ -1106,7 +1110,7 @@ const {
     fullContent,
     isAgentStreamSession,
     scrollToBottom,
-    onError: (msg) => MessagePlugin.error(msg),
+    onError: (msg) => toast.error(msg),
     onPageAction: (prompt) => void respondToPageAction(
         prompt,
         !props.embeddedMode ? 'unavailable' : assistant.pageAccess ? 'enabled' : 'disabled',
@@ -1331,7 +1335,7 @@ const handleSteerMsg = async (value, mentionedItems = [], delivery = 'after', re
             dropSteerQueueItem(serverId);
             const preview = messagesList.find(m => m.steer_id === serverId);
             if (preview) delete preview._steerPending;
-            MessagePlugin.info(t('input.messages.steerAlreadyInjected'));
+            toast.info(t('input.messages.steerAlreadyInjected'));
             return;
         }
         if (res?.status === 'new_run') {
@@ -1365,7 +1369,7 @@ const handleSteerMsg = async (value, mentionedItems = [], delivery = 'after', re
         const preview = messagesList.find(m => m.steer_id === clientId && m._steerPending);
         if (preview) preview._steerFailed = true;
         if (e?.status === 409) item.expected_assistant_message_id = currentAssistantMessageId.value;
-        MessagePlugin.error(e?.message || t('input.messages.steerFailed'));
+        toast.error(e?.message || t('input.messages.steerFailed'));
     }
 };
 
@@ -1392,7 +1396,7 @@ const handlePromoteSteer = async (steerId) => {
             dropSteerQueueItem(item.steer_id);
             const preview = messagesList.find(m => m.steer_id === item.steer_id);
             if (preview) delete preview._steerPending;
-            MessagePlugin.info(t('input.messages.steerAlreadyInjected'));
+            toast.info(t('input.messages.steerAlreadyInjected'));
             return;
         }
         if (res?.status === 'new_run') {
@@ -1414,7 +1418,7 @@ const handlePromoteSteer = async (steerId) => {
         if (!findSteerQueueItem(steerId)) return;
         item.delivery = 'after';
         discardSteerPreview(messagesList, steerId);
-        MessagePlugin.error(e?.message || t('input.messages.steerPromoteFailed'));
+        toast.error(e?.message || t('input.messages.steerPromoteFailed'));
     } finally {
         item.promoting = false;
     }
@@ -1430,7 +1434,7 @@ const handleRemoveSteer = async (steerId) => {
         if (session_id.value) {
             const res = await removeSteerSession(session_id.value, item.steer_id);
             if (res?.status === 'already_injected') {
-                MessagePlugin.info(t('input.messages.steerAlreadyInjected'));
+                toast.info(t('input.messages.steerAlreadyInjected'));
                 dropSteerQueueItem(steerId);
                 return;
             }
@@ -1440,7 +1444,7 @@ const handleRemoveSteer = async (steerId) => {
                 return;
             }
             if (res && res.removed === false && !item.failed) {
-                MessagePlugin.error(t('input.messages.steerRemoveFailed'));
+                toast.error(t('input.messages.steerRemoveFailed'));
                 return;
             }
         }
@@ -1448,7 +1452,7 @@ const handleRemoveSteer = async (steerId) => {
         dropSteerQueueItem(steerId);
     } catch (e) {
         console.error('[Steer] Failed to remove queued message:', e);
-        MessagePlugin.error(e?.message || t('input.messages.steerRemoveFailed'));
+        toast.error(e?.message || t('input.messages.steerRemoveFailed'));
     } finally {
         if (findSteerQueueItem(steerId)) item.promoting = false;
     }
@@ -1550,7 +1554,7 @@ const attachSteerFollowUp = async (completedAssistantId) => {
         } else if (!attached) {
             loading.value = false;
             isReplying.value = false;
-            MessagePlugin.error(t('input.messages.steerFollowUpTimeout'));
+            toast.error(t('input.messages.steerFollowUpTimeout'));
         } else if (steerQueue.value.some(item => !item.failed)) {
             // startStream awaits the whole SSE. The follow-up's onTurnComplete
             // therefore runs while attachingSteerFollowUp is still true and
@@ -1634,7 +1638,7 @@ const sendMsg = async (value, modelId = '', mentionedItems = [], imageFiles = []
             await Promise.all(localAttachments
                 .filter(attachment => attachment.documentId)
                 .map(attachment => deleteTemporaryAttachment(session_id.value, attachment.documentId).catch(() => undefined)));
-            MessagePlugin.error(error?.message || t('chat.attachmentParseFailed'));
+            toast.error(error?.message || t('chat.attachmentParseFailed'));
             loading.value = false;
             isReplying.value = false;
             return;
@@ -1792,7 +1796,7 @@ const recoverIncompleteMessage = () => {
         if (attempts >= RECOVER_POLL_MAX_ATTEMPTS) {
             // The IM reply never completed — don't hide it; surface the standard
             // stream-failure message (reuses the existing i18n key, no raw HTTP code).
-            MessagePlugin.error(t('error.streamFailed'));
+            toast.error(t('error.streamFailed'));
             isReplying.value = false;
             isImRecovering.value = false;
             currentAssistantMessageId.value = '';
@@ -1836,7 +1840,7 @@ const resumeSuspendedRun = async (pendingId) => {
         attachingResumedRun = false;
     }
     if (error.value && session_id.value === sessionId) {
-        MessagePlugin.error(error.value);
+        toast.error(error.value);
         isReplying.value = false;
         loading.value = false;
         currentAssistantMessageId.value = '';
@@ -1874,7 +1878,7 @@ watch(error, (newError) => {
         recoverIncompleteMessage();
         return;
     }
-    MessagePlugin.error(newError);
+    toast.error(newError);
     isReplying.value = false;
     loading.value = false;
     // 清空当前 assistant message ID
@@ -2100,12 +2104,12 @@ onBeforeRouteUpdate((to, from, next) => {
         position: static;
         transform: translateX(0);
 
-        .t-textarea__inner {
+        textarea {
             width: 100% !important;
         }
     }
 
-    &.is-embedded :deep(.answers-input) .t-textarea__inner {
+    &.is-embedded :deep(.answers-input) textarea {
         width: 100% !important;
     }
 }
@@ -2335,7 +2339,7 @@ onBeforeRouteUpdate((to, from, next) => {
     font-size: var(--app-text-sm);
     line-height: 1.6;
 
-    > .t-icon { flex-shrink: 0; }
+    > svg { flex-shrink: 0; }
 }
 
 .msg_list {
@@ -2432,59 +2436,5 @@ onBeforeRouteUpdate((to, from, next) => {
 .sq-fade-enter-from,
 .sq-fade-leave-to {
     opacity: 0;
-}
-</style>
-
-<style lang="less">
-.chat-rewind-popconfirm {
-    .t-popconfirm__content {
-        width: 280px;
-        max-width: calc(100vw - 24px);
-        padding: 14px 16px 12px;
-        box-sizing: border-box;
-    }
-
-    .t-popconfirm__body {
-        gap: 8px;
-    }
-
-    .t-popconfirm__body > .t-icon {
-        flex-shrink: 0;
-        margin: 0;
-        padding: 3px 0 0;
-        font-size: var(--app-text-xl);
-    }
-
-    .t-popconfirm__inner {
-        flex: 1;
-        min-width: 0;
-        max-width: none;
-        white-space: normal;
-    }
-
-    .chat-rewind-confirm__title {
-        font-size: var(--app-text-base);
-        font-weight: 500;
-        line-height: 22px;
-        color: var(--td-text-color-primary);
-    }
-
-    .chat-rewind-confirm__body {
-        margin-top: 2px;
-        font-size: var(--app-text-md);
-        line-height: 20px;
-        color: var(--td-text-color-secondary);
-    }
-
-    .t-popconfirm__buttons {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        margin-top: 12px;
-
-        .t-popconfirm__confirm {
-            margin-left: 0;
-        }
-    }
 }
 </style>
