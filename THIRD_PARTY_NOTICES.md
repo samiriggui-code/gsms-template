@@ -52,6 +52,35 @@ Windows installers place them next to the installed executable.
   implementation; the upstream Go converter, `liuzl/da`, and GPL-licensed
   `cedar-go` code are not included.
 
+## Bifrost (adapted code)
+
+- Files: `internal/models/failover/classify.go`, adapted from
+  `core/failureclass.go` and `core/schemas/failureclass.go` of
+  `github.com/maximhq/bifrost` at commit `d044492`.
+- Copyright 2025 H3 Labs Inc.
+- License: Apache-2.0, reproduced in
+  [`licenses/bifrost-Apache-2.0.txt`](licenses/bifrost-Apache-2.0.txt). The
+  repository has no `NOTICE` file.
+- Modifications by GsKnora: the rules read GsKnora's own error types
+  (`api.HTTPError`, `api.TransportError`, context errors) and decode the
+  provider error body themselves; the key-rotation helpers were left out; a
+  few OpenRouter and Mistral out-of-credit phrases were added. Each modified
+  file says so in its header.
+
+## Wanwu (adapted code)
+
+- Files: `internal/guardrails/stream.go`, whose sliding-window check of a
+  streamed answer is adapted from `internal/bff-service/service/sensitive_check.go`
+  of `github.com/UnicomAI/wanwu` at commit `b0f7098`.
+- Copyright 2025 China Unicom Data Intelligence Co., Ltd.
+- License: Apache-2.0, reproduced in
+  [`licenses/wanwu-Apache-2.0.txt`](licenses/wanwu-Apache-2.0.txt), with its
+  `NOTICE` file reproduced in [`licenses/wanwu-NOTICE.txt`](licenses/wanwu-NOTICE.txt).
+- Modifications by GsKnora: the window holds the last characters of the answer
+  instead of the last 20 chunks, terms match whole words without case or
+  accents instead of an Aho-Corasick dictionary, and the caller replaces the
+  answer. The file says so in its header.
+
 ## Build-only component
 
 The Windows installer template in `cmd/desktop/build/windows/installer/project.nsi`
