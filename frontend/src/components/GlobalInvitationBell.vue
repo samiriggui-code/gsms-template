@@ -1,17 +1,15 @@
 <template>
-  <t-popup v-model:visible="panelVisible" trigger="click" placement="right-bottom" :overlay-inner-style="{ padding: 0 }">
-    <slot :count="badgeCount" :open="panelVisible" />
-    <template #content>
+  <Popover v-model:open="panelVisible">
+    <PopoverTrigger as-child>
+      <slot :count="badgeCount" :open="panelVisible" />
+    </PopoverTrigger>
+    <PopoverContent side="right" align="end" class="z-[3000] w-auto p-0">
       <div class="notification-panel" :aria-label="t('notifications.title')">
         <div class="notification-panel__head">
           <span>{{ t('notifications.title') }}</span>
           <div class="notification-panel__actions">
             <button v-if="unread > 0" type="button" :disabled="busy" @click="markAllRead">{{ t('notifications.markAllRead') }}</button>
-            <t-popconfirm v-if="readCount > 0" :content="t('notifications.clearReadConfirm')" theme="default" placement="bottom-right"
-              :confirm-btn="{ content: t('notifications.clearRead'), theme: 'primary' }" :cancel-btn="t('common.cancel')"
-              :popup-props="{ disabled: busy }" @confirm="clearRead">
-              <button type="button" :disabled="busy">{{ t('notifications.clearRead') }}</button>
-            </t-popconfirm>
+            <button v-if="readCount > 0" type="button" :disabled="busy" @click="confirmClearRead">{{ t('notifications.clearRead') }}</button>
           </div>
         </div>
         <div class="notification-panel__scroll">
@@ -20,22 +18,22 @@
             <button v-if="pendingInvitationCount > 0" type="button" class="notification-task" @click="openInvitations">
               <span class="notification-item__body">
                 <span class="notification-item__heading">
-                  <t-icon name="usergroup-add" size="16px" class="notification-task__icon" />
+                  <AppIcon name="usergroup-add" :size="16" class="notification-task__icon" />
                   <span class="notification-item__title">{{ t('tenantInvitation.inboxTooltip') }}</span>
                 </span>
                 <span class="notification-item__text">{{ t('notifications.pendingInvitations', { count: pendingInvitationCount }) }}</span>
-                <span class="notification-task__action">{{ t('notifications.handle') }}<t-icon name="chevron-right" size="12px" /></span>
+                <span class="notification-task__action">{{ t('notifications.handle') }}<AppIcon name="chevron-right" :size="12" /></span>
               </span>
             </button>
             <button v-for="item in pending" :key="item.id" type="button" class="notification-task" @click="openPending(item)">
               <span class="notification-item__body">
                 <span class="notification-item__heading">
-                  <t-icon :name="item.kind === 'tool_approval' ? 'secured' : 'chat'" size="16px" class="notification-task__icon" />
+                  <AppIcon :name="item.kind === 'tool_approval' ? 'secured' : 'chat'" :size="16" class="notification-task__icon" />
                   <span class="notification-item__title">{{ item.title }}</span>
                 </span>
                 <span class="notification-item__footer">
                   <span>{{ pendingLabel(item.kind) }}</span>
-                  <span class="notification-task__action">{{ item.kind === 'tool_approval' ? t('notifications.review') : t('notifications.handle') }}<t-icon name="chevron-right" size="12px" /></span>
+                  <span class="notification-task__action">{{ item.kind === 'tool_approval' ? t('notifications.review') : t('notifications.handle') }}<AppIcon name="chevron-right" :size="12" /></span>
                 </span>
               </span>
             </button>
@@ -56,7 +54,7 @@
                 <span v-if="item.body" class="notification-item__text">{{ item.body }}</span>
                 <span class="notification-item__footer">
                   <span class="notification-item__status">
-                    <t-icon :name="historyIcon(item.kind)" size="14px" class="notification-item__icon"
+                    <AppIcon :name="historyIcon(item.kind)" :size="14" class="notification-item__icon"
                       :class="{ 'is-success': item.kind === 'automation.succeeded', 'is-error': item.kind === 'automation.failed', 'is-warning': item.kind === 'automation.paused' }" />
                     {{ kindLabel(item.kind) }}
                   </span>
@@ -66,7 +64,7 @@
             </button>
             <button v-if="briefTarget(item)" type="button" class="notification-listen notification-listen--item"
               :disabled="busy" @click="listen(item)">
-              <t-icon name="sound" size="14px" aria-hidden="true" />{{ listenLabel }}
+              <AppIcon name="sound" :size="14" aria-hidden="true" />{{ listenLabel }}
             </button>
             </template>
             <p v-if="!items.length && !loading && !loadError" class="notification-panel__empty">{{ t('notifications.empty') }}</p>
@@ -74,15 +72,15 @@
               {{ t('notifications.loadError') }}
               <button type="button" :disabled="loading || busy" @click="retry">{{ t('common.retry') }}</button>
             </div>
-            <div v-if="loading" class="notification-panel__loading"><t-loading size="small" /></div>
+            <div v-if="loading" class="notification-panel__loading"><Spinner /></div>
             <button v-else-if="nextCursor && !loadError" type="button" class="notification-panel__more" :disabled="busy" @click="loadMore">
               {{ t('common.loadMore') }}
             </button>
           </section>
         </div>
       </div>
-    </template>
-  </t-popup>
+    </PopoverContent>
+  </Popover>
   <MyInvitationsDialog v-model:visible="dialogVisible" />
   <Teleport to="body">
     <TransitionGroup name="notification-banner" tag="div" class="notification-banners" aria-live="polite"
@@ -93,11 +91,11 @@
         <button type="button" class="notification-banner__content" :disabled="busy" @click="openBanner(banner)">
           <span class="notification-banner__body">
             <span class="notification-banner__meta">
-              <t-icon class="notification-banner__icon" :class="{
+              <AppIcon class="notification-banner__icon" :class="{
                 'is-success': banner.item.kind === 'automation.succeeded',
                 'is-error': banner.item.kind === 'automation.failed',
                 'is-warning': banner.type === 'pending' || banner.item.kind === 'automation.paused',
-              }" :name="banner.type === 'pending' ? 'secured' : historyIcon(banner.item.kind)" size="13px" />
+              }" :name="banner.type === 'pending' ? 'secured' : historyIcon(banner.item.kind)" :size="13" />
               <span class="notification-banner__label">
                 {{ banner.type === 'pending' ? pendingLabel(banner.item.kind) : kindLabel(banner.item.kind) }}
               </span>
@@ -110,10 +108,10 @@
         <button v-if="banner.type === 'result' && briefTarget(banner.item)" type="button"
           class="notification-listen notification-listen--banner" :disabled="busy"
           @click="dismissBanner(banner.key); listen(banner.item)">
-          <t-icon name="sound" size="14px" aria-hidden="true" />{{ listenLabel }}
+          <AppIcon name="sound" :size="14" aria-hidden="true" />{{ listenLabel }}
         </button>
         <button type="button" class="notification-banner__close" :aria-label="t('common.close')" @click="dismissBanner(banner.key)">
-          <t-icon name="close" size="14px" />
+          <AppIcon name="close" :size="14" />
         </button>
       </article>
     </TransitionGroup>
@@ -121,10 +119,14 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Spinner } from '@/components/ui/spinner'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { confirmDialog } from '@/lib/confirm'
 import { useAuthStore } from '@/stores/auth'
 import MyInvitationsDialog from '@/components/MyInvitationsDialog.vue'
 import { notificationPreview } from '@/utils/notificationPreview'
@@ -363,7 +365,7 @@ async function mutate(action: () => Promise<unknown>, onSuccess: () => void, res
     if (request !== version) return
     onSuccess()
   } catch {
-    if (request === version) MessagePlugin.error(t('common.operationFailed'))
+    if (request === version) toast.error(t('common.operationFailed'))
   } finally {
     if (request === version) {
       busy.value = false
@@ -404,6 +406,15 @@ async function markAllRead() {
     for (const banner of banners.value) if (banner.type === 'result') dismissBanner(banner.key)
   })
 }
+function confirmClearRead() {
+  void confirmDialog({
+    title: t('notifications.clearRead'),
+    body: t('notifications.clearReadConfirm'),
+    confirmText: t('notifications.clearRead'),
+    onConfirm: clearRead,
+  })
+}
+
 async function clearRead() {
   await mutate(clearReadNotifications, () => {
     items.value = items.value.filter(item => !item.read_at)

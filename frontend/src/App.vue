@@ -8,6 +8,8 @@ import ManualKnowledgeEditor from '@/components/manual-knowledge-editor.vue'
 import UploadConfirmHost from '@/components/UploadConfirmHost.vue'
 import PkCriticalHost from '@/components/page-kit/PkCriticalHost.vue'
 import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import ConfirmHost from '@/components/gs/ConfirmHost.vue'
 import 'vue-sonner/style.css'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
@@ -272,6 +274,7 @@ onUnmounted(() => {
 </script>
 <template>
   <t-config-provider :globalConfig="tdGlobalConfig">
+    <TooltipProvider :delay-duration="300">
     <div id="app">
       <RouterView />
       <ManualKnowledgeEditor />
@@ -280,7 +283,10 @@ onUnmounted(() => {
       <PkCriticalHost />
       <!-- Notifications des écrans passés à shadcn-vue (toast de vue-sonner) -->
       <Toaster rich-colors position="top-center" />
+      <!-- Confirmations des écrans shadcn-vue (lib/confirm.ts) -->
+      <ConfirmHost />
     </div>
+    </TooltipProvider>
   </t-config-provider>
 </template>
 <style>

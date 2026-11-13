@@ -16,7 +16,7 @@
         />
         <Menu></Menu>
         <div v-if="uiStore.platformMobile" class="platform-mobile-column">
-            <header class="platform-mobile-header">
+            <header class="platform-mobile-header gs-ui">
                 <button
                     ref="mobileNavOpenBtn"
                     type="button"
@@ -82,7 +82,7 @@ import { useCommandPaletteStore } from '@/stores/commandPalette'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import { useUIStore } from '@/stores/ui'
 import { getKnowledgeBaseById } from '@/api/knowledge-base/index'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
 import { collectDroppedFiles } from './collectDroppedFiles'
 import { usePlatformMobile } from '@/composables/usePlatformMobile'
@@ -178,7 +178,7 @@ const checkKnowledgeBaseInitialization = async (): Promise<boolean> => {
     const currentKbId = getCurrentKbId();
     
     if (!currentKbId) {
-        MessagePlugin.error(t('knowledgeBase.missingId'));
+        toast.error(t('knowledgeBase.missingId'));
         return false;
     }
     
@@ -187,18 +187,18 @@ const checkKnowledgeBaseInitialization = async (): Promise<boolean> => {
         const kb = kbResponse.data;
         
         if (!kb.summary_model_id) {
-            MessagePlugin.warning(t('knowledgeBase.notInitialized'));
+            toast.warning(t('knowledgeBase.notInitialized'));
             return false;
         }
         const strategy = kb.indexing_strategy;
         const needsEmbedding = !strategy || strategy.vector_enabled || strategy.keyword_enabled;
         if (needsEmbedding && !kb.embedding_model_id) {
-            MessagePlugin.warning(t('knowledgeBase.notInitialized'));
+            toast.warning(t('knowledgeBase.notInitialized'));
             return false;
         }
         return true;
     } catch (error) {
-        MessagePlugin.error(t('knowledgeBase.getInfoFailed'));
+        toast.error(t('knowledgeBase.getInfoFailed'));
         return false;
     }
 }
@@ -262,7 +262,7 @@ const handleGlobalDrop = async (event: DragEvent) => {
 
     const droppedFiles = await collectDroppedFiles(event);
     if (droppedFiles.length === 0) {
-        MessagePlugin.warning(t('knowledgeBase.dragFileNotText'));
+        toast.warning(t('knowledgeBase.dragFileNotText'));
         return;
     }
 

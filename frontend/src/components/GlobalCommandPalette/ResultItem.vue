@@ -9,7 +9,7 @@
     <div class="cmdk-item__icon">
       <slot name="icon">
         <ResourceIcon v-if="iconName === 'assistant'" type="assistant" :size="14" />
-        <t-icon v-else :name="iconName" size="14px" />
+        <AppIcon v-else :name="iconName" :size="14" />
       </slot>
     </div>
     <div class="cmdk-item__body">
@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 
 /**

@@ -15,7 +15,7 @@
               <span v-if="userName && userName !== activeTenantName" class="user-tenant-meta-name">{{ userName }}</span>
               <span v-if="(userName && userName !== activeTenantName) && currentRoleLabel"
                 class="user-tenant-meta-sep">·</span>
-              <t-icon v-if="currentRoleIcon" :name="currentRoleIcon" size="12px" class="user-tenant-meta-icon" />
+              <AppIcon v-if="currentRoleIcon" :name="currentRoleIcon" :size="12" class="user-tenant-meta-icon" />
               <span v-if="currentRoleLabel" class="user-tenant-meta-role">{{ currentRoleLabel }}</span>
             </div>
           </template>
@@ -26,24 +26,28 @@
         </div>
     </div>
     <GlobalInvitationBell v-if="!uiStore.sidebarCollapsed" v-slot="{ count, open }">
-      <t-tooltip :content="t('notifications.title')" placement="top">
+      <GsTooltip :content="t('notifications.title')" side="top">
         <button type="button" class="user-notify" :class="{ 'is-open': open }"
           :aria-label="t('notifications.title')" @click.stop>
-          <t-badge :count="count" :max-count="99" size="small" :offset="[2, -2]">
-            <t-icon name="notification" size="16px" />
-          </t-badge>
+          <span class="relative inline-flex">
+            <AppIcon name="notification" :size="16" />
+            <span v-if="count > 0"
+              class="absolute -top-2 -right-2.5 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] leading-4 font-medium text-white">
+              {{ count > 99 ? '99+' : count }}
+            </span>
+          </span>
         </button>
-      </t-tooltip>
+      </GsTooltip>
     </GlobalInvitationBell>
     </div>
     <GlobalInvitationBell v-if="uiStore.sidebarCollapsed" v-slot="{ count, open }">
-      <t-tooltip :content="t('notifications.title')" placement="right">
+      <GsTooltip :content="t('notifications.title')" side="right">
         <button type="button" class="user-notify" :class="{ 'is-open': open }"
           :aria-label="t('notifications.title')" @click.stop>
-          <t-icon name="notification" size="16px" />
+          <AppIcon name="notification" :size="16" />
           <i v-if="count > 0" class="user-notify__dot" aria-hidden="true" />
         </button>
-      </t-tooltip>
+      </GsTooltip>
     </GlobalInvitationBell>
 
     <!-- 下拉菜单 -->
@@ -60,12 +64,12 @@
           <div class="dropdown-user-meta">
             <div class="dropdown-user-name-row">
               <span class="dropdown-user-name">{{ userName }}</span>
-              <t-tooltip :content="$t('newUserGuide.reopen')" placement="top">
+              <GsTooltip :content="$t('newUserGuide.reopen')" side="top">
                 <button type="button" class="dropdown-guide-btn" :aria-label="$t('newUserGuide.reopen')"
                   @click.stop="reopenGuide">
-                  <t-icon name="help-circle" size="14px" />
+                  <AppIcon name="help-circle" :size="14" />
                 </button>
-              </t-tooltip>
+              </GsTooltip>
             </div>
             <span v-if="userEmail" class="dropdown-user-email">{{ userEmail }}</span>
           </div>
@@ -76,43 +80,43 @@
           'is-clickable': showTenantSwitcher,
         }" @mouseenter="showTenantSwitcher && showTenantSubmenu()"
           @mouseleave="showTenantSwitcher && scheduleHideTenantSubmenu()">
-          <t-icon name="system-sum" class="menu-icon" aria-hidden="true" />
+          <AppIcon name="system-sum" class="menu-icon" aria-hidden="true" />
           <div class="dropdown-tenant-panel-main">
             <span class="dropdown-tenant-panel-name" :title="activeTenantName || userName">
               {{ activeTenantName || userName }}
             </span>
             <div v-if="currentRoleLabel" class="dropdown-tenant-panel-role">
-              <t-icon v-if="currentRoleIcon" :name="currentRoleIcon" size="12px"
+              <AppIcon v-if="currentRoleIcon" :name="currentRoleIcon" :size="12"
                 class="dropdown-tenant-panel-role-icon" />
               <span>{{ currentRoleLabel }}</span>
             </div>
           </div>
-          <t-icon v-if="showTenantSwitcher" name="swap" class="dropdown-tenant-panel-trail"
+          <AppIcon v-if="showTenantSwitcher" name="swap" class="dropdown-tenant-panel-trail"
             :title="$t('tenant.switcher.menuLabel')" />
         </div>
         <div class="menu-divider"></div>
         <!-- 账号与空间是头像菜单的核心上下文；基础设施类配置统一收进「全部设置」。 -->
         <div class="menu-item" @click="handleQuickNav('general')">
-          <t-icon name="user" class="menu-icon" />
+          <AppIcon name="user" class="menu-icon" />
           <span>{{ $t('general.personalSettings') }}</span>
         </div>
         <div v-if="!authStore.isLiteMode" class="menu-item" @click="handleQuickNav('tenant')">
-          <t-icon name="user-circle" class="menu-icon" />
+          <AppIcon name="user-circle" class="menu-icon" />
           <span>{{ $t('settings.workspaceSettings') }}</span>
         </div>
         <!-- “管理”类快捷入口只对真正具备写权限的人展示。只读名册和模型列表
              仍可从「全部设置」进入，避免 viewer 看到名不副实的管理入口。 -->
         <div v-if="canManageMembers" class="menu-item" @click="handleQuickNav('members')">
-          <t-icon name="usergroup" class="menu-icon" />
+          <AppIcon name="usergroup" class="menu-icon" />
           <span>{{ $t('tenantMember.title') }}</span>
         </div>
         <div v-if="canManageModels" class="menu-item" @click="handleQuickNav('models')">
-          <t-icon name="control-platform" class="menu-icon" />
+          <AppIcon name="control-platform" class="menu-icon" />
           <span>{{ $t('settings.modelManagement') }}</span>
         </div>
         <div class="menu-divider"></div>
         <div class="menu-item" @click="handleSettings">
-          <t-icon name="setting" class="menu-icon" />
+          <AppIcon name="setting" class="menu-icon" />
           <span>{{ $t('general.allSettings') }}</span>
         </div>
         <!--
@@ -122,12 +126,12 @@
           (RequireSystemAdmin middleware); this is UI gating only.
         -->
         <div v-if="authStore.isSystemAdmin" class="menu-item" @click="handleSystemAdmin">
-          <t-icon name="server" class="menu-icon" />
+          <AppIcon name="server" class="menu-icon" />
           <span>{{ $t('settings.navGroups.systemAdministration') }}</span>
         </div>
         <div class="menu-divider"></div>
         <div class="menu-item" @click="openDocs">
-          <t-icon name="help-circle" class="menu-icon" />
+          <AppIcon name="help-circle" class="menu-icon" />
           <span class="menu-text-with-icon">
             <span>{{ $t('general.helpAndDocs') }}</span>
             <svg class="menu-external-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -139,7 +143,7 @@
         <template v-if="!authStore.isLiteMode">
           <div class="menu-divider"></div>
           <div class="menu-item danger" @click="handleLogout">
-            <t-icon name="logout" class="menu-icon" />
+            <AppIcon name="logout" class="menu-icon" />
             <span>{{ $t('auth.logout') }}</span>
           </div>
         </template>
@@ -165,7 +169,7 @@
                    也保持各行徽标列对齐。 -->
               <span v-if="isHomeTenant(m.tenant_id)" class="tenant-submenu-item-home-dot"
                 :title="$t('tenant.switcher.homeTooltip')">
-                <t-icon name="home" size="9px" />
+                <AppIcon name="home" :size="9" />
               </span>
             </div>
             <!-- 两行布局：第一行是 tenant 名（拿满剩余宽度，避免被徽标截断
@@ -177,7 +181,7 @@
               <span class="tenant-submenu-item-name">{{ tenantDisplayName(m) }}</span>
               <div class="tenant-submenu-item-meta">
                 <span class="tenant-submenu-item-role">
-                  <t-icon v-if="roleIcon(m.role)" :name="roleIcon(m.role)" size="12px"
+                  <AppIcon v-if="roleIcon(m.role)" :name="roleIcon(m.role)" :size="12"
                     class="tenant-submenu-item-role-icon" />
                   {{ formatRole(m.role) }}
                 </span>
@@ -192,7 +196,7 @@
         </div>
         <!-- 自助创建入口与 /auth/me 返回的后端能力保持一致。 -->
         <div v-if="authStore.canCreateTenant" class="tenant-submenu-create" @click="openCreateTenantDialog">
-          <t-icon name="add" class="tenant-submenu-create-icon" />
+          <AppIcon name="add" class="tenant-submenu-create-icon" />
           <span class="tenant-submenu-create-label">{{ $t('tenant.create.action') }}</span>
         </div>
       </div>
@@ -204,11 +208,13 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUIStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import { logout as logoutApi } from '@/api/auth'
 import { useI18n } from 'vue-i18n'
 import CreateTenantDialog from '@/components/CreateTenantDialog.vue'
@@ -333,7 +339,7 @@ const createTenantDialogVisible = ref(false)
 const openCreateTenantDialog = () => {
   closeAll()
   if (!authStore.canCreateTenant) {
-    MessagePlugin.info(t('tenant.create.disabled'))
+    toast.info(t('tenant.create.disabled'))
     return
   }
   createTenantDialogVisible.value = true
@@ -521,7 +527,7 @@ const handleLogout = async () => {
   // 清理所有状态和本地存储
   authStore.logout()
 
-  MessagePlugin.success(t('auth.logout'))
+  toast.success(t('auth.logout'))
 
   // 跳转到登录页
   router.push('/login')

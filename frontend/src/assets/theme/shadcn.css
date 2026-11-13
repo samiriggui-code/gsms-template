@@ -19,6 +19,19 @@
 @source "../../views/gs";
 @source "../../views/auth";
 @source "../../App.vue";
+/* Coque du back office (lot 3) */
+@source "../../views/platform";
+@source "../../components/menu.vue";
+@source "../../components/UserMenu.vue";
+@source "../../components/TenantSelector.vue";
+@source "../../components/GlobalInvitationBell.vue";
+@source "../../components/SessionSidebarRow.vue";
+@source "../../components/SessionSourceFilter.vue";
+@source "../../components/CreateTenantDialog.vue";
+@source "../../components/MyInvitationsDialog.vue";
+@source "../../components/GlobalCommandPalette.vue";
+@source "../../components/upload-tasks";
+@source "../../views/espace-ia/BriefReaderBar.vue";
 
 @custom-variant dark (&:where([theme-mode="dark"], [theme-mode="dark"] *));
 
@@ -156,6 +169,10 @@
   :where(.gs-ui, [data-slot]) :where(img, video) {
     max-width: 100%;
     height: auto;
+  }
+  /* Menus TDesign ouverts depuis un dialogue shadcn : reka met body en pointer-events: none. */
+  .t-popup {
+    pointer-events: auto;
   }
   :where(.gs-ui, [data-slot]) ::placeholder {
     color: var(--color-muted-foreground);
