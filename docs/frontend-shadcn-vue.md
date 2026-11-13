@@ -54,11 +54,11 @@ Copiés dans le front pour être réutilisés au fil de la migration (rien n'est
 | 1 | Socle : bibliothèque, Tailwind, jetons, règle (ce document) |
 | 2 | Connexion, inscription et choix de l'espace (`views/auth/`), notifications `vue-sonner` (`toast`) à la place de `MessagePlugin` |
 | 3 | Coque du back office : barre latérale, en-tête, tiroir mobile (`views/platform/`), menu du compte, notifications, palette ⌘K, envois en cours, création d'espace et invitations |
-| 4 | Pilotage (coûts, évaluations, garde-fous) |
+| 4 | Pilotage (coûts et usage, évaluations, retours des utilisateurs) |
 | 5 | Bases de connaissances et documents |
 | 6 | Agents, automatisations, intégrations |
 | 7 | Paramètres et administration |
 | 8 | Chat (le plus gros morceau) et bulle intégrée (`embed`) |
 | 9 | Retrait de TDesign |
 
-La landing publique est dans `website-docs/homepage/` (Next.js, React) : elle n'utilise pas TDesign. Pour la moderniser, la version React de shadcn (shadcn/ui) est l'équivalent direct.
+La landing publique est dans `website-docs/landing/` (Vue 3 + Vite + shadcn-vue, pré-rendue, depuis #77) : elle n'utilise pas TDesign.
