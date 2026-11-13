@@ -7413,7 +7413,21 @@ export default {
   },
   pilotage: {
     title: 'Monitoring',
-    description: 'Answer quality and usage of the workspace.',
+    description: 'Follow what the AI of your workspace consumes (tokens, costs, response times), the quality of its answers measured on your test questions, and the 👍/👎 ratings left by users.',
+    search: 'Search…',
+    noMatch: 'No results',
+    clear: 'Clear',
+    pageOf: 'Page {page} of {pages}',
+    previous: 'Previous page',
+    next: 'Next page',
+    empty: {
+      costsTitle: 'No answers in this period',
+      costsDescription: 'Tokens, costs and response times appear as soon as your agents answer (chat, API, integrations, automations).',
+      evalsTitle: 'No test set yet',
+      evalsDescription: 'A test set is a list of questions with the expected answer. Run it on an agent to measure the quality of its answers, then compare after each change.',
+      feedbackTitle: 'No feedback yet',
+      feedbackDescription: 'The 👍/👎 ratings users leave under chat answers will appear here. You can turn them into test questions or FAQ entries.',
+    },
   },
   answerFeedback: {
     up: 'Good answer',

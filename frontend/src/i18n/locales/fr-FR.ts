@@ -3002,7 +3002,21 @@ export default {
   },
   pilotage: {
     title: 'Pilotage',
-    description: "Qualité des réponses et consommation de l'espace.",
+    description: "Suivez ici ce que l'IA de votre espace consomme (jetons, coûts, temps de réponse), la qualité de ses réponses mesurée sur vos questions de test, et les avis 👍/👎 laissés par les utilisateurs.",
+    search: 'Rechercher…',
+    noMatch: 'Aucun résultat',
+    clear: 'Effacer',
+    pageOf: 'Page {page} sur {pages}',
+    previous: 'Page précédente',
+    next: 'Page suivante',
+    empty: {
+      costsTitle: 'Aucune réponse sur cette période',
+      costsDescription: "Les jetons, les coûts et les temps de réponse s'afficheront dès que vos agents auront répondu (chat, API, intégrations, automatisations).",
+      evalsTitle: 'Aucun jeu de test pour le moment',
+      evalsDescription: "Un jeu de test, c'est une liste de questions avec la réponse attendue. Lancez-le sur un agent pour mesurer la qualité de ses réponses, puis comparez après chaque changement.",
+      feedbackTitle: 'Aucun retour pour le moment',
+      feedbackDescription: 'Les avis 👍/👎 que les utilisateurs laissent sous les réponses du chat apparaîtront ici. Vous pourrez en faire des questions de test ou des entrées de FAQ.',
+    },
   },
   answerFeedback: {
     up: 'Bonne réponse',

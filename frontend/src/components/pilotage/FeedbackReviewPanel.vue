@@ -1,128 +1,213 @@
 <template>
-  <div class="feedback-review">
-    <div class="intro">
-      <t-icon name="thumb-up" class="intro-icon" />
+  <div class="gs-ui w-full">
+    <div class="mb-4 flex items-start gap-2.5 rounded-lg bg-muted px-4 py-3.5">
+      <ThumbsUpIcon class="mt-0.5 size-4 shrink-0 text-primary" />
       <div>
-        <p class="intro-title">{{ t('answerFeedback.review.introTitle') }}</p>
-        <p class="intro-desc">{{ t('answerFeedback.review.introDescription') }}</p>
+        <p class="mb-1 text-base font-medium text-foreground">{{ t('answerFeedback.review.introTitle') }}</p>
+        <p class="text-sm leading-relaxed text-muted-foreground">{{ t('answerFeedback.review.introDescription') }}</p>
       </div>
     </div>
 
-    <div class="summary">
-      <div class="summary-card">
-        <span class="summary-value">{{ summary.up }}</span>
-        <span class="summary-label">{{ t('answerFeedback.review.upCount') }}</span>
+    <!-- Espace neuf : aucun avis laissé -->
+    <Empty v-if="loaded && !hasAnyFeedback" class="border border-dashed">
+      <EmptyHeader>
+        <EmptyMedia variant="icon"><ThumbsUpIcon /></EmptyMedia>
+        <EmptyTitle>{{ t('pilotage.empty.feedbackTitle') }}</EmptyTitle>
+        <EmptyDescription>{{ t('pilotage.empty.feedbackDescription') }}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+
+    <template v-else>
+      <div class="mb-4 grid grid-cols-3 gap-3 sm:flex sm:flex-wrap">
+        <Card v-for="card in summaryCards" :key="card.key" class="gap-0.5 px-4 py-3 sm:min-w-[140px]">
+          <span class="text-2xl font-semibold tabular-nums text-foreground">{{ card.value }}</span>
+          <span class="text-xs text-muted-foreground sm:text-sm">{{ card.label }}</span>
+        </Card>
       </div>
-      <div class="summary-card">
-        <span class="summary-value">{{ summary.down }}</span>
-        <span class="summary-label">{{ t('answerFeedback.review.downCount') }}</span>
+
+      <div class="mb-3 grid gap-2 sm:flex sm:flex-wrap">
+        <Select v-model="ratingModel">
+          <SelectTrigger class="w-full sm:w-[200px]" :aria-label="t('answerFeedback.review.columns.rating')">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="o in ratingOptions" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select v-model="statusModel">
+          <SelectTrigger class="w-full sm:w-[200px]" :aria-label="t('answerFeedback.review.columns.status')">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="o in statusOptions" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+          </SelectContent>
+        </Select>
+        <GsSearchSelect v-model="agentModel" :options="agentFilterOptions" class="sm:w-[200px]"
+          :aria-label="t('answerFeedback.review.columns.agent')" />
       </div>
-      <div class="summary-card">
-        <span class="summary-value">{{ summary.to_review }}</span>
-        <span class="summary-label">{{ t('answerFeedback.review.toReviewCount') }}</span>
+
+      <div class="overflow-x-auto rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{{ t('answerFeedback.review.columns.date') }}</TableHead>
+              <TableHead>{{ t('answerFeedback.review.columns.rating') }}</TableHead>
+              <TableHead>{{ t('answerFeedback.review.columns.question') }}</TableHead>
+              <TableHead>{{ t('answerFeedback.review.columns.comment') }}</TableHead>
+              <TableHead>{{ t('answerFeedback.review.columns.agent') }}</TableHead>
+              <TableHead>{{ t('answerFeedback.review.columns.status') }}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableRow v-if="loading && !items.length">
+              <TableCell :colspan="6"><Skeleton class="h-6" /></TableCell>
+            </TableRow>
+            <TableRow v-for="row in items" :key="row.id" class="cursor-pointer" @click="openItem(row)">
+              <TableCell>{{ formatDate(row.updated_at) }}</TableCell>
+              <TableCell>
+                <Badge :variant="row.rating === FEEDBACK_UP ? 'success' : 'destructive'">
+                  <ThumbsUpIcon v-if="row.rating === FEEDBACK_UP" />
+                  <ThumbsDownIcon v-else />
+                  {{ row.rating === FEEDBACK_UP ? t('answerFeedback.review.up') : t('answerFeedback.review.down') }}
+                </Badge>
+              </TableCell>
+              <TableCell class="max-w-[340px] truncate">{{ row.question || t('answerFeedback.review.noQuestion') }}</TableCell>
+              <TableCell class="max-w-[340px] truncate text-muted-foreground">{{ row.comment }}</TableCell>
+              <TableCell>{{ agentName(row.agent_id) }}</TableCell>
+              <TableCell>
+                <Badge :variant="tagVariant(statusTheme(row.status))">
+                  {{ t(`answerFeedback.review.status.${row.status}`) }}
+                </Badge>
+              </TableCell>
+            </TableRow>
+            <TableEmpty v-if="!loading && !items.length" :colspan="6">{{ t('answerFeedback.review.empty') }}</TableEmpty>
+          </TableBody>
+        </Table>
       </div>
-    </div>
 
-    <div class="filters">
-      <t-select v-model="filter.rating" :options="ratingOptions" class="rating-filter" @change="reload" />
-      <t-select v-model="filter.status" :options="statusOptions" class="rating-filter" @change="reload" />
-      <t-select v-model="filter.agent_id" :options="agentFilterOptions" class="rating-filter" filterable @change="reload" />
-    </div>
+      <div v-if="pages > 1" class="mt-3 flex items-center justify-end gap-2">
+        <span class="text-sm text-muted-foreground">{{ t('pilotage.pageOf', { page, pages }) }}</span>
+        <Button variant="outline" size="icon-sm" :disabled="page <= 1 || loading" :aria-label="t('pilotage.previous')"
+          @click="goPage(page - 1)">
+          <ChevronLeftIcon />
+        </Button>
+        <Button variant="outline" size="icon-sm" :disabled="page >= pages || loading" :aria-label="t('pilotage.next')"
+          @click="goPage(page + 1)">
+          <ChevronRightIcon />
+        </Button>
+      </div>
+    </template>
 
-    <t-table row-key="id" :data="items" :columns="columns" :loading="loading" size="small" table-layout="auto" hover
-      :empty="t('answerFeedback.review.empty')" :pagination="pagination" @page-change="onPage"
-      @row-click="(ctx: any) => openItem(ctx.row)">
-      <template #updated_at="{ row }">{{ formatDate(row.updated_at) }}</template>
-      <template #rating="{ row }">
-        <t-tag :theme="row.rating === FEEDBACK_UP ? 'success' : 'danger'" variant="light" size="small">
-          {{ row.rating === FEEDBACK_UP ? t('answerFeedback.review.up') : t('answerFeedback.review.down') }}
-        </t-tag>
-      </template>
-      <template #question="{ row }">
-        <span class="clip">{{ row.question || t('answerFeedback.review.noQuestion') }}</span>
-      </template>
-      <template #comment="{ row }"><span class="clip muted">{{ row.comment }}</span></template>
-      <template #agent="{ row }">{{ agentName(row.agent_id) }}</template>
-      <template #status="{ row }">
-        <t-tag :theme="statusTheme(row.status)" variant="light" size="small">
-          {{ t(`answerFeedback.review.status.${row.status}`) }}
-        </t-tag>
-      </template>
-    </t-table>
+    <Sheet v-model:open="drawerVisible">
+      <SheetContent side="right" class="w-full gap-0 overflow-y-auto sm:max-w-[640px]"
+        @open-auto-focus="(e: Event) => e.preventDefault()">
+        <SheetHeader class="border-b">
+          <SheetTitle>{{ t('answerFeedback.review.detailTitle') }}</SheetTitle>
+          <SheetDescription v-if="current" class="flex flex-wrap items-center gap-2">
+            <Badge :variant="current.rating === FEEDBACK_UP ? 'success' : 'destructive'">
+              {{ current.rating === FEEDBACK_UP ? t('answerFeedback.review.up') : t('answerFeedback.review.down') }}
+            </Badge>
+            <Badge :variant="tagVariant(statusTheme(current.status))">
+              {{ t(`answerFeedback.review.status.${current.status}`) }}
+            </Badge>
+            <span>{{ agentName(current.agent_id || '') }} · {{ formatDate(current.updated_at) }}</span>
+          </SheetDescription>
+        </SheetHeader>
 
-    <t-drawer v-model:visible="drawerVisible" size="640px" :header="t('answerFeedback.review.detailTitle')"
-      :footer="false" attach="body" destroy-on-close>
-      <div v-if="current" class="detail">
-        <div class="detail-head">
-          <t-tag :theme="current.rating === FEEDBACK_UP ? 'success' : 'danger'" variant="light">
-            {{ current.rating === FEEDBACK_UP ? t('answerFeedback.review.up') : t('answerFeedback.review.down') }}
-          </t-tag>
-          <t-tag :theme="statusTheme(current.status)" variant="light">
-            {{ t(`answerFeedback.review.status.${current.status}`) }}
-          </t-tag>
-          <span class="muted">{{ agentName(current.agent_id || '') }} · {{ formatDate(current.updated_at) }}</span>
-        </div>
+        <div v-if="current" class="flex flex-col gap-1.5 p-4">
+          <h4 class="mt-2 text-sm font-semibold text-foreground">{{ t('answerFeedback.review.question') }}</h4>
+          <p class="whitespace-pre-wrap break-words text-sm leading-relaxed">
+            {{ current.question || t('answerFeedback.review.noQuestion') }}
+          </p>
+          <h4 class="mt-3 text-sm font-semibold text-foreground">{{ t('answerFeedback.review.answer') }}</h4>
+          <p class="whitespace-pre-wrap break-words text-sm leading-relaxed">{{ current.answer }}</p>
+          <template v-if="current.sources?.length">
+            <h4 class="mt-3 text-sm font-semibold text-foreground">{{ t('answerFeedback.review.sources') }}</h4>
+            <p class="whitespace-pre-wrap break-words text-sm leading-relaxed">{{ current.sources.join(' · ') }}</p>
+          </template>
+          <template v-if="current.comment">
+            <h4 class="mt-3 text-sm font-semibold text-foreground">{{ t('answerFeedback.review.comment') }}</h4>
+            <p class="whitespace-pre-wrap break-words text-sm leading-relaxed">{{ current.comment }}</p>
+          </template>
+          <template v-if="current.corrected_answer">
+            <h4 class="mt-3 text-sm font-semibold text-foreground">{{ t('answerFeedback.review.correctedAnswer') }}</h4>
+            <p class="whitespace-pre-wrap break-words text-sm leading-relaxed">{{ current.corrected_answer }}</p>
+          </template>
 
-        <h4>{{ t('answerFeedback.review.question') }}</h4>
-        <p class="review-block">{{ current.question || t('answerFeedback.review.noQuestion') }}</p>
-        <h4>{{ t('answerFeedback.review.answer') }}</h4>
-        <p class="review-block">{{ current.answer }}</p>
-        <template v-if="current.sources?.length">
-          <h4>{{ t('answerFeedback.review.sources') }}</h4>
-          <p class="review-block">{{ current.sources.join(' · ') }}</p>
-        </template>
-        <template v-if="current.comment">
-          <h4>{{ t('answerFeedback.review.comment') }}</h4>
-          <p class="review-block">{{ current.comment }}</p>
-        </template>
-        <template v-if="current.corrected_answer">
-          <h4>{{ t('answerFeedback.review.correctedAnswer') }}</h4>
-          <p class="review-block">{{ current.corrected_answer }}</p>
-        </template>
+          <template v-if="current.question">
+            <h4 class="mt-3 text-sm font-semibold text-foreground">{{ t('answerFeedback.review.referenceAnswer') }}</h4>
+            <p class="text-xs text-muted-foreground">{{ t('answerFeedback.review.referenceHint') }}</p>
+            <Textarea v-model="answerDraft" :maxlength="MAX_FEEDBACK_ANSWER" rows="3" class="max-h-64"
+              :placeholder="t('answerFeedback.review.referencePlaceholder')" />
 
-        <template v-if="current.question">
-          <h4>{{ t('answerFeedback.review.referenceAnswer') }}</h4>
-          <p class="muted hint">{{ t('answerFeedback.review.referenceHint') }}</p>
-          <t-textarea v-model="answerDraft" :maxlength="MAX_FEEDBACK_ANSWER" :autosize="{ minRows: 3, maxRows: 10 }"
-            :placeholder="t('answerFeedback.review.referencePlaceholder')" />
+            <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Select v-model="setId" :disabled="!setOptions.length">
+                <SelectTrigger class="w-full sm:flex-1" :aria-label="t('answerFeedback.review.chooseSet')">
+                  <SelectValue :placeholder="setOptions.length ? t('answerFeedback.review.chooseSet')
+                    : t('answerFeedback.review.noSets')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="o in setOptions" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" :disabled="!setId || !!acting" @click="toEval">
+                <Spinner v-if="acting === 'eval'" />
+                {{ t('answerFeedback.review.addToEval') }}
+              </Button>
+            </div>
+            <div class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <Select v-model="baseId" :disabled="!baseOptions.length">
+                <SelectTrigger class="w-full sm:flex-1" :aria-label="t('answerFeedback.review.chooseBase')">
+                  <SelectValue :placeholder="baseOptions.length ? t('answerFeedback.review.chooseBase')
+                    : t('answerFeedback.review.noBases')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="o in baseOptions" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" :disabled="!baseId || !answerDraft.trim() || !!acting" @click="toFaq">
+                <Spinner v-if="acting === 'faq'" />
+                {{ t('answerFeedback.review.addToFaq') }}
+              </Button>
+            </div>
+          </template>
 
-          <div class="action-row">
-            <t-select v-model="setId" :options="setOptions" class="action-select"
-              :placeholder="t('answerFeedback.review.chooseSet')" :empty="t('answerFeedback.review.noSets')" />
-            <t-button theme="primary" variant="outline" :loading="acting === 'eval'" :disabled="!setId || !!acting"
-              @click="toEval">
-              {{ t('answerFeedback.review.addToEval') }}
-            </t-button>
+          <div class="mt-4 flex justify-end">
+            <Button v-if="current.status === 'new'" variant="ghost" :disabled="!!acting"
+              @click="changeStatus('dismissed')">
+              <Spinner v-if="acting === 'status'" />
+              {{ t('answerFeedback.review.dismiss') }}
+            </Button>
+            <Button v-else variant="ghost" :disabled="!!acting" @click="changeStatus('new')">
+              <Spinner v-if="acting === 'status'" />
+              {{ t('answerFeedback.review.restore') }}
+            </Button>
           </div>
-          <div class="action-row">
-            <t-select v-model="baseId" :options="baseOptions" class="action-select"
-              :placeholder="t('answerFeedback.review.chooseBase')" :empty="t('answerFeedback.review.noBases')" />
-            <t-button theme="primary" variant="outline" :loading="acting === 'faq'"
-              :disabled="!baseId || !answerDraft.trim() || !!acting" @click="toFaq">
-              {{ t('answerFeedback.review.addToFaq') }}
-            </t-button>
-          </div>
-        </template>
-
-        <div class="action-row end">
-          <t-button v-if="current.status === 'new'" variant="text" :loading="acting === 'status'"
-            :disabled="!!acting" @click="changeStatus('dismissed')">
-            {{ t('answerFeedback.review.dismiss') }}
-          </t-button>
-          <t-button v-else variant="text" :loading="acting === 'status'" :disabled="!!acting"
-            @click="changeStatus('new')">
-            {{ t('answerFeedback.review.restore') }}
-          </t-button>
         </div>
-      </div>
-    </t-drawer>
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import { useI18n } from 'vue-i18n'
+import { ChevronLeftIcon, ChevronRightIcon, ThumbsDownIcon, ThumbsUpIcon } from '@lucide/vue'
+import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Spinner } from '@/components/ui/spinner'
+import {
+  Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow,
+} from '@/components/ui/table'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
 import { listAgents } from '@/api/agent'
 import { listEvalSets } from '@/api/evalSuite'
 import { listKnowledgeBases } from '@/api/knowledge-base'
@@ -140,6 +225,8 @@ import {
 } from '@/api/messageFeedback'
 
 const PAGE_SIZE = 20
+// A select item cannot carry an empty value: « all » is stored as '' in the filter, shown as this key.
+const ALL = '__all'
 
 const { t, locale } = useI18n()
 
@@ -153,17 +240,26 @@ const summary = ref<FeedbackSummary>({ up: 0, down: 0, to_review: 0 })
 const total = ref(0)
 const page = ref(1)
 const loading = ref(false)
+const loaded = ref(false)
 const filter = reactive({ rating: 0, status: 'new', agent_id: '' })
 
+const hasAnyFeedback = computed(() => summary.value.up + summary.value.down > 0)
+const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
+const summaryCards = computed(() => [
+  { key: 'up', value: summary.value.up, label: t('answerFeedback.review.upCount') },
+  { key: 'down', value: summary.value.down, label: t('answerFeedback.review.downCount') },
+  { key: 'review', value: summary.value.to_review, label: t('answerFeedback.review.toReviewCount') },
+])
+
 const ratingOptions = computed(() => [
-  { label: t('answerFeedback.review.allRatings'), value: 0 },
-  { label: t('answerFeedback.review.up'), value: FEEDBACK_UP },
-  { label: t('answerFeedback.review.down'), value: FEEDBACK_DOWN },
+  { label: t('answerFeedback.review.allRatings'), value: '0' },
+  { label: t('answerFeedback.review.up'), value: String(FEEDBACK_UP) },
+  { label: t('answerFeedback.review.down'), value: String(FEEDBACK_DOWN) },
 ])
 const statusOptions = computed(() => [
-  { label: t('answerFeedback.review.allStatuses'), value: '' },
+  { label: t('answerFeedback.review.allStatuses'), value: ALL },
   ...(['new', 'eval', 'faq', 'dismissed'] as const).map((s) => ({
-    label: t(`answerFeedback.review.status.${s}`), value: s,
+    label: t(`answerFeedback.review.status.${s}`), value: s as string,
   })),
 ])
 const agentFilterOptions = computed(() => [
@@ -173,15 +269,19 @@ const agentFilterOptions = computed(() => [
 const setOptions = computed(() => sets.value.map((s) => ({ label: s.name, value: s.id })))
 const baseOptions = computed(() => bases.value.map((b) => ({ label: b.name, value: b.id })))
 
-const columns = computed(() => [
-  { colKey: 'updated_at', title: t('answerFeedback.review.columns.date') },
-  { colKey: 'rating', title: t('answerFeedback.review.columns.rating') },
-  { colKey: 'question', title: t('answerFeedback.review.columns.question') },
-  { colKey: 'comment', title: t('answerFeedback.review.columns.comment') },
-  { colKey: 'agent', title: t('answerFeedback.review.columns.agent') },
-  { colKey: 'status', title: t('answerFeedback.review.columns.status') },
-])
-const pagination = computed(() => ({ current: page.value, pageSize: PAGE_SIZE, total: total.value }))
+// Filter models: every change reloads from the first page, as before.
+const ratingModel = computed({
+  get: () => String(filter.rating),
+  set: (v: string) => { filter.rating = Number(v); reload() },
+})
+const statusModel = computed({
+  get: () => filter.status || ALL,
+  set: (v: string) => { filter.status = v === ALL ? '' : v; reload() },
+})
+const agentModel = computed({
+  get: () => filter.agent_id,
+  set: (v: string) => { filter.agent_id = v; reload() },
+})
 
 const statusTheme = (status?: string) => {
   if (status === 'eval' || status === 'faq') return 'success'
@@ -203,9 +303,10 @@ const load = async () => {
     total.value = res?.data?.total || 0
     if (res?.data?.summary) summary.value = res.data.summary
   } catch (error: any) {
-    MessagePlugin.error(t('answerFeedback.review.loadFailed', { message: error?.message || '' }))
+    toast.error(t('answerFeedback.review.loadFailed', { message: error?.message || '' }))
   } finally {
     loading.value = false
+    loaded.value = true
   }
 }
 
@@ -214,8 +315,8 @@ const reload = () => {
   void load()
 }
 
-const onPage = (info: { current: number }) => {
-  page.value = info.current
+const goPage = (n: number) => {
+  page.value = n
   void load()
 }
 
@@ -234,7 +335,7 @@ const loadChoices = async () => {
   }
 }
 
-// Detail drawer of one feedback.
+// Detail panel of one feedback.
 const drawerVisible = ref(false)
 const current = ref<MessageFeedback | null>(null)
 const answerDraft = ref('')
@@ -261,9 +362,9 @@ const act = async (kind: 'eval' | 'faq' | 'status', run: () => Promise<{ data?: 
   try {
     const res = await run()
     applyResult(res?.data)
-    MessagePlugin.success(t('answerFeedback.review.done'))
+    toast.success(t('answerFeedback.review.done'))
   } catch (error: any) {
-    MessagePlugin.error(t('answerFeedback.review.actionFailed', { message: error?.message || '' }))
+    toast.error(t('answerFeedback.review.actionFailed', { message: error?.message || '' }))
   } finally {
     acting.value = ''
   }
@@ -286,140 +387,3 @@ onMounted(() => {
   void load()
 })
 </script>
-
-<style lang="less" scoped>
-.feedback-review {
-  width: 100%;
-}
-
-.intro {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-}
-
-.intro-icon {
-  color: var(--td-brand-color);
-  margin-top: 2px;
-  flex-shrink: 0;
-}
-
-.intro-title {
-  margin: 0 0 4px 0;
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  color: var(--td-text-color-primary);
-}
-
-.intro-desc {
-  margin: 0;
-  font-size: var(--app-text-md);
-  line-height: 1.6;
-  color: var(--td-text-color-secondary);
-}
-
-.summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.summary-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 140px;
-  padding: 12px 16px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-}
-
-.summary-value {
-  font-size: var(--app-text-2xl);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-}
-
-.summary-label {
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
-}
-
-.filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.rating-filter {
-  width: 200px;
-}
-
-.clip {
-  display: inline-block;
-  max-width: 340px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
-.muted {
-  color: var(--td-text-color-secondary);
-}
-
-.detail {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  h4 {
-    margin: 12px 0 0;
-    font-size: var(--app-text-md);
-    font-weight: 600;
-    color: var(--td-text-color-primary);
-  }
-}
-
-.detail-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.review-block {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  font-size: var(--app-text-md);
-  line-height: 1.6;
-  color: var(--td-text-color-primary);
-}
-
-.hint {
-  margin: 0;
-  font-size: var(--app-text-sm);
-}
-
-.action-row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-top: 8px;
-
-  &.end {
-    justify-content: flex-end;
-    margin-top: 16px;
-  }
-}
-
-.action-select {
-  flex: 1;
-}
-</style>

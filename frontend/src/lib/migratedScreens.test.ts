@@ -26,6 +26,12 @@ const MIGRATED = [
   'components/upload-tasks/UploadTasksPanel.vue',
   'components/upload-tasks/UploadTaskRow.vue',
   'views/espace-ia/BriefReaderBar.vue',
+  // Lot 4 : Pilotage
+  'views/pilotage/PilotagePage.vue',
+  'components/pilotage/CostDashboardPanel.vue',
+  'components/pilotage/EvalSuitePanel.vue',
+  'components/pilotage/FeedbackReviewPanel.vue',
+  'components/gs/GsSearchSelect.vue',
 ]
 
 for (const file of MIGRATED) {
