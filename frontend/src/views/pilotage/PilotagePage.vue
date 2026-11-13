@@ -12,7 +12,7 @@
         </TabsList>
       </Tabs>
     </header>
-    <section class="w-full max-w-[1200px] pt-4">
+    <section class="w-full pt-4">
       <CostDashboardPanel v-if="tab === 'costs'" />
       <EvalSuitePanel v-if="tab === 'evaluations'" />
       <FeedbackReviewPanel v-if="tab === 'feedback'" />
