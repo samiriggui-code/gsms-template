@@ -241,6 +241,24 @@ function applyFont() {
     root.style.setProperty('--app-zoom', scale)
     lastApplied.scale = scale
   }
+  syncRootHeight()
+}
+
+// Hauteur de <html>, <body> et #app en pixels, recalculée sur resize.
+// Sous `zoom`, Safari (WebKit) calcule height: 100 % de la racine puis le multiplie par le zoom :
+// en « Petite » (0,875), toute l'appli s'arrêtait à 87 % de l'écran sur iPhone. Une longueur en px,
+// elle, est multipliée par le zoom dans tous les moteurs : innerHeight / zoom donne donc exactement
+// la hauteur visible, dans Chrome comme dans Safari.
+function syncRootHeight() {
+  const root = document.documentElement
+  if (!root || typeof window === 'undefined') return
+  const scale = FONT_SCALES[currentSize.value] ?? FONT_SCALES[DEFAULT_SIZE]
+  root.style.setProperty('--app-root-height', `${window.innerHeight / scale}px`)
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', syncRootHeight, { passive: true })
+  window.visualViewport?.addEventListener('resize', syncRootHeight, { passive: true })
 }
 
 export function useFont() {

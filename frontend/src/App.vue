@@ -290,6 +290,8 @@ html,
 #app {
   width: 100%;
   height: 100%;
+  /* Hauteur exacte de l'écran malgré le zoom de la taille de police (useFont, syncRootHeight). */
+  height: var(--app-root-height, 100%);
   margin: 0;
   padding: 0;
   font-size: 14px;
@@ -298,6 +300,16 @@ html,
   -moz-osx-font-smoothing: grayscale;
   background: var(--td-bg-color-page);
   color: var(--td-text-color-primary);
+}
+
+/* Mobile, pages de l'appli : seul le contenu défile, jamais le document. Sinon Safari iOS fait
+   défiler toute la page (ou la restaure décalée au retour arrière) et l'en-tête sort de l'écran. */
+@media (max-width: 768px) {
+  html:has(.platform-route-outlet),
+  html:has(.platform-route-outlet) body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
 }
 
 #app {
