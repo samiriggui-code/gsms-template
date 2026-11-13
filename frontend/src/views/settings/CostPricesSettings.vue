@@ -188,7 +188,7 @@ onMounted(() => void load())
 
   h3 {
     margin: 0 0 4px;
-    font-size: 15px;
+    font-size: var(--app-text-lg);
   }
 }
 
