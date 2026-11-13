@@ -12,8 +12,8 @@ const { t } = useI18n()
 <style scoped lang="less">
 .all-conversations {
   display: block;
-  margin: 4px 2px 8px;
-  padding: 6px 8px;
+  margin: 4px 0 8px;
+  padding: 6px 10px;
   border-radius: var(--app-radius-sm);
   color: var(--td-brand-color);
   font-size: var(--app-text-sm);

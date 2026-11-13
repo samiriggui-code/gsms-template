@@ -81,7 +81,7 @@ function selectOption(value: ResourceSortValue) {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  max-width: 180px;
+  max-width: 280px;
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--td-component-stroke);

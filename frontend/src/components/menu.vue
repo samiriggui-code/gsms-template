@@ -1726,7 +1726,7 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
         line-height: 20px;
         overflow: hidden;
         white-space: nowrap;
-        max-width: 120px;
+        min-width: 0;
         flex: 1;
     }
 
@@ -1993,8 +1993,9 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
 
 /* Empty state when there are no sessions. */
 .submenu_empty {
-    padding: 24px 14px;
-    text-align: center;
+    /* Aligné sur les icônes du menu (menu_item : 4 px + 10 px). */
+    padding: 12px 10px;
+    text-align: left;
     font-size: var(--app-text-sm);
     color: var(--td-text-color-placeholder);
     user-select: none;

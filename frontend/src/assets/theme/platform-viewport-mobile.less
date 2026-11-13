@@ -118,3 +118,31 @@
     box-sizing: border-box;
   }
 }
+
+// En-tête des pages en liste (bases, agents, espaces partagés, PkPageHeader) :
+// sur mobile, titre puis description, puis les boutons, au lieu de boutons
+// intercalés entre le titre et sa description.
+@media (max-width: @platform-mobile-max) {
+  .platform-route-outlet .header .header-title {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+  }
+
+  .platform-route-outlet .header .header-title > .title-row {
+    display: contents;
+  }
+
+  .platform-route-outlet .header .header-title > .back { order: 0; }
+  .platform-route-outlet .header .header-title > .title-row > h2 { order: 1; }
+  .platform-route-outlet .header .header-title > .header-subtitle { order: 2; }
+  .platform-route-outlet .header .header-title > .header-meta { order: 3; }
+
+  .platform-route-outlet .header .header-title > .title-row > .header-actions {
+    order: 4;
+    margin-top: 12px;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}

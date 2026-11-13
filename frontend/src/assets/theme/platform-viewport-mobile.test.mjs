@@ -21,3 +21,16 @@ test('settings controls fill the row at 390 px instead of keeping desktop widths
   assert.match(less, /\.setting-control > \.t-select__wrap/)
   assert.match(less, /width:\s*100% !important/)
 })
+
+test('list page headers put the description under the title, then the actions, on mobile', () => {
+  assert.match(less, /\.header-title > \.title-row\s*\{\s*display:\s*contents;/)
+  assert.match(less, /\.title-row > h2 \{ order: 1; \}/)
+  assert.match(less, /> \.header-subtitle \{ order: 2; \}/)
+  assert.match(less, /> \.header-actions \{\s*order: 4;/)
+})
+
+test('sidebar menu titles use the full sidebar width', () => {
+  const menu = readFileSync(new URL('../../components/menu.vue', import.meta.url), 'utf8')
+  const title = menu.match(/\.menu_title \{[\s\S]*?\}/)?.[0] ?? ''
+  assert.doesNotMatch(title, /max-width:\s*120px/)
+})
