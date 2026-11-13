@@ -73,7 +73,7 @@ async function create() {
   display: flex;
   flex-direction: column;
   max-width: calc(100vw - var(--assistant-dock-width, 0px) - 32px);
-  max-height: calc(100dvh - 48px);
+  max-height: calc(100dvh / var(--app-zoom, 1) - 48px);
   box-sizing: border-box;
   padding: 0;
   overflow: hidden;

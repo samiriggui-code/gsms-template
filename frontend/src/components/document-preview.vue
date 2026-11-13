@@ -1039,7 +1039,7 @@ onUnmounted(() => {
 @accent-bg-hover: var(--td-success-color-light);
 @error-color: var(--td-error-color);
 @table-border: var(--td-component-stroke);
-@preview-max-h: calc(100vh - 200px);
+@preview-max-h: calc(100vh / var(--app-zoom, 1) - 200px);
 // Note: <html> carries a `zoom` multiplier for font-size control, so 100vh
 // is evaluated against the unscaled viewport and the resulting max-height
 // may exceed the real viewport by the zoom factor (≤12.5% at "large").
@@ -1352,7 +1352,7 @@ onUnmounted(() => {
     gap: 8px;
     img {
       max-width: 100%;
-      max-height: calc(100vh - 280px);
+      max-height: calc(100vh / var(--app-zoom, 1) - 280px);
       border-radius: @border-radius;
       box-shadow: 0 2px 12px color-mix(in srgb, var(--td-brand-color) 8%, transparent);
       object-fit: contain;
@@ -1453,7 +1453,7 @@ onUnmounted(() => {
   min-height: 280px;
   .video-element {
     width: 100%;
-    max-height: calc(100vh - 240px);
+    max-height: calc(100vh / var(--app-zoom, 1) - 240px);
     border-radius: @border-radius;
     background: #000;
   }

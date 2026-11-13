@@ -17,6 +17,10 @@ export default {
     knowledge: 'knowledge bases',
     webSearch: 'web search',
   },
+  missingNeeds: {
+    knowledge: 'at least one knowledge base',
+    webSearch: 'a web search provider',
+  },
   automations: {
     title: 'Ready-made templates',
     intro: 'Read-only tasks: the assistant reads your data and writes a note to review, without changing ' +
@@ -25,6 +29,7 @@ export default {
     readOnly: 'Read only',
     uses: 'Relies on: {needs}',
     missing: 'Not available yet: this template needs something that is not set up in this workspace.',
+    missingNeeds: 'Not available yet: first add {needs} to this workspace.',
     limited: 'Works, but without {needs}: the note will be shorter.',
     result: 'The result appears in the automation history. It is also stored in Productions when an execution ' +
       'environment is configured.',

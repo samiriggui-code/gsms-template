@@ -279,7 +279,14 @@
   margin: 0;
   padding: 20px 28px 0;
   html.wails-desktop & { padding-top: 42px; }
-  @media (max-width: 720px) { padding: var(--app-space-4) var(--app-space-4) 0; }
+  // 390 px : toute la page défile (en-tête compris) au lieu de figer l'en-tête et de ne faire défiler
+  // qu'une bande en bas de l'écran.
+  @media (max-width: 720px) {
+    padding: var(--app-space-4) var(--app-space-4) 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 .resource-list-main() {
   flex: 1;
@@ -288,6 +295,11 @@
   overflow-y: auto;
   overflow-x: hidden;
   padding: var(--app-space-3) 0 var(--app-space-6);
+  @media (max-width: 720px) {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
 }
 .resource-list-header() {
   .header {
