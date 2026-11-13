@@ -1,0 +1,26 @@
+# Docreader partagé entre plusieurs instances GsKnora d'une même machine.
+#
+# Le docreader ne garde rien entre deux requêtes (les images extraites reviennent dans la
+# réponse gRPC) : un seul conteneur peut servir toutes les instances. Il reprend la définition
+# du service docreader du compose principal (image, réglages, healthcheck) et la place dans
+# son propre projet et son propre réseau Docker, gsknora-docreader.
+#
+# Démarrage (une fois par machine, avant les instances) :
+#   cp deploy/docreader/.env.example deploy/docreader/.env   # puis ajuster
+#   docker compose -f deploy/docreader/docker-compose.yml --env-file deploy/docreader/.env up -d --no-build
+# Chaque instance se raccorde avec deploy/docker-compose.docreader-partage.yml (voir ce fichier).
+# Aucun port n'est ouvert sur l'hôte : seules les instances branchées sur le réseau le joignent.
+name: gsknora-docreader
+
+services:
+  docreader:
+    extends:
+      file: ../../docker-compose.yml
+      service: docreader
+    container_name: gsknora-docreader
+    networks: !override
+      - gsknora-docreader
+
+networks:
+  gsknora-docreader:
+    name: gsknora-docreader

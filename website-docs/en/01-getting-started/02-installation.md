@@ -87,7 +87,7 @@ docker compose up -d
 | --- | --- | --- | --- | --- |
 | `frontend` | `wechatopenai/weknora-ui:${WEKNORA_VERSION:-latest}` | `${FRONTEND_PORT:-80}:80` | app (healthy) | Nginx SPA + proxy to app; `APP_HOST`/`APP_BACKEND_PORT`/`APP_SCHEME` for remote backend |
 | `app` | `wechatopenai/weknora-app` | `${APP_PORT:-8080}:8080` | postgres (healthy), redis, docreader (healthy) | Go backend; mounts `./config/config.yaml`, `data-files`; health `GET /health` |
-| `docreader` | `wechatopenai/weknora-docreader` | `expose: 50051` only | — | gRPC parsing; `grpc_health_probe`; shares `docreader-tmp` with app for images |
+| `docreader` | `wechatopenai/weknora-docreader` | `expose: 50051` only | — | gRPC parsing; `grpc_health_probe`; images returned in the gRPC response, no volume; can be shared between instances (see `docs/deploy-vps.md`) |
 | `postgres` | `paradedb/paradedb:v0.25.11-pg17` | not published to host | — | PostgreSQL 17 + BM25/vector; default retrieval |
 | `redis` | `redis:7.0-alpine` | not published | — | `--appendonly yes --requirepass ${REDIS_PASSWORD}` |
 

@@ -37,6 +37,9 @@ Usage: ./scripts/deploy-global-it-ss.sh [--no-cache] [--sans-sauvegarde] [--imag
   --images-pretes skips the build: the four gsms-* images were built elsewhere (the PC, through
   ./scripts/deploy-vps.sh) and loaded with `docker load`. The script stops if one is missing.
 
+  DOCREADER_PARTAGE=1 in .env connects the instance to the shared docreader
+  (deploy/docreader/, network gsknora-docreader) instead of its own; see docs/deploy-vps.md.
+
   GIT_DEPLOY_REF (default: main) selects the branch fast-forwarded before the build.
 
   COMPOSE_PROJECT_NAME (typically globalitss) must be set in .env — not passed on the CLI.
@@ -124,6 +127,29 @@ if [[ -d .git ]]; then
   }
 fi
 
+# Docreader partagé (deploy/docreader/) : DOCREADER_PARTAGE=1 dans .env raccorde l'instance au
+# docreader commun au lieu du sien (overlay deploy/docker-compose.docreader-partage.yml).
+# Last assignment of KEY in .env, quotes removed (empty if absent).
+env_get() {
+  local key="$1"
+  if grep -qE "^[[:space:]]*${key}[[:space:]]*=" .env 2>/dev/null; then
+    grep -E "^[[:space:]]*${key}[[:space:]]*=" .env | tail -1 \
+      | sed -E "s/^[[:space:]]*${key}[[:space:]]*=[[:space:]]*//" \
+      | sed -e 's/[[:space:]]*$//' -e "s/^['\"]//" -e "s/['\"]$//"
+  fi
+}
+DOCREADER_PARTAGE="$(env_get DOCREADER_PARTAGE)"
+PROFILES_ACTIFS="${COMPOSE_PROFILES:-$(env_get COMPOSE_PROFILES)}"
+if [[ "${DOCREADER_PARTAGE}" == 1 ]]; then
+  if ! docker network inspect gsknora-docreader >/dev/null 2>&1; then
+    echo "DOCREADER_PARTAGE=1 mais le réseau gsknora-docreader n'existe pas : démarrez d'abord le docreader partagé" >&2
+    echo "(docker compose -f deploy/docreader/docker-compose.yml --env-file deploy/docreader/.env up -d --no-build)." >&2
+    exit 1
+  fi
+  COMPOSE_FILES+=(-f deploy/docker-compose.docreader-partage.yml)
+  echo "Docreader partagé : l'instance utilise gsknora-docreader (DOCREADER_PARTAGE=1)."
+fi
+
 echo "Validating Compose configuration…"
 docker compose "${COMPOSE_FILES[@]}" config >/dev/null
 
@@ -171,6 +197,12 @@ fi
 
 echo "Starting stack (up -d --no-build; no pull for locally built images; removes legacy landing)…"
 docker compose "${COMPOSE_FILES[@]}" up -d --no-build --remove-orphans
+
+# En mode partagé, l'ancien docreader de l'instance (sans état) ne sert plus : on l'arrête,
+# sauf si COMPOSE_PROFILES=docreader-local le garde volontairement.
+if [[ "${DOCREADER_PARTAGE}" == 1 && ",${PROFILES_ACTIFS}," != *",docreader-local,"* ]]; then
+  docker compose "${COMPOSE_FILES[@]}" --profile docreader-local rm -sf docreader >/dev/null 2>&1 || true
+fi
 
 ./scripts/installer-sauvegardes.sh || echo "Sauvegarde de nuit non programmée (voir deploy/sauvegardes.md)." >&2
 

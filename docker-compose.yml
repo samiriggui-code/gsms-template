@@ -82,7 +82,6 @@ services:
       - "${APP_PORT:-8080}:8080"
     volumes:
       - data-files:/data/files
-      - docreader-tmp:/tmp/docreader:ro
       - ./config/config.yaml:/app/config/config.yaml
       # Optional: declarative built-in models. Copy config/builtin_models.yaml.example
       # to config/builtin_models.yaml, edit it for your deployment, then
@@ -455,8 +454,8 @@ services:
     # add a `ports:` entry locally, preferably bound to 127.0.0.1.
     expose:
       - "50051"
-    volumes:
-      - docreader-tmp:/tmp/docreader
+    # Plus de volume docreader-tmp : les images extraites reviennent dans la réponse gRPC
+    # (image_data), le docreader n'écrit rien qui doive survivre à une requête.
     environment:
       # ========== 基础 ==========
       - TZ=${TZ:-Asia/Shanghai}
@@ -1114,7 +1113,6 @@ networks:
 volumes:
   postgres-data:
   data-files:
-  docreader-tmp:
   minio_data:
   neo4j-data:
   qdrant_data:

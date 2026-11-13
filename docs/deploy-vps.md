@@ -40,6 +40,25 @@ VPS (liste fermée, aucune clé secrète). Il envoie ensuite au VPS les seules i
 propre et sur `origin/<GIT_REF>`, et le PC a la même architecture que le VPS (le script le vérifie).
 `--build-sur-vps` garde l'ancien mode, à éviter : la compilation charge le serveur de production.
 
+## Docreader partagé
+
+Le docreader ne garde rien entre deux requêtes : les images extraites reviennent dans la réponse gRPC. Un seul
+docreader peut donc servir toutes les instances GsKnora d'une machine, au lieu d'un par instance.
+
+1. Une fois par machine : copier `deploy/docreader/.env.example` en `deploy/docreader/.env` et renseigner
+   `GRPC_AUTH_TOKEN` (généré sur la machine, jamais dans le dépôt). Ce fichier règle pour toutes les instances la
+   file d'attente (`DOCREADER_GRPC_MAX_WORKERS`), la taille maximale des fichiers et la liste blanche SSRF.
+2. Lancer `./scripts/docreader-partage.sh demarrer` : crée le réseau `gsknora-docreader` et le conteneur du même
+   nom, sans port ouvert sur l'hôte et sans rien compiler (l'image vient du PC, comme les autres).
+3. Dans le `.env` de chaque instance : `DOCREADER_PARTAGE=1` et le même `GRPC_AUTH_TOKEN`. Au déploiement suivant,
+   `deploy-global-it-ss.sh` ajoute `deploy/docker-compose.docreader-partage.yml` : l'app rejoint le réseau, parle à
+   `gsknora-docreader:50051`, et le docreader propre à l'instance est arrêté.
+
+Retour en arrière : retirer `DOCREADER_PARTAGE=1` (ou ajouter `COMPOSE_PROFILES=docreader-local`) puis redéployer.
+`./scripts/docreader-partage.sh etat` montre le conteneur et les instances raccordées. Après l'envoi d'une nouvelle
+image docreader, relancer `./scripts/docreader-partage.sh demarrer` pour qu'il la prenne : les analyses en cours sont
+interrompues quelques secondes pour toutes les instances.
+
 ## Fichiers Compose
 
 Trois fichiers fusionnés :

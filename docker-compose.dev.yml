@@ -234,8 +234,6 @@ services:
     container_name: WeKnora-docreader-dev
     ports:
       - "${DOCREADER_PORT:-50051}:50051"
-    volumes:
-      - docreader-tmp-dev:/tmp/docreader
     environment:
       # ========== 基础 ==========
       - TZ=${TZ:-Asia/Shanghai}
@@ -579,7 +577,6 @@ volumes:
   qdrant_data_dev:
   opensearch_data_dev:
   milvus_data_dev:
-  docreader-tmp-dev:
   langfuse_clickhouse_data_dev:
   langfuse_clickhouse_logs_dev:
   langfuse_minio_data_dev:
