@@ -2,7 +2,7 @@
   <ul class="chart-legend" :class="{ 'chart-legend--inline': inline }">
     <li v-for="item in items" :key="item.key">
       <component :is="item.to ? 'router-link' : 'span'" :to="item.to" class="legend-item" :class="{ 'legend-item--link': !!item.to }">
-        <t-icon v-if="toneIcon(item.tone)" :name="toneIcon(item.tone)!" size="14px" class="legend-mark" :style="{ color: item.color }" aria-hidden="true" />
+        <AppIcon v-if="toneIcon(item.tone)" :name="toneIcon(item.tone)!" :size="14" class="legend-mark" :style="{ color: item.color }" aria-hidden="true" />
         <span v-else class="legend-swatch" :style="{ background: item.color }" aria-hidden="true" />
         <span class="legend-label">{{ item.label }}</span>
         <span v-if="item.value !== undefined" class="legend-value">{{ item.value }}</span>
@@ -16,6 +16,7 @@
  * Légende d'un graphique : repère de couleur (icône pour un état), libellé et valeur en texte. Elle porte toute
  * l'information du graphique pour les lecteurs d'écran et pour qui ne distingue pas les couleurs.
  */
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { toneIcon, type ChartTone } from './chartTheme'
 
 export interface LegendItem {

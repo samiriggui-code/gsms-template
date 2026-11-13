@@ -1,12 +1,12 @@
 <template>
-  <div class="kb-parser-settings" :class="{ 'kb-parser-settings--embedded': embedded }">
+  <div class="kb-parser-settings gs-ui" :class="{ 'kb-parser-settings--embedded': embedded }">
     <div v-if="!embedded" class="section-header">
       <h2>{{ $t('kbSettings.parser.title') }}</h2>
       <p class="section-description">{{ $t('kbSettings.parser.description') }}</p>
     </div>
 
     <div v-if="loading" class="loading-inline">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('kbSettings.parser.loading') }}</span>
     </div>
 
@@ -22,7 +22,7 @@
       >
         <div class="setting-info">
           <label class="group-label">
-            <t-icon v-if="!embedded" :name="group.icon" class="group-icon" />
+            <AppIcon v-if="!embedded" :name="group.icon" class="group-icon" />
             {{ group.label }}
           </label>
           <div class="ext-tags">
@@ -31,30 +31,39 @@
         </div>
         <div class="setting-control">
           <div class="parser-control-stack">
-            <t-select
-              :value="getEngineForGroup(group.extensions) || undefined"
-              @change="(val: string) => handleEngineChange(group.extensions, val)"
-              :style="embedded ? undefined : { width: '280px' }"
-              :class="{ 'parser-engine-select--embedded': embedded }"
-              :status="hasAvailableEngine(group.extensions) ? 'default' : 'warning'"
-              :placeholder="$t('kbSettings.parser.noEngine')"
-              :popup-props="{ overlayInnerStyle: { maxHeight: '240px' } }"
+            <Select
+              :model-value="getEngineForGroup(group.extensions) || undefined"
+              @update:model-value="(val) => handleEngineChange(group.extensions, String(val))"
             >
-              <t-option
-                v-for="opt in getEngineOptions(group.extensions)"
-                :key="opt.value"
-                :value="opt.value"
-                :label="opt.selectLabel"
-              />
-            </t-select>
-            <t-checkbox
+              <SelectTrigger
+                class="w-full"
+                :class="[embedded ? 'parser-engine-select--embedded' : 'w-[280px]',
+                  { 'border-warning': !hasAvailableEngine(group.extensions) }]"
+                :aria-label="group.label"
+              >
+                <SelectValue :placeholder="$t('kbSettings.parser.noEngine')" />
+              </SelectTrigger>
+              <SelectContent class="max-h-[240px]">
+                <SelectItem
+                  v-for="opt in getEngineOptions(group.extensions)"
+                  :key="opt.value"
+                  :value="opt.value"
+                >{{ opt.selectLabel }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <div
               v-if="group.extensions.includes('xlsx') && getEngineForGroup(group.extensions) === 'builtin'"
-              class="xlsx-header-option"
-              :checked="getXLSXFirstRowAsHeader(group.extensions)"
-              @change="(checked: boolean) => handleXLSXFirstRowAsHeaderChange(group.extensions, checked)"
+              class="xlsx-header-option flex items-start gap-2"
             >
-              {{ $t('kbSettings.parser.xlsxFirstRowAsHeader') }}
-            </t-checkbox>
+              <Checkbox
+                :id="`xlsx-header-${group.key}`"
+                :model-value="getXLSXFirstRowAsHeader(group.extensions)"
+                @update:model-value="(checked) => handleXLSXFirstRowAsHeaderChange(group.extensions, checked === true)"
+              />
+              <Label :for="`xlsx-header-${group.key}`" class="xlsx-header-label">
+                {{ $t('kbSettings.parser.xlsxFirstRowAsHeader') }}
+              </Label>
+            </div>
             <div v-if="!hasAvailableEngine(group.extensions)" class="no-engine-warning">
               <a class="go-settings" @click.prevent="goToParserSettings">{{ $t('kbSettings.parser.goConfig') }}</a>
             </div>
@@ -73,6 +82,11 @@ import { selectableParserEngines } from '@/config/hiddenFeatures'
 import { useEditorResourcesStore } from '@/stores/editorResources'
 import { useUIStore } from '@/stores/ui'
 import { storeToRefs } from 'pinia'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 const { t } = useI18n()
 const editorResources = useEditorResourcesStore()
@@ -486,11 +500,7 @@ watch(() => props.parserEngineRules, (v) => {
 .xlsx-header-option {
   align-self: stretch;
 
-  :deep(.t-checkbox) {
-    align-items: flex-start;
-  }
-
-  :deep(.t-checkbox__label) {
+  .xlsx-header-label {
     font-size: var(--app-text-sm);
     line-height: 1.5;
     text-align: left;

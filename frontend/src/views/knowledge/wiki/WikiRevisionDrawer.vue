@@ -2,7 +2,7 @@
   <SettingDrawer v-model:visible="drawerVisible" class="wiki-revision-drawer" :title="drawerTitle" icon="history"
     width="760px" :min-width="560" :max-width="1280" storage-key="setting-drawer:width:wiki-revision-history"
     hide-footer>
-    <div class="wiki-rev-layout">
+    <div class="gs-ui wiki-rev-layout">
       <!-- Version list -->
       <aside class="wiki-rev-list">
         <div class="wiki-rev-list-items">
@@ -31,9 +31,10 @@
           </div>
 
           <div v-if="revisions.length < total" class="wiki-rev-load-more">
-            <t-button size="small" variant="outline" theme="default" :loading="loadingList" block @click="loadMore">
+            <Button variant="outline" size="sm" :disabled="loadingList" class="w-full" @click="loadMore">
+              <Spinner v-if="loadingList" />
               {{ t('knowledgeEditor.wikiBrowser.loadMoreShort') }}
-            </t-button>
+            </Button>
           </div>
         </div>
         <div v-if="!loadingList && revisions.length === 0" class="wiki-rev-empty">
@@ -58,19 +59,16 @@
                   {{ option.label }}
                 </button>
               </div>
-              <t-popconfirm v-if="canEdit && selectedRevision"
-                :content="t('knowledgeEditor.wikiBrowser.revertConfirm', { ver: selectedRevision.version })"
-                @confirm="doRevert">
-                <t-button size="small" variant="text" theme="warning" :loading="reverting">
-                  <template #icon><t-icon name="rollback" /></template>
-                  {{ t('knowledgeEditor.wikiBrowser.revertBtn') }}
-                </t-button>
-              </t-popconfirm>
+              <Button v-if="canEdit && selectedRevision" variant="ghost" size="sm"
+                class="text-warning hover:text-warning" :disabled="reverting" @click="askRevert">
+                <Spinner v-if="reverting" /><AppIcon v-else name="rollback" />
+                {{ t('knowledgeEditor.wikiBrowser.revertBtn') }}
+              </Button>
             </div>
           </div>
 
           <div v-if="loadingDetail || diffLoading" class="wiki-rev-detail-loading">
-            <t-loading size="small" />
+            <Spinner />
             <span>{{ t('knowledgeEditor.wikiBrowser.loading') }}</span>
           </div>
 
@@ -106,7 +104,8 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import { confirmDialog } from '@/lib/confirm'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import {
   listWikiRevisions,
@@ -116,6 +115,9 @@ import {
   type WikiPageRevision,
 } from '@/api/wiki'
 import { diffWikiRevision, type WikiRevisionDiffField, type WikiRevisionSnapshot } from '@/utils/wikiRevisionDiff'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { Button } from '@/components/ui/button'
 
 type ViewMode = 'incremental' | 'cumulative' | 'raw'
 
@@ -403,7 +405,7 @@ async function loadDiffPair() {
   } catch (e: any) {
     if (seq !== diffRequestSeq) return
     diffPair.value = null
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.revisionLoadFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.revisionLoadFailed'))
   } finally {
     if (seq === diffRequestSeq) diffLoading.value = false
   }
@@ -444,7 +446,7 @@ async function loadList(offset: number) {
     }
     total.value = data.total ?? revisions.value.length
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.revisionLoadFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.revisionLoadFailed'))
   } finally {
     loadingList.value = false
   }
@@ -487,12 +489,21 @@ async function selectRevision(rev: WikiPageRevision) {
     if (seq !== detailRequestSeq) return
     // 404 = snapshot not retained (pre-revision history or pruned); the raw
     // server message is English and gives the user nothing actionable.
-    MessagePlugin.error(e?.status === 404
+    toast.error(e?.status === 404
       ? t('knowledgeEditor.wikiBrowser.revisionNotRetained')
       : (e?.message || t('knowledgeEditor.wikiBrowser.revisionLoadFailed')))
   } finally {
     if (seq === detailRequestSeq) loadingDetail.value = false
   }
+}
+
+function askRevert() {
+  if (!selectedRevision.value) return
+  void confirmDialog({
+    title: t('knowledgeEditor.wikiBrowser.revertConfirm', { ver: selectedRevision.value.version }),
+    confirmText: t('knowledgeEditor.wikiBrowser.revertBtn'),
+    onConfirm: doRevert,
+  })
 }
 
 async function doRevert() {
@@ -501,13 +512,13 @@ async function doRevert() {
   try {
     const res = await revertWikiPage(props.kbId, props.slug, selectedRevision.value.version)
     const updated = ((res as any).data || (res as any)) as WikiPage
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.revertSuccess', { ver: selectedRevision.value.version }))
+    toast.success(t('knowledgeEditor.wikiBrowser.revertSuccess', { ver: selectedRevision.value.version }))
     emit('reverted', updated)
     // Stay open: reload so the just-created snapshot of the pre-revert
     // version shows up and the "current" entry reflects the new version.
     resetAndLoad()
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.revertFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.revertFailed'))
   } finally {
     reverting.value = false
   }

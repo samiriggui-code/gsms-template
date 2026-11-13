@@ -25,7 +25,7 @@ import {
 } from '@lucide/vue'
 
 export const ICON_MAP: Record<string, Component> = {
-  add: Plus, 'ai-edit': Sparkles, 'ai-edit-1': Sparkles, app: LayoutGrid, 'arrow-left': ArrowLeft,
+  add: Plus, rollback: Undo2, 'ai-edit': Sparkles, 'ai-edit-1': Sparkles, app: LayoutGrid, 'arrow-left': ArrowLeft,
   'arrow-right': ArrowRight, 'arrow-right-circle': CircleArrowRight, 'arrow-right-up': ArrowUpRight,
   'arrow-up': ArrowUp, 'arrow-up-right': ArrowUpRight, attach: Paperclip, browse: Eye, cast: Cast,
   catalog: BookOpen, 'chart-bar': ChartColumn, 'chart-bubble': ChartScatter, 'chart-line': ChartLine,

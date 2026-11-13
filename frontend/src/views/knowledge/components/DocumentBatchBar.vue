@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import FolderPickerMenu, { type FolderOption } from './FolderPickerMenu.vue';
@@ -41,69 +47,55 @@ const folderPickerVisible = ref(false);
       <div class="batch-bar-inner">
         <div class="batch-bar-left">
           <span class="batch-bar-count">{{ t('knowledgeBase.selectedCount', { count }) }}</span>
-          <t-button variant="text" theme="default" size="small" class="batch-bar-clear"
-            :disabled="downloadLoading" @click="emit('selectLoaded')">
+          <Button variant="ghost" size="sm" :disabled="downloadLoading" @click="emit('selectLoaded')" class="batch-bar-clear">
             {{ t('knowledgeBase.selectLoaded') }}
-          </t-button>
-          <t-button variant="text" theme="default" size="small" class="batch-bar-clear"
-            :disabled="downloadLoading" @click="emit('cancel')">
+          </Button>
+          <Button variant="ghost" size="sm" :disabled="downloadLoading" @click="emit('cancel')" class="batch-bar-clear">
             {{ t('knowledgeBase.clearSelection') }}
-          </t-button>
+          </Button>
         </div>
         <div class="batch-bar-actions">
           <slot name="assistant" />
-          <t-tooltip v-if="canDownload" :content="t('knowledgeBase.batchDownloadHint')">
+          <GsTooltip v-if="canDownload" :content="t('knowledgeBase.batchDownloadHint')">
             <span class="batch-download-trigger">
-              <t-button theme="primary" size="small" :loading="downloadLoading"
-                :disabled="count === 0 || count > 200 || deleteLoading || reparseLoading || tagLoading || downloadLoading"
-                @click="emit('download')">
-                <template #icon><t-icon name="download" size="14px" /></template>
+              <Button size="sm" :disabled="(count === 0 || count > 200 || deleteLoading || reparseLoading || tagLoading || downloadLoading) || (downloadLoading)" @click="emit('download')"><Spinner v-if="downloadLoading" /><AppIcon v-else name="download" :size="14" />
+                
                 {{ t(downloadLoading ? 'knowledgeBase.batchDownloading' : 'knowledgeBase.batchDownload') }}
-              </t-button>
+              </Button>
             </span>
-          </t-tooltip>
+          </GsTooltip>
 
-          <t-popconfirm v-if="canMutate" theme="warning" :content="t('knowledgeBase.confirmBatchReparseDocument', { count })"
-            :confirm-btn="{ content: t('knowledgeBase.confirmBatchReparse'), theme: 'warning' }"
-            :cancel-btn="{ content: t('common.cancel') }" placement="top" @confirm="emit('reparse')">
-            <t-button theme="default" variant="outline" size="small"
-              :disabled="count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading" :loading="reparseLoading" @click.stop>
-              <template #icon><t-icon name="refresh" size="14px" /></template>
+          <GsConfirm v-if="canMutate" :content="t('knowledgeBase.confirmBatchReparseDocument', { count })" @confirm="emit('reparse')" :confirm-text="t('knowledgeBase.confirmBatchReparse')">
+            <Button variant="outline" size="sm" :disabled="(count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading) || (reparseLoading)" @click.stop><Spinner v-if="reparseLoading" /><AppIcon v-else name="refresh" :size="14" />
+              
               {{ t('knowledgeBase.rebuildDocument') }}
-            </t-button>
-          </t-popconfirm>
+            </Button>
+          </GsConfirm>
 
-          <t-button v-if="canMutate" theme="default" variant="outline" size="small"
-            :disabled="count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading" :loading="tagLoading"
-            @click="emit('batchTag')">
-            <template #icon><t-icon name="tag" size="14px" /></template>
+          <Button variant="outline" size="sm" :disabled="(count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading) || (tagLoading)" v-if="canMutate" @click="emit('batchTag')"><Spinner v-if="tagLoading" /><AppIcon v-else name="tag" :size="14" />
+            
             {{ t('knowledgeBase.batchTag') }}
-          </t-button>
+          </Button>
 
-          <t-popup v-if="canMutate && showMoveToFolder" v-model:visible="folderPickerVisible" trigger="click"
-            placement="top" overlay-class-name="card-more" destroy-on-close>
-            <t-button theme="default" variant="outline" size="small"
-              :disabled="count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading">
-              <template #icon><t-icon name="folder" size="14px" /></template>
+          <Popover v-if="canMutate && showMoveToFolder" v-model:open="folderPickerVisible">
+<PopoverTrigger as-child><Button variant="outline" size="sm" :disabled="count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading"><AppIcon name="folder" :size="14" />
+              
               {{ t('knowledgeBase.moveToFolder.action') }}
-            </t-button>
-            <template #content>
+            </Button></PopoverTrigger>
+<PopoverContent side="top" class="gs-ui w-auto p-1 card-more">
               <div class="card-menu">
                 <FolderPickerMenu :options="folderOptions || []"
                   @confirm="(path: string) => { folderPickerVisible = false; emit('moveToFolder', path) }" />
               </div>
-            </template>
-          </t-popup>
+            </PopoverContent>
+</Popover>
 
-          <t-popconfirm v-if="canMutate" theme="warning" :content="t('knowledgeBase.confirmBatchDeleteDocument', { count })"
-            :confirm-btn="{ content: t('knowledgeBase.confirmDelete'), theme: 'danger' }"
-            :cancel-btn="{ content: t('common.cancel') }" placement="top" @confirm="emit('delete')">
-            <t-button theme="danger" variant="outline" size="small"
-              :disabled="count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading" :loading="deleteLoading" @click.stop>
-              <template #icon><t-icon name="delete" size="14px" /></template>
+          <GsConfirm v-if="canMutate" :content="t('knowledgeBase.confirmBatchDeleteDocument', { count })" @confirm="emit('delete')" :confirm-text="t('knowledgeBase.confirmDelete')" destructive>
+            <Button variant="outline" size="sm" :disabled="(count === 0 || deleteLoading || reparseLoading || tagLoading || downloadLoading) || (deleteLoading)" @click.stop class="text-destructive hover:text-destructive"><Spinner v-if="deleteLoading" /><AppIcon v-else name="delete" :size="14" />
+              
               {{ t('knowledgeBase.batchDelete') }}
-            </t-button>
-          </t-popconfirm>
+            </Button>
+          </GsConfirm>
         </div>
       </div>
     </div>

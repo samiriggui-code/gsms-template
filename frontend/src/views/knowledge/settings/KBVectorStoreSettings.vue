@@ -1,12 +1,12 @@
 <template>
-  <div class="kb-vector-store-settings">
+  <div class="kb-vector-store-settings gs-ui">
     <div class="section-header">
       <h2>{{ $t('kbSettings.vectorStore.title') }}</h2>
       <p class="section-description">{{ $t('kbSettings.vectorStore.description') }}</p>
     </div>
 
     <div v-if="props.mode === 'create' && loading" class="loading-inline">
-      <t-loading size="small" />
+      <Spinner />
       <span>{{ $t('kbSettings.vectorStore.loading') }}</span>
     </div>
 
@@ -18,41 +18,25 @@
           <p class="desc">{{ $t('kbSettings.vectorStore.engineDesc') }}</p>
         </div>
         <div class="setting-control">
-          <t-select
-            v-model="localVectorStoreId"
-            size="medium"
-            :placeholder="$t('kbSettings.vectorStore.systemDefault')"
-            :clearable="true"
-            style="width: 100%; min-width: 220px;"
-            @change="handleChange"
-          >
-            <t-option :value="''" :label="$t('kbSettings.vectorStore.systemDefault')">
-              <span class="select-option">
-                <span>{{ $t('kbSettings.vectorStore.systemDefault') }}</span>
-                <t-tag
-                  v-if="envEngineType"
-                  theme="primary"
-                  variant="light"
-                  size="small"
-                >
-                  {{ envEngineType }}
-                </t-tag>
-              </span>
-            </t-option>
-            <t-option
-              v-for="s in userStores"
-              :key="s.id"
-              :value="s.id || ''"
-              :label="s.name"
-            >
-              <span class="select-option">
-                <span>{{ s.name }}</span>
-                <t-tag theme="success" variant="light" size="small">
-                  {{ s.engine_type }}
-                </t-tag>
-              </span>
-            </t-option>
-          </t-select>
+          <Select v-model="selectModel">
+            <SelectTrigger class="w-full min-w-[220px]" :aria-label="$t('kbSettings.vectorStore.engineLabel')">
+              <SelectValue :placeholder="$t('kbSettings.vectorStore.systemDefault')" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem :value="SYSTEM_DEFAULT">
+                <span class="select-option">
+                  <span>{{ $t('kbSettings.vectorStore.systemDefault') }}</span>
+                  <Badge v-if="envEngineType" variant="info">{{ envEngineType }}</Badge>
+                </span>
+              </SelectItem>
+              <SelectItem v-for="s in userStores" :key="s.id" :value="s.id || SYSTEM_DEFAULT">
+                <span class="select-option">
+                  <span>{{ s.name }}</span>
+                  <Badge variant="success">{{ s.engine_type }}</Badge>
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
           <p class="option-hint">{{ $t('kbSettings.vectorStore.immutableHint') }}</p>
           <a
             href="javascript:void(0)"
@@ -83,7 +67,7 @@
             v-if="props.boundStatus === 'unavailable'"
             class="option-hint change-warning"
           >
-            <t-icon name="error-circle" class="option-hint-icon" />
+            <AppIcon name="error-circle" class="option-hint-icon" />
             <span>{{ $t('kbSettings.vectorStore.unavailableHint') }}</span>
           </p>
         </div>
@@ -99,6 +83,10 @@ import { useUIStore } from '@/stores/ui'
 import { listVectorStores, type VectorStoreEntity } from '@/api/vector-store'
 import type { VectorStoreSource, VectorStoreStatus } from '@/api/knowledge-base'
 import VectorStoreBadge from '@/components/VectorStoreBadge.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 const props = defineProps<{
   mode: 'create' | 'edit'
@@ -150,6 +138,17 @@ const handleChange = (val: string | undefined) => {
   // parent treats both as "use system default".
   emit('update:vectorStoreId', val || '')
 }
+
+// A select item cannot carry an empty value: the « system default » entry
+// (empty id for the parent) is shown under this key.
+const SYSTEM_DEFAULT = '__system_default'
+const selectModel = computed({
+  get: () => localVectorStoreId.value || SYSTEM_DEFAULT,
+  set: (v: string) => {
+    localVectorStoreId.value = v === SYSTEM_DEFAULT ? '' : v
+    handleChange(localVectorStoreId.value)
+  },
+})
 
 // Open the global Settings panel directly on the Vector Stores
 // section. This follows the same pattern as the other KB editor "go

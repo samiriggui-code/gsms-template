@@ -44,8 +44,11 @@ const selected = computed<Option | undefined>({
       <ComboboxTrigger as-child>
         <Button variant="outline" role="combobox" :aria-label="ariaLabel || placeholder"
           :class="cn('w-full justify-between font-normal', props.class)">
-          <span class="truncate" :class="{ 'text-muted-foreground': !selected }">
-            {{ selected?.label ?? placeholder ?? '' }}
+          <span class="flex min-w-0 items-center gap-2">
+            <slot name="prefix" />
+            <span class="truncate" :class="{ 'text-muted-foreground': !selected }">
+              {{ selected?.label ?? placeholder ?? '' }}
+            </span>
           </span>
           <ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
         </Button>

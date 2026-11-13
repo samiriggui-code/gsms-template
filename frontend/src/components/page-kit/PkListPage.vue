@@ -1,5 +1,5 @@
 <template>
-  <div class="pk-page">
+  <div class="pk-page gs-ui">
     <div class="pk-page-content">
       <PkPageHeader :title="title" :icon="icon" :subtitle="subtitle" :back="back" :back-label="backLabel">
         <template v-if="$slots.actions" #actions><slot name="actions" /></template>
@@ -9,11 +9,11 @@
         <slot name="before" />
         <div v-if="loading && !items" class="cards" aria-busy="true">
           <div v-for="n in 6" :key="n" class="card is-skeleton">
-            <t-skeleton animation="gradient" :row-col="[{ width: '50%' }, { width: '100%' }, { width: '70%' }]" />
+            <div class="grid gap-2"><Skeleton class="h-4 w-1/2" /><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-[70%]" /></div>
           </div>
         </div>
         <PkRefusal v-else-if="error" :error="error">
-          <t-button size="small" variant="outline" @click="emit('retry')">{{ t('pageKit.commun.reessayer') }}</t-button>
+          <Button size="sm" variant="outline" @click="emit('retry')">{{ t('pageKit.commun.reessayer') }}</Button>
         </PkRefusal>
         <template v-else-if="items">
           <PkEmptyState v-if="!items.length" :title="emptyTitle || t('pageKit.commun.aucunResultat')" :description="emptyDescription">
@@ -26,46 +26,70 @@
                 <span v-if="sort.sortBy" class="table-sorted">· {{ t('pageKit.liste.trieesSur', { col: sortedTitle }) }}</span>
               </span>
               <div class="table-tools">
-                <t-radio-group v-if="canSwitchView" v-model="view" variant="default-filled" size="small" :aria-label="t('pageKit.liste.affichage')">
-                  <t-radio-button value="table" :aria-label="t('pageKit.liste.vueListe')" :title="t('pageKit.liste.vueListe')"><t-icon name="view-list" /></t-radio-button>
-                  <t-radio-button value="cards" :aria-label="t('pageKit.liste.vueCartes')" :title="t('pageKit.liste.vueCartes')"><t-icon name="view-module" /></t-radio-button>
-                </t-radio-group>
+                <ToggleGroup v-if="canSwitchView" :model-value="view" type="single" variant="outline" size="sm"
+                  :aria-label="t('pageKit.liste.affichage')" @update:model-value="(v) => v && (view = v as 'table' | 'cards')">
+                  <ToggleGroupItem value="table" :aria-label="t('pageKit.liste.vueListe')" :title="t('pageKit.liste.vueListe')"><AppIcon name="view-list" /></ToggleGroupItem>
+                  <ToggleGroupItem value="cards" :aria-label="t('pageKit.liste.vueCartes')" :title="t('pageKit.liste.vueCartes')"><AppIcon name="view-module" /></ToggleGroupItem>
+                </ToggleGroup>
                 <template v-if="useTable">
-                  <t-radio-group v-model="density" variant="default-filled" size="small" :aria-label="t('pageKit.liste.densite')">
-                    <t-radio-button value="compact" :aria-label="t('pageKit.liste.compacte')" :title="t('pageKit.liste.compacte')">
-                      <t-icon name="format-vertical-align-center" />
-                    </t-radio-button>
-                    <t-radio-button value="confort" :aria-label="t('pageKit.liste.confortable')" :title="t('pageKit.liste.confortable')">
-                      <t-icon name="line-height" />
-                    </t-radio-button>
-                  </t-radio-group>
-                  <t-popup trigger="click" placement="bottom-right" :overlay-inner-style="{ padding: '10px 12px' }">
-                    <t-button size="small" variant="outline" :aria-label="t('pageKit.liste.colonnes')">
-                      <template #icon><t-icon name="setting-1" /></template>{{ isNarrow ? '' : t('pageKit.liste.colonnes') }}
-                    </t-button>
-                    <template #content>
+                  <ToggleGroup :model-value="density" type="single" variant="outline" size="sm"
+                    :aria-label="t('pageKit.liste.densite')" @update:model-value="(v) => v && (density = v as typeof density)">
+                    <ToggleGroupItem value="compact" :aria-label="t('pageKit.liste.compacte')" :title="t('pageKit.liste.compacte')">
+                      <AppIcon name="format-vertical-align-center" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem value="confort" :aria-label="t('pageKit.liste.confortable')" :title="t('pageKit.liste.confortable')">
+                      <AppIcon name="line-height" />
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                  <Popover>
+                    <PopoverTrigger as-child>
+                      <Button size="sm" variant="outline" :aria-label="t('pageKit.liste.colonnes')">
+                        <AppIcon name="setting-1" />{{ isNarrow ? '' : t('pageKit.liste.colonnes') }}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" class="gs-ui w-auto px-3 py-2.5">
                       <fieldset class="col-picker">
                         <legend>{{ t('pageKit.liste.colonnesVisibles') }}</legend>
-                        <t-checkbox v-for="(c, i) in columns" :key="c.colKey" :checked="!hidden.has(c.colKey)"
-                          :disabled="i === 0" @change="(v: boolean) => toggleColumn(c.colKey, v)">{{ c.title }}</t-checkbox>
+                        <Label v-for="(c, i) in columns" :key="c.colKey" class="flex items-center gap-2 py-1 font-normal">
+                          <Checkbox :model-value="!hidden.has(c.colKey)" :disabled="i === 0"
+                            @update:model-value="(v) => toggleColumn(c.colKey, v === true)" />{{ c.title }}
+                        </Label>
                         <button v-if="hidden.size" type="button" class="link-btn" @click="resetColumns">{{ t('pageKit.liste.toutAfficher') }}</button>
                       </fieldset>
-                    </template>
-                  </t-popup>
+                    </PopoverContent>
+                  </Popover>
                 </template>
-                <t-button v-if="exportable && columns.length" size="small" variant="outline" :title="t('pageKit.liste.exporterAide')"
+                <Button v-if="exportable && columns.length" size="sm" variant="outline" :title="t('pageKit.liste.exporterAide')"
                   @click="exportCsv">
-                  <template #icon><t-icon name="download" /></template>{{ t('pageKit.liste.exporter') }}
-                </t-button>
+                  <AppIcon name="download" />{{ t('pageKit.liste.exporter') }}
+                </Button>
               </div>
             </div>
             <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
             <div v-if="useTable" class="table-wrap" @keydown.enter="rowKeydown">
-              <t-table :data="pageItems" :columns="tableColumns" :row-key="rowKey" hover :size="density === 'compact' ? 'small' : 'medium'"
-                class="pk-list-table" :class="{ 'is-clickable': !!rowTo }" table-layout="auto" :sort="sort.sortBy ? sort : undefined"
-                :header-affixed-top="{ container: () => mainEl ?? win }" :row-attributes="rowAttributes" :row-class-name="rowClass"
-                @sort-change="onSort" :on-row-click="rowClick">
-                <template v-for="col in visibleColumns" :key="col.colKey" #[col.colKey]="{ row }">
+              <Table class="pk-list-table" :class="{ 'is-clickable': !!rowTo, 'is-compact': density === 'compact' }">
+                <TableHeader class="sticky top-0 z-[1] bg-background">
+                  <TableRow>
+                    <TableHead v-for="col in tableColumns" :key="col.colKey"
+                      :style="{ width: col.width ? `${parseInt(String(col.width), 10)}px` : undefined, minWidth: `${col.minWidth}px` }"
+                      :class="{ 'text-right': col.align === 'right', 'text-center': col.align === 'center' }"
+                      :aria-sort="sort.sortBy === col.colKey ? (sort.descending ? 'descending' : 'ascending') : undefined">
+                      <button v-if="col.sorter" type="button" class="inline-flex items-center gap-1 hover:text-foreground"
+                        @click="cycleSort(col.colKey)">
+                        {{ col.title }}
+                        <ArrowUpIcon v-if="sort.sortBy === col.colKey && !sort.descending" class="size-3.5" />
+                        <ArrowDownIcon v-else-if="sort.sortBy === col.colKey" class="size-3.5" />
+                        <ArrowUpDownIcon v-else class="size-3.5 opacity-40" />
+                      </button>
+                      <template v-else>{{ col.title }}</template>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow v-for="row in pageItems" :key="String(row[rowKey])" v-bind="rowAttributes({ row })"
+                    :class="rowClass({ row })" @click="rowClick({ row })">
+                <TableCell v-for="col in visibleColumns" :key="col.colKey"
+                  :class="{ 'text-right': (col.align ?? (col.kind === 'centimes' || col.kind === 'euros' ? 'right' : undefined)) === 'right', 'text-center': col.align === 'center' }">
                   <slot :name="`cell-${col.colKey}`" :row="row as T">
                     <component :is="col.link && rowTo ? RouterLink : 'span'" v-bind="col.link && rowTo ? { to: rowTo(row as T), class: 'cell-link', onClick: stop } : { class: 'cell-plain' }">
                       <span v-if="col.kind === 'person'" class="cell-person">
@@ -81,8 +105,10 @@
                       <template v-else>{{ cellText(row, col) }}</template>
                     </component>
                   </slot>
-                </template>
-              </t-table>
+                </TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
             </div>
             <div v-else class="cards">
               <template v-for="item in pageItems" :key="String(item[rowKey])">
@@ -91,8 +117,7 @@
             </div>
             <div class="pager">
               <span class="pager-range">{{ t('pageKit.liste.plage', { from: rangeFrom, to: rangeTo, total: sortedItems.length }) }}</span>
-              <t-pagination v-if="sortedItems.length > pageSize" v-model:current="page" :total="sortedItems.length" :page-size="pageSize" size="small"
-                :show-page-size="false" :show-jumper="false" :total-content="false" />
+              <GsPagination v-model:page="page" :total="sortedItems.length" :page-size="pageSize" />
             </div>
           </div>
         </template>
@@ -112,6 +137,16 @@
 import { computed, reactive, ref, useSlots, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsPagination from '@/components/gs/GsPagination.vue'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import PkPageHeader from './PkPageHeader.vue'
 import PkRefusal from './PkRefusal.vue'
 import PkEmptyState from './PkEmptyState.vue'
@@ -248,6 +283,12 @@ const onSort = (s: { sortBy: string; descending: boolean } | undefined) => {
   sort.descending = !!s?.descending
   page.value = 1
 }
+// En-tête cliquable : croissant, puis décroissant, puis sans tri (comme le tableau TDesign).
+function cycleSort(colKey: string) {
+  if (sort.sortBy !== colKey) onSort({ sortBy: colKey, descending: false })
+  else if (!sort.descending) onSort({ sortBy: colKey, descending: true })
+  else onSort(undefined)
+}
 const sortedTitle = computed(() => props.columns.find((c) => c.colKey === sort.sortBy)?.title ?? '')
 const collator = computed(() => new Intl.Collator(locale.value, { numeric: true, sensitivity: 'base' }))
 const sortedItems = computed<T[]>(() => {
@@ -320,7 +361,6 @@ function rowKeydown(e: KeyboardEvent) {
   const row = pageItems.value.find((r) => String(r[props.rowKey]) === tr.getAttribute('data-row-key'))
   if (row) open(row)
 }
-const win = globalThis.window
 </script>
 
 <style scoped lang="less">
@@ -367,13 +407,14 @@ const win = globalThis.window
   legend { margin-bottom: 6px; padding: 0; color: var(--td-text-color-secondary); font-size: var(--app-text-xs); font-weight: 600; }
 }
 .table-wrap {
-  :deep(.t-table__header) th { background: var(--td-bg-color-secondarycontainer); }
-  :deep(.t-table__affixed-header-elm) { border-radius: 0; box-shadow: 0 6px 12px -8px rgba(0, 0, 0, 0.25); }
+  :deep(thead th) { background: var(--td-bg-color-secondarycontainer); }
+  :deep(.is-compact td), :deep(.is-compact th) { padding-top: 4px; padding-bottom: 4px; }
+  :deep(.is-clickable tbody tr) { cursor: pointer; }
   :deep(tbody td) { vertical-align: middle; }
   :deep(tbody tr) { transition: background-color var(--app-motion-instant) ease; }
   :deep(tbody tr:focus-visible) { outline: 2px solid var(--td-brand-color); outline-offset: -2px; }
   :deep(tbody tr.is-last-opened) { box-shadow: inset 3px 0 0 var(--td-brand-color); background: var(--app-selection-bg); }
-  .pk-list-table:not(.is-clickable) :deep(tbody tr) { cursor: default; }
+  :deep(.pk-list-table:not(.is-clickable) tbody tr) { cursor: default; }
 }
 .cell-link { color: var(--td-text-color-primary); font-weight: 500; text-decoration: none; &:hover { color: var(--td-brand-color); } }
 .cell-link:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; border-radius: var(--app-radius-xs); }

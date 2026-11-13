@@ -5,6 +5,7 @@ import { compileScript, parse } from '@vue/compiler-sfc'
 import ts from 'typescript'
 import { runInNewContext } from 'node:vm'
 import * as vue from 'vue'
+import { shadcnRenderStubs } from '../../../test-utils/shadcnRenderStubs.ts'
 import * as vueI18n from 'vue-i18n'
 import { createI18n } from 'vue-i18n'
 import enUS from '../../../i18n/locales/en-US'
@@ -33,6 +34,7 @@ function hostElement(tag: unknown): HostNode {
   return { kind: 'element', tag, text: '', props: {}, children: [], parent: null, style: {} } as HostNode
 }
 
+const stubs = shadcnRenderStubs(vue)
 const noopComponent = vue.defineComponent({ name: 'Stub', setup: () => () => null })
 
 function evaluateModule(source: string, dependencies: Record<string, unknown>): any {
@@ -54,6 +56,8 @@ function evaluateModule(source: string, dependencies: Record<string, unknown>): 
       document: fakeDocument,
       require(name: string) {
         if (name in dependencies) return dependencies[name]
+        const stub = stubs.resolve(name)
+        if (stub) return stub
         throw new Error(`Unexpected dependency: ${name}`)
       },
     },
@@ -139,23 +143,7 @@ function mountView(file: URL, props: Record<string, unknown>) {
     ...props,
   } as any)
   app.use(createI18n({ legacy: false, locale: 'en-US', messages: { 'en-US': enUS } }))
-  for (const name of [
-    't-icon',
-    't-checkbox',
-    't-popup',
-    't-tag',
-    't-button',
-    't-radio',
-    't-loading',
-    't-tooltip',
-    't-skeleton',
-    't-input',
-  ]) {
-    app.component(
-      name,
-      vue.defineComponent({ name, setup: (_, { slots }) => () => vue.h('span', slots.default?.()) }),
-    )
-  }
+  // Les composants shadcn sont remplacés par les faux composants de test-utils/shadcnRenderStubs (voir require).
   const root = hostElement('root')
   const vm = app.mount(root) as any
   return {

@@ -47,6 +47,25 @@ const flush = async () => {
 
 type Request = { force: boolean; resolve: (info: unknown) => void; reject: (error: Error) => void }
 
+// Composants shadcn-vue / GsKnora remplacés par des coquilles qui gardent leurs attributs et leur contenu,
+// pour lire le rendu (nom d'élément = nom du composant importé).
+const stubs = new Map<string, vue.Component>()
+const stub = (name: string) => {
+  if (!stubs.has(name)) {
+    stubs.set(name, vue.defineComponent({
+      name,
+      inheritAttrs: false,
+      setup: (_props, { attrs, slots }) => () => vue.h(name, attrs, slots.default?.()),
+    }))
+  }
+  return stubs.get(name)!
+}
+const stubModule = (fallback: string) => new Proxy({}, {
+  get: (_target, key) => (key === '__esModule' ? true : typeof key === 'string' ? stub(key === 'default' ? fallback : key) : undefined),
+})
+const isUiModule = (name: string) => name.startsWith('@/components/ui/') || name.startsWith('@/components/gs/')
+  || name === '@lucide/vue' || name.endsWith('.vue')
+
 function fixture(t: TestContext, embedded: boolean) {
   const requests: Request[] = []
   const events: unknown[] = []
@@ -78,7 +97,8 @@ function fixture(t: TestContext, embedded: boolean) {
       if (name === '@/stores/editorResources') return { useEditorResourcesStore: () => store }
       if (name === '@/stores/auth') return { useAuthStore: () => ({ hasRole: () => true }) }
       if (name === '@/utils/docsUrl') return { docsUrl: () => 'https://example.com/knowledge-graph' }
-      if (name === 'tdesign-vue-next') return { MessagePlugin: {} }
+      if (name === 'vue-sonner') return { toast: {} }
+      if (isUiModule(name)) return stubModule(name.split('/').pop()!.replace(/\.vue$/, ''))
       if (name === '@/api/initialization') return {
         extractTextRelations: () => assert.fail('Availability checks must not extract relations'),
         fabriText: () => assert.fail('Availability checks must not generate text'),
@@ -93,12 +113,6 @@ function fixture(t: TestContext, embedded: boolean) {
     embedded,
     'onUpdate:graphExtract': (value: unknown) => events.push(value),
   })
-  for (const name of ['t-button', 't-icon', 't-input', 't-option', 't-select', 't-switch', 't-textarea']) {
-    app.component(name, vue.defineComponent({
-      inheritAttrs: false,
-      setup: (_props, { attrs, slots }) => () => vue.h(name, attrs, slots.message?.() ?? slots.default?.()),
-    }))
-  }
   const root = node('root')
   app.mount(root)
   t.after(() => {
@@ -109,7 +123,7 @@ function fixture(t: TestContext, embedded: boolean) {
   const elements = (type: string) => all(root, el => el.type === type)
   const classes = (name: string) => all(root, el => hasClass(el, name))
   const retry = () => {
-    const button = elements('t-button').find(el => textOf(el).trim() === 'common.retry')
+    const button = elements('Button').find(el => textOf(el).trim() === 'common.retry')
     assert.ok(button, 'Expected a retry button')
     assert.equal(button.props.disabled === true, false)
     return button.props.onClick as () => Promise<void>
@@ -121,7 +135,7 @@ function fixture(t: TestContext, embedded: boolean) {
     assert.equal(classes('graph-disabled--loading').length, state === 'loading' ? 1 : 0)
     assert.equal(classes('settings-group').length, state === 'enabled' ? 1 : 0)
     assert.equal(classes('section-header').length, embedded ? 0 : 1)
-    assert.equal(elements('t-button').filter(el => textOf(el).trim() === 'graphSettings.howToEnable').length, state === 'disabled' && !embedded ? 1 : 0)
+    assert.equal(elements('Button').filter(el => textOf(el).trim() === 'graphSettings.howToEnable').length, state === 'disabled' && !embedded ? 1 : 0)
     const messages = {
       loading: 'graphSettings.checkingAvailability',
       disabled: 'graphSettings.disabledWarning',
@@ -130,17 +144,19 @@ function fixture(t: TestContext, embedded: boolean) {
     for (const [status, message] of Object.entries(messages)) {
       assert.equal(textOf(root).includes(message), status === state, `Unexpected ${message} in ${state}`)
     }
-    assert.equal(elements('t-button').filter(el => textOf(el).trim() === 'common.retry').length, state === 'error' ? 1 : 0)
+    assert.equal(elements('Button').filter(el => textOf(el).trim() === 'common.retry').length, state === 'error' ? 1 : 0)
     if (state === 'enabled') {
-      assert.equal(elements('t-switch')[0]?.props.modelValue, snapshot.enabled)
+      assert.equal(elements('Switch')[0]?.props.modelValue, snapshot.enabled)
       const inputValue = (type: string, placeholder: string) => elements(type)
         .find(el => el.props.placeholder === `graphSettings.${placeholder}`)?.props.modelValue
-      assert.equal(inputValue('t-textarea', 'customInstructionsPlaceholder'), snapshot.customInstructions)
-      assert.equal(inputValue('t-textarea', 'sampleTextPlaceholder'), snapshot.text)
-      assert.deepEqual([...inputValue('t-select', 'tagsPlaceholder')], snapshot.tags)
+      assert.equal(inputValue('Textarea', 'customInstructionsPlaceholder'), snapshot.customInstructions)
+      assert.equal(inputValue('Textarea', 'sampleTextPlaceholder'), snapshot.text)
+      assert.deepEqual([...inputValue('MultiSelectField', 'tagsPlaceholder')], snapshot.tags)
       assert.deepEqual(classes('node-name-input').map(el => el.props.modelValue), snapshot.nodes.map(value => value.name))
       assert.deepEqual(classes('attribute-input').map(el => el.props.modelValue), snapshot.nodes.flatMap(value => value.attributes))
-      assert.deepEqual(classes('relation-select').map(el => el.props.modelValue), snapshot.relations.flatMap(value => [value.node1, value.type, value.node2]))
+      // Les entités d'une relation sont des Select : la classe est sur le déclencheur, la valeur sur le Select parent.
+      const relationValue = (el: Host) => (el.type === 'SelectTrigger' ? el.parent?.props.modelValue : el.props.modelValue)
+      assert.deepEqual(classes('relation-select').map(relationValue), snapshot.relations.flatMap(value => [value.node1, value.type, value.node2]))
     }
   }
   assert.equal(requests.length, 1)
@@ -172,7 +188,7 @@ for (const embedded of [false, true]) {
     await flush()
     f.expectState('disabled')
     if (!embedded) {
-      f.elements('t-button').find(el => textOf(el).trim() === 'graphSettings.howToEnable')!.props.onClick()
+      f.elements('Button').find(el => textOf(el).trim() === 'graphSettings.howToEnable')!.props.onClick()
       assert.deepEqual(f.opened, [['https://example.com/knowledge-graph', '_blank', 'noopener']])
     }
   })

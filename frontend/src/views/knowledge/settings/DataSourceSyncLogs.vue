@@ -3,6 +3,11 @@ import { ref, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getSyncLogs, type SyncLog, type SyncItemError } from '@/api/datasource'
 import AssistantActionButton from '@/components/assistant/AssistantActionButton.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Spinner } from '@/components/ui/spinner'
 
 const props = defineProps<{
   dataSourceId: string
@@ -173,35 +178,28 @@ const groupedLogs = computed(() => {
 </script>
 
 <template>
-  <t-drawer
-    v-model:visible="visible"
-    size="480px"
-    destroy-on-close
-    class="ds-logs-drawer"
-  >
-    <template #header>
-      <div class="logs-drawer-header">
-        <span class="logs-drawer-title">
-          {{ props.dataSourceName ? `${t('datasource.syncHistory')} · ${props.dataSourceName}` : t('datasource.syncHistory') }}
-        </span>
-        <t-tooltip :content="t('datasource.refreshLogs')">
-          <t-button
-            size="small"
-            variant="text"
-            shape="square"
-            :loading="loading"
-            @click="fetchLogs"
-          >
-            <template #icon><t-icon name="refresh" /></template>
-          </t-button>
-        </t-tooltip>
-      </div>
-    </template>
+  <Sheet v-model:open="visible">
+    <SheetContent side="right" class="gs-ui ds-logs-drawer w-full gap-0 overflow-y-auto sm:max-w-[480px]">
+      <SheetHeader class="border-b px-6 py-5">
+        <div class="logs-drawer-header pr-8">
+          <SheetTitle class="logs-drawer-title">
+            {{ props.dataSourceName ? `${t('datasource.syncHistory')} · ${props.dataSourceName}` : t('datasource.syncHistory') }}
+          </SheetTitle>
+          <GsTooltip :content="t('datasource.refreshLogs')">
+            <Button variant="ghost" size="icon-sm" :disabled="loading" :aria-label="t('datasource.refreshLogs')"
+              @click="fetchLogs">
+              <Spinner v-if="loading" />
+              <AppIcon v-else name="refresh" />
+            </Button>
+          </GsTooltip>
+        </div>
+      </SheetHeader>
+      <div class="px-6 py-5">
 
-    <div v-if="loading" style="text-align:center;padding:60px"><t-loading /></div>
+    <div v-if="loading" class="flex justify-center p-[60px]"><Spinner class="size-6" /></div>
 
     <div v-else-if="logs.length === 0" class="logs-empty">
-      <t-icon name="root-list" size="40px" />
+      <AppIcon name="root-list" size="40" />
       <p>{{ t('datasource.noLogs') }}</p>
     </div>
 
@@ -240,7 +238,7 @@ const groupedLogs = computed(() => {
             <!-- Dot -->
             <div class="tl-dot-col">
               <span class="tl-dot" :style="{ background: statusColor(log.status) }">
-                <t-icon v-if="log.status === 'running'" name="loading" size="10px" class="tl-spin" />
+                <AppIcon v-if="log.status === 'running'" name="loading" size="10" class="tl-spin" />
               </span>
               <span class="tl-line"></span>
             </div>
@@ -324,20 +322,23 @@ const groupedLogs = computed(() => {
         </div>
 
         <div class="logs-load-more">
-          <t-button
+          <Button
             v-if="hasMore"
             variant="outline"
-            block
-            :loading="loadingMore"
+            class="w-full"
+            :disabled="loadingMore"
             @click="loadMore"
           >
+            <Spinner v-if="loadingMore" />
             {{ t('common.loadMore') }}
-          </t-button>
+          </Button>
           <span v-else class="logs-load-more-text">{{ t('common.noMoreData') }}</span>
         </div>
       </div>
     </template>
-  </t-drawer>
+      </div>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <style scoped>
@@ -625,13 +626,4 @@ const groupedLogs = computed(() => {
   white-space: nowrap;
 }
 
-/* --- Drawer overrides --- */
-.ds-logs-drawer :deep(.t-drawer__header) {
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--td-border-level-1-color);
-}
-
-.ds-logs-drawer :deep(.t-drawer__body) {
-  padding: 20px 24px;
-}
 </style>

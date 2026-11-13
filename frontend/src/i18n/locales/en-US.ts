@@ -3521,6 +3521,7 @@ export default {
     }
   },
   common: {
+    preview: 'Preview',
     add: 'Add',
     me: 'Me',
     confirm: 'Confirm',

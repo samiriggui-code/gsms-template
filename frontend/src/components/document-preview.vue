@@ -1,5 +1,8 @@
 // @ts-nocheck
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { indexEmbeddedSourceImages } from '@/utils/sourceImage';
 import { ref, shallowRef, watch, onMounted, onUnmounted, onErrorCaptured, nextTick, defineAsyncComponent } from 'vue';
 import { previewKnowledgeFile } from '@/api/knowledge-base/index';
@@ -879,43 +882,34 @@ onUnmounted(() => {
       <div class="preview-toolbar" :class="{ 'is-inline': toolbarTarget && !isFullscreen }" v-if="isFullscreen || (!loading && !error && previewType !== 'unsupported')">
         <span v-if="isFullscreen" class="preview-toolbar-title" :title="fileName">{{ fileName }}</span>
         <div class="preview-toolbar-actions">
-          <t-button
-            v-if="previewType === 'html' && allowsHtmlScriptPreview()"
-            theme="default" variant="text" size="small" shape="square"
-            :title="htmlViewMode === 'render' ? $t('preview.htmlSource') : $t('preview.htmlRendered')"
-            :aria-label="htmlViewMode === 'render' ? $t('preview.htmlSource') : $t('preview.htmlRendered')"
-            @click="htmlViewMode = htmlViewMode === 'render' ? 'source' : 'render'"
-          >
-            <template #icon><t-icon :name="htmlViewMode === 'render' ? 'code' : 'browse'" /></template>
-          </t-button>
-          <t-button theme="default" variant="text" size="small" shape="square" :aria-pressed="isFullscreen"
-            :title="isFullscreen ? $t('preview.exitFullscreen') : $t('preview.fullscreen')"
-            :aria-label="isFullscreen ? $t('preview.exitFullscreen') : $t('preview.fullscreen')"
-            @click="toggleFullscreen">
-            <template #icon><t-icon :name="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" /></template>
-          </t-button>
+          <Button variant="ghost" size="icon-sm" v-if="previewType === 'html' && allowsHtmlScriptPreview()" :title="htmlViewMode === 'render' ? $t('preview.htmlSource') : $t('preview.htmlRendered')" :aria-label="htmlViewMode === 'render' ? $t('preview.htmlSource') : $t('preview.htmlRendered')" @click="htmlViewMode = htmlViewMode === 'render' ? 'source' : 'render'"><AppIcon :name="htmlViewMode === 'render' ? 'code' : 'browse'" />
+            
+          </Button>
+          <Button variant="ghost" size="icon-sm" :aria-pressed="isFullscreen" :title="isFullscreen ? $t('preview.exitFullscreen') : $t('preview.fullscreen')" :aria-label="isFullscreen ? $t('preview.exitFullscreen') : $t('preview.fullscreen')" @click="toggleFullscreen"><AppIcon :name="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" />
+            
+          </Button>
         </div>
       </div>
     </Teleport>
 
     <!-- Loading -->
     <div v-if="loading" class="preview-loading">
-      <t-loading size="medium" />
+      <Spinner />
       <span class="loading-text">{{ $t('preview.loading') }}</span>
     </div>
 
     <!-- Error -->
     <div v-else-if="error" class="preview-error">
-      <t-icon name="error-circle" size="48px" />
+      <AppIcon name="error-circle" :size="48" />
       <p>{{ error }}</p>
-      <t-button theme="primary" size="small" @click="loadedForId = ''; loadPreview()">
+      <Button size="sm" @click="loadedForId = ''; loadPreview()">
         {{ $t('preview.retry') }}
-      </t-button>
+      </Button>
     </div>
 
     <!-- Unsupported -->
     <div v-else-if="previewType === 'unsupported'" class="preview-unsupported">
-      <t-icon name="file-unknown" size="48px" />
+      <AppIcon name="file-unknown" :size="48" />
       <p>{{ $t('preview.unsupported') }}</p>
       <p class="unsupported-hint">{{ $t('preview.unsupportedHint') }}</p>
     </div>
@@ -1001,7 +995,7 @@ onUnmounted(() => {
     <!-- Audio -->
     <div v-else-if="previewType === 'audio' && blobUrl" class="preview-audio">
       <div class="audio-wrapper">
-        <t-icon name="sound" size="48px" />
+        <AppIcon name="sound" :size="48" />
         <p class="audio-filename">{{ fileName }}</p>
         <audio ref="previewContent" controls :src="blobUrl" class="audio-element">
           {{ $t('preview.audioNotSupported') }}

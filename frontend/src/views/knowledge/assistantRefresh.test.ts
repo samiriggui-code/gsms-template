@@ -5,6 +5,7 @@ import * as marked from 'marked'
 import * as literalTilde from '../../utils/markedLiteralTilde.ts'
 import * as sorting from '../../utils/resourceSorting.ts'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 import * as hiddenFeatures from '../../config/hiddenFeatures.ts'
 
 test('refreshes data source controls after assistant changes and stops on unmount', async t => {
@@ -12,7 +13,7 @@ test('refreshes data source controls after assistant changes and stops on unmoun
   const listDataSources = t.mock.fn(async (_id: string) => ({ data: [] }))
   const { close } = f.component(new URL('./settings/DataSourceSettings.vue', import.meta.url), {
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: { error: assert.fail } },
+    ...shadcnStubs, 'vue-sonner': { toast: { error: assert.fail } },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true }) },
     '@/utils/cronHumanize': {},
     '@/composables/useConnectorLabel': { useConnectorLabel: () => ({ connectorLabel: (type: string) => type }) },
@@ -44,7 +45,7 @@ test('refreshes the FAQ entries and tags once per burst for its own KB only', as
   f.component(new URL('./components/FAQEntryManager.vue', import.meta.url), {
     'vue-router': { useRouter: () => ({}) },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: { error: assert.fail } },
+    ...shadcnStubs, 'vue-sonner': { toast: { error: assert.fail } },
     '@/components/settings/useConfirmDelete': { useConfirmDelete: () => ({}) },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true }) },
     '@/stores/ui': { useUIStore: () => ({ clearSelectedTagIds() {} }) },
@@ -85,7 +86,7 @@ test('refreshes Wiki pages, selected content and statistics for its own KB only'
     marked,
     'vue-router': { useRouter: () => ({}), useRoute: () => ({ query: {} }) },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: { error: assert.fail } },
+    ...shadcnStubs, 'vue-sonner': { toast: { error: assert.fail } },
     '@/stores/assistant': { useAssistantStore: () => ({ visible: false }) },
     '@/composables/useAssistantPageContext': { useAssistantPageContext() {} },
     '@/stores/settings': { useSettingsStore: () => ({}) },
@@ -121,7 +122,7 @@ test('refreshes the mounted KB list with force for knowledge_base changes only',
   const { vm } = f.component(new URL('./KnowledgeBaseList.vue', import.meta.url), {
     'vue-router': { useRoute: () => ({ query: {} }), useRouter: () => ({}) },
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: {} },
+    ...shadcnStubs, 'vue-sonner': { toast: {} },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true }) },
     '@/stores/ui': { useUIStore: () => ({}) },
     '@/stores/organization': { useOrganizationStore: () => ({

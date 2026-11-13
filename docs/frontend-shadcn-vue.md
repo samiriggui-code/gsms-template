@@ -62,3 +62,50 @@ Copiés dans le front pour être réutilisés au fil de la migration (rien n'est
 | 9 | Retrait de TDesign |
 
 La landing publique est dans `website-docs/landing/` (Vue 3 + Vite + shadcn-vue, pré-rendue, depuis #77) : elle n'utilise pas TDesign.
+
+## Correspondances TDesign → shadcn-vue
+
+À appliquer partout de la même façon (lots 4 à 8). La logique des écrans ne change pas : seule l'interface change.
+
+| TDesign | shadcn-vue / GsKnora | À savoir |
+| --- | --- | --- |
+| `t-icon name="x"` | `<AppIcon name="x" />` ou icône Lucide importée | `lib/iconMap.ts` couvre tous les noms utilisés ; `size` en px ou `1em` |
+| `t-button` | `Button` | `theme="primary"` → défaut ; `variant="outline"` → `outline` ; `variant="text"` → `ghost` ; `theme="danger"` → `destructive` (ou `ghost` + `text-destructive`) ; `size="small"` → `sm` ; bouton icône seule → `size="icon"` / `icon-sm` + `aria-label` ; `:loading` → `<Spinner />` + `:disabled` |
+| `t-tooltip` | `GsTooltip` | `placement` → `side` |
+| `t-tag` | `Badge` + `tagVariant(theme)` | |
+| `t-input` | `Input` (préfixe/suffixe : `InputGroup`) ; recherche → `GsSearchInput` | `clearable` → bouton `XIcon` dans le groupe ; les événements natifs reçoivent l'événement, pas la valeur ; `ref.focus()` → `ref.$el.focus()` |
+| `t-textarea` | `Textarea` | `autosize` → `min-h-*` / `max-h-*` |
+| `t-input-number` | `Input type="number"` + `v-model.number` | ou `NumberField` |
+| `t-select` + `t-option` | `GsSelect` (options `{ label, value }`, `clearable`) ou `Select` / `SelectItem` | `GsSelect` accepte la valeur vide, les nombres et les booléens ; `filterable` → `GsSearchSelect` ; `multiple` / `creatable` → `GsMultiSelect` |
+| `t-switch` | `Switch` (`v-model`) | |
+| `t-checkbox` | `Checkbox` (`v-model`, booléen) + `Label` | |
+| `t-radio-group` / `t-radio-button` | `ToggleGroup type="single"` (boutons) ou `RadioGroup` (ronds) | `ToggleGroup` peut être vidé : ignorer une valeur vide |
+| `t-slider` | `Slider` | la valeur est un tableau : `[v]` |
+| `t-date-picker` / `t-date-range-picker` | `Input type="date"` (deux pour une période) | sélecteur natif, adapté à l'iPhone |
+| `t-popup` | `Popover` | |
+| `t-dropdown` | `DropdownMenu` | |
+| `t-dialog` | `Dialog` (fenêtre) | |
+| `t-drawer` | `Sheet` | `@open-auto-focus.prevent` si le premier champ ne doit pas prendre le curseur |
+| `t-popconfirm`, `DialogPlugin.confirm` | `GsConfirm` (enveloppe le déclencheur) ou `confirmDialog()` (`lib/confirm.ts`) | `GsConfirm` : `content`, `confirm-text`, `destructive`, `@confirm` |
+| `MessagePlugin.*` | `toast.*` (`vue-sonner`) | |
+| `t-table` | `Table` (`TableHeader`, `TableRow`, `TableCell`, `TableEmpty`) | ligne dépliable : seconde `TableRow` avec `colspan` |
+| `t-pagination` | `GsPagination` | |
+| `t-loading` | `Spinner` (ou `Skeleton` pendant un chargement de liste) | |
+| `t-skeleton` | `Skeleton` | |
+| `t-empty` | `Empty` | |
+| `t-alert` | `Alert` | |
+| `t-link` | `Button variant="link"` ou `<a>` | |
+| `t-form` / `t-form-item` | `<form>` + `Label` + champ (ou `Field`) | |
+| `t-image-viewer` | `Dialog` avec l'image | |
+
+## Inventaire complet (13 nov. 2026)
+
+Environ 200 fichiers contiennent encore du TDesign, répartis ainsi :
+
+| Lot | Contenu | Fichiers (env.) |
+| --- | --- | --- |
+| 5 | Bases de connaissances : liste, détail, documents, wiki, FAQ, galerie, réglages d'une base, recherche ; aperçus de documents et d'images, éditeur manuel, suivi du traitement ; composants de listes partagés (`page-kit`, barre d'outils, tri, état vide) | ~62 |
+| 6 | Agents, automatisations, intégrations, Boîte à outils, Productions, Espaces partagés, Espace IA (guides, modèles d'automatisation), panneau Assistant, partage d'agent, canal de messagerie, bulle à intégrer, guides de découverte | ~40 |
+| 7 | Paramètres (28 rubriques et la fenêtre), administration (utilisateurs, catalogue de modèles, journal d'audit, files, clés API de la plateforme), fiche du modèle, avatar, modèles de prompt | ~47 |
+| 8 | Chat, toutes les conversations, création de chat, pièces jointes, sources, voix (dictée, lecture, conversation vocale), bulle intégrée ; avec `components/ai-elements/` | ~48 |
+| 9 | Retrait de TDesign : démarrage, traductions TDesign, icônes, notifications des utilitaires | ~12 |

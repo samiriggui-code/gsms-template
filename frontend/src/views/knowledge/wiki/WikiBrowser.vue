@@ -1,5 +1,5 @@
 <template>
-  <div class="wiki-browser">
+  <div class="gs-ui wiki-browser">
     <!-- Graph view (full screen) -->
     <template v-if="view === 'graph'">
       <div class="wiki-graph">
@@ -11,18 +11,25 @@
 
         <div v-if="graphReady && graphFocusGroup" class="graph-focus-bar"
           :class="{ 'focus-bar-shifted': graphDrawerVisible }">
-          <t-dropdown v-if="graphGroupMenu.length" :options="graphGroupMenu" trigger="click" placement="top"
-            attach="body" :max-height="320" @click="(item: any) => focusGraphGroup(String(item.value))">
-            <button type="button" class="graph-focus-name" :title="$t('knowledgeEditor.wikiBrowser.focusGroupSwitch')">
-              <span>{{ $t('knowledgeEditor.wikiBrowser.focusGroupViewing', { name: graphFocusGroup.name }) }}</span>
-              <t-icon name="chevron-up" />
-            </button>
-          </t-dropdown>
+          <DropdownMenu v-if="graphGroupMenu.length">
+            <DropdownMenuTrigger as-child>
+              <button type="button" class="graph-focus-name" :title="$t('knowledgeEditor.wikiBrowser.focusGroupSwitch')">
+                <span>{{ $t('knowledgeEditor.wikiBrowser.focusGroupViewing', { name: graphFocusGroup.name }) }}</span>
+                <AppIcon name="chevron-up" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top">
+              <DropdownMenuItem v-for="o in graphGroupMenu" :key="String(o.value)" :disabled="o.disabled"
+                :class="o.theme === 'error' ? 'text-destructive' : undefined" @select="((item: any) => focusGraphGroup(String(item.value)))(o)">
+                <AppIcon v-if="o.icon" :name="o.icon" />{{ o.content }}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <span v-else class="graph-focus-name" :title="graphFocusGroup.name">
             {{ $t('knowledgeEditor.wikiBrowser.focusGroupViewing', { name: graphFocusGroup.name }) }}
           </span>
           <button type="button" class="graph-focus-back" @click="exitGraphFocus">
-            <t-icon name="rollback" />
+            <AppIcon name="rollback" />
             <span>{{ $t('knowledgeEditor.wikiBrowser.focusGroupBack') }}</span>
             <kbd>Esc</kbd>
           </button>
@@ -32,20 +39,21 @@
         <div v-if="graphControlsVisible" class="wiki-graph-search-container">
           <div class="wiki-graph-search-row">
             <div class="wiki-graph-search">
-              <t-select v-model="graphSearchValue" filterable :options="graphSearchEffectiveOptions"
-                :loading="graphSearchLoading" :on-search="handleGraphRemoteSearch"
-                :placeholder="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')" @change="handleGraphSearchSelect"
-                @enter="handleGraphSearchEnter" :popup-props="{ zIndex: 100 }" class="graph-search-select">
-                <template #prefixIcon><t-icon name="search" /></template>
-              </t-select>
+              <Select v-model="graphSearchValue" :on-search="handleGraphRemoteSearch" @update:model-value="handleGraphSearchSelect" @enter="handleGraphSearchEnter">
+                <SelectTrigger class="w-full graph-search-select"><SelectValue :placeholder="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')" /></SelectTrigger>
+                <SelectContent>
+                  <template #prefixIcon><AppIcon name="search" /></template>
+                </SelectContent>
+              </Select>
             </div>
-            <t-popup trigger="click" placement="bottom-right" :show-arrow="true"
-              overlay-class-name="wiki-graph-help-popup">
-              <div class="wiki-graph-help-trigger" role="button" tabindex="0"
-                :title="$t('knowledgeEditor.wikiBrowser.helpButtonTitle')">
-                <t-icon name="help-circle" />
-              </div>
-              <template #content>
+            <Popover>
+              <PopoverTrigger as-child>
+                <div class="wiki-graph-help-trigger" role="button" tabindex="0"
+                  :title="$t('knowledgeEditor.wikiBrowser.helpButtonTitle')">
+                  <AppIcon name="help-circle" />
+                </div>
+              </PopoverTrigger>
+              <PopoverContent align="end" class="wiki-graph-help-popup">
                 <div class="wiki-graph-help">
                   <div class="help-section-title">{{ $t('knowledgeEditor.wikiBrowser.helpTitle') }}</div>
                   <div class="help-rows">
@@ -55,12 +63,12 @@
                     </div>
                   </div>
                 </div>
-              </template>
-            </t-popup>
+              </PopoverContent>
+            </Popover>
           </div>
           <div v-if="stats && stats.pending_issues > 0" class="wiki-global-issues-status graph-issues-badge"
             @click="showGlobalIssuesDrawer = true">
-            <t-icon name="error-circle" style="color: var(--td-warning-color);" />
+            <AppIcon name="error-circle" style="color: var(--td-warning-color);" />
             <span class="queue-text">{{ $t('knowledgeEditor.wikiBrowser.globalIssuesCount', {
               count:
                 stats.pending_issues
@@ -106,33 +114,33 @@
           <div class="legend-actions">
             <button v-if="graphUnlinkedSlugs.size > 0" type="button" class="legend-action graph-unlinked-toggle"
               :aria-pressed="showUnlinkedNodes" @click="toggleUnlinkedNodes">
-              <span class="legend-action-icon"><t-icon :name="showUnlinkedNodes ? 'browse-off' : 'browse'" /></span>
+              <span class="legend-action-icon"><AppIcon :name="showUnlinkedNodes ? 'browse-off' : 'browse'" /></span>
               <span>{{ $t(showUnlinkedNodes ? 'knowledgeEditor.wikiBrowser.hideUnlinked' : 'knowledgeEditor.wikiBrowser.showUnlinked', { count: graphUnlinkedSlugs.size }) }}</span>
             </button>
             <div class="legend-action" @click="fitGraphToView" title="Fit to View">
-              <span class="legend-action-icon"><t-icon name="focus" /></span>
+              <span class="legend-action-icon"><AppIcon name="focus" /></span>
               <span>{{ $t('knowledgeEditor.wikiBrowser.fitView') || '适应屏幕' }}</span>
             </div>
             <div class="legend-action" @click="toggleArrows">
-              <span class="legend-action-icon"><t-icon :name="showArrows ? 'browse-off' : 'browse'" /></span>
+              <span class="legend-action-icon"><AppIcon :name="showArrows ? 'browse-off' : 'browse'" /></span>
               <span>{{ showArrows ? $t('knowledgeEditor.wikiBrowser.hideArrows') :
                 $t('knowledgeEditor.wikiBrowser.showArrows')
               }}</span>
             </div>
             <div v-if="graphMode === 'ego' && graphFrontierCount > 0" class="legend-action" @click="growFrontier"
               :title="$t('knowledgeEditor.wikiBrowser.growFrontierTitle', { count: graphFrontierCount })">
-              <span class="legend-action-icon"><t-icon name="chart-bubble" /></span>
+              <span class="legend-action-icon"><AppIcon name="chart-bubble" /></span>
               <span>{{ $t('knowledgeEditor.wikiBrowser.growFrontier', { count: graphFrontierCount }) }}</span>
             </div>
             <div v-if="graphMode === 'ego'" class="legend-action" @click="loadGraph">
-              <span class="legend-action-icon"><t-icon name="rollback" /></span>
+              <span class="legend-action-icon"><AppIcon name="rollback" /></span>
               <span>{{ $t('knowledgeEditor.wikiBrowser.backToOverview') }}</span>
             </div>
           </div>
           <template v-if="graphStatusCard">
             <div class="wiki-graph-status-card">
               <div class="status-card-header">
-                <t-icon :name="graphStatusCard.icon" />
+                <AppIcon :name="graphStatusCard.icon" />
                 <span class="status-card-title">{{ graphStatusCard.title }}</span>
               </div>
               <div class="status-card-primary" :title="graphStatusCard.primary">
@@ -146,46 +154,46 @@
         </div>
 
         <div v-if="!graphReady" class="wiki-reader-empty wiki-graph-empty">
-          <t-loading v-if="graphLoading" />
+          <Spinner v-if="graphLoading" />
           <div v-else class="wiki-empty-icon">
-            <t-icon name="chart-bubble" size="48px" />
+            <AppIcon name="chart-bubble" :size="48" />
           </div>
           <p class="wiki-empty-desc">{{ graphLoading ? $t('knowledgeEditor.wikiBrowser.graphEmpty') :
             $t('knowledgeEditor.wikiBrowser.graphNoData') }}</p>
         </div>
 
         <!-- Graph page detail drawer -->
-        <t-drawer v-model:visible="graphDrawerVisible" :header="graphDrawerPage?.title || ''" size="480px"
-          :footer="false" placement="right" :show-overlay="false" :close-btn="true" destroy-on-close
-          class="wiki-graph-drawer">
-          <template v-if="graphDrawerPage">
+        <!-- No overlay: the graph stays usable while the drawer is open. -->
+        <Sheet v-model:open="graphDrawerVisible" :modal="false">
+          <SheetContent side="right" class="gs-ui wiki-graph-drawer w-full gap-0 sm:max-w-[480px]"
+            @interact-outside="(e: Event) => e.preventDefault()">
+          <SheetHeader class="border-b">
+            <SheetTitle>{{ graphDrawerPage?.title || '' }}</SheetTitle>
+          </SheetHeader>
+          <div v-if="graphDrawerPage" class="flex-1 overflow-y-auto p-4">
             <div class="wiki-reader-meta" style="margin-bottom: 8px;">
-              <t-tag size="small" :theme="getTypeTheme(graphDrawerPage.page_type)" variant="light-outline">
+              <Badge :variant="tagVariant(getTypeTheme(graphDrawerPage.page_type))">
                 {{ getTypeLabel(graphDrawerPage.page_type) }}
-              </t-tag>
+              </Badge>
               <span class="wiki-reader-meta-text">{{ $t('knowledgeEditor.wikiBrowser.version', {
                 ver:
                   graphDrawerPage.version
               }) }}</span>
-              <t-button v-if="graphMode === 'ego' && graphCenter !== graphDrawerPage.slug" size="small"
-                variant="outline" theme="default" style="margin-left: auto;" :disabled="!graphDrawerCanBloom"
-                @click="loadBloomNeighbors(graphDrawerPage.slug)">
+              <Button v-if="graphMode === 'ego' && graphCenter !== graphDrawerPage.slug" variant="outline" size="sm" :disabled="!graphDrawerCanBloom" style="margin-left: auto;" @click="loadBloomNeighbors(graphDrawerPage.slug)">
                 {{ $t('knowledgeEditor.wikiBrowser.bloomNeighbors') }}
-              </t-button>
-              <t-button v-if="graphMode !== 'ego' || graphCenter !== graphDrawerPage.slug" size="small"
-                variant="outline" theme="primary"
-                :style="graphMode === 'ego' && graphCenter !== graphDrawerPage.slug ? '' : 'margin-left: auto;'"
-                @click="loadEgoGraph(graphDrawerPage.slug)">
+              </Button>
+              <Button v-if="graphMode !== 'ego' || graphCenter !== graphDrawerPage.slug" variant="outline" size="sm" :style="graphMode === 'ego' && graphCenter !== graphDrawerPage.slug ? '' : 'margin-left: auto;'" @click="loadEgoGraph(graphDrawerPage.slug)">
                 {{ $t('knowledgeEditor.wikiBrowser.expandNeighbors') }}
-              </t-button>
+              </Button>
             </div>
             <div v-if="graphDrawerNeighborHint" class="wiki-drawer-neighbor-hint" style="margin-bottom: 16px;">
               {{ graphDrawerNeighborHint }}
             </div>
             <div ref="drawerBodyRef" class="wiki-reader-body" v-html="graphDrawerContent"
               @click="handleGraphDrawerClick"></div>
-          </template>
-        </t-drawer>
+          </div>
+          </SheetContent>
+        </Sheet>
       </div>
     </template>
 
@@ -195,7 +203,7 @@
       <aside class="wiki-sidebar">
         <div class="wiki-sidebar-header">
           <div v-if="stats && (stats.pending_tasks > 0 || stats.is_active)" class="wiki-queue-status">
-            <t-loading size="small" />
+            <Spinner />
             <span class="queue-text">{{ $t('knowledgeEditor.wikiBrowser.queueStatus', {
               count: stats.pending_tasks || 0
             }) }}</span>
@@ -203,16 +211,23 @@
           <!-- Global Issues -->
           <div v-if="stats && stats.pending_issues > 0" class="wiki-global-issues-status"
             @click="showGlobalIssuesDrawer = true">
-            <t-icon name="error-circle" style="color: var(--td-warning-color);" />
+            <AppIcon name="error-circle" style="color: var(--td-warning-color);" />
             <span class="queue-text">{{ $t('knowledgeEditor.wikiBrowser.globalIssuesCount', {
               count:
                 stats.pending_issues
             }) }}</span>
           </div>
-          <t-input v-model="searchQuery" :placeholder="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')" clearable
-            @enter="doSearch" @clear="searchResults = null">
-            <template #prefixIcon><t-icon name="search" /></template>
-          </t-input>
+          <InputGroup>
+            <InputGroupAddon><AppIcon name="search" /></InputGroupAddon>
+            <InputGroupInput v-model="searchQuery" :placeholder="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')"
+              :aria-label="$t('knowledgeEditor.wikiBrowser.searchPlaceholder')" @keydown.enter="doSearch" />
+            <InputGroupAddon v-if="searchQuery" align="inline-end">
+              <InputGroupButton size="icon-xs" :aria-label="t('common.clear')"
+                @click="searchQuery = ''; searchResults = null">
+                <XIcon />
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
         </div>
 
         <div class="wiki-page-list" ref="pageListRef">
@@ -238,7 +253,7 @@
                  as markdown. -->
             <div v-if="indexAvailable" :class="['wiki-nav-item', { active: activeSystemView === 'index' }]"
               @click="openIndexView">
-              <t-icon name="catalog" class="wiki-nav-icon" />
+              <AppIcon name="catalog" class="wiki-nav-icon" />
               <span class="wiki-nav-text">{{ $t('knowledgeEditor.wikiBrowser.indexTitle') }}</span>
             </div>
 
@@ -258,37 +273,37 @@
                 <div class="wiki-tab-bar-actions">
                   <div class="wiki-view-toggle" role="group"
                     :aria-label="$t('knowledgeEditor.wikiBrowser.viewModeToggle')">
-                    <t-tooltip :content="$t('knowledgeEditor.wikiBrowser.viewTree')" placement="top">
+                    <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.viewTree')" side="top">
                       <button type="button" class="wiki-view-toggle-btn"
                         :class="{ active: sidebarViewMode === 'tree' }" :aria-pressed="sidebarViewMode === 'tree'"
                         :aria-label="$t('knowledgeEditor.wikiBrowser.viewTree')" :disabled="sidebarViewSwitching"
                         @click="switchSidebarViewMode('tree')">
-                        <t-icon name="tree-list" />
+                        <AppIcon name="tree-list" />
                       </button>
-                    </t-tooltip>
-                    <t-tooltip :content="$t('knowledgeEditor.wikiBrowser.viewList')" placement="top">
+                    </GsTooltip>
+                    <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.viewList')" side="top">
                       <button type="button" class="wiki-view-toggle-btn"
                         :class="{ active: sidebarViewMode === 'list' }" :aria-pressed="sidebarViewMode === 'list'"
                         :aria-label="$t('knowledgeEditor.wikiBrowser.viewList')" :disabled="sidebarViewSwitching"
                         @click="switchSidebarViewMode('list')">
-                        <t-icon name="view-list" />
+                        <AppIcon name="view-list" />
                       </button>
-                    </t-tooltip>
+                    </GsTooltip>
                   </div>
-                  <t-tooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.newRootFolder')" placement="top">
+                  <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.newRootFolder')" side="top">
                     <button type="button" class="wiki-tab-bar-action"
                       :disabled="sidebarViewMode !== 'tree' || sidebarViewSwitching || sidebarTabSwitching"
                       :aria-label="$t('knowledgeEditor.wikiBrowser.newRootFolder')"
                       @click.stop="startCreateRootFolder">
-                      <t-icon name="folder-add" />
+                      <AppIcon name="folder-add" />
                     </button>
-                  </t-tooltip>
-                  <t-tooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.newPageBtn')" placement="top">
+                  </GsTooltip>
+                  <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.newPageBtn')" side="top">
                     <button type="button" class="wiki-tab-bar-action"
                       :aria-label="$t('knowledgeEditor.wikiBrowser.newPageBtn')" @click.stop="openCreatePageDialog">
-                      <t-icon name="file-add" />
+                      <AppIcon name="file-add" />
                     </button>
-                  </t-tooltip>
+                  </GsTooltip>
                 </div>
               </div>
 
@@ -309,14 +324,12 @@
                       :placeholder="$t('knowledgeEditor.wikiBrowser.folderNamePlaceholder')"
                       @keydown.enter="submitCreateRootFolder" @keydown.esc="cancelCreateRootFolder" />
                     <div class="wiki-tree-trailing wiki-folder-inline-actions">
-                      <t-button variant="text" theme="default" size="small" class="wiki-folder-action-btn confirm"
-                        @click.stop="submitCreateRootFolder">
-                        <t-icon name="check" size="16px" />
-                      </t-button>
-                      <t-button variant="text" theme="default" size="small" class="wiki-folder-action-btn cancel"
-                        @click.stop="cancelCreateRootFolder">
-                        <t-icon name="close" size="16px" />
-                      </t-button>
+                      <Button variant="ghost" size="sm" class="wiki-folder-action-btn confirm" @click.stop="submitCreateRootFolder">
+                        <AppIcon name="check" :size="16" />
+                      </Button>
+                      <Button variant="ghost" size="sm" class="wiki-folder-action-btn cancel" @click.stop="cancelCreateRootFolder">
+                        <AppIcon name="close" :size="16" />
+                      </Button>
                     </div>
                   </div>
                   <template v-for="item in activeTreeRows" :key="item.rowKey">
@@ -328,7 +341,7 @@
                       @dragover.prevent.stop="onDirectoryDragOver($event, item.pathKey)"
                       @dragleave.stop="onDirectoryDragLeave(item.pathKey)"
                       @drop.prevent.stop="onDropOnDirectory($event, item.folderId, item.path)">
-                      <t-icon :name="item.collapsed ? 'chevron-right' : 'chevron-down'" class="wiki-directory-toggle" />
+                      <AppIcon :name="item.collapsed ? 'chevron-right' : 'chevron-down'" class="wiki-directory-toggle" />
                       <input v-if="editingFolderId === item.folderId" v-model="editingName"
                         class="wiki-directory-rename-input"
                         :placeholder="$t('knowledgeEditor.wikiBrowser.folderNamePlaceholder')" @click.stop
@@ -349,9 +362,9 @@
                     <div v-else-if="item.kind === 'load-more'" class="wiki-directory-load-more"
                       :data-loadmore-key="item.rowKey" :style="{ '--wiki-tree-depth': item.depth }"
                       @click="loadPagesForType(item.type, { categoryPath: item.path })">
-                      <t-loading v-if="item.loading" size="small" />
+                      <Spinner v-if="item.loading" />
                       <template v-else>
-                        <t-icon name="chevron-down" />
+                        <AppIcon name="chevron-down" />
                         <span>{{ $t('knowledgeEditor.wikiBrowser.loadMoreShort') }}</span>
                       </template>
                     </div>
@@ -360,7 +373,7 @@
                       :style="{ '--wiki-tree-depth': item.depth }" :title="item.page.title" draggable="true"
                       @click="selectPage(item.page)" @dragstart="onPageDragStart($event, item.page)"
                       @dragend="onPageDragEnd">
-                      <t-icon :name="getPageIcon(item.page)"
+                      <AppIcon :name="getPageIcon(item.page)"
                         :class="['wiki-page-file-icon', `wiki-page-file-icon--${item.page.page_type}`]" />
                       <span class="wiki-page-item-title">{{ item.page.title }}</span>
                     </div>
@@ -373,7 +386,7 @@
                 <div v-if="activeGroup.hasMore" ref="groupSentinelRef" class="wiki-group-sentinel"
                   :data-type="activeGroup.type"></div>
                 <div v-if="activeGroup.loading" class="wiki-group-loading">
-                  <t-loading size="small" />
+                  <Spinner />
                 </div>
               </template>
 
@@ -395,7 +408,7 @@
                 <div v-if="activeFlatState?.hasMore" ref="groupSentinelRef" class="wiki-group-sentinel"
                   :data-type="activeGroup.type"></div>
                 <div v-if="activeFlatState?.loading" class="wiki-group-loading">
-                  <t-loading size="small" />
+                  <Spinner />
                 </div>
               </template>
             </div>
@@ -403,7 +416,7 @@
             <!-- Empty state -->
             <div v-if="!hasContentPages && !loading" class="wiki-empty-state">
               <div class="wiki-empty-icon">
-                <t-icon name="file-unknown" size="36px" />
+                <AppIcon name="file-unknown" :size="36" />
               </div>
               <p class="wiki-empty-title">{{ $t('knowledgeEditor.wikiBrowser.emptyTitle') }}</p>
               <p class="wiki-empty-desc">{{ $t('knowledgeEditor.wikiBrowser.emptyDesc') }}</p>
@@ -420,7 +433,7 @@
               <!-- Navigation -->
               <div v-if="navHistory.length || navFromSystemView" class="wiki-nav-bar">
                 <a href="#" class="wiki-nav-back" @click.prevent="goBack">
-                  <t-icon name="arrow-left" size="14px" />
+                  <AppIcon name="arrow-left" :size="14" />
                   <span>{{ backLabel }}</span>
                 </a>
               </div>
@@ -432,15 +445,14 @@
                     <h2 v-if="!editingPage" class="wiki-reader-title">
                       <span class="wiki-reader-title-text">{{ selectedPage.title }}</span>
 
-                      <t-popup v-if="pageIssues.length > 0" v-model="showIssuesBox" placement="bottom-left"
-                        trigger="click"
-                        :overlayInnerStyle="{ padding: 0, boxShadow: 'var(--td-shadow-3)', borderRadius: '8px', width: '560px', maxWidth: '90vw' }">
-                        <span class="wiki-issue-trigger"
-                          :title="$t('knowledgeEditor.wikiBrowser.issueTitle', { count: pageIssues.length })">
-                          <t-icon name="error-circle-filled" style="color: var(--td-warning-color);" />
-                        </span>
-
-                        <template #content>
+                      <Popover v-if="pageIssues.length > 0" v-model:open="showIssuesBox" :overlayInnerStyle="{ padding: 0, boxShadow: 'var(--td-shadow-3)', borderRadius: '8px', width: '560px', maxWidth: '90vw' }">
+                        <PopoverTrigger as-child>
+                          <span class="wiki-issue-trigger"
+                            :title="$t('knowledgeEditor.wikiBrowser.issueTitle', { count: pageIssues.length })">
+                            <AppIcon name="error-circle-filled" style="color: var(--td-warning-color);" />
+                          </span>
+                        </PopoverTrigger>
+                        <PopoverContent align="start" class="w-auto">
                           <div class="wiki-issue-popup-content">
                             <div class="wiki-issue-popup-header">
                               <div class="wiki-issue-popup-title">
@@ -457,17 +469,14 @@
                               <div v-for="issue in pageIssues" :key="issue.id" class="wiki-issue-popup-item">
                                 <div class="wiki-issue-popup-main">
                                   <div class="wiki-issue-popup-tags">
-                                    <t-tag v-if="issue.issue_type === 'mixed_entities'" theme="warning" variant="light"
-                                      size="small">{{
-                                        $t('knowledgeEditor.wikiBrowser.issueMixed') }}</t-tag>
-                                    <t-tag v-else-if="issue.issue_type === 'contradictory_facts'" theme="danger"
-                                      variant="light" size="small">{{
-                                        $t('knowledgeEditor.wikiBrowser.issueConflict') }}</t-tag>
-                                    <t-tag v-else-if="issue.issue_type === 'out_of_date'" theme="default" variant="light"
-                                      size="small">{{
-                                        $t('knowledgeEditor.wikiBrowser.issueOutdated') }}</t-tag>
-                                    <t-tag v-else theme="primary" variant="light" size="small">{{
-                                      $t('knowledgeEditor.wikiBrowser.issueAttention') }}</t-tag>
+                                    <Badge v-if="issue.issue_type === 'mixed_entities'" variant="warning">{{
+                                        $t('knowledgeEditor.wikiBrowser.issueMixed') }}</Badge>
+                                    <Badge v-else-if="issue.issue_type === 'contradictory_facts'" variant="destructive">{{
+                                        $t('knowledgeEditor.wikiBrowser.issueConflict') }}</Badge>
+                                    <Badge v-else-if="issue.issue_type === 'out_of_date'" variant="secondary">{{
+                                        $t('knowledgeEditor.wikiBrowser.issueOutdated') }}</Badge>
+                                    <Badge v-else variant="info">{{
+                                      $t('knowledgeEditor.wikiBrowser.issueAttention') }}</Badge>
                                   </div>
                                   <div class="wiki-issue-popup-desc">
                                     {{ issue.description }}
@@ -494,90 +503,85 @@
                               </div>
                             </div>
                           </div>
-                        </template>
-                      </t-popup>
+                        </PopoverContent>
+                      </Popover>
                     </h2>
-                    <t-input v-else v-model="editForm.title" class="wiki-edit-field wiki-edit-field--title"
-                      :placeholder="$t('knowledgeEditor.wikiBrowser.editTitlePlaceholder')" />
+                    <Input v-else v-model="editForm.title" class="wiki-edit-field wiki-edit-field--title" :placeholder="$t('knowledgeEditor.wikiBrowser.editTitlePlaceholder')" />
                     <div class="wiki-reader-title-badges wiki-reader-title-badges--secondary">
                       <span v-if="editingPage" class="wiki-badge wiki-badge--editing">
                         {{ $t('knowledgeEditor.wikiBrowser.editingBadge') }}
                       </span>
                       <span class="wiki-badge wiki-badge--type">
-                        <t-icon :name="getPageIcon(selectedPage)" />
+                        <AppIcon :name="getPageIcon(selectedPage)" />
                         {{ getTypeLabel(selectedPage.page_type) }}
                       </span>
                       <span class="wiki-badge wiki-badge--ver">
                         {{ $t('knowledgeEditor.wikiBrowser.version', { ver: selectedPage.version }) }}
                       </span>
-                      <t-tooltip v-if="editSourceVisible(selectedPage.last_edit_source)"
+                      <GsTooltip v-if="editSourceVisible(selectedPage.last_edit_source)"
                         :content="editSourceLabel(selectedPage.last_edit_source)">
                         <span class="wiki-badge wiki-badge--source">
-                          <t-icon :name="editSourceIcon(selectedPage.last_edit_source)" />
+                          <AppIcon :name="editSourceIcon(selectedPage.last_edit_source)" />
                           {{ editSourceLabel(selectedPage.last_edit_source) }}
                         </span>
-                      </t-tooltip>
+                      </GsTooltip>
                       <span v-for="alias in (selectedPage.aliases || [])" :key="alias"
                         class="wiki-badge wiki-badge--alias"
                         :title="`${$t('knowledgeEditor.wikiBrowser.aliases')} ${alias}`">
-                        <t-icon name="link" />
+                        <AppIcon name="link" />
                         {{ alias }}
                       </span>
                     </div>
                     <p v-if="!editingPage && selectedPage.summary" class="wiki-reader-lead">{{ selectedPage.summary }}</p>
-                    <t-textarea v-if="editingPage" v-model="editForm.summary"
-                      class="wiki-edit-field wiki-edit-field--summary" :autosize="{ minRows: 2, maxRows: 4 }"
-                      :placeholder="$t('knowledgeEditor.wikiBrowser.editSummaryPlaceholder')" />
+                    <Textarea v-if="editingPage" v-model="editForm.summary" class="wiki-edit-field wiki-edit-field--summary" :placeholder="$t('knowledgeEditor.wikiBrowser.editSummaryPlaceholder')" />
                   </div>
                   <div class="wiki-reader-aside">
                     <div class="wiki-reader-actions" role="toolbar"
                       :aria-label="$t('knowledgeEditor.wikiBrowser.pageActions')">
                       <template v-if="editingPage">
-                        <t-button theme="primary" size="small" :loading="savingPage" @click="savePageEdit()">
+                        <Button size="sm" :disabled="savingPage" @click="savePageEdit()">
+                          <Spinner v-if="savingPage" />
                           {{ $t('common.save') }}
-                        </t-button>
-                        <t-button variant="text" size="small" :disabled="savingPage" @click="cancelEditPage">
+                        </Button>
+                        <Button variant="ghost" size="sm" :disabled="savingPage" @click="cancelEditPage">
                           {{ $t('common.cancel') }}
-                        </t-button>
+                        </Button>
                       </template>
                       <template v-else>
                         <AssistantActionsButton icon-only :label="$t('assistant.actions.readContent')"
                           :actions="readingAssistantActions" />
-                        <t-tooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.editBtn')"
-                          placement="top">
+                        <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.editBtn')"
+                          side="top">
                           <button type="button" class="wiki-action-btn"
                             :aria-label="$t('knowledgeEditor.wikiBrowser.editBtn')" @click="startEditPage">
-                            <t-icon name="edit" />
+                            <AppIcon name="edit" />
                           </button>
-                        </t-tooltip>
-                        <t-tooltip :content="$t('knowledgeEditor.wikiBrowser.historyBtn')" placement="top">
+                        </GsTooltip>
+                        <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.historyBtn')" side="top">
                           <button type="button" class="wiki-action-btn"
                             :aria-label="$t('knowledgeEditor.wikiBrowser.historyBtn')" @click="openRevisionDrawer">
-                            <t-icon name="history" />
+                            <AppIcon name="history" />
                           </button>
-                        </t-tooltip>
-                        <t-tooltip :content="$t('knowledgeEditor.wikiBrowser.viewInGraph')" placement="top">
+                        </GsTooltip>
+                        <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.viewInGraph')" side="top">
                           <button type="button" class="wiki-action-btn"
                             :aria-label="$t('knowledgeEditor.wikiBrowser.viewInGraph')"
                             @click="emit('view-graph', selectedPage.slug)">
-                            <t-icon name="chart-bubble" />
+                            <AppIcon name="chart-bubble" />
                           </button>
-                        </t-tooltip>
-                        <t-popconfirm v-if="props.canEdit" theme="danger"
-                          :content="$t('knowledgeEditor.wikiBrowser.deletePageConfirm', { title: selectedPage.title })"
-                          @confirm="confirmDeletePage">
-                          <t-tooltip :content="$t('knowledgeEditor.wikiBrowser.deletePageBtn')" placement="top">
-                            <button type="button" class="wiki-action-btn wiki-action-btn--danger"
-                              :aria-label="$t('knowledgeEditor.wikiBrowser.deletePageBtn')">
-                              <t-icon name="delete" />
-                            </button>
-                          </t-tooltip>
-                        </t-popconfirm>
+                        </GsTooltip>
+                        <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.deletePageBtn')"
+                          side="top">
+                          <button type="button" class="wiki-action-btn wiki-action-btn--danger"
+                            :aria-label="$t('knowledgeEditor.wikiBrowser.deletePageBtn')" @click="askDeletePage">
+                            <AppIcon name="delete" />
+                          </button>
+                        </GsTooltip>
                       </template>
                     </div>
                     <div v-if="!editingPage" class="wiki-reader-aside-meta">
                       <span class="wiki-reader-aside-meta-item">
-                        <t-icon name="time" size="14px" />
+                        <AppIcon name="time" :size="14" />
                         {{ formatDate(selectedPage.updated_at) }}
                       </span>
                     </div>
@@ -594,22 +598,21 @@
                    the page version captured at edit start; the backend answers
                    409 when someone (or the pipeline) edited in between. -->
               <div v-else class="wiki-page-editor">
-                <t-textarea v-model="editForm.content" class="wiki-edit-field wiki-edit-field--content"
-                  :autosize="{ minRows: 16, maxRows: 40 }"
-                  :placeholder="$t('knowledgeEditor.wikiBrowser.editContentPlaceholder')" />
-                <t-alert v-if="editConflictVersion !== null" theme="warning" class="wiki-page-editor-conflict"
-                  :message="t('knowledgeEditor.wikiBrowser.editConflictHint', { ver: editConflictVersion })">
-                  <template #operation>
+                <Textarea v-model="editForm.content" class="wiki-edit-field wiki-edit-field--content" :placeholder="$t('knowledgeEditor.wikiBrowser.editContentPlaceholder')" />
+                <Alert v-if="editConflictVersion !== null" class="wiki-page-editor-conflict border-warning/50">
+                  <AppIcon name="error-circle" class="text-warning" />
+                  <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+                    <span>{{ t('knowledgeEditor.wikiBrowser.editConflictHint', { ver: editConflictVersion }) }}</span>
                     <span class="wiki-page-editor-conflict-actions">
-                      <t-link theme="primary" hover="color" @click="reloadLatestIntoEditor">
+                      <Button variant="link" class="h-auto p-0" @click="reloadLatestIntoEditor">
                         {{ $t('knowledgeEditor.wikiBrowser.editConflictReload') }}
-                      </t-link>
-                      <t-link theme="warning" hover="color" @click="overwriteSavePage">
+                      </Button>
+                      <Button variant="link" class="h-auto p-0 text-warning" @click="overwriteSavePage">
                         {{ $t('knowledgeEditor.wikiBrowser.editConflictOverwrite') }}
-                      </t-link>
+                      </Button>
                     </span>
-                  </template>
-                </t-alert>
+                  </AlertDescription>
+                </Alert>
               </div>
 
               <!-- Page footer: backlinks + sources -->
@@ -647,9 +650,9 @@
               <div class="wiki-reader-header">
                 <h2 class="wiki-reader-title">{{ $t('knowledgeEditor.wikiBrowser.indexTitle') }}</h2>
                 <div class="wiki-reader-meta">
-                  <t-tag size="small" theme="default" variant="light-outline">
+                  <Badge variant="secondary">
                     {{ $t('knowledgeEditor.wikiBrowser.indexOverviewTag') }}
-                  </t-tag>
+                  </Badge>
                 </div>
               </div>
               <div v-if="indexLoading && !indexMarkdown" class="wiki-reader-empty">
@@ -672,7 +675,7 @@
             <!-- No page selected -->
             <div v-else class="wiki-reader-empty">
               <div class="wiki-empty-icon">
-                <t-icon name="browse" size="48px" />
+                <AppIcon name="browse" :size="48" />
               </div>
               <p class="wiki-empty-title" v-if="hasContentPages">{{ $t('knowledgeEditor.wikiBrowser.selectPageHint') }}
               </p>
@@ -693,27 +696,29 @@
     </Teleport>
 
     <!-- Global Issues Drawer -->
-    <t-drawer v-model:visible="showGlobalIssuesDrawer" :header="$t('knowledgeEditor.wikiBrowser.globalIssuesTitle')"
-      size="480px" :footer="false" class="wiki-global-issues-drawer">
-      <div class="wiki-issue-popup-list">
+    <Sheet v-model:open="showGlobalIssuesDrawer">
+      <SheetContent side="right" class="gs-ui wiki-global-issues-drawer w-full gap-0 sm:max-w-[480px]">
+      <SheetHeader class="border-b">
+        <SheetTitle>{{ $t('knowledgeEditor.wikiBrowser.globalIssuesTitle') }}</SheetTitle>
+      </SheetHeader>
+      <div class="wiki-issue-popup-list flex-1 overflow-y-auto p-4">
         <div v-for="issue in globalIssues" :key="issue.id" class="wiki-issue-popup-item">
           <div class="wiki-issue-popup-main">
             <div class="wiki-issue-popup-tags">
-              <t-tag v-if="issue.issue_type === 'mixed_entities'" theme="warning" variant="light" size="small">{{
-                $t('knowledgeEditor.wikiBrowser.issueMixed') }}</t-tag>
-              <t-tag v-else-if="issue.issue_type === 'contradictory_facts'" theme="danger" variant="light"
-                size="small">{{
-                  $t('knowledgeEditor.wikiBrowser.issueConflict') }}</t-tag>
-              <t-tag v-else-if="issue.issue_type === 'out_of_date'" theme="default" variant="light" size="small">{{
-                $t('knowledgeEditor.wikiBrowser.issueOutdated') }}</t-tag>
-              <t-tag v-else theme="primary" variant="light" size="small">{{
+              <Badge v-if="issue.issue_type === 'mixed_entities'" variant="warning">{{
+                $t('knowledgeEditor.wikiBrowser.issueMixed') }}</Badge>
+              <Badge v-else-if="issue.issue_type === 'contradictory_facts'" variant="destructive">{{
+                  $t('knowledgeEditor.wikiBrowser.issueConflict') }}</Badge>
+              <Badge v-else-if="issue.issue_type === 'out_of_date'" variant="secondary">{{
+                $t('knowledgeEditor.wikiBrowser.issueOutdated') }}</Badge>
+              <Badge v-else variant="info">{{
                 $t('knowledgeEditor.wikiBrowser.issueAttention')
-              }}</t-tag>
+              }}</Badge>
             </div>
             <div class="wiki-issue-popup-desc">
               <div style="font-weight: 500; margin-bottom: 4px; color: var(--td-brand-color); cursor: pointer;"
                 @click="navigateToSlugAndFix(issue.slug)">
-                <t-icon name="link" size="12px" /> {{ $t('knowledgeEditor.wikiBrowser.issuePagePrefix') }}{{
+                <AppIcon name="link" :size="12" /> {{ $t('knowledgeEditor.wikiBrowser.issuePagePrefix') }}{{
                   slugDisplayName(issue.slug) }}
               </div>
               {{ issue.description }}
@@ -726,7 +731,7 @@
               <div class="wiki-issue-popup-actions">
                 <span class="wiki-issue-popup-action" @click="navigateToSlugAndFix(issue.slug)"
                   style="font-weight: 500;">
-                  <t-icon name="arrow-right-circle" style="margin-right: 4px;" />{{
+                  <AppIcon name="arrow-right-circle" style="margin-right: 4px;" />{{
                     $t('knowledgeEditor.wikiBrowser.issueGoFix') }}
                 </span>
                 <span class="wiki-issue-popup-action" style="color: var(--td-text-color-placeholder);"
@@ -740,7 +745,8 @@
           {{ $t('knowledgeEditor.wikiBrowser.globalIssuesEmpty') }}
         </div>
       </div>
-    </t-drawer>
+      </SheetContent>
+    </Sheet>
 
     <!-- Revision history drawer -->
     <WikiRevisionDrawer v-model:visible="showRevisionDrawer" :kb-id="props.knowledgeBaseId"
@@ -748,38 +754,47 @@
       @reverted="onPageReverted" />
 
     <!-- Create page dialog -->
-    <t-dialog v-model:visible="showCreatePageDialog" :header="$t('knowledgeEditor.wikiBrowser.newPageTitle')"
-      :confirm-btn="{ content: $t('common.confirm'), loading: creatingPage }" :cancel-btn="$t('common.cancel')"
-      width="520px" @confirm="submitCreatePage">
+    <Dialog v-model:open="showCreatePageDialog">
+      <DialogContent class="gs-ui sm:max-w-[520px]">
+      <DialogHeader>
+        <DialogTitle>{{ $t('knowledgeEditor.wikiBrowser.newPageTitle') }}</DialogTitle>
+      </DialogHeader>
       <div class="wiki-create-page-form">
         <div class="wiki-create-page-field">
           <label>{{ $t('knowledgeEditor.wikiBrowser.newPageTitleLabel') }}</label>
-          <t-input v-model="createPageForm.title"
-            :placeholder="$t('knowledgeEditor.wikiBrowser.newPageTitlePlaceholder')" @input="syncCreatePageSlug" />
+          <Input v-model="createPageForm.title" :placeholder="$t('knowledgeEditor.wikiBrowser.newPageTitlePlaceholder')" @input="syncCreatePageSlug" />
         </div>
         <div class="wiki-create-page-field">
           <label>{{ $t('knowledgeEditor.wikiBrowser.newPageSlugLabel') }}</label>
-          <t-input v-model="createPageForm.slug"
-            :placeholder="$t('knowledgeEditor.wikiBrowser.newPageSlugPlaceholder')"
-            @input="createPageSlugTouched = true" />
+          <Input v-model="createPageForm.slug" :placeholder="$t('knowledgeEditor.wikiBrowser.newPageSlugPlaceholder')" @input="createPageSlugTouched = true" />
           <div class="wiki-create-page-hint">{{ $t('knowledgeEditor.wikiBrowser.newPageSlugHint') }}</div>
         </div>
         <div class="wiki-create-page-field">
           <label>{{ $t('knowledgeEditor.wikiBrowser.newPageTypeLabel') }}</label>
-          <t-select v-model="createPageForm.pageType">
-            <t-option value="concept" :label="$t('knowledgeEditor.wikiBrowser.filterConcept')" />
-            <t-option value="entity" :label="$t('knowledgeEditor.wikiBrowser.filterEntity')" />
-            <t-option value="synthesis" :label="$t('knowledgeEditor.wikiBrowser.filterSynthesis')" />
-            <t-option value="comparison" :label="$t('knowledgeEditor.wikiBrowser.filterComparison')" />
-          </t-select>
+          <Select v-model="createPageForm.pageType">
+            <SelectTrigger class="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="concept">{{ $t('knowledgeEditor.wikiBrowser.filterConcept') }}</SelectItem>
+              <SelectItem value="entity">{{ $t('knowledgeEditor.wikiBrowser.filterEntity') }}</SelectItem>
+              <SelectItem value="synthesis">{{ $t('knowledgeEditor.wikiBrowser.filterSynthesis') }}</SelectItem>
+              <SelectItem value="comparison">{{ $t('knowledgeEditor.wikiBrowser.filterComparison') }}</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div class="wiki-create-page-field">
           <label>{{ $t('knowledgeEditor.wikiBrowser.newPageContentLabel') }}</label>
-          <t-textarea v-model="createPageForm.content" :autosize="{ minRows: 6, maxRows: 16 }"
-            :placeholder="$t('knowledgeEditor.wikiBrowser.editContentPlaceholder')" />
+          <Textarea v-model="createPageForm.content" :placeholder="$t('knowledgeEditor.wikiBrowser.editContentPlaceholder')" />
         </div>
       </div>
-    </t-dialog>
+      <DialogFooter>
+        <Button variant="outline" @click="showCreatePageDialog = false">{{ $t('common.cancel') }}</Button>
+        <Button :disabled="creatingPage" @click="submitCreatePage">
+          <Spinner v-if="creatingPage" />
+          {{ $t('common.confirm') }}
+        </Button>
+      </DialogFooter>
+      </DialogContent>
+    </Dialog>
 
     <!-- In-place move confirmation, anchored at the drop point. Confirming runs
          the actual move API; cancelling discards the staged move. -->
@@ -794,12 +809,12 @@
             {{ $t('knowledgeEditor.wikiBrowser.moveConfirm', { target: pendingMove.targetLabel }) }}
           </div>
           <div class="anchored-form-popup-footer">
-            <t-button variant="outline" @click="cancelPendingMove">
+            <Button variant="outline" @click="cancelPendingMove">
               {{ $t('common.cancel') }}
-            </t-button>
-            <t-button theme="primary" @click="confirmPendingMove">
+            </Button>
+            <Button @click="confirmPendingMove">
               {{ $t('common.confirm') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </div>
@@ -815,7 +830,12 @@ import { useSettingsStore } from '@/stores/settings'
 import { useI18n } from 'vue-i18n'
 import { marked } from 'marked'
 import { ensureLiteralSingleTildeOnGlobalMarked } from '@/utils/markedLiteralTilde'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import { confirmDialog } from '@/lib/confirm'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { RecycleScroller } from 'vue-virtual-scroller'
 import { hydrateProtectedFileImages, sanitizeMarkdownHTML } from '@/utils/security'
 import type { ProtectedFileAccessContext } from '@/utils/protectedFileAccess'
@@ -858,6 +878,18 @@ import {
   type WikiIndexGroup,
   type WikiIndexEntryDTO,
 } from '@/api/wiki'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
+import { XIcon } from '@lucide/vue'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
 
 const router = useRouter()
 const route = useRoute()
@@ -2434,7 +2466,7 @@ function onDropOnDirectory(e: DragEvent, folderId: string, path: string[]) {
     if (sourcePath === targetPath) return
     if (folderId === item.folderId) return
     if (targetPath === sourcePath || targetPath.startsWith(`${sourcePath}/`)) {
-      MessagePlugin.warning(t('knowledgeEditor.wikiBrowser.moveFolderIntoSelf'))
+      toast.warning(t('knowledgeEditor.wikiBrowser.moveFolderIntoSelf'))
       return
     }
   }
@@ -2458,22 +2490,22 @@ async function confirmPendingMove() {
   if (item.kind === 'page') {
     try {
       await moveWikiPage(props.knowledgeBaseId, item.page.slug, folderId)
-      MessagePlugin.success(t('knowledgeEditor.wikiBrowser.movePageSuccess'))
+      toast.success(t('knowledgeEditor.wikiBrowser.movePageSuccess'))
       await reloadDirectoryForType(activeTab.value)
     } catch (e) {
       console.error('Failed to move wiki page:', e)
-      MessagePlugin.error(t('knowledgeEditor.wikiBrowser.movePageFailed'))
+      toast.error(t('knowledgeEditor.wikiBrowser.movePageFailed'))
     }
     return
   }
 
   try {
     await updateWikiFolder(props.knowledgeBaseId, item.folderId, { parent_id: folderId, move_parent: true })
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.moveFolderSuccess'))
+    toast.success(t('knowledgeEditor.wikiBrowser.moveFolderSuccess'))
     await reloadDirectoryForType(activeTab.value)
   } catch (e: any) {
     console.error('Failed to move wiki folder:', e)
-    MessagePlugin.error(
+    toast.error(
       e?.message || t('knowledgeEditor.wikiBrowser.moveFolderFailed'),
     )
   }
@@ -2489,7 +2521,7 @@ async function createFolder(parentId: string, parentPath: string[], name: string
   const scrollTop = pageListRef.value?.scrollTop
   try {
     await createWikiFolder(props.knowledgeBaseId, parentId, name)
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.createFolderSuccess'))
+    toast.success(t('knowledgeEditor.wikiBrowser.createFolderSuccess'))
     // Keep the current path expanded so refreshing the authoritative tree does
     // not collapse it and clamp the sidebar scroll position back to the root.
     if (parentPath.length > 0) {
@@ -2509,7 +2541,7 @@ async function createFolder(parentId: string, parentPath: string[], name: string
     }
   } catch (e: any) {
     console.error('Failed to create wiki folder:', e)
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.createFolderFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.createFolderFailed'))
   }
 }
 
@@ -2568,11 +2600,11 @@ async function commitRenameFolder(folderId: string, originalName: string) {
   if (!name || name === originalName) return
   try {
     await updateWikiFolder(props.knowledgeBaseId, folderId, { name })
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.renameFolderSuccess'))
+    toast.success(t('knowledgeEditor.wikiBrowser.renameFolderSuccess'))
     await reloadDirectoryForType(activeTab.value)
   } catch (e: any) {
     console.error('Failed to rename wiki folder:', e)
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.renameFolderFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.renameFolderFailed'))
   }
 }
 
@@ -2580,11 +2612,11 @@ async function deleteFolder(folderId: string) {
   if (!folderId) return
   try {
     await deleteWikiFolder(props.knowledgeBaseId, folderId)
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.deleteFolderSuccess'))
+    toast.success(t('knowledgeEditor.wikiBrowser.deleteFolderSuccess'))
     await reloadDirectoryForType(activeTab.value)
   } catch (e: any) {
     console.error('Failed to delete wiki folder:', e)
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.deleteFolderFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.deleteFolderFailed'))
   }
 }
 
@@ -3054,14 +3086,14 @@ async function savePageEdit(versionOverride?: number) {
     editingPage.value = false
     editConflictVersion.value = null
     updateSidebarPageTitle(slug, updated.title)
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.editSaveSuccess'))
+    toast.success(t('knowledgeEditor.wikiBrowser.editSaveSuccess'))
   } catch (e: any) {
     // The request interceptor rejects with a flattened { status, message,
     // ...body } object, so the conflict payload sits on `e` directly.
     if (e?.status === 409) {
       editConflictVersion.value = e?.current_version ?? 0
     } else {
-      MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.editSaveFailed'))
+      toast.error(e?.message || t('knowledgeEditor.wikiBrowser.editSaveFailed'))
     }
   } finally {
     savingPage.value = false
@@ -3079,7 +3111,7 @@ async function overwriteSavePage() {
     await savePageEdit(latest.version)
   } catch (e) {
     console.error('Failed to fetch latest version for overwrite save:', e)
-    MessagePlugin.error(t('knowledgeEditor.wikiBrowser.editSaveFailed'))
+    toast.error(t('knowledgeEditor.wikiBrowser.editSaveFailed'))
   }
 }
 
@@ -3090,17 +3122,27 @@ async function reloadLatestIntoEditor() {
   startEditPage()
 }
 
+function askDeletePage() {
+  if (!selectedPage.value) return
+  void confirmDialog({
+    title: t('knowledgeEditor.wikiBrowser.deletePageConfirm', { title: selectedPage.value.title }),
+    confirmText: t('common.delete'),
+    destructive: true,
+    onConfirm: confirmDeletePage,
+  })
+}
+
 async function confirmDeletePage() {
   if (!selectedPage.value) return
   const slug = selectedPage.value.slug
   try {
     await deleteWikiPage(props.knowledgeBaseId, slug)
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.deletePageSuccess'))
+    toast.success(t('knowledgeEditor.wikiBrowser.deletePageSuccess'))
     selectedPage.value = null
     editingPage.value = false
     loadPages()
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.deletePageFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.deletePageFailed'))
   }
 }
 
@@ -3140,11 +3182,11 @@ async function submitCreatePage() {
   const title = createPageForm.value.title.trim()
   const slug = createPageForm.value.slug.trim().replace(/^\/+|\/+$/g, '')
   if (!title || !slug) {
-    MessagePlugin.warning(t('knowledgeEditor.wikiBrowser.newPageMissingFields'))
+    toast.warning(t('knowledgeEditor.wikiBrowser.newPageMissingFields'))
     return
   }
   if (!/^[\p{L}\p{N}][\p{L}\p{N}\s_\-/]*$/u.test(slug)) {
-    MessagePlugin.warning(t('knowledgeEditor.wikiBrowser.newPageSlugHint'))
+    toast.warning(t('knowledgeEditor.wikiBrowser.newPageSlugHint'))
     return
   }
   creatingPage.value = true
@@ -3156,11 +3198,11 @@ async function submitCreatePage() {
       content: createPageForm.value.content,
     })
     showCreatePageDialog.value = false
-    MessagePlugin.success(t('knowledgeEditor.wikiBrowser.newPageSuccess'))
+    toast.success(t('knowledgeEditor.wikiBrowser.newPageSuccess'))
     loadPages()
     navigateToSlug(slug)
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('knowledgeEditor.wikiBrowser.newPageFailed'))
+    toast.error(e?.message || t('knowledgeEditor.wikiBrowser.newPageFailed'))
   } finally {
     creatingPage.value = false
   }
@@ -5296,7 +5338,7 @@ onUnmounted(() => {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
   }
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-lg);
   }
 }
@@ -5316,7 +5358,7 @@ onUnmounted(() => {
   cursor: pointer;
   transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-lg);
   }
 
@@ -5570,7 +5612,7 @@ onUnmounted(() => {
   gap: 2px;
   flex-shrink: 0;
 
-  :deep(.t-button) {
+  :deep([data-slot="button"]) {
     padding: 0 4px;
     height: 24px;
   }
@@ -5579,7 +5621,7 @@ onUnmounted(() => {
     border-radius: var(--app-radius-xs);
     transition: all var(--app-motion-base) ease;
 
-    .t-icon {
+    svg {
       font-size: var(--app-text-base);
     }
   }
@@ -5775,7 +5817,7 @@ onUnmounted(() => {
   color: var(--td-text-color-secondary);
   background: var(--td-bg-color-secondarycontainer);
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-md);
     flex-shrink: 0;
   }
@@ -5861,53 +5903,44 @@ onUnmounted(() => {
 
 .wiki-edit-field {
   width: 100%;
+  border-radius: var(--app-radius-md);
+  background: var(--td-bg-color-container);
 
-  :deep(.t-input),
-  :deep(.t-textarea) {
-    border-radius: var(--app-radius-md);
-    background: var(--td-bg-color-container);
-    transition: border-color var(--app-motion-fast) ease, box-shadow var(--app-motion-fast) ease;
-  }
-
-  :deep(.t-input:focus-within),
-  :deep(.t-textarea:focus-within) {
+  &:focus-visible {
     border-color: var(--td-brand-color);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-brand-color) 10%, transparent);
   }
 }
 
 .wiki-edit-field--title {
   width: 100%;
-
-  :deep(.t-input__inner) {
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1.35;
-    padding: 10px 12px;
-    height: auto;
-    min-height: 44px;
-  }
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 10px 12px;
+  height: auto;
+  min-height: 44px;
 }
 
 .wiki-edit-field--summary {
   margin: 10px 0 0;
-
-  :deep(.t-textarea__inner) {
-    font-size: var(--app-text-base);
-    line-height: 1.6;
-    padding: 10px 12px;
-    resize: vertical;
-  }
+  font-size: var(--app-text-base);
+  line-height: 1.6;
+  padding: 10px 12px;
+  resize: vertical;
+  // 2 to 4 lines, like the former autosize
+  min-height: calc(2 * 1.6em + 20px);
+  max-height: calc(4 * 1.6em + 20px);
 }
 
 .wiki-edit-field--content {
-  :deep(.t-textarea__inner) {
-    font-family: var(--td-font-family-mono);
-    font-size: var(--app-text-base);
-    line-height: 1.7;
-    padding: 12px 14px;
-    resize: vertical;
-  }
+  font-family: var(--td-font-family-mono);
+  font-size: var(--app-text-base);
+  line-height: 1.7;
+  padding: 12px 14px;
+  resize: vertical;
+  // 16 to 40 lines, like the former autosize
+  min-height: calc(16 * 1.7em + 24px);
+  max-height: calc(40 * 1.7em + 24px);
 }
 
 .wiki-reader-actions {
@@ -5932,7 +5965,7 @@ onUnmounted(() => {
   cursor: pointer;
   transition: color var(--app-motion-fast) ease;
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-xl);
   }
 
@@ -6652,10 +6685,6 @@ span.graph-focus-name {
   width: 100%;
 }
 
-.wiki-graph-search-row :deep(.t-popup__reference) {
-  display: inline-flex;
-}
-
 .wiki-graph-search-row .wiki-graph-search {
   flex: 1;
   min-width: 0;
@@ -6815,7 +6844,7 @@ span.graph-focus-name {
     line-height: 14px;
     color: var(--td-text-color-placeholder);
 
-    .t-icon {
+    svg {
       font-size: var(--app-text-sm);
     }
   }
@@ -6859,7 +6888,7 @@ span.graph-focus-name {
   color: var(--td-text-color-placeholder);
   transition: color var(--app-motion-fast);
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-md);
     line-height: 1;
   }

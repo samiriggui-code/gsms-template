@@ -1,10 +1,10 @@
 <template>
-  <div class="kb-storage-settings">
+  <div class="kb-storage-settings gs-ui">
     <div class="section-header">
       <h2>{{ $t('kbSettings.storage.title') }}</h2>
       <p class="section-description">{{ $t('kbSettings.storage.selectDescription') }}</p>
     </div>
-    <div v-if="loading" class="loading-inline"><t-loading size="small" /><span>{{ $t('kbSettings.storage.loading') }}</span></div>
+    <div v-if="loading" class="loading-inline"><Spinner /><span>{{ $t('kbSettings.storage.loading') }}</span></div>
     <div v-else class="settings-group">
       <div class="setting-row">
         <div class="setting-info">
@@ -12,17 +12,22 @@
           <p class="desc">{{ $t('kbSettings.storage.instanceDesc') }}</p>
         </div>
         <div class="setting-control">
-          <t-select v-model="localID" style="width:100%;min-width:260px" :disabled="!!props.hasFiles" @change="handleChange">
-            <t-option v-for="backend in backends" :key="backend.id" :value="backend.id" :label="backend.name">
-              <span class="select-option">
-                <span>{{ backend.name }}</span>
-                <t-tag theme="primary" variant="light" size="small">{{ backend.provider.toUpperCase() }}</t-tag>
-                <t-tag v-if="backend.id === defaultID" variant="light" size="small">{{ $t('kbSettings.storage.defaultTag') }}</t-tag>
-              </span>
-            </t-option>
-          </t-select>
+          <Select v-model="localID" :disabled="!!props.hasFiles" @update:model-value="handleChange">
+            <SelectTrigger class="w-full min-w-[260px]" :aria-label="$t('kbSettings.storage.instanceLabel')">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem v-for="backend in backends" :key="backend.id" :value="backend.id">
+                <span class="select-option">
+                  <span>{{ backend.name }}</span>
+                  <Badge variant="info">{{ backend.provider.toUpperCase() }}</Badge>
+                  <Badge v-if="backend.id === defaultID" variant="secondary">{{ $t('kbSettings.storage.defaultTag') }}</Badge>
+                </span>
+              </SelectItem>
+            </SelectContent>
+          </Select>
           <p v-if="props.hasFiles" class="option-hint locked-hint">
-            <t-icon name="lock-on" class="locked-hint-icon" />
+            <AppIcon name="lock-on" class="locked-hint-icon" />
             <span>{{ $t('kbSettings.storage.migrateHint') }}</span>
           </p>
           <p v-else-if="selected" class="option-hint">{{ selected.config.endpoint || selected.config.bucket_name || selected.config.path_prefix || $t('kbSettings.storage.localStorage') }}</p>
@@ -36,6 +41,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { listStorageBackends, type StorageBackend } from '@/api/storage-backend'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 import { useUIStore } from '@/stores/ui'
 
 const props = defineProps<{ storageBackendId?: string; storageProvider?: string; hasFiles?: boolean }>()

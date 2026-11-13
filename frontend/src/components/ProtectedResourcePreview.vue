@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import DocumentPreview from './document-preview.vue'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { RESOURCE_PREVIEW_EVENT, type LoadedProtectedFile } from '@/utils/protectedResource'
 
 const file = shallowRef<LoadedProtectedFile | null>(null)
@@ -19,14 +20,19 @@ onUnmounted(() => window.removeEventListener(RESOURCE_PREVIEW_EVENT, open))
 </script>
 
 <template>
-  <t-drawer v-model:visible="visible" :header="file?.fileName" size="70%"
-    :z-index="2200" attach="body" :footer="false" destroy-on-close>
-    <template v-if="file">
-      <a :href="file.blobURL" :download="file.fileName">{{ $t('agent.artifactDrawer.download') }}</a>
-      <DocumentPreview :key="version" :source-blob="file.blob" :file-name="file.fileName"
-        :file-type="file.blob.type" :active="visible" />
-    </template>
-  </t-drawer>
+  <Sheet v-model:open="visible">
+    <SheetContent side="right" class="gs-ui w-full gap-0 overflow-y-auto sm:max-w-[70vw]">
+      <SheetHeader class="border-b">
+        <SheetTitle class="pr-6 break-all">{{ file?.fileName }}</SheetTitle>
+      </SheetHeader>
+      <div v-if="file" class="p-4">
+        <a :href="file.blobURL" :download="file.fileName" class="text-primary underline-offset-4 hover:underline">
+          {{ $t('agent.artifactDrawer.download') }}</a>
+        <DocumentPreview :key="version" :source-blob="file.blob" :file-name="file.fileName"
+          :file-type="file.blob.type" :active="visible" />
+      </div>
+    </SheetContent>
+  </Sheet>
 </template>
 
 <style>

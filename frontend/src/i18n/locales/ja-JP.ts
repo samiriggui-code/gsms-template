@@ -3521,6 +3521,7 @@ export default {
     }
   },
   common: {
+    preview: 'Preview',
     add: '追加',
     me: '自分',
     confirm: '確認',

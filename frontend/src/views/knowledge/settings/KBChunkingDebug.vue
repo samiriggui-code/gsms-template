@@ -1,83 +1,75 @@
 <template>
-  <div class="kb-chunking-debug">
+  <div class="kb-chunking-debug gs-ui">
     <!-- Inline text trigger: sits next to the strategy selector so users
          discover the test action exactly when they're thinking about which
          strategy to pick. Kept as a text-style button to match the project's
          secondary-action convention (no heavy outline / filled treatment). -->
-    <t-button
+    <Button
       type="button"
-      theme="primary"
-      variant="text"
-      size="medium"
+      variant="link"
       class="debug-trigger"
       @click="open = true"
     >
-      <template #icon><play-circle-icon /></template>
+      <CirclePlayIcon />
       {{ $t('knowledgeEditor.chunking.debug.toggle') }}
-    </t-button>
+    </Button>
 
-    <t-drawer
-      v-model:visible="open"
-      :header="$t('knowledgeEditor.chunking.debug.toggle')"
-      :footer="false"
-      size="720px"
-      placement="right"
-      :close-on-overlay-click="true"
-      :destroy-on-close="false"
-      attach="body"
-      :z-index="2300"
-    >
-      <div class="drawer-body">
+    <Sheet v-model:open="open">
+      <SheetContent side="right" class="w-full gap-0 overflow-y-auto sm:max-w-[720px]">
+        <SheetHeader class="border-b">
+          <SheetTitle>{{ $t('knowledgeEditor.chunking.debug.toggle') }}</SheetTitle>
+        </SheetHeader>
+      <div class="drawer-body p-4">
         <!-- Input section -->
         <section class="drawer-section">
           <div class="section-title-row">
             <div class="section-title">{{ $t('knowledgeEditor.chunking.debug.sampleLabel') }}</div>
             <div class="sample-presets">
               <span class="presets-label">{{ $t('knowledgeEditor.chunking.debug.presetLabel') }}</span>
-              <t-button
+              <Button
                 v-for="p in samples"
                 :key="p.id"
                 type="button"
-                variant="text"
-                size="small"
+                variant="ghost"
+                size="sm"
                 class="preset-chip"
                 @click="loadSample(p.id)"
               >
                 {{ $t(`knowledgeEditor.chunking.debug.${p.labelKey}`) }}
-              </t-button>
+              </Button>
             </div>
           </div>
-          <t-textarea
+          <Textarea
             v-model="sample"
             :placeholder="$t('knowledgeEditor.chunking.debug.samplePlaceholder')"
-            :autosize="{ minRows: 6, maxRows: 12 }"
+            :rows="6"
+            class="max-h-72"
             :maxlength="MAX_CHARS"
           />
           <div class="input-actions">
             <!-- type="button" prevents any accidental parent-form submit. -->
-            <t-button
+            <Button
               type="button"
-              theme="primary"
-              :loading="loading"
-              :disabled="!sample || sample.length === 0"
+              :disabled="loading || !sample || sample.length === 0"
               @click.prevent.stop="runPreview"
             >
-              <template #icon><play-circle-icon /></template>
+              <Spinner v-if="loading" />
+              <CirclePlayIcon v-else />
               {{ $t('knowledgeEditor.chunking.debug.runButton') }}
-            </t-button>
+            </Button>
           </div>
         </section>
 
         <!-- Loading state — explicit so the user sees something is happening
              even if the result block hasn't appeared yet. -->
         <div v-if="loading" class="debug-loading">
-          <t-loading size="small" />
+          <Spinner />
           <span>{{ $t('knowledgeEditor.chunking.debug.loading') }}</span>
         </div>
 
         <!-- Error block: prominent so it can't be missed when an API call fails. -->
         <div v-else-if="error" class="debug-error">
-          <error-circle-icon class="error-icon" />
+          <CircleAlertIcon class="error-icon size-4" />
           <div>
             <strong>{{ $t('knowledgeEditor.chunking.debug.errorPrefix') }}</strong>
             <span>{{ error }}</span>
@@ -89,13 +81,9 @@
           <div class="result-header">
             <div class="tier-row">
               <span class="result-label">{{ $t('knowledgeEditor.chunking.debug.selectedTier') }}:</span>
-              <t-tag
-                :theme="tierTheme(result.selected_tier)"
-                variant="light-outline"
-                size="medium"
-              >
+              <Badge :variant="tagVariant(tierTheme(result.selected_tier))">
                 {{ tierDisplay(result.selected_tier) }}
-              </t-tag>
+              </Badge>
               <span v-if="fallbackWarning" class="fallback-warning">
                 {{ $t('knowledgeEditor.chunking.debug.fallbackWarning') }}
               </span>
@@ -106,15 +94,9 @@
             <div v-if="(result.rejected || []).length > 0" class="tier-row">
               <span class="result-label">{{ $t('knowledgeEditor.chunking.debug.rejected') }}:</span>
               <span class="rejection-list">
-                <t-tag
-                  v-for="r in (result.rejected || [])"
-                  :key="r.tier"
-                  theme="default"
-                  variant="light"
-                  size="small"
-                >
+                <Badge v-for="r in (result.rejected || [])" :key="r.tier" variant="secondary">
                   {{ tierDisplay(r.tier) }}: {{ r.reason }}
-                </t-tag>
+                </Badge>
               </span>
             </div>
           </div>
@@ -196,7 +178,7 @@
                 <span v-if="c.context_header" class="chunk-context-pill" :title="c.context_header">
                   {{ c.context_header }}
                 </span>
-                <chevron-down-icon class="chunk-toggle" :class="{ open: expandedChunks.has(c.seq) }" />
+                <ChevronDownIcon class="chunk-toggle size-4" :class="{ open: expandedChunks.has(c.seq) }" />
               </button>
               <div class="chunk-body" :class="{ collapsed: !expandedChunks.has(c.seq) }">
                 <pre class="chunk-text">{{ c.content }}</pre>
@@ -205,19 +187,22 @@
           </ol>
         </section>
       </div>
-    </t-drawer>
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
-import {
-  ChevronDownIcon,
-  PlayCircleIcon,
-  ErrorCircleIcon,
-} from 'tdesign-icons-vue-next'
+import { toast } from 'vue-sonner'
+import { ChevronDownIcon, CircleAlertIcon, CirclePlayIcon } from '@lucide/vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Spinner } from '@/components/ui/spinner'
+import { Textarea } from '@/components/ui/textarea'
+import { tagVariant } from '@/lib/tagVariant'
 import { previewChunking } from '@/api/chunker'
 import type { PreviewChunkingRequest, PreviewChunkingResponse, StrategyTier } from '@/types/chunker'
 import AssistantActionButton from '@/components/assistant/AssistantActionButton.vue'
@@ -351,7 +336,7 @@ const runPreview = async () => {
     // Console log so users can debug from DevTools too.
     console.error('[KBChunkingDebug] previewChunking failed:', e)
     // Toast for visibility.
-    MessagePlugin.error(t('knowledgeEditor.chunking.debug.errorPrefix') + ': ' + msg)
+    toast.error(t('knowledgeEditor.chunking.debug.errorPrefix') + ': ' + msg)
   } finally {
     loading.value = false
   }
@@ -404,14 +389,12 @@ const tierTheme = (tier: StrategyTier) => {
 // and just shift the text colour, giving the trigger a lightweight
 // "inline link" feel that matches the rest of the secondary actions.
 .debug-trigger {
-  --td-bg-color-container-hover: transparent;
   padding-left: 0;
   padding-right: 0;
   font-weight: 600;
 
   &:hover,
   &:focus,
-  &.t-is-active,
   &:active {
     background-color: transparent !important;
     color: var(--td-brand-color-hover);

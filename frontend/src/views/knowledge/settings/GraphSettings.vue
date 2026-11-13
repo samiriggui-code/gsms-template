@@ -1,5 +1,5 @@
 <template>
-  <div class="graph-settings" :class="{ 'graph-settings--embedded': embedded }">
+  <div class="graph-settings gs-ui" :class="{ 'graph-settings--embedded': embedded }">
     <div v-if="!embedded" class="section-header">
       <h2>{{ t('graphSettings.title') }}</h2>
       <p class="section-description">{{ t('graphSettings.description') }}</p>
@@ -11,30 +11,28 @@
       :role="graphAvailability === 'loading' ? 'status' : 'alert'"
     >
       <span class="graph-disabled-icon">
-        <t-icon :name="graphAvailability === 'loading' ? 'info-circle' : 'chart-bubble'" />
+        <AppIcon :name="graphAvailability === 'loading' ? 'info-circle' : 'chart-bubble'" />
       </span>
       <div class="graph-disabled-text">
         <p>{{ graphAvailabilityMessage }}</p>
       </div>
-      <t-button
+      <Button
         v-if="graphAvailability === 'error'"
-        size="small"
-        theme="primary"
+        size="sm"
         variant="outline"
         @click="loadSystemInfo(true)"
       >
         {{ t('common.retry') }}
-      </t-button>
-      <t-button
+      </Button>
+      <Button
         v-if="graphAvailability === 'disabled' && !embedded"
-        size="small"
-        theme="primary"
+        size="sm"
         variant="outline"
         @click="handleOpenGraphGuide"
       >
-        <template #icon><t-icon name="help-circle" /></template>
+        <AppIcon name="help-circle" />
         {{ t('graphSettings.howToEnable') }}
-      </t-button>
+      </Button>
     </div>
 
     <div v-if="isGraphDatabaseEnabled" class="settings-group">
@@ -45,9 +43,10 @@
           <p class="desc">{{ t('graphSettings.enableDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-switch
+          <Switch
             v-model="localGraphExtract.enabled"
-            @change="handleEnabledChange"
+            :aria-label="t('graphSettings.enableLabel')"
+            @update:model-value="handleEnabledChange"
           />
         </div>
       </div>
@@ -58,12 +57,13 @@
           <p class="desc">{{ t('graphSettings.customInstructionsDescription') }}</p>
         </div>
         <div class="setting-control full-width">
-          <t-textarea
+          <Textarea
             v-model="localGraphExtract.customInstructions"
             :placeholder="t('graphSettings.customInstructionsPlaceholder')"
             :maxlength="4000"
-            :autosize="{ minRows: 3, maxRows: 8 }"
-            @change="handleConfigChange"
+            :rows="3"
+            class="max-h-48"
+            @update:model-value="handleConfigChange"
           />
         </div>
       </div>
@@ -76,30 +76,28 @@
         </div>
         <div class="setting-control full-width">
           <div class="tags-control-group">
-            <t-button
+<Button
               v-if="canRunGraphExtract"
-              theme="default"
-              size="medium"
-              :disabled="!modelStatus.llm.available"
-              :loading="tagFabring"
+              variant="outline"
+              :disabled="!modelStatus.llm.available || tagFabring"
               @click="handleFabriTag"
               class="gen-tags-btn"
             >
+              <Spinner v-if="tagFabring" />
               {{ t('graphSettings.generateRandomTags') }}
-            </t-button>
-            <t-select
+            </Button>
+<MultiSelectField
               v-model="localGraphExtract.tags"
-              multiple
-              :placeholder="t('graphSettings.tagsPlaceholder')"
-              clearable
+              :options="localGraphExtract.tags.map((tag) => ({ label: tag, value: tag }))"
               creatable
-              filterable
-              @change="handleTagsChange"
+              :placeholder="t('graphSettings.tagsPlaceholder')"
+              :aria-label="t('graphSettings.tagsLabel')"
               class="graph-tags-select"
+              @change="handleTagsChange"
             />
           </div>
           <div v-if="!modelStatus.llm.available" class="control-tip">
-            <t-icon name="info-circle" class="tip-icon" />
+            <AppIcon name="info-circle" class="tip-icon" />
             <span>{{ t('graphSettings.completeModelConfig') }}</span>
           </div>
         </div>
@@ -113,29 +111,30 @@
         </div>
         <div class="setting-control full-width">
           <div class="text-control-group">
-            <t-button
+<Button
               v-if="canRunGraphExtract"
-              theme="default"
-              size="medium"
-              :disabled="!modelStatus.llm.available"
-              :loading="textFabring"
+              variant="outline"
+              :disabled="!modelStatus.llm.available || textFabring"
               @click="handleFabriText"
               class="gen-text-btn"
             >
+              <Spinner v-if="textFabring" />
               {{ t('graphSettings.generateRandomText') }}
-            </t-button>
-            <t-textarea
-              v-model="localGraphExtract.text"
-              :placeholder="t('graphSettings.sampleTextPlaceholder')"
-              :autosize="{ minRows: 6, maxRows: 12 }"
-              show-word-limit
-              maxlength="5000"
-              @change="handleTextChange"
-              style="width: 100%;"
-            />
+            </Button>
+<div class="w-full">
+              <Textarea
+                v-model="localGraphExtract.text"
+                :placeholder="t('graphSettings.sampleTextPlaceholder')"
+                :rows="6"
+                maxlength="5000"
+                class="max-h-72 w-full"
+                @update:model-value="handleTextChange"
+              />
+              <div class="mt-1 text-right text-xs text-muted-foreground">{{ (localGraphExtract.text || '').length }}/5000</div>
+            </div>
           </div>
           <div v-if="!modelStatus.llm.available" class="control-tip">
-            <t-icon name="info-circle" class="tip-icon" />
+            <AppIcon name="info-circle" class="tip-icon" />
             <span>{{ t('graphSettings.completeModelConfig') }}</span>
           </div>
         </div>
@@ -151,45 +150,33 @@
           <div class="node-list">
             <div v-for="(node, nodeIndex) in localGraphExtract.nodes" :key="nodeIndex" class="node-item">
               <div class="node-header">
-                <t-icon name="user" class="node-icon" />
-                <t-input
+                <AppIcon name="user" class="node-icon" />
+                <Input
                   v-model="node.name"
                   :placeholder="t('graphSettings.nodeNamePlaceholder')"
-                  @change="handleNodesChange"
+                  @update:model-value="handleNodesChange"
                   class="node-name-input"
                 />
-                <t-button
-                  theme="default"
-                  size="small"
-                  @click="removeNode(nodeIndex)"
-                >
-                  <t-icon name="delete" />
-                </t-button>
+                <Button variant="outline" size="icon-sm" :aria-label="t('common.delete')" @click="removeNode(nodeIndex)">
+                  <AppIcon name="delete" />
+                </Button>
               </div>
               <div class="node-attributes">
                 <div v-for="(attribute, attrIndex) in node.attributes" :key="attrIndex" class="attribute-item">
-                  <t-input
+                  <Input
                     v-model="node.attributes[attrIndex]"
                     :placeholder="t('graphSettings.attributePlaceholder')"
-                    @change="handleNodesChange"
+                    @update:model-value="handleNodesChange"
                     class="attribute-input"
                   />
-                  <t-button
-                    theme="default"
-                    size="small"
-                    @click="removeAttribute(nodeIndex, attrIndex)"
-                  >
-                    <t-icon name="close" />
-                  </t-button>
+                  <Button variant="outline" size="icon-sm" :aria-label="t('common.delete')"
+                    @click="removeAttribute(nodeIndex, attrIndex)">
+                    <AppIcon name="close" />
+                  </Button>
                 </div>
-                <t-button
-                  theme="default"
-                  size="small"
-                  @click="addAttribute(nodeIndex)"
-                  class="add-attr-btn"
-                >
+                <Button variant="outline" size="sm" @click="addAttribute(nodeIndex)" class="add-attr-btn">
                   {{ t('graphSettings.addAttribute') }}
-                </t-button>
+                </Button>
               </div>
             </div>
           </div>
@@ -203,12 +190,9 @@
           <p class="desc">{{ t('graphSettings.manageEntitiesDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-button
-            theme="primary"
-            @click="addNode"
-          >
+          <Button @click="addNode">
             {{ t('graphSettings.addEntity') }}
-          </t-button>
+          </Button>
         </div>
       </div>
 
@@ -221,57 +205,42 @@
         <div class="setting-control full-width">
           <div class="relation-list">
             <div v-for="(relation, index) in localGraphExtract.relations" :key="index" class="relation-item">
-              <t-select
-                v-model="relation.node1"
-                :placeholder="t('graphSettings.selectEntity')"
-                @change="handleRelationsChange"
-                class="relation-select"
-              >
-                <t-option
-                  v-for="node in localGraphExtract.nodes"
-                  :key="node.name"
-                  :value="node.name"
-                  :label="node.name"
-                />
-              </t-select>
-              <t-icon name="arrow-right" class="relation-arrow" />
-              <t-select
+<Select v-model="relation.node1" @update:model-value="handleRelationsChange">
+                <SelectTrigger class="relation-select" :aria-label="t('graphSettings.selectEntity')">
+                  <SelectValue :placeholder="t('graphSettings.selectEntity')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="node in localGraphExtract.nodes.filter((n) => n.name)" :key="node.name" :value="node.name">
+                    {{ node.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <AppIcon name="arrow-right" class="relation-arrow" />
+<Input
                 v-model="relation.type"
+                :list="`graph-relation-tags-${index}`"
                 :placeholder="t('graphSettings.selectRelationType')"
-                clearable
-                creatable
-                filterable
-                @change="handleRelationsChange"
+                :aria-label="t('graphSettings.selectRelationType')"
                 class="relation-select"
-              >
-                <t-option
-                  v-for="tag in localGraphExtract.tags"
-                  :key="tag"
-                  :value="tag"
-                  :label="tag"
-                />
-              </t-select>
-              <t-icon name="arrow-right" class="relation-arrow" />
-              <t-select
-                v-model="relation.node2"
-                :placeholder="t('graphSettings.selectEntity')"
-                @change="handleRelationsChange"
-                class="relation-select"
-              >
-                <t-option
-                  v-for="node in localGraphExtract.nodes"
-                  :key="node.name"
-                  :value="node.name"
-                  :label="node.name"
-                />
-              </t-select>
-              <t-button
-                theme="default"
-                size="small"
-                @click="removeRelation(index)"
-              >
-                <t-icon name="delete" />
-              </t-button>
+                @update:model-value="handleRelationsChange"
+              />
+              <datalist :id="`graph-relation-tags-${index}`">
+                <option v-for="tag in localGraphExtract.tags" :key="tag" :value="tag" />
+              </datalist>
+              <AppIcon name="arrow-right" class="relation-arrow" />
+<Select v-model="relation.node2" @update:model-value="handleRelationsChange">
+                <SelectTrigger class="relation-select" :aria-label="t('graphSettings.selectEntity')">
+                  <SelectValue :placeholder="t('graphSettings.selectEntity')" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="node in localGraphExtract.nodes.filter((n) => n.name)" :key="node.name" :value="node.name">
+                    {{ node.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <Button variant="outline" size="icon-sm" :aria-label="t('common.delete')" @click="removeRelation(index)">
+                <AppIcon name="delete" />
+              </Button>
             </div>
           </div>
         </div>
@@ -284,12 +253,9 @@
           <p class="desc">{{ t('graphSettings.manageRelationsDescription') }}</p>
         </div>
         <div class="setting-control">
-          <t-button
-            theme="primary"
-            @click="addRelation"
-          >
+          <Button @click="addRelation">
             {{ t('graphSettings.addRelation') }}
-          </t-button>
+          </Button>
         </div>
       </div>
 
@@ -301,27 +267,20 @@
         </div>
         <div class="setting-control">
           <div class="action-buttons">
-            <t-button
+            <Button
               v-if="canRunGraphExtract"
-              theme="primary"
-              :disabled="!modelStatus.llm.available || !localGraphExtract.text"
-              :loading="extracting"
+              :disabled="!modelStatus.llm.available || !localGraphExtract.text || extracting"
               @click="handleExtract"
             >
+              <Spinner v-if="extracting" />
               {{ extracting ? t('graphSettings.extracting') : t('graphSettings.startExtraction') }}
-            </t-button>
-            <t-button
-              theme="default"
-              @click="defaultExtractExample"
-            >
+            </Button>
+            <Button variant="outline" @click="defaultExtractExample">
               {{ t('graphSettings.defaultExample') }}
-            </t-button>
-            <t-button
-              theme="default"
-              @click="clearExtractExample"
-            >
+            </Button>
+            <Button variant="outline" @click="clearExtractExample">
               {{ t('graphSettings.clearExample') }}
-            </t-button>
+            </Button>
           </div>
         </div>
       </div>
@@ -331,7 +290,15 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import MultiSelectField from './MultiSelectField.vue'
 import { useI18n } from 'vue-i18n'
 import { extractTextRelations, fabriText, fabriTag, type Node, type Relation } from '@/api/initialization'
 import { useEditorResourcesStore } from '@/stores/editorResources'
@@ -492,10 +459,10 @@ const handleFabriTag = async () => {
     const response = await fabriTag({})
     localGraphExtract.value.tags = response.tags || []
     handleTagsChange()
-    MessagePlugin.success(t('graphSettings.tagsGenerated'))
+    toast.success(t('graphSettings.tagsGenerated'))
   } catch (error: any) {
     console.error('Failed to generate tags:', error)
-    MessagePlugin.error(t('graphSettings.tagsGenerateFailed'))
+    toast.error(t('graphSettings.tagsGenerateFailed'))
   } finally {
     tagFabring.value = false
   }
@@ -504,7 +471,7 @@ const handleFabriTag = async () => {
 // 生成随机文本
 const handleFabriText = async () => {
   if (!props.modelId) {
-    MessagePlugin.warning(t('graphSettings.completeModelConfig'))
+    toast.warning(t('graphSettings.completeModelConfig'))
     return
   }
   
@@ -516,10 +483,10 @@ const handleFabriText = async () => {
     })
     localGraphExtract.value.text = response.text || ''
     handleTextChange()
-    MessagePlugin.success(t('graphSettings.textGenerated'))
+    toast.success(t('graphSettings.textGenerated'))
   } catch (error: any) {
     console.error('Failed to generate text:', error)
-    MessagePlugin.error(t('graphSettings.textGenerateFailed'))
+    toast.error(t('graphSettings.textGenerateFailed'))
   } finally {
     textFabring.value = false
   }
@@ -528,12 +495,12 @@ const handleFabriText = async () => {
 // 提取实体关系
 const handleExtract = async () => {
   if (!props.modelId) {
-    MessagePlugin.warning(t('graphSettings.completeModelConfig'))
+    toast.warning(t('graphSettings.completeModelConfig'))
     return
   }
   
   if (!localGraphExtract.value.text) {
-    MessagePlugin.warning(t('graphSettings.pleaseInputText'))
+    toast.warning(t('graphSettings.pleaseInputText'))
     return
   }
   
@@ -547,10 +514,10 @@ const handleExtract = async () => {
     localGraphExtract.value.nodes = response.nodes || []
     localGraphExtract.value.relations = response.relations || []
     handleNodesChange()
-    MessagePlugin.success(t('graphSettings.extractSuccess'))
+    toast.success(t('graphSettings.extractSuccess'))
   } catch (error: any) {
     console.error('Failed to extract relations:', error)
-    MessagePlugin.error(t('graphSettings.extractFailed'))
+    toast.error(t('graphSettings.extractFailed'))
   } finally {
     extracting.value = false
   }
@@ -572,7 +539,7 @@ const defaultExtractExample = () => {
     {node1: 'Romeo and Juliet', node2: 'Verona', type: 'Setting'}
   ]
   handleNodesChange()
-  MessagePlugin.success(t('graphSettings.exampleLoaded'))
+  toast.success(t('graphSettings.exampleLoaded'))
 }
 
 // 清除示例
@@ -582,7 +549,7 @@ const clearExtractExample = () => {
   localGraphExtract.value.nodes = []
   localGraphExtract.value.relations = []
   handleNodesChange()
-  MessagePlugin.success(t('graphSettings.exampleCleared'))
+  toast.success(t('graphSettings.exampleCleared'))
 }
 
 const editorResources = useEditorResourcesStore()

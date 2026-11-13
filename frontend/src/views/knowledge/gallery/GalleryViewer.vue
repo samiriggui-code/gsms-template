@@ -4,6 +4,11 @@ import { useI18n } from 'vue-i18n'
 import type { ImageAsset } from '@/api/image-gallery'
 import { copyWithToast } from '@/utils/clipboard'
 import { renderDocumentPreviewMarkdown } from '@/utils/documentPreviewMarkdown'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { Badge } from '@/components/ui/badge'
+import { tagVariant } from '@/lib/tagVariant'
 
 export interface GalleryAttrRow {
   key: string
@@ -328,7 +333,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 <template>
   <Teleport to="body">
-    <div class="igv" :class="{ 'has-info': showInfo }" role="dialog" aria-modal="true" :aria-label="current?.caption || t(`${NS}.title`)">
+    <div class="gs-ui igv" :class="{ 'has-info': showInfo }" role="dialog" aria-modal="true" :aria-label="current?.caption || t(`${NS}.title`)">
       <div class="igv-main">
         <header class="igv-topbar">
           <div class="igv-topbar__title">
@@ -336,49 +341,49 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <span class="igv-name" :title="current?.source_name">{{ current?.source_name || current?.knowledge_id }}</span>
           </div>
           <div class="igv-tools">
-            <t-tooltip :content="t(`${NS}.zoomOut`)">
+            <GsTooltip :content="t(`${NS}.zoomOut`)">
               <button type="button" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.zoomOut`)" @click="zoomOut">
-                <t-icon name="zoom-out" />
+                <AppIcon name="zoom-out" />
               </button>
-            </t-tooltip>
-            <t-tooltip :content="t(`${NS}.zoomReset`)">
+            </GsTooltip>
+            <GsTooltip :content="t(`${NS}.zoomReset`)">
               <button type="button" class="igv-tool igv-tool--text" :disabled="!loaded" @click="resetView">{{ zoomPercent }}</button>
-            </t-tooltip>
-            <t-tooltip :content="t(`${NS}.zoomIn`)">
+            </GsTooltip>
+            <GsTooltip :content="t(`${NS}.zoomIn`)">
               <button type="button" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.zoomIn`)" @click="zoomIn">
-                <t-icon name="zoom-in" />
+                <AppIcon name="zoom-in" />
               </button>
-            </t-tooltip>
-            <t-tooltip :content="t(`${NS}.actualSize`)">
+            </GsTooltip>
+            <GsTooltip :content="t(`${NS}.actualSize`)">
               <button type="button" class="igv-tool igv-tool--text" :disabled="!loaded" @click="zoomActual">1:1</button>
-            </t-tooltip>
-            <t-tooltip :content="t(`${NS}.rotate`)">
+            </GsTooltip>
+            <GsTooltip :content="t(`${NS}.rotate`)">
               <button type="button" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.rotate`)" @click="rotate">
-                <t-icon name="rotation" />
+                <AppIcon name="rotation" />
               </button>
-            </t-tooltip>
+            </GsTooltip>
             <span class="igv-tools__sep" />
-            <t-tooltip :content="t(`${NS}.download`)">
+            <GsTooltip :content="t(`${NS}.download`)">
               <button type="button" class="igv-tool" :disabled="!src" :aria-label="t(`${NS}.download`)" @click="download">
-                <t-icon name="download" />
+                <AppIcon name="download" />
               </button>
-            </t-tooltip>
-            <t-tooltip :content="t(`${NS}.openOriginal`)">
+            </GsTooltip>
+            <GsTooltip :content="t(`${NS}.openOriginal`)">
               <button type="button" class="igv-tool" :disabled="!src" :aria-label="t(`${NS}.openOriginal`)" @click="openOriginal">
-                <t-icon name="jump" />
+                <AppIcon name="jump" />
               </button>
-            </t-tooltip>
-            <t-tooltip :content="t(`${NS}.toggleInfo`)">
+            </GsTooltip>
+            <GsTooltip :content="t(`${NS}.toggleInfo`)">
               <button type="button" class="igv-tool" :class="{ 'is-on': showInfo }" :aria-pressed="showInfo" :aria-label="t(`${NS}.toggleInfo`)" @click="toggleInfo">
-                <t-icon name="info-circle" />
+                <AppIcon name="info-circle" />
               </button>
-            </t-tooltip>
+            </GsTooltip>
             <span class="igv-tools__sep" />
-            <t-tooltip :content="t(`${NS}.viewerClose`)">
+            <GsTooltip :content="t(`${NS}.viewerClose`)">
               <button type="button" class="igv-tool" :aria-label="t(`${NS}.viewerClose`)" @click="emit('close')">
-                <t-icon name="close" />
+                <AppIcon name="close" />
               </button>
-            </t-tooltip>
+            </GsTooltip>
           </div>
         </header>
 
@@ -407,16 +412,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             @error="onImgError"
           />
           <div v-if="failed" class="igv-state">
-            <t-icon name="image-error" size="32px" />
+            <AppIcon name="image-error" :size="32" />
             <span>{{ t(`${NS}.imageLoadError`) }}</span>
           </div>
-          <t-loading v-else-if="!loaded || loading" class="igv-state" size="medium" />
+          <Spinner v-else-if="!loaded || loading" class="igv-state" />
 
           <button type="button" class="igv-nav igv-nav--prev" :disabled="!hasPrev || loading" :aria-label="t(`${NS}.prev`)" @click.stop="prev">
-            <t-icon name="chevron-left" size="24px" />
+            <AppIcon name="chevron-left" :size="24" />
           </button>
           <button type="button" class="igv-nav igv-nav--next" :disabled="!hasNext || loading" :aria-label="t(`${NS}.next`)" @click.stop="next">
-            <t-icon name="chevron-right" size="24px" />
+            <AppIcon name="chevron-right" :size="24" />
           </button>
         </div>
 
@@ -448,11 +453,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   @click="captionExpanded = !captionExpanded"
                 >
                   <span>{{ t(`${NS}.caption`) }}</span>
-                  <t-icon :name="captionExpanded ? 'chevron-down' : 'chevron-right'" size="14px" aria-hidden="true" />
+                  <AppIcon :name="captionExpanded ? 'chevron-down' : 'chevron-right'" :size="14" aria-hidden="true" />
                 </button>
               </h3>
               <button v-if="current.caption" type="button" class="igv-copy" :title="t(`${NS}.copy`)" :aria-label="`${t(`${NS}.copy`)} ${t(`${NS}.caption`)}`" @click="copyText(current.caption)">
-                <t-icon name="file-copy" size="14px" aria-hidden="true" />
+                <AppIcon name="file-copy" :size="14" aria-hidden="true" />
               </button>
             </div>
             <div v-show="captionExpanded" :id="`${sectionId}-caption`">
@@ -472,11 +477,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   @click="ocrExpanded = !ocrExpanded"
                 >
                   <span>{{ t(`${NS}.ocr`) }}</span>
-                  <t-icon :name="ocrExpanded ? 'chevron-down' : 'chevron-right'" size="14px" aria-hidden="true" />
+                  <AppIcon :name="ocrExpanded ? 'chevron-down' : 'chevron-right'" :size="14" aria-hidden="true" />
                 </button>
               </h3>
               <button v-if="current.ocr_text" type="button" class="igv-copy" :title="t(`${NS}.copy`)" :aria-label="`${t(`${NS}.copy`)} ${t(`${NS}.ocr`)}`" @click="copyText(current.ocr_text)">
-                <t-icon name="file-copy" size="14px" aria-hidden="true" />
+                <AppIcon name="file-copy" :size="14" aria-hidden="true" />
               </button>
             </div>
             <div v-show="ocrExpanded" :id="`${sectionId}-ocr`">
@@ -502,7 +507,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <dt>{{ t(`${NS}.source`) }}</dt>
             <dd>
               <button type="button" class="igv-source" :title="t(`${NS}.openSource`)" @click="emit('open-source', current.knowledge_id)">
-                <t-icon name="file" size="14px" />
+                <AppIcon name="file" :size="14" />
                 <span>{{ current.source_name || current.knowledge_id }}</span>
               </button>
             </dd>
@@ -512,9 +517,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </template>
             <dt>{{ t(`${NS}.status`) }}</dt>
             <dd>
-              <t-tag size="small" variant="light" :theme="current.is_enabled ? 'success' : 'default'">
+              <Badge :variant="tagVariant(current.is_enabled ? 'success' : 'default')">
                 {{ t(`${NS}.attr.builtin_is_enabled_value_${current.is_enabled ? 'true' : 'false'}`) }}
-              </t-tag>
+              </Badge>
             </dd>
             <template v-if="current.created_at">
               <dt>{{ t(`${NS}.attr.builtin_created_at`) }}</dt>
@@ -845,7 +850,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     text-align: left;
     cursor: pointer;
 
-    .t-icon { flex-shrink: 0; color: var(--td-text-color-secondary); }
+    svg { flex-shrink: 0; color: var(--td-text-color-secondary); }
     &:hover { color: var(--td-brand-color); }
     &:focus-visible { outline: 2px solid var(--app-focus-border); outline-offset: 2px; }
   }

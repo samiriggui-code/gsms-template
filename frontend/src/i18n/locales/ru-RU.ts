@@ -6747,6 +6747,7 @@ export default {
     back: 'Назад'
   },
   common: {
+    preview: 'Preview',
     add: 'Добавить',
     me: 'Я',
     confirm: 'Подтвердить',

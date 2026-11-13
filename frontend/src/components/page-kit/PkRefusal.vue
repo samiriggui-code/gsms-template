@@ -1,7 +1,7 @@
 <template>
   <div class="pk-refusal" :class="{ 'pk-refusal--inline': inline, 'pk-refusal--illustrated': !!illus }" role="alert">
     <PkIllustration v-if="illus" :n="illus" :height="150" class="pk-refusal__illus" />
-    <div v-else class="pk-refusal__icon"><t-icon :name="icon" /></div>
+    <div v-else class="pk-refusal__icon"><AppIcon :name="icon" /></div>
     <div class="pk-refusal__body">
       <div class="pk-refusal__title">{{ refusal.title }}</div>
       <div class="pk-refusal__message">{{ refusal.message }}</div>
@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 /** Refus de l'API affiché tel quel (detail + details) : jamais remplacé par une liste vide ou des compteurs à zéro. */
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue'
 import { toRefusal } from './format'
 import PkIllustration from './PkIllustration.vue'

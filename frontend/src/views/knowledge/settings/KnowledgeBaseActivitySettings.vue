@@ -1,5 +1,5 @@
 <template>
-  <div class="section-content kb-activity-settings">
+  <div class="section-content kb-activity-settings gs-ui">
     <div class="section-header">
       <div class="kb-activity-title-row">
         <h3 class="section-title">{{ t('knowledgeEditor.activity.title') }}</h3>
@@ -11,7 +11,7 @@
           :aria-label="t('knowledgeEditor.activity.refresh')"
           @click="reload"
         >
-          <t-icon
+          <AppIcon
             :name="loading ? 'loading' : 'refresh'"
             :class="{ 'sq-refresh-spin': loading }"
           />
@@ -31,37 +31,37 @@
 
     <div class="section-body kb-activity-body">
       <div v-if="error" class="kb-activity-branch kb-activity-branch--error">
-        <t-alert theme="error" :message="error">
-          <template #operation>
-            <t-button size="small" @click="reload">{{ t('knowledgeEditor.activity.retry') }}</t-button>
-          </template>
-        </t-alert>
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
+            <span>{{ error }}</span>
+            <Button size="sm" variant="outline" @click="reload">{{ t('knowledgeEditor.activity.retry') }}</Button>
+          </AlertDescription>
+        </Alert>
       </div>
 
       <div ref="scrollRoot" class="audit-scroll-area narrow-scrollbar kb-activity-branch">
           <div class="data-table-shell audit-table-shell">
-            <t-table
-              row-key="id"
-              :data="entries"
-              :columns="columns"
-              :filter-row="null"
-              size="medium"
-              hover
-              :loading="loading && !entries.length && !loadedOnce"
-              @row-click="openDetail"
-            >
-              <template #action-title>
-                <div class="kb-activity-col-header">
-                  <span>{{ t('knowledgeEditor.activity.columns.action') }}</span>
-                  <t-popup
-                    v-model:visible="actionFilterOpen"
-                    trigger="click"
-                    placement="bottom-left"
-                    destroy-on-close
-                    :overlay-style="{ padding: 0 }"
-                    :overlay-inner-style="{ padding: 0 }"
-                  >
-                    <template #content>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead class="w-[116px]">{{ t('knowledgeEditor.activity.columns.time') }}</TableHead>
+                  <TableHead class="w-[132px]">
+                    <div class="kb-activity-col-header">
+                      <span>{{ t('knowledgeEditor.activity.columns.action') }}</span>
+                  <Popover v-model:open="actionFilterOpen">
+                    <PopoverTrigger as-child>
+                      <button
+                        type="button"
+                        class="kb-activity-filter-trigger"
+                        :class="{ active: Boolean(action) }"
+                        :aria-label="t('knowledgeEditor.activity.columns.action')"
+                        @click.stop
+                      >
+                        <AppIcon name="filter" size="14" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="start" class="w-auto p-0">
                       <div class="kb-activity-filter-menu">
                         <div class="kb-activity-filter-options">
                           <button
@@ -73,40 +73,37 @@
                             @click="selectActionFilter(item.value)"
                           >
                             <span class="kb-activity-filter-option-label">{{ item.label }}</span>
-                            <t-icon
+                            <AppIcon
                               v-if="(action ?? '') === item.value"
                               name="check"
                               class="kb-activity-filter-option-check"
-                              size="14px"
+                              size="14"
                             />
                           </button>
                         </div>
                       </div>
-                    </template>
-                    <button
-                      type="button"
-                      class="kb-activity-filter-trigger"
-                      :class="{ active: Boolean(action) }"
-                      :aria-label="t('knowledgeEditor.activity.columns.action')"
-                      @click.stop
-                    >
-                      <t-icon name="filter" size="14px" />
-                    </button>
-                  </t-popup>
-                </div>
-              </template>
-              <template #outcome-title>
-                <div class="kb-activity-col-header kb-activity-col-header--center">
-                  <span>{{ t('knowledgeEditor.activity.columns.outcome') }}</span>
-                  <t-popup
-                    v-model:visible="outcomeFilterOpen"
-                    trigger="click"
-                    placement="bottom-right"
-                    destroy-on-close
-                    :overlay-style="{ padding: 0 }"
-                    :overlay-inner-style="{ padding: 0 }"
-                  >
-                    <template #content>
+                    </PopoverContent>
+                  </Popover>
+                    </div>
+                  </TableHead>
+                  <TableHead class="min-w-[180px]">{{ t('knowledgeEditor.activity.columns.target') }}</TableHead>
+                  <TableHead class="w-[132px]">{{ t('knowledgeEditor.activity.columns.actor') }}</TableHead>
+                  <TableHead class="w-[108px] text-center">
+                    <div class="kb-activity-col-header kb-activity-col-header--center">
+                      <span>{{ t('knowledgeEditor.activity.columns.outcome') }}</span>
+                  <Popover v-model:open="outcomeFilterOpen">
+                    <PopoverTrigger as-child>
+                      <button
+                        type="button"
+                        class="kb-activity-filter-trigger"
+                        :class="{ active: Boolean(outcome) }"
+                        :aria-label="t('knowledgeEditor.activity.columns.outcome')"
+                        @click.stop
+                      >
+                        <AppIcon name="filter" size="14" />
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" class="w-auto p-0">
                       <div class="kb-activity-filter-menu">
                         <div class="kb-activity-filter-options">
                           <button
@@ -118,74 +115,72 @@
                             @click="selectOutcomeFilter(item.value)"
                           >
                             <span class="kb-activity-filter-option-label">{{ item.label }}</span>
-                            <t-icon
+                            <AppIcon
                               v-if="(outcome ?? '') === item.value"
                               name="check"
                               class="kb-activity-filter-option-check"
-                              size="14px"
+                              size="14"
                             />
                           </button>
                         </div>
                       </div>
-                    </template>
-                    <button
-                      type="button"
-                      class="kb-activity-filter-trigger"
-                      :class="{ active: Boolean(outcome) }"
-                      :aria-label="t('knowledgeEditor.activity.columns.outcome')"
-                      @click.stop
-                    >
-                      <t-icon name="filter" size="14px" />
-                    </button>
-                  </t-popup>
-                </div>
-              </template>
-              <template #empty>
-                <div class="kb-activity-empty">
-                  <t-empty :description="emptyDescription" />
-                </div>
-              </template>
-              <template #created_at="{ row }">
-                <div class="audit-time">
-                  <span class="audit-time-date">{{ formatDatePart(row.created_at) }}</span>
-                  <span class="audit-time-clock">{{ formatTimePart(row.created_at) }}</span>
-                </div>
-              </template>
-              <template #action="{ row }">
-                <t-tag :theme="actionTheme(row.action)" size="small" variant="light-outline">
-                  {{ actionLabel(row.action) }}
-                </t-tag>
-              </template>
-              <template #target="{ row }">
-                <div class="audit-target">
-                  <span v-if="targetSubject(row)" class="audit-target-key">{{ targetSubject(row) }}</span>
-                  <span v-if="targetDiff(row)" class="audit-target-diff">{{ targetDiff(row) }}</span>
-                  <span v-else-if="!targetSubject(row)" class="audit-target-empty">—</span>
-                </div>
-              </template>
-              <template #actor="{ row }">
-                <div class="audit-actor" :title="actorLabel(row)">
-                  <span class="audit-actor-name">{{ actorPersonLabel(row) }}</span>
-                  <span v-if="activityAPIKeyName(row)" class="audit-actor-key">
-                    {{ actorAPIKeyLabel(row) }}
-                  </span>
-                  <span v-if="activityViaAssistant(row)" class="audit-actor-key">
-                    {{ t('knowledgeEditor.activity.viaAssistant') }}
-                  </span>
-                </div>
-              </template>
-              <template #outcome="{ row }">
-                <t-tag :theme="outcomeTheme(row.outcome)" size="small" variant="light">
-                  {{ outcomeLabel(row.outcome) }}
-                </t-tag>
-              </template>
-            </t-table>
+                    </PopoverContent>
+                  </Popover>
+                    </div>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow v-if="loading && !entries.length && !loadedOnce">
+                  <TableCell :colspan="5"><div class="flex justify-center py-6"><Spinner /></div></TableCell>
+                </TableRow>
+                <TableRow v-else-if="!entries.length" class="hover:bg-transparent">
+                  <TableCell :colspan="5">
+                    <div class="kb-activity-empty">
+                      <p class="py-6 text-center text-sm text-muted-foreground">{{ emptyDescription }}</p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+                <TableRow v-for="row in entries" :key="row.id" class="cursor-pointer" @click="openDetail({ row })">
+                  <TableCell>
+                    <div class="audit-time">
+                      <span class="audit-time-date">{{ formatDatePart(row.created_at) }}</span>
+                      <span class="audit-time-clock">{{ formatTimePart(row.created_at) }}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge :variant="tagVariant(actionTheme(row.action))">{{ actionLabel(row.action) }}</Badge>
+                  </TableCell>
+                  <TableCell class="whitespace-normal">
+                    <div class="audit-target">
+                      <span v-if="targetSubject(row)" class="audit-target-key">{{ targetSubject(row) }}</span>
+                      <span v-if="targetDiff(row)" class="audit-target-diff">{{ targetDiff(row) }}</span>
+                      <span v-else-if="!targetSubject(row)" class="audit-target-empty">—</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div class="audit-actor" :title="actorLabel(row)">
+                      <span class="audit-actor-name">{{ actorPersonLabel(row) }}</span>
+                      <span v-if="activityAPIKeyName(row)" class="audit-actor-key">
+                        {{ actorAPIKeyLabel(row) }}
+                      </span>
+                      <span v-if="activityViaAssistant(row)" class="audit-actor-key">
+                        {{ t('knowledgeEditor.activity.viaAssistant') }}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell class="text-center">
+                    <Badge :variant="tagVariant(outcomeTheme(row.outcome))">{{ outcomeLabel(row.outcome) }}</Badge>
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
           </div>
 
           <div ref="loadSentinel" class="audit-load-sentinel" aria-hidden="true" />
 
           <div v-if="loading && entries.length > 0" class="audit-loading-more">
-            <t-loading size="small" />
+            <Spinner />
             <span>{{ t('knowledgeEditor.activity.loadingMore') }}</span>
           </div>
           <p v-else-if="!hasMore && entries.length > 0" class="audit-end-hint">
@@ -269,6 +264,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import AssistantActionButton from '@/components/assistant/AssistantActionButton.vue'
+import { CircleAlertIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Spinner } from '@/components/ui/spinner'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { tagVariant } from '@/lib/tagVariant'
 import { useI18n } from 'vue-i18n'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
 import { AUDIT_ACTION_I18N_ROOTS } from '@/i18n/auditActionRegistry'
@@ -333,23 +337,6 @@ const actionFilterList = computed(() => {
       : []
   return [{ label: t('knowledgeEditor.activity.allActions'), value: '' }, ...list]
 })
-
-const columns = computed(() => [
-  { colKey: 'created_at', title: t('knowledgeEditor.activity.columns.time'), width: 116 },
-  {
-    colKey: 'action',
-    title: 'action-title',
-    width: 132,
-  },
-  { colKey: 'target', title: t('knowledgeEditor.activity.columns.target'), minWidth: 180 },
-  { colKey: 'actor', title: t('knowledgeEditor.activity.columns.actor'), width: 132 },
-  {
-    colKey: 'outcome',
-    title: 'outcome-title',
-    width: 108,
-    align: 'center' as const,
-  },
-])
 
 const hasActiveFilters = computed(() => Boolean(action.value || outcome.value))
 const activityAssistantQuery = computed(() => t('assistant.prompts.summarizeActivity', {
@@ -1090,16 +1077,16 @@ onUnmounted(() => detachInfiniteScroll())
     font-size: var(--app-text-md);
   }
 
-  &:deep(.t-table td),
-  &:deep(.t-table th) {
+  &:deep(td),
+  &:deep(th) {
     padding-top: 12px;
     padding-bottom: 12px;
   }
 }
 
 .audit-table-shell {
-  &:deep(.t-table td),
-  &:deep(.t-table th) {
+  &:deep(td),
+  &:deep(th) {
     vertical-align: middle;
     padding-top: 14px;
     padding-bottom: 14px;
@@ -1113,11 +1100,7 @@ onUnmounted(() => detachInfiniteScroll())
     box-shadow: inset 0 -1px 0 var(--td-component-stroke);
   }
 
-  &:deep(.t-table tbody tr) {
-    cursor: pointer;
-  }
-
-  &:deep(.t-table tbody tr:hover > td) {
+  &:deep(tbody tr:hover > td) {
     background-color: var(--td-bg-color-container-hover);
   }
 }

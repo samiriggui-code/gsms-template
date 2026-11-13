@@ -3512,6 +3512,7 @@ export default {
     }
   },
   common: {
+    preview: 'Aperçu',
     add: 'Ajouter',
     me: 'Moi',
     confirm: 'Confirmer',

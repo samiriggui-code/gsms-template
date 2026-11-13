@@ -1,5 +1,5 @@
 <template>
-  <div class="kb-upload-source-dropdown">
+  <div class="kb-upload-source-dropdown gs-ui">
     <input
       ref="fileInputRef"
       type="file"
@@ -17,59 +17,55 @@
       @change="(e) => handleFilesChange(e, true)"
     />
 
-    <t-tooltip :content="tooltipText" placement="top">
-      <t-dropdown
-        :options="dropdownOptions"
-        trigger="click"
-        :placement="placement"
-        @click="handleActionSelect"
-      >
-        <t-button
-          variant="text"
-          theme="default"
-          :class="['kb-upload-source-trigger', triggerClass]"
-          :data-guide="dataGuide || undefined"
-          :aria-label="tooltipText"
-          size="small"
-        >
-          <template #icon>
-            <component v-if="triggerIconComponent" :is="triggerIconComponent" size="18px" :stroke-width="1.7" class="kb-source-icon" />
-            <t-icon v-else :name="triggerIcon" size="18px" />
-          </template>
-          <span v-if="triggerLabel">{{ triggerLabel }}</span>
-        </t-button>
-      </t-dropdown>
-    </t-tooltip>
+    <DropdownMenu>
+      <DropdownMenuTrigger as-child>
+        <GsTooltip :content="tooltipText" side="top">
+          <Button variant="ghost" size="sm" :class="['kb-upload-source-trigger', triggerClass]" :data-guide="dataGuide || undefined" :aria-label="tooltipText">
+            <component v-if="triggerIconComponent" :is="triggerIconComponent" :size="18" :stroke-width="1.7" class="kb-source-icon" />
+            <AppIcon v-else :name="triggerIcon" :size="18" />
+            <span v-if="triggerLabel">{{ triggerLabel }}</span>
+          </Button>
+        </GsTooltip>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent :side="menuSide" :align="menuAlign" class="gs-ui">
+        <DropdownMenuItem v-for="opt in dropdownOptions" :key="opt.value" @select="handleActionSelect({ value: opt.value })">
+          <component :is="opt.icon" :size="18" :stroke-width="1.7" class="kb-source-icon" />
+          {{ opt.content }}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
 
-    <t-dialog
-      v-model:visible="urlDialogVisible"
-      :header="t('knowledgeBase.importURLTitle')"
-      :confirm-btn="{ content: t('common.confirm'), theme: 'primary' }"
-      :cancel-btn="{ content: t('common.cancel') }"
-      width="500px"
-      @confirm="handleUrlDialogConfirm"
-      @cancel="handleUrlDialogCancel"
-    >
+    <Dialog v-model:open="urlDialogVisible">
+      <DialogContent class="gs-ui sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>{{ t('knowledgeBase.importURLTitle') }}</DialogTitle>
+          <DialogDescription class="sr-only">{{ t('knowledgeBase.urlTip') }}</DialogDescription>
+        </DialogHeader>
       <div class="url-import-form">
         <div class="url-input-label">{{ t('knowledgeBase.urlLabel') }}</div>
-        <t-input
-          v-model="urlInputValue"
-          :placeholder="t('knowledgeBase.urlPlaceholder')"
-          clearable
-          autofocus
-          @enter="handleUrlDialogConfirm"
-        />
+        <Input v-model="urlInputValue" :placeholder="t('knowledgeBase.urlPlaceholder')" autofocus @keydown.enter="handleUrlDialogConfirm" />
         <div class="url-input-tip">{{ t('knowledgeBase.urlTip') }}</div>
       </div>
-    </t-dialog>
+        <DialogFooter>
+          <Button variant="outline" @click="handleUrlDialogCancel">{{ t('common.cancel') }}</Button>
+          <Button @click="handleUrlDialogConfirm">{{ t('common.confirm') }}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, h } from 'vue'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
-import { AddIcon, FileAddIcon, UploadIcon, FolderAddIcon, LinkIcon, EditIcon } from 'tdesign-icons-vue-next'
+import { FilePlusIcon, FolderPlusIcon, LinkIcon, PencilIcon, PlusIcon, UploadIcon } from '@lucide/vue'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { filterUploadFiles } from '../utils/uploadSources'
 
 const props = withDefaults(defineProps<{
@@ -109,36 +105,38 @@ const urlInputValue = ref('')
 const tooltipText = computed(() => props.tooltip || t('knowledgeBase.addDocument'))
 
 const triggerIconComponent = computed(() => ({
-  add: AddIcon,
-  'file-add': FileAddIcon,
+  add: PlusIcon,
+  'file-add': FilePlusIcon,
   upload: UploadIcon,
 }[props.triggerIcon]));
 
-const sourceIconProps = { size: '18px', strokeWidth: 1.7, class: 'kb-source-icon' };
+// Placement du menu (mêmes valeurs qu'avant : top, bottom, bottom-right, bottom-left).
+const menuSide = computed(() => (props.placement === 'top' ? 'top' : 'bottom'))
+const menuAlign = computed(() => (props.placement === 'bottom-left' ? 'start' : props.placement === 'bottom-right' ? 'end' : 'center'))
 
 const dropdownOptions = computed(() => {
   const options = [
     {
       content: t('upload.uploadDocument'),
       value: 'upload',
-      prefixIcon: () => h(FileAddIcon, sourceIconProps),
+      icon: FilePlusIcon,
     },
     {
       content: t('upload.uploadFolder'),
       value: 'uploadFolder',
-      prefixIcon: () => h(FolderAddIcon, sourceIconProps),
+      icon: FolderPlusIcon,
     },
     {
       content: t('knowledgeBase.importURL'),
       value: 'importURL',
-      prefixIcon: () => h(LinkIcon, sourceIconProps),
+      icon: LinkIcon,
     },
   ]
   if (props.includeManual) {
     options.push({
       content: t('upload.onlineEdit'),
       value: 'manualCreate',
-      prefixIcon: () => h(EditIcon, sourceIconProps),
+      icon: PencilIcon,
     })
   }
   return options
@@ -168,15 +166,15 @@ const notifyFilterResult = (result: ReturnType<typeof filterUploadFiles>, emptyA
   const { validFiles, skippedCount, videoFilteredCount } = result
   if (validFiles.length === 0) {
     if (skippedCount > 0) {
-      MessagePlugin.warning(t(emptyAllSkippedKey))
+      toast.warning(t(emptyAllSkippedKey))
     }
     return false
   }
   if (videoFilteredCount > 0) {
-    MessagePlugin.warning(t('knowledgeBase.videosFilteredNoVLM', { count: videoFilteredCount }))
+    toast.warning(t('knowledgeBase.videosFilteredNoVLM', { count: videoFilteredCount }))
   }
   if (skippedCount > 0) {
-    MessagePlugin.warning(t('knowledgeBase.filesSkippedNoEngine', { count: skippedCount }))
+    toast.warning(t('knowledgeBase.filesSkippedNoEngine', { count: skippedCount }))
   }
   return true
 }
@@ -204,13 +202,13 @@ const handleFilesChange = (event: Event, fromFolder: boolean) => {
 const handleUrlDialogConfirm = () => {
   const url = urlInputValue.value.trim()
   if (!url) {
-    MessagePlugin.warning(t('knowledgeBase.urlRequired'))
+    toast.warning(t('knowledgeBase.urlRequired'))
     return
   }
   try {
     new URL(url)
   } catch {
-    MessagePlugin.warning(t('knowledgeBase.invalidURL'))
+    toast.warning(t('knowledgeBase.invalidURL'))
     return
   }
   urlDialogVisible.value = false

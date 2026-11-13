@@ -5,6 +5,7 @@ import test from 'node:test'
 import ts from 'typescript'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import * as vue from 'vue'
+import { shadcnRenderStubs } from '../../../test-utils/shadcnRenderStubs.ts'
 
 const source = readFileSync(new URL('./KnowledgeTagPicker.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
@@ -12,6 +13,7 @@ const compiled = ts.transpileModule(compileScript(descriptor, { id: 'picker-test
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText
 const translate = (key: string) => key
+const stubs = shadcnRenderStubs(vue)
 type Host = { type: string; props: Record<string, any>; children: Host[]; text: string; parent?: Host }
 const node = (type: string): Host => ({ type, props: {}, children: [], text: '' })
 const renderer = vue.createRenderer<Host, Host>({
@@ -38,6 +40,8 @@ const textOf = (el: Host): string => el.type === '#comment' ? '' : el.text + el.
 const all = (el: Host, predicate: (node: Host) => boolean): Host[] => [
   ...(predicate(el) ? [el] : []), ...el.children.flatMap(child => all(child, predicate)),
 ]
+// La case et le nom du tag sont frères dans le même libellé : le nom d'une case est le texte de son libellé.
+const labelOf = (el: Host) => (el.parent ? textOf(el.parent) : '')
 const hasClass = (el: Host, name: string) => String(el.props.class || '').split(' ').includes(name)
 
 
@@ -48,7 +52,6 @@ async function fixture() {
   runInNewContext(compiled, { exports, setTimeout, clearTimeout, require(name: string) {
     if (name === 'vue') return vue
     if (name === 'vue-i18n') return { useI18n: () => ({ t: translate }) }
-    if (name === 'tdesign-vue-next') return { MessagePlugin: { success() {}, error() {}, warning() {} } }
     if (name === '@/api/knowledge-base') return {
       listKnowledgeTags: async (_kb: string, params: { keyword?: string }) => {
         const filtered = rows.filter(r => !params.keyword || r.name.includes(params.keyword))
@@ -63,6 +66,8 @@ async function fixture() {
       updateKnowledgeBaseTag: async (...args: any[]) => { calls.rename.push(args); rows.find(r => r.id === args[1])!.name = args[2].name },
       deleteKnowledgeBaseTag: async (...args: any[]) => { calls.remove.push(args); rows = rows.filter(r => r.seq_id !== args[1]) },
     }
+    const stub = stubs.resolve(name)
+    if (stub) return stub
     throw new Error('Unexpected import: ' + name)
   } })
   const selectedIds = vue.ref<string[]>([])
@@ -74,13 +79,6 @@ async function fixture() {
     onChanged: (payload: unknown) => changes.push(payload),
   }) })
   app.config.globalProperties.$t = translate as typeof app.config.globalProperties.$t
-  for (const [name, type] of [['t-input', 'input'], ['t-button', 'button'], ['t-checkbox', 'checkbox'], ['t-popconfirm', 'popconfirm'], ['t-tooltip', 'tooltip'], ['t-icon', 'icon'], ['t-loading', 'loading']]) {
-    app.component(name!, vue.defineComponent({ setup: (_props, { slots }) => () => vue.h(type!, {}, slots.default?.()) }))
-  }
-  app.component('t-popup', vue.defineComponent({
-    props: ['visible'], emits: ['visible-change'],
-    setup: (props, { slots, emit }) => () => vue.h('popup', { onOpen: () => emit('visible-change', true) }, [slots.default?.(), props.visible ? slots.content?.() : null]),
-  }))
   app.mount(root)
   const settle = async () => { for (let i = 0; i < 6; i++) await vue.nextTick() }
   await settle()
@@ -96,7 +94,7 @@ async function fixture() {
 
 test('search, create and select happen in one panel without losing previous selection', async t => {
   const f = await fixture(); t.after(f.close)
-  await f.fire(f.find(el => el.type === 'checkbox'), 'onChange', true)
+  await f.fire(f.find(el => el.type === 'checkbox'), 'onUpdate:modelValue', true)
   assert.deepEqual([...f.selectedIds.value], ['used'])
   await f.search('New')
   await f.fire(f.find(el => hasClass(el, 'tag-picker-create')))
@@ -121,9 +119,9 @@ test('rename saves in place without changing selection', async t => {
 test('selected tags move above unselected tags and search preserves selection', async t => {
   const f = await fixture(); t.after(f.close)
   const headings = () => all(f.root, el => hasClass(el, 'tag-picker-group-title')).map(textOf)
-  const labels = () => all(f.root, el => el.type === 'checkbox').map(textOf)
+  const labels = () => all(f.root, el => el.type === 'checkbox').map(labelOf)
   assert.deepEqual(headings(), ['knowledgeBase.tagPickerUnselected2'])
-  await f.fire(f.find(el => el.type === 'checkbox' && textOf(el) === 'Free'), 'onChange', true)
+  await f.fire(f.find(el => el.type === 'checkbox' && labelOf(el) === 'Free'), 'onUpdate:modelValue', true)
   assert.deepEqual(headings(), ['knowledgeBase.tagPickerSelected1', 'knowledgeBase.tagPickerUnselected1'])
   assert.deepEqual(labels(), ['Free', 'Used'])
   await f.search('Used')
@@ -131,9 +129,9 @@ test('selected tags move above unselected tags and search preserves selection', 
   assert.deepEqual([...f.selectedIds.value], ['free'])
   await f.search('')
   assert.deepEqual(labels(), ['Free', 'Used'])
-  await f.fire(f.find(el => el.type === 'checkbox' && textOf(el) === 'Used'), 'onChange', true)
+  await f.fire(f.find(el => el.type === 'checkbox' && labelOf(el) === 'Used'), 'onUpdate:modelValue', true)
   assert.deepEqual(headings(), ['knowledgeBase.tagPickerSelected2'])
-  await f.fire(f.find(el => el.type === 'checkbox' && textOf(el) === 'Free'), 'onChange', false)
+  await f.fire(f.find(el => el.type === 'checkbox' && labelOf(el) === 'Free'), 'onUpdate:modelValue', false)
   assert.deepEqual(headings(), ['knowledgeBase.tagPickerSelected1', 'knowledgeBase.tagPickerUnselected1'])
   assert.deepEqual(labels(), ['Used', 'Free'])
 })

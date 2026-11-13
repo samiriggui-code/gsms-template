@@ -6748,6 +6748,7 @@ export default {
     back: '返回'
   },
   common: {
+    preview: 'Preview',
     add: '添加',
     me: '我',
     confirm: '确认',

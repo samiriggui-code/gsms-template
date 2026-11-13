@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed } from 'vue';
 
 interface KnowledgeItem {
@@ -47,81 +49,69 @@ const fileName = computed(() => props.item.file_name || props.item.title || prop
     class="doc-action-menu-item"
     @click.stop="emit('download')"
   >
-    <t-icon class="icon" name="download" />
+    <AppIcon class="icon" name="download" />
     <span>{{ $t('common.download') }}</span>
   </div>
 
   <!-- 编辑文档 -->
   <div v-if="item.type === 'manual'" class="doc-action-menu-item" @click.stop="emit('edit')">
-    <t-icon class="icon" name="edit" />
+    <AppIcon class="icon" name="edit" />
     <span>{{ $t('knowledgeBase.editDocument') }}</span>
   </div>
 
   <!-- 查看处理过程 -->
   <div v-if="traceVisible" class="doc-action-menu-item" @click.stop="emit('view-trace')">
-    <t-icon class="icon" name="chart-bar" />
+    <AppIcon class="icon" name="chart-bar" />
     <span>{{ $t('knowledgeStages.viewTrace') }}</span>
   </div>
 
   <!-- 重建知识 (in-flight: no popconfirm, just emits) -->
   <div v-if="isParseInFlight" class="doc-action-menu-item" @click.stop="emit('reparse')">
-    <t-icon class="icon" name="refresh" />
+    <AppIcon class="icon" name="refresh" />
     <span>{{ $t('knowledgeBase.rebuildDocument') }}</span>
   </div>
 
   <!-- 重建知识 (normal: with popconfirm) -->
-  <t-popconfirm v-else theme="warning"
-    :content="$t('knowledgeBase.rebuildConfirm', { fileName })"
-    :confirm-btn="{ content: $t('common.confirm'), theme: 'primary' }"
-    :cancel-btn="{ content: $t('common.cancel') }" placement="left"
-    @confirm="emit('reparse')">
+  <GsConfirm v-else :content="$t('knowledgeBase.rebuildConfirm', { fileName })" @confirm="emit('reparse')" :confirm-text="$t('common.confirm')">
     <div class="doc-action-menu-item" @click.stop>
-      <t-icon class="icon" name="refresh" />
+      <AppIcon class="icon" name="refresh" />
       <span>{{ $t('knowledgeBase.rebuildDocument') }}</span>
     </div>
-  </t-popconfirm>
+  </GsConfirm>
 
   <!-- 取消解析 -->
-  <t-popconfirm v-if="isParseInFlight" theme="warning"
-    :content="$t('knowledgeBase.cancelParseConfirmBody', { title: fileName })"
-    :confirm-btn="{ content: $t('knowledgeBase.cancelParse'), theme: 'danger' }"
-    :cancel-btn="{ content: $t('common.cancel') }" placement="left"
-    @confirm="emit('cancel-parse')">
+  <GsConfirm v-if="isParseInFlight" :content="$t('knowledgeBase.cancelParseConfirmBody', { title: fileName })" @confirm="emit('cancel-parse')" :confirm-text="$t('knowledgeBase.cancelParse')" destructive>
     <div class="doc-action-menu-item danger" @click.stop>
-      <t-icon class="icon" name="close-circle" />
+      <AppIcon class="icon" name="close-circle" />
       <span>{{ $t('knowledgeBase.cancelParse') }}</span>
     </div>
-  </t-popconfirm>
+  </GsConfirm>
 
   <!-- 移动到目录 -->
   <div v-if="canMutateKnowledge" class="doc-action-menu-item" @click.stop="emit('move-folder')">
-    <t-icon class="icon" name="folder" />
+    <AppIcon class="icon" name="folder" />
     <span>{{ $t('knowledgeBase.moveToFolder.action') }}</span>
   </div>
 
   <!-- 移动到其他知识库 -->
   <div v-if="canMutateKnowledge" class="doc-action-menu-item" @click.stop="emit('move')">
-    <t-icon class="icon" name="swap" />
+    <AppIcon class="icon" name="swap" />
     <span>{{ $t('knowledgeBase.moveDocument') }}</span>
   </div>
 
   <!-- 批量管理 -->
   <div v-if="canMutateKnowledge || canDownload" class="doc-action-menu-item" @click.stop="emit('batch-manage')">
-    <t-icon class="icon" name="queue" />
+    <AppIcon class="icon" name="queue" />
     <span>{{ $t('menu.batchManage') }}</span>
   </div>
 
   <!-- 删除文档 -->
-  <t-popconfirm theme="warning"
-    :content="$t('knowledgeBase.confirmDeleteDocument', { fileName })"
-    :confirm-btn="{ content: $t('knowledgeBase.confirmDelete'), theme: 'danger' }"
-    :cancel-btn="{ content: $t('common.cancel') }" placement="left"
-    @confirm="emit('delete')">
+  <GsConfirm :content="$t('knowledgeBase.confirmDeleteDocument', { fileName })" @confirm="emit('delete')" :confirm-text="$t('knowledgeBase.confirmDelete')" destructive>
     <div class="doc-action-menu-item danger" @click.stop>
-      <t-icon class="icon" name="delete" />
+      <AppIcon class="icon" name="delete" />
       <span>{{ $t('knowledgeBase.deleteDocument') }}</span>
     </div>
-  </t-popconfirm>
+  </GsConfirm>
 </template>
 
 <style scoped lang="less">

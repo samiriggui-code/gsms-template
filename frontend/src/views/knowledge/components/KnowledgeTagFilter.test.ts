@@ -5,6 +5,9 @@ import test from 'node:test'
 import ts from 'typescript'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import * as vue from 'vue'
+import { shadcnRenderStubs } from '../../../test-utils/shadcnRenderStubs.ts'
+
+const stubs = shadcnRenderStubs(vue)
 
 const source = readFileSync(new URL('./KnowledgeTagFilter.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
@@ -19,6 +22,8 @@ runInNewContext(compiled, {
   require(name: string) {
     if (name === 'vue') return vue
     if (name === 'vue-i18n') return { useI18n: () => ({ t: translate }) }
+    const stub = stubs.resolve(name)
+    if (stub) return stub
     throw new Error(`Unexpected import: ${name}`)
   },
 })
@@ -70,21 +75,6 @@ function fixture(variant: 'documents' | 'faq') {
     onLoadMore: () => { events.loadMore++ }, onManage: () => { events.manage++ },
   }) })
   app.config.globalProperties.$t = translate as typeof app.config.globalProperties.$t
-  app.component('t-popup', vue.defineComponent({
-    props: ['visible'], emits: ['update:visible'],
-    setup: (props, { emit, slots }) => () => vue.h('popup', {
-      visible: props.visible, onOpen: () => emit('update:visible', true),
-    }, [slots.default?.(), props.visible ? vue.h('overlay', {}, slots.content?.()) : null]),
-  }))
-  app.component('t-input', vue.defineComponent({
-    props: ['modelValue', 'modelModifiers'], emits: ['update:modelValue'],
-    setup: (props, { emit }) => () => vue.h('input', {
-      value: props.modelValue, onInput: (value: string) => emit('update:modelValue', value),
-    }),
-  }))
-  for (const [name, type] of [['t-button', 'button'], ['t-icon', 'icon'], ['t-skeleton', 'skeleton']]) {
-    app.component(name!, vue.defineComponent({ setup: (_props, { slots }) => () => vue.h(type!, {}, slots.default?.()) }))
-  }
   app.mount(root)
   const elements = (name: string) => all(root, el => hasClass(el, name))
   const one = (name: string) => {
@@ -157,7 +147,8 @@ for (const variant of ['documents', 'faq'] as const) {
     f.state.hasMore = true; f.state.loadingMore = true; await vue.nextTick()
     assert.equal(textOf(f.one('tag-filter-panel__count')), '(1)')
     const button = all(f.one('tag-load-more'), el => el.type === 'button')[0]!
-    assert.equal(button.props.loading, true)
+    // shadcn : l'état « chargement » du bouton est son indicateur (Spinner).
+    assert.equal(all(button, el => el.type === 'loading').length, 1)
     assert.equal(await f.fire(button), true)
     assert.equal(f.events.loadMore, 1)
     assert.equal(f.state.search, 'title')
@@ -172,7 +163,7 @@ for (const variant of ['documents', 'faq'] as const) {
     f.state.canManage = true; await vue.nextTick()
     await f.fire(f.one('tag-manage-link'))
     assert.equal(f.events.manage, 1)
-    assert.equal(all(f.root, el => el.type === 'overlay').length, 0)
+    assert.equal(all(f.root, el => el.type === 'popup-content').length, 0)
   })
 }
 

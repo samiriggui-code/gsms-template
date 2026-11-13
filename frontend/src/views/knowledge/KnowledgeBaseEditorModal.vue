@@ -3,7 +3,7 @@
     :title="editorMode === 'create' ? $t('knowledgeEditor.titleCreate') : $t('knowledgeEditor.titleEdit')"
     v-model="currentSection" :nav-groups="navGroups" :loading="loading" :z-index="1000"
     nav-guide="kb-editor-sidebar" nav-item-guide-prefix="kb-editor-nav" @close="modalShell.requestClose">
-    <div class="content-wrapper">
+    <div class="content-wrapper gs-ui">
       <!-- 基本信息 -->
       <div v-show="currentSection === 'basic'" class="section">
         <div v-if="formData" class="section-content">
@@ -17,25 +17,29 @@
               <p class="form-tip">{{ isPostCreateSession ? $t('knowledgeEditor.postCreateHint.followUpDesc') : $t('knowledgeEditor.basic.kbIdDesc') }}</p>
               <div class="kb-id-field">
                 <code class="kb-id-value" :title="activeKbId">{{ activeKbId }}</code>
-                <t-tooltip :content="$t('common.copy')" placement="top">
-                  <t-button theme="default" size="small" variant="text" class="kb-id-copy"
+                <GsTooltip :content="$t('common.copy')">
+                  <Button variant="ghost" size="icon-sm" class="kb-id-copy" :aria-label="$t('common.copy')"
                     @click="copyKbId">
-                    <t-icon name="file-copy" />
-                  </t-button>
-                </t-tooltip>
+                    <AppIcon name="file-copy" />
+                  </Button>
+                </GsTooltip>
               </div>
             </div>
 
             <div class="form-item">
               <label class="form-label required">{{ $t('knowledgeEditor.basic.typeLabel') }}</label>
-              <t-radio-group
-                v-model="formData.type"
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                :model-value="formData.type"
                 :disabled="editorMode === 'edit'"
                 data-guide="kb-create-type"
+                class="justify-start"
+                @update:model-value="(v) => { if (v && formData) formData.type = v as typeof formData.type }"
               >
-                <t-radio-button value="document">{{ $t('knowledgeEditor.basic.typeDocument') }}</t-radio-button>
-                <t-radio-button value="faq">{{ $t('knowledgeEditor.basic.typeFAQ') }}</t-radio-button>
-              </t-radio-group>
+                <ToggleGroupItem value="document" class="px-4">{{ $t('knowledgeEditor.basic.typeDocument') }}</ToggleGroupItem>
+                <ToggleGroupItem value="faq" class="px-4">{{ $t('knowledgeEditor.basic.typeFAQ') }}</ToggleGroupItem>
+              </ToggleGroup>
               <p class="form-tip">{{ $t('knowledgeEditor.basic.typeDescription') }}</p>
             </div>
 
@@ -50,11 +54,16 @@
                   :class="{ 'is-checked': formData.indexingStrategy.vectorEnabled, 'is-disabled': isIndexingLocked }"
                   @click="toggleVectorIndexing"
                 >
-                  <t-checkbox
-                    :checked="formData.indexingStrategy.vectorEnabled"
-                    :disabled="isIndexingLocked"
-                    class="indexing-check-box"
-                  >{{ $t('knowledgeEditor.indexing.searchTitle') }}</t-checkbox>
+                  <span class="indexing-check-box flex items-center gap-2">
+                    <Checkbox
+                      :model-value="formData.indexingStrategy.vectorEnabled"
+                      :disabled="isIndexingLocked"
+                      class="pointer-events-none"
+                      tabindex="-1"
+                      aria-hidden="true"
+                    />
+                    <span class="indexing-check-label">{{ $t('knowledgeEditor.indexing.searchTitle') }}</span>
+                  </span>
                   <p class="indexing-check-desc">{{ $t('knowledgeEditor.indexing.searchDesc') }}</p>
                 </div>
                 <div
@@ -62,21 +71,24 @@
                   :class="{ 'is-checked': formData.indexingStrategy.wikiEnabled, 'is-disabled': isIndexingLocked }"
                   @click="toggleWikiIndexing"
                 >
-                  <t-checkbox
-                    :checked="formData.indexingStrategy.wikiEnabled"
-                    :disabled="isIndexingLocked"
-                    class="indexing-check-box"
-                  >
-                    <span class="indexing-check-title">
+                  <span class="indexing-check-box flex items-center gap-2">
+                    <Checkbox
+                      :model-value="formData.indexingStrategy.wikiEnabled"
+                      :disabled="isIndexingLocked"
+                      class="pointer-events-none"
+                      tabindex="-1"
+                      aria-hidden="true"
+                    />
+                    <span class="indexing-check-title indexing-check-label">
                       {{ $t('knowledgeEditor.indexing.wikiTitle') }}
                       <span class="indexing-new-badge">NEW</span>
                     </span>
-                  </t-checkbox>
+                  </span>
                   <p class="indexing-check-desc">{{ $t('knowledgeEditor.indexing.wikiDesc') }}</p>
                 </div>
               </div>
               <p v-if="isIndexingLocked" class="locked-tip">
-                <t-icon name="lock-on" class="locked-tip-icon" />
+                <AppIcon name="lock-on" class="locked-tip-icon" />
                 <span>{{ $t('knowledgeEditor.indexing.lockedTip') }}</span>
               </p>
             </div>
@@ -85,21 +97,23 @@
             <div v-if="!isFAQ && formData.indexingStrategy.wikiEnabled" class="form-item">
               <label class="form-label">{{ $t('knowledgeEditor.wiki.extractionGranularityLabel') }}</label>
               <p class="form-tip">{{ $t('knowledgeEditor.wiki.extractionGranularityTip') }}</p>
-              <t-radio-group
-                :value="resolvedGranularity"
-                class="granularity-radio-group"
-                @change="handleGranularityChange"
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                :model-value="resolvedGranularity"
+                class="granularity-radio-group flex-wrap justify-start"
+                @update:model-value="(v) => { if (v) handleGranularityChange(String(v)) }"
               >
-                <t-radio-button value="focused">
+                <ToggleGroupItem value="focused" class="px-4">
                   {{ $t('knowledgeEditor.wiki.granularityFocused') }}
-                </t-radio-button>
-                <t-radio-button value="standard">
+                </ToggleGroupItem>
+                <ToggleGroupItem value="standard" class="px-4">
                   {{ $t('knowledgeEditor.wiki.granularityStandard') }}
-                </t-radio-button>
-                <t-radio-button value="exhaustive">
+                </ToggleGroupItem>
+                <ToggleGroupItem value="exhaustive" class="px-4">
                   {{ $t('knowledgeEditor.wiki.granularityExhaustive') }}
-                </t-radio-button>
-              </t-radio-group>
+                </ToggleGroupItem>
+              </ToggleGroup>
               <p class="form-tip granularity-hint">{{ granularityHint }}</p>
             </div>
 
@@ -107,11 +121,12 @@
               <label class="form-label">{{ $t('knowledgeEditor.wiki.contentInstructionsLabel') }}</label>
               <p class="form-tip">{{ $t('knowledgeEditor.wiki.contentInstructionsTip') }}</p>
               <div class="wiki-instructions-input">
-                <t-textarea
+                <Textarea
                   v-model="formData.wikiConfig.contentInstructions"
                   :placeholder="$t('knowledgeEditor.wiki.contentInstructionsPlaceholder')"
                   :maxlength="4000"
-                  :autosize="{ minRows: 3, maxRows: 8 }"
+                  :rows="3"
+                  class="max-h-48 pb-11"
                 />
                 <AssistantActionButton class="wiki-instructions-action"
                   :label="$t(formData.wikiConfig.contentInstructions.trim() ? 'assistant.actions.refineRules' : 'assistant.actions.writePrompt')"
@@ -125,11 +140,12 @@
               <label class="form-label">{{ $t('knowledgeEditor.wiki.extractionInstructionsLabel') }}</label>
               <p class="form-tip">{{ $t('knowledgeEditor.wiki.extractionInstructionsTip') }}</p>
               <div class="wiki-instructions-input">
-                <t-textarea
+                <Textarea
                   v-model="formData.wikiConfig.extractionInstructions"
                   :placeholder="$t('knowledgeEditor.wiki.extractionInstructionsPlaceholder')"
                   :maxlength="4000"
-                  :autosize="{ minRows: 3, maxRows: 8 }"
+                  :rows="3"
+                  class="max-h-48 pb-11"
                 />
                 <AssistantActionButton class="wiki-instructions-action"
                   :label="$t(formData.wikiConfig.extractionInstructions.trim() ? 'assistant.actions.refineRules' : 'assistant.actions.writePrompt')"
@@ -141,7 +157,7 @@
 
             <div class="form-item" data-guide="kb-create-name">
               <label class="form-label required">{{ $t('knowledgeEditor.basic.nameLabel') }}</label>
-              <t-input
+              <Input
                 v-model="formData.name"
                 :placeholder="$t('knowledgeEditor.basic.namePlaceholder')"
                 :maxlength="50"
@@ -149,11 +165,12 @@
             </div>
             <div class="form-item">
               <label class="form-label">{{ $t('knowledgeEditor.basic.descriptionLabel') }}</label>
-              <t-textarea
+              <Textarea
                 v-model="formData.description"
                 :placeholder="$t('knowledgeEditor.basic.descriptionPlaceholder')"
                 :maxlength="200"
-                :autosize="{ minRows: 3, maxRows: 6 }"
+                :rows="3"
+                class="max-h-36"
               />
             </div>
 
@@ -164,13 +181,11 @@
                 <template v-if="generatedProfileHasText">
                   <p v-if="generatedProfile?.gist" class="kb-profile-gist">{{ generatedProfile.gist }}</p>
                   <div v-if="generatedProfile?.topics?.length" class="kb-profile-topics">
-                    <t-tag
+                    <Badge
                       v-for="topic in generatedProfile.topics"
                       :key="topic"
-                      size="small"
-                      theme="primary"
-                      variant="light"
-                    >{{ topic }}</t-tag>
+                      variant="info"
+                    >{{ topic }}</Badge>
                   </div>
                   <div v-if="generatedProfile?.typical_questions?.length" class="kb-profile-questions">
                     <p class="kb-profile-subtitle">{{ $t('knowledgeEditor.basic.profile.questions') }}</p>
@@ -184,31 +199,32 @@
                   <div class="kb-profile-footer">
                     <span class="kb-profile-meta">{{ generatedProfileMeta }}</span>
                     <div class="kb-profile-actions">
-                      <t-button
+                      <Button
                         v-if="generatedProfile?.gist"
-                        size="small"
-                        variant="text"
-                        theme="primary"
+                        size="sm"
+                        variant="ghost"
+                        class="text-primary"
                         @click="handleAdoptProfileGist"
                       >
-                        <template #icon><t-icon name="enter" /></template>
+                        <AppIcon name="enter" />
                         {{ $t('knowledgeEditor.basic.profile.adopt') }}
-                      </t-button>
-                      <t-button
-                        size="small"
-                        variant="text"
-                        :loading="generatingProfile"
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        :disabled="generatingProfile"
                         @click="handleGenerateProfile"
                       >
-                        <template #icon><t-icon name="refresh" /></template>
+                        <Spinner v-if="generatingProfile" />
+                        <AppIcon v-else name="refresh" />
                         {{ $t('knowledgeEditor.basic.profile.regenerate') }}
-                      </t-button>
+                      </Button>
                     </div>
                   </div>
                 </template>
                 <template v-else>
                   <div class="kb-profile-empty">
-                    <span class="kb-profile-empty-icon"><t-icon name="ai-edit-1" /></span>
+                    <span class="kb-profile-empty-icon"><AppIcon name="ai-edit-1" /></span>
                     <div class="kb-profile-empty-text">
                       <p>
                         {{ generatedProfile?.status === 'empty'
@@ -219,16 +235,16 @@
                         {{ $t('knowledgeEditor.basic.profile.failed', { error: generatedProfile.error || '' }) }}
                       </p>
                     </div>
-                    <t-button
-                      size="small"
-                      theme="primary"
+                    <Button
+                      size="sm"
                       variant="outline"
-                      :loading="generatingProfile"
+                      :disabled="generatingProfile"
                       @click="handleGenerateProfile"
                     >
-                      <template #icon><t-icon name="ai-edit-1" /></template>
+                      <Spinner v-if="generatingProfile" />
+                      <AppIcon v-else name="ai-edit-1" />
                       {{ $t('knowledgeEditor.basic.profile.generate') }}
-                    </t-button>
+                    </Button>
                   </div>
                 </template>
               </div>
@@ -278,22 +294,30 @@
           <div class="section-body">
             <div class="form-item">
               <label class="form-label required">{{ $t('knowledgeEditor.faq.indexModeLabel') }}</label>
-              <t-radio-group
-                v-model="formData.faqConfig.indexMode"
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                :model-value="formData.faqConfig.indexMode"
+                class="flex-wrap justify-start"
+                @update:model-value="(v) => { if (v && formData) formData.faqConfig.indexMode = v as typeof formData.faqConfig.indexMode }"
               >
-                <t-radio-button value="question_only">{{ $t('knowledgeEditor.faq.modes.questionOnly') }}</t-radio-button>
-                <t-radio-button value="question_answer">{{ $t('knowledgeEditor.faq.modes.questionAnswer') }}</t-radio-button>
-              </t-radio-group>
+                <ToggleGroupItem value="question_only" class="px-4">{{ $t('knowledgeEditor.faq.modes.questionOnly') }}</ToggleGroupItem>
+                <ToggleGroupItem value="question_answer" class="px-4">{{ $t('knowledgeEditor.faq.modes.questionAnswer') }}</ToggleGroupItem>
+              </ToggleGroup>
               <p class="form-tip">{{ $t('knowledgeEditor.faq.indexModeDescription') }}</p>
             </div>
             <div class="form-item">
               <label class="form-label required">{{ $t('knowledgeEditor.faq.questionIndexModeLabel') }}</label>
-              <t-radio-group
-                v-model="formData.faqConfig.questionIndexMode"
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                :model-value="formData.faqConfig.questionIndexMode"
+                class="flex-wrap justify-start"
+                @update:model-value="(v) => { if (v && formData) formData.faqConfig.questionIndexMode = v as typeof formData.faqConfig.questionIndexMode }"
               >
-                <t-radio-button value="combined">{{ $t('knowledgeEditor.faq.modes.combined') }}</t-radio-button>
-                <t-radio-button value="separate">{{ $t('knowledgeEditor.faq.modes.separate') }}</t-radio-button>
-              </t-radio-group>
+                <ToggleGroupItem value="combined" class="px-4">{{ $t('knowledgeEditor.faq.modes.combined') }}</ToggleGroupItem>
+                <ToggleGroupItem value="separate" class="px-4">{{ $t('knowledgeEditor.faq.modes.separate') }}</ToggleGroupItem>
+              </ToggleGroup>
               <p class="form-tip">{{ $t('knowledgeEditor.faq.questionIndexModeDescription') }}</p>
             </div>
             <div class="faq-guide">
@@ -347,10 +371,10 @@
                 <p class="desc">{{ $t('knowledgeEditor.advanced.multimodal.description') }}</p>
               </div>
               <div class="setting-control">
-                <t-switch
+                <Switch
                   v-model="formData.multimodalConfig.enabled"
-                  @change="handleMultimodalToggle"
-                  size="medium"
+                  :aria-label="$t('knowledgeEditor.advanced.multimodal.label')"
+                  @update:model-value="handleMultimodalToggle"
                 />
               </div>
             </div>
@@ -380,13 +404,26 @@
                 <p class="desc">{{ $t('knowledgeEditor.advanced.multimodal.descriptionLanguageDescription') }}</p>
               </div>
               <div class="setting-control">
-                <t-select v-model="formData.multimodalConfig.descriptionLanguage" clearable
-                  :placeholder="$t('knowledgeEditor.advanced.multimodal.descriptionLanguageAuto')">
-                  <t-option value="Chinese" :label="$t('language.zhCN')" />
-                  <t-option value="English" :label="$t('language.enUS')" />
-                  <t-option value="Korean" :label="$t('language.koKR')" />
-                  <t-option value="Russian" :label="$t('language.ruRU')" />
-                </t-select>
+                <div class="flex items-center gap-1">
+                  <Select :model-value="formData.multimodalConfig.descriptionLanguage || undefined"
+                    @update:model-value="(v) => { if (formData) formData.multimodalConfig.descriptionLanguage = String(v) }">
+                    <SelectTrigger class="w-full min-w-[200px]"
+                      :aria-label="$t('knowledgeEditor.advanced.multimodal.descriptionLanguageLabel')">
+                      <SelectValue :placeholder="$t('knowledgeEditor.advanced.multimodal.descriptionLanguageAuto')" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Chinese">{{ $t('language.zhCN') }}</SelectItem>
+                      <SelectItem value="English">{{ $t('language.enUS') }}</SelectItem>
+                      <SelectItem value="Korean">{{ $t('language.koKR') }}</SelectItem>
+                      <SelectItem value="Russian">{{ $t('language.ruRU') }}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button v-if="formData.multimodalConfig.descriptionLanguage" type="button" variant="ghost"
+                    size="icon-sm" :aria-label="$t('common.clear')"
+                    @click="formData.multimodalConfig.descriptionLanguage = ''">
+                    <XIcon />
+                  </Button>
+                </div>
               </div>
             </div>
 
@@ -396,9 +433,9 @@
                 <p class="desc">{{ $t('knowledgeEditor.advanced.multimodal.customInstructionsDescription') }}</p>
               </div>
               <div class="setting-control setting-control-full">
-                <t-textarea v-model="formData.multimodalConfig.customInstructions"
+                <Textarea v-model="formData.multimodalConfig.customInstructions"
                   :placeholder="$t('knowledgeEditor.advanced.multimodal.customInstructionsPlaceholder')"
-                  :maxlength="4000" :autosize="{ minRows: 3, maxRows: 8 }" />
+                  :maxlength="4000" :rows="3" class="max-h-48" />
               </div>
             </div>
 
@@ -412,7 +449,7 @@
                 </p>
               </div>
               <div class="setting-control">
-                <t-switch v-model="formData.imageVectorEnabled" size="medium" />
+                <Switch v-model="formData.imageVectorEnabled" :aria-label="$t('knowledgeEditor.advanced.multimodal.imageVectorLabel')" />
               </div>
             </div>
 
@@ -497,9 +534,9 @@
                 <p class="desc">{{ $t('knowledgeEditor.asr.desc') }}</p>
               </div>
               <div class="setting-control">
-                <t-switch
+                <Switch
                   v-model="formData.asrConfig.enabled"
-                  size="medium"
+                  :aria-label="$t('knowledgeEditor.asr.label')"
                 />
               </div>
             </div>
@@ -572,30 +609,32 @@
 
     <template #footer-note>
       <p v-if="isPostCreateSession" class="settings-footer-note">
-        <t-icon name="check-circle-filled" class="settings-footer-note__icon" />
+        <AppIcon name="check-circle-filled" class="settings-footer-note__icon" />
         <span>
           <strong>{{ $t('knowledgeEditor.postCreateHint.title') }}</strong>
           {{ $t('knowledgeEditor.postCreateHint.footer') }}
         </span>
       </p>
       <p v-if="isInstantSection" class="settings-footer-note">
-        <t-icon name="info-circle-filled" class="settings-footer-note__icon" />
+        <AppIcon name="info-circle-filled" class="settings-footer-note__icon" />
         <span>{{ $t('knowledgeEditor.footer.instantEffect') }}</span>
       </p>
     </template>
     <template #footer>
-      <t-button v-if="isInstantSection" theme="default" variant="outline" @click="modalShell.requestClose">
-        {{ $t('common.close') }}
-      </t-button>
-      <template v-else>
-        <t-button theme="default" variant="outline" @click="modalShell.requestClose">
-          {{ $t('common.cancel') }}
-        </t-button>
-        <t-button theme="primary" data-guide="kb-create-submit" @click="handleSubmit" :loading="saving"
-          :disabled="loading">
-          {{ saveButtonLabel }}
-        </t-button>
-      </template>
+      <div class="gs-ui flex justify-end gap-2">
+        <Button v-if="isInstantSection" variant="outline" @click="modalShell.requestClose">
+          {{ $t('common.close') }}
+        </Button>
+        <template v-else>
+          <Button variant="outline" @click="modalShell.requestClose">
+            {{ $t('common.cancel') }}
+          </Button>
+          <Button data-guide="kb-create-submit" @click="handleSubmit" :disabled="loading || saving">
+            <Spinner v-if="saving" />
+            {{ saveButtonLabel }}
+          </Button>
+        </template>
+      </div>
     </template>
   </SettingsModalShell>
 
@@ -607,7 +646,20 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import KbCreateContextualGuide from '@/components/KbCreateContextualGuide.vue'
 import { KB_EDITOR_FOCUS_SECTION_EVENT, markContextualGuideDone } from '@/config/contextualGuides'
-import { MessagePlugin, DialogPlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import { XIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { confirmDialog } from '@/lib/confirm'
 import { useModalShell } from '@/composables/useModalShell'
 import SettingsModalShell from '@/components/SettingsModalShell.vue'
 import {
@@ -1063,7 +1115,7 @@ const loadAllModels = async (force = false) => {
     allModels.value = chatResources.allModels || []
   } catch (error) {
     console.error('Failed to load model list:', error)
-    MessagePlugin.error(t('knowledgeEditor.messages.loadModelsFailed'))
+    toast.error(t('knowledgeEditor.messages.loadModelsFailed'))
     allModels.value = []
   }
 }
@@ -1238,7 +1290,7 @@ const loadKBData = async (
   } catch (error) {
     if (!isCurrentKBLoad(generation, kbId)) return
     console.error('Failed to load knowledge base data:', error)
-    MessagePlugin.error(t('knowledgeEditor.messages.loadDataFailed'))
+    toast.error(t('knowledgeEditor.messages.loadDataFailed'))
     handleClose()
   } finally {
     if (isCurrentKBLoad(generation, kbId)) {
@@ -1449,10 +1501,10 @@ const handleGenerateProfile = async () => {
       throw new Error(result?.message || t('knowledgeEditor.basic.profile.generateFailed'))
     }
     generatedProfile.value = result.data || null
-    MessagePlugin.success(t('knowledgeEditor.basic.profile.generated'))
+    toast.success(t('knowledgeEditor.basic.profile.generated'))
   } catch (error: any) {
     console.error('Generate knowledge base profile failed:', error)
-    MessagePlugin.error(error?.message || t('knowledgeEditor.basic.profile.generateFailed'))
+    toast.error(error?.message || t('knowledgeEditor.basic.profile.generateFailed'))
   } finally {
     generatingProfile.value = false
   }
@@ -1462,7 +1514,7 @@ const handleAdoptProfileGist = () => {
   const gist = generatedProfile.value?.gist
   if (!gist || !formData.value) return
   formData.value.description = gist.slice(0, 200)
-  MessagePlugin.success(t('knowledgeEditor.basic.profile.adopted'))
+  toast.success(t('knowledgeEditor.basic.profile.adopted'))
 }
 
 const handleNodeExtractUpdate = (config: any) => {
@@ -1477,7 +1529,7 @@ const validateForm = (): boolean => {
 
   // 验证基本信息
   if (!formData.value.name || !formData.value.name.trim()) {
-    MessagePlugin.warning(t('knowledgeEditor.messages.nameRequired'))
+    toast.warning(t('knowledgeEditor.messages.nameRequired'))
     currentSection.value = 'basic'
     return false
   }
@@ -1486,7 +1538,7 @@ const validateForm = (): boolean => {
   if (formData.value.type !== 'faq') {
     const s = formData.value.indexingStrategy
     if (s && !s.vectorEnabled && !s.keywordEnabled && !s.wikiEnabled && !s.graphEnabled) {
-      MessagePlugin.warning(t('knowledgeEditor.indexing.atLeastOne'))
+      toast.warning(t('knowledgeEditor.indexing.atLeastOne'))
       currentSection.value = 'basic'
       return false
     }
@@ -1495,20 +1547,20 @@ const validateForm = (): boolean => {
   // 验证模型配置 - embedding 模型仅在检索索引启用时必须
   const needsEmbedding = formData.value.indexingStrategy?.vectorEnabled || formData.value.indexingStrategy?.keywordEnabled
   if (needsEmbedding && !formData.value.modelConfig.embeddingModelId) {
-    MessagePlugin.warning(t('knowledgeEditor.indexing.embeddingRequired'))
+    toast.warning(t('knowledgeEditor.indexing.embeddingRequired'))
     currentSection.value = 'models'
     return false
   }
 
   if (!formData.value.modelConfig.llmModelId) {
-    MessagePlugin.warning(t('knowledgeEditor.messages.summaryRequired'))
+    toast.warning(t('knowledgeEditor.messages.summaryRequired'))
     currentSection.value = 'models'
     return false
   }
 
   // 验证多模态配置（如果启用）
   if (formData.value.multimodalConfig.enabled && !formData.value.multimodalConfig.vllmModelId) {
-    MessagePlugin.warning(t('knowledgeEditor.messages.multimodalInvalid'))
+    toast.warning(t('knowledgeEditor.messages.multimodalInvalid'))
     currentSection.value = 'multimodal'
     return false
   }
@@ -1517,13 +1569,13 @@ const validateForm = (): boolean => {
   // 什么都不会做，属于配置错误而不是合法选择。提示文案与面板底部那几行同源，
   // 因此规则加得多、提示也就跟着变，这里不必跟着改。
   if (formData.value.multimodalConfig.enabled && imagePipelineInvalid.value) {
-    MessagePlugin.warning(t('imagePipeline.errors.noActionEnabled'))
+    toast.warning(t('imagePipeline.errors.noActionEnabled'))
     currentSection.value = 'multimodal'
     return false
   }
 
   if (formData.value.type === 'faq' && !formData.value.faqConfig?.indexMode) {
-    MessagePlugin.warning(t('knowledgeEditor.messages.indexModeRequired'))
+    toast.warning(t('knowledgeEditor.messages.indexModeRequired'))
     currentSection.value = 'faq'
     return false
   }
@@ -1712,18 +1764,13 @@ const handleSubmit = async () => {
     initialStorageProvider.value &&
     formData.value.storageProvider !== initialStorageProvider.value
   ) {
-    const dialog = DialogPlugin.confirm({
-      header: t('common.confirm'),
+    void confirmDialog({
+      title: t('common.confirm'),
       body: t('knowledgeEditor.messages.storageChangeConfirm'),
-      confirmBtn: t('common.confirm'),
-      cancelBtn: t('common.cancel'),
-      onConfirm: () => {
-        dialog.destroy()
-        doSubmit()
-      },
-      onCancel: () => {
-        dialog.destroy()
-      },
+      confirmText: t('common.confirm'),
+      cancelText: t('common.cancel'),
+    }).then((ok) => {
+      if (ok) doSubmit()
     })
     return
   }
@@ -1749,7 +1796,7 @@ const doSubmit = async () => {
       savedKbId.value = createdKbId
       currentSection.value = 'basic'
       await loadKBData(createdKbId)
-      MessagePlugin.success(t('knowledgeEditor.messages.createSuccess'))
+      toast.success(t('knowledgeEditor.messages.createSuccess'))
       markContextualGuideDone('kbCreate')
       emit('success', createdKbId)
     } else {
@@ -1841,7 +1888,7 @@ const doSubmit = async () => {
       }
 
       await updateKBConfig(kbId, config)
-      MessagePlugin.success(t('knowledgeEditor.messages.updateSuccess'))
+      toast.success(t('knowledgeEditor.messages.updateSuccess'))
 
       // Check if indexing strategy changed and offer rebuild
       if (hasFiles.value && initialIndexingStrategy.value && formData.value) {
@@ -1854,25 +1901,23 @@ const doSubmit = async () => {
           curr.graphEnabled !== prev.graphEnabled
         )
         if (strategyChanged) {
-          const dialog = DialogPlugin.confirm({
-            header: t('knowledgeEditor.indexing.rebuildConfirmTitle'),
+          void confirmDialog({
+            title: t('knowledgeEditor.indexing.rebuildConfirmTitle'),
             body: t('knowledgeEditor.indexing.rebuildConfirmBody', { count: '...' }),
-            confirmBtn: t('common.confirm'),
-            cancelBtn: t('common.cancel'),
-            onConfirm: async () => {
-              dialog.destroy()
-              try {
-                const result: any = await rebuildKBIndex(kbId)
-                const count = result?.data?.document_count ?? 0
-                MessagePlugin.success(t('knowledgeEditor.indexing.rebuildSuccess', { count }))
-              } catch (e) {
-                console.error('Rebuild index failed:', e)
-              }
-            },
-            onCancel: () => {
-              dialog.destroy()
-              MessagePlugin.info(t('knowledgeEditor.indexing.rebuildSkip'))
-            },
+            confirmText: t('common.confirm'),
+            cancelText: t('common.cancel'),
+          }).then(async (ok) => {
+            if (!ok) {
+              toast.info(t('knowledgeEditor.indexing.rebuildSkip'))
+              return
+            }
+            try {
+              const result: any = await rebuildKBIndex(kbId)
+              const count = result?.data?.document_count ?? 0
+              toast.success(t('knowledgeEditor.indexing.rebuildSuccess', { count }))
+            } catch (e) {
+              console.error('Rebuild index failed:', e)
+            }
           })
         }
       }
@@ -1891,13 +1936,13 @@ const doSubmit = async () => {
     // default.
     const code = error?.response?.data?.error?.code ?? error?.code
     if (code === 2200) {
-      MessagePlugin.error(t('knowledgeEditor.errors.vectorStoreBindingInvalid'))
+      toast.error(t('knowledgeEditor.errors.vectorStoreBindingInvalid'))
       currentSection.value = 'vectorStore'
     } else if (code === 2201) {
-      MessagePlugin.error(t('knowledgeEditor.errors.vectorStoreUnavailable'))
+      toast.error(t('knowledgeEditor.errors.vectorStoreUnavailable'))
       currentSection.value = 'vectorStore'
     } else {
-      MessagePlugin.error(error?.message || t('common.operationFailed'))
+      toast.error(error?.message || t('common.operationFailed'))
     }
   } finally {
     saving.value = false
@@ -2005,9 +2050,7 @@ watch(() => chatResources.allModels, (list) => {
     bottom: 8px;
   }
 
-  :deep(.t-textarea__inner) {
-    padding-bottom: 44px;
-  }
+
 }
 
 // 图片属性面板（可观察属性 / OCR 触发条件 / 观察失败兜底）
@@ -2300,7 +2343,7 @@ watch(() => chatResources.allModels, (list) => {
     }
   }
 
-  :deep(.t-checkbox__label) {
+  .indexing-check-label {
     font-weight: 500;
     color: var(--td-text-color-primary);
   }

@@ -26,14 +26,16 @@ test('批量操作条根据选择状态和权限展示有效操作', () => {
   assert.match(batchBar, /v-if="count > 0 && \(canEdit \|\| canManage\)"/)
   assert.match(batchBar, /v-if="canEdit && disabledCount > 0"/)
   assert.match(batchBar, /v-if="canEdit && enabledCount > 0"/)
-  assert.match(batchBar, /<t-popconfirm v-if="canManage"/)
+  // Lot 5 (shadcn-vue) : la suppression en lot, réservée à canManage, passe par confirmDialog.
+  assert.match(batchBar, /<Button v-if="canManage"[^>]*@click\.stop="askDelete"/)
+  assert.match(batchBar, /confirmDialog\(/)
   assert.match(manager, /const canSelectEntries = computed\(\(\) => canEdit\.value \|\| canManage\.value\)/)
   assert.match(manager, /if \(!canSelectEntries\.value \|\| batchActionLoading\.value\) return/)
 })
 
 test('危险操作需要确认，所有批量请求都防止重复提交', () => {
   assert.match(batchBar, /confirmBatchDelete/)
-  assert.match(batchBar, /@confirm="emit\('delete'\)"/)
+  assert.match(batchBar, /onConfirm: \(\) => emit\('delete'\)/)
   assert.match(batchBar, /const actionLoading = computed/)
   assert.match(manager, /const batchDeleteLoading = ref\(false\)/)
   assert.match(manager, /const batchTagLoading = ref\(false\)/)

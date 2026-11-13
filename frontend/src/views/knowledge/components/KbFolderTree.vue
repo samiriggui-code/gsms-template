@@ -7,33 +7,33 @@
           :title="t('knowledgeBase.folderTree.totalDocuments', { count: tree.total_document_count })">
           {{ t('knowledgeBase.folderTree.totalDocuments', { count: tree.total_document_count }) }}
         </span>
-        <t-tooltip :content="t('knowledgeBase.folderTree.collapse')" placement="top">
+        <GsTooltip :content="t('knowledgeBase.folderTree.collapse')" side="top">
           <button
             type="button"
             class="kb-folder-tree__icon-btn"
             :aria-label="t('knowledgeBase.folderTree.collapse')"
             @click="emit('update:collapsed', true)"
           >
-            <t-icon name="chevron-left-double" size="15px" />
+            <AppIcon name="chevron-left-double" :size="15" />
           </button>
-        </t-tooltip>
+        </GsTooltip>
       </template>
-      <t-tooltip v-else :content="t('knowledgeBase.folderTree.expand')" placement="right">
+      <GsTooltip v-else :content="t('knowledgeBase.folderTree.expand')" side="right">
         <button
           type="button"
           class="kb-folder-tree__icon-btn"
           :aria-label="t('knowledgeBase.folderTree.expand')"
           @click="emit('update:collapsed', false)"
         >
-          <t-icon name="chevron-right-double" size="15px" />
+          <AppIcon name="chevron-right-double" :size="15" />
         </button>
-      </t-tooltip>
+      </GsTooltip>
     </div>
 
     <div v-if="!collapsed" class="kb-folder-tree__body">
       <template v-if="loading && !tree">
         <div v-for="n in 5" :key="'folder-skel-' + n" class="kb-folder-tree__skeleton">
-          <t-skeleton animation="gradient" :row-col="[{ width: '100%', height: '16px' }]" />
+          <Skeleton class="h-4 w-full" />
         </div>
       </template>
       <template v-else>
@@ -68,14 +68,13 @@
               : 'knowledgeBase.folderTree.expandFolder')"
             @click.stop="toggle(row.path)"
           >
-            <t-icon :name="isExpanded(row.path) ? 'chevron-down' : 'chevron-right'" />
+            <AppIcon :name="isExpanded(row.path) ? 'chevron-down' : 'chevron-right'" />
           </span>
           <span v-else class="kb-folder-row__toggle-placeholder" aria-hidden="true" />
 
-          <t-icon
+          <AppIcon
             :name="row.kind === 'root' || (row.hasChildren && isExpanded(row.path)) ? 'folder-open' : 'folder'"
-            class="kb-folder-row__icon"
-          />
+            class="kb-folder-row__icon" />
 
           <input
             v-if="isRenaming(row)"
@@ -97,33 +96,25 @@
                 :title="t('knowledgeBase.folderTree.countHint', { direct: row.documentCount, total: row.totalCount })">
                 {{ row.totalCount }}
               </span>
-              <t-popup
-                v-if="canEdit && row.kind === 'folder'"
-                :visible="menuOpenPath === row.path"
-                trigger="click"
-                placement="bottom-right"
-                destroy-on-close
-                overlay-class-name="card-more-popup"
-                @visible-change="(visible: boolean) => onFolderMenuVisible(row.path, visible)"
-              >
-                <button
+              <Popover v-if="canEdit && row.kind === 'folder'" :open="menuOpenPath === row.path" @update:open="(visible: boolean) => onFolderMenuVisible(row.path, visible)">
+<PopoverTrigger as-child><button
                   type="button"
                   class="kb-folder-row__more"
                   :class="{ 'is-open': menuOpenPath === row.path }"
                   :aria-label="t('knowledgeBase.columnActions')"
                   @click.stop
                 >
-                  <t-icon name="more" />
-                </button>
-                <template #content>
+                  <AppIcon name="more" />
+                </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
                   <div class="popup-menu kb-folder-row__menu" @click.stop>
                     <div class="popup-menu-item" @click="onFolderMenuRename(row)">
-                      <t-icon name="edit" class="menu-icon" />
+                      <AppIcon name="edit" class="menu-icon" />
                       <span>{{ t('knowledgeBase.folderTree.rename') }}</span>
                     </div>
                   </div>
-                </template>
-              </t-popup>
+                </PopoverContent>
+</Popover>
             </span>
           </template>
         </div>
@@ -133,6 +124,10 @@
 </template>
 
 <script setup lang="ts">
+import { Skeleton } from '@/components/ui/skeleton'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { KnowledgeFolderTree } from '@/api/knowledge-base/index'

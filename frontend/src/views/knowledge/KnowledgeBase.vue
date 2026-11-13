@@ -1,7 +1,18 @@
 <script setup lang="ts">
+import GsSearchInput from '@/components/gs/GsSearchInput.vue';
+import GsSelect from '@/components/gs/GsSelect.vue';
+import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { useAssistantDataChange } from '@/utils/assistantDataChange';
 import { ref, onMounted, onUnmounted, watch, reactive, computed, nextTick } from "vue";
-import { MessagePlugin } from "tdesign-vue-next";
 import DocContent from "@/components/doc-content.vue";
 import useKnowledgeBase from '@/hooks/useKnowledgeBase';
 import { useRoute, useRouter } from 'vue-router';
@@ -520,11 +531,11 @@ const handleBatchDownload = async () => {
   const ids = selected.filter((id) => isBatchDownloadableKnowledge(itemsById.get(id)));
   const skipped = selected.length - ids.length;
   if (ids.length === 0) {
-    MessagePlugin.warning(t('knowledgeBase.batchDownloadNoFiles'));
+    toast.warning(t('knowledgeBase.batchDownloadNoFiles'));
     return;
   }
   if (ids.length > MAX_BATCH_DOWNLOAD_FILES) {
-    MessagePlugin.warning(t('knowledgeBase.batchDownloadHint'));
+    toast.warning(t('knowledgeBase.batchDownloadHint'));
     return;
   }
   let knownBytes = 0;
@@ -533,11 +544,11 @@ const handleBatchDownload = async () => {
     if (Number.isFinite(size) && size > 0) knownBytes += size;
   }
   if (knownBytes > MAX_BATCH_DOWNLOAD_BYTES) {
-    MessagePlugin.warning(t('knowledgeBase.batchDownloadTooLarge'));
+    toast.warning(t('knowledgeBase.batchDownloadTooLarge'));
     return;
   }
   if (skipped > 0) {
-    MessagePlugin.warning(t('knowledgeBase.batchDownloadSkipped', { count: skipped }));
+    toast.warning(t('knowledgeBase.batchDownloadSkipped', { count: skipped }));
   }
   const controller = new AbortController();
   batchDownloadController = controller;
@@ -554,10 +565,10 @@ const handleBatchDownload = async () => {
     link.remove();
     // 延迟释放，给浏览器留出开始保存文件的时间。
     window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    MessagePlugin.success(t('knowledgeBase.batchDownloadStarted'));
+    toast.success(t('knowledgeBase.batchDownloadStarted'));
   } catch (error: any) {
     if (!controller.signal.aborted) {
-      MessagePlugin.error(error?.message || t('knowledgeBase.batchDownloadFailed'));
+      toast.error(error?.message || t('knowledgeBase.batchDownloadFailed'));
     }
   } finally {
     if (batchDownloadController === controller) {
@@ -639,11 +650,11 @@ const confirmBatchReparse = async () => {
   });
   const skipped = allIds.length - ids.length;
   if (ids.length === 0) {
-    MessagePlugin.info(t('knowledgeBase.rebuildInProgress'));
+    toast.info(t('knowledgeBase.rebuildInProgress'));
     return;
   }
   if (skipped > 0) {
-    MessagePlugin.warning(t('knowledgeBase.batchReparseSkippedInFlight', { count: skipped }));
+    toast.warning(t('knowledgeBase.batchReparseSkippedInFlight', { count: skipped }));
   }
   const submissionGeneration = statusPollGeneration;
   const targetKbId = kbId.value;
@@ -652,17 +663,17 @@ const confirmBatchReparse = async () => {
     const res: any = await batchReparseKnowledge(targetKbId, ids);
     if (statusPollingDisposed || submissionGeneration !== statusPollGeneration) return;
     if (res?.success) {
-      MessagePlugin.success(t('knowledgeBase.batchReparseSuccess', { count: ids.length }));
+      toast.success(t('knowledgeBase.batchReparseSuccess', { count: ids.length }));
       applyOptimisticBatchReparse(ids);
       clearSelection();
       batchMode.value = false;
       scheduleWikiStatusProbes();
     } else {
-      MessagePlugin.error(res?.message || t('knowledgeBase.batchReparseFailed'));
+      toast.error(res?.message || t('knowledgeBase.batchReparseFailed'));
     }
   } catch (e: any) {
     if (!statusPollingDisposed && submissionGeneration === statusPollGeneration) {
-      MessagePlugin.error(e?.message || t('knowledgeBase.batchReparseFailed'));
+      toast.error(e?.message || t('knowledgeBase.batchReparseFailed'));
     }
   } finally {
     if (submissionGeneration === statusPollGeneration) batchReparsing.value = false;
@@ -762,7 +773,13 @@ const clearDocumentFilters = () => {
   handleTagFilterChange([]);
 };
 // Disable any date after today so users cannot filter into the future.
-const disableFutureDate = { after: new Date(new Date().setHours(23, 59, 59, 999)) };
+// Période des documents : deux champs date natifs, sans date future (comme avant).
+const todayIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const setUpdatedTime = (i: 0 | 1, v: string) => {
+  const next = [...(updatedTimeRange.value || ['', ''])];
+  next[i] = v;
+  updatedTimeRange.value = next.some(Boolean) ? next : [];
+};
 const documentSortPanelVisible = ref(false);
 const selectedDocumentSort = ref<DocumentSortValue>(DEFAULT_DOCUMENT_SORT);
 
@@ -1020,32 +1037,32 @@ const moveKnowledgeIntoFolder = async (ids: string[], folderPath: string) => {
   if (!kbId.value || ids.length === 0) return;
   try {
     await moveKnowledgeToFolder(kbId.value, ids, folderPath);
-    MessagePlugin.success(t('knowledgeBase.moveToFolder.success', { count: ids.length }));
+    toast.success(t('knowledgeBase.moveToFolder.success', { count: ids.length }));
     clearSelection();
     batchMode.value = false;
     resetPage();
     await loadKnowledgeFiles(kbId.value);
     await loadFolderTree(kbId.value);
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('knowledgeBase.moveToFolder.failed'));
+    toast.error(error?.message || t('knowledgeBase.moveToFolder.failed'));
   }
 };
 
 const handleFolderRename = async ({ from, to }: { from: string; to: string }) => {
   if (!kbId.value || !to || from === to) return;
   if (!canMoveFolderTo(from, to)) {
-    MessagePlugin.warning(t('knowledgeBase.folderTree.renameInvalid'));
+    toast.warning(t('knowledgeBase.folderTree.renameInvalid'));
     return;
   }
   try {
     const res: any = await renameKnowledgeFolder(kbId.value, from, to);
     const movedCount = res?.data?.moved_count ?? 0;
     if (movedCount === 0) {
-      MessagePlugin.warning(t('knowledgeBase.folderTree.renameFailed'));
+      toast.warning(t('knowledgeBase.folderTree.renameFailed'));
       await loadFolderTree(kbId.value);
       return;
     }
-    MessagePlugin.success(t('knowledgeBase.folderTree.renameSuccess'));
+    toast.success(t('knowledgeBase.folderTree.renameSuccess'));
     // Follow the folder to its new path so the user stays where they were.
     if (selectedFolderPath.value === from) {
       selectedFolderPath.value = to;
@@ -1056,7 +1073,7 @@ const handleFolderRename = async ({ from, to }: { from: string; to: string }) =>
     await loadKnowledgeFiles(kbId.value);
     await loadFolderTree(kbId.value);
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('knowledgeBase.folderTree.renameFailed'));
+    toast.error(error?.message || t('knowledgeBase.folderTree.renameFailed'));
   }
 };
 
@@ -1091,7 +1108,7 @@ const loadTags = async (kbIdValue: string, reset = false) => {
     const res: any = await listKnowledgeTags(kbIdValue, {
       page: currentPage,
       page_size: TAG_PAGE_SIZE,
-      keyword: tagSearchQuery.value || undefined,
+      keyword: tagSearchQuery.value.trim() || undefined,
     });
     if (!isCurrentKb(kbIdValue)) return;
 
@@ -1619,7 +1636,7 @@ useAssistantDataChange((changes) => {
     || (change.area === 'knowledge' && change.ids.knowledgeBaseIds.length === 0));
   if (!relevant.length) return;
   if (relevant.some(change => change.operation === 'knowledge_base.delete')) {
-    MessagePlugin.warning(t('knowledgeBase.assistantDeleted'));
+    toast.warning(t('knowledgeBase.assistantDeleted'));
     handleNavigateToKbList();
     return;
   }
@@ -1708,7 +1725,7 @@ const confirmDeleteKnowledge = (index: number, item: KnowledgeCard) => {
 
 const onReparseMenuClick = (index: number, item: KnowledgeCard) => {
   if (isParseInFlight(item.parse_status)) {
-    MessagePlugin.info(t('knowledgeBase.rebuildInProgress'));
+    toast.info(t('knowledgeBase.rebuildInProgress'));
   }
 };
 
@@ -1753,7 +1770,7 @@ const handleMoveConfirm = async () => {
       mode: moveMode.value,
     });
     const taskId = res.data?.task_id;
-    MessagePlugin.info(t('knowledgeBase.moveStarted'));
+    toast.info(t('knowledgeBase.moveStarted'));
     // Close the card menu
     moveMenuMode.value = 'normal';
     cardList.value.forEach(c => { c.isMore = false; });
@@ -1767,7 +1784,7 @@ const handleMoveConfirm = async () => {
       void loadFolderTree(kbId.value);
     }
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('knowledgeBase.moveFailed'));
+    toast.error(e?.message || t('knowledgeBase.moveFailed'));
     moveSubmitting.value = false;
   }
 };
@@ -1784,9 +1801,9 @@ const startMovePoll = (taskId: string) => {
         moveSubmitting.value = false;
         const failed = data.failed || 0;
         if (failed > 0) {
-          MessagePlugin.warning(t('knowledgeBase.moveCompletedWithErrors', { success: (data.processed || 0) - failed, failed }));
+          toast.warning(t('knowledgeBase.moveCompletedWithErrors', { success: (data.processed || 0) - failed, failed }));
         } else {
-          MessagePlugin.success(t('knowledgeBase.moveCompleted'));
+          toast.success(t('knowledgeBase.moveCompleted'));
         }
         resetPage(); // Reset page counter when reloading files after move completion
         loadKnowledgeFiles(kbId.value);
@@ -1794,7 +1811,7 @@ const startMovePoll = (taskId: string) => {
       } else if (data.status === 'failed') {
         stopMovePoll();
         moveSubmitting.value = false;
-        MessagePlugin.error(t('knowledgeBase.moveFailed'));
+        toast.error(t('knowledgeBase.moveFailed'));
       }
     } catch {
       // ignore poll errors
@@ -1819,26 +1836,26 @@ const manualEditorSuccess = ({ kbId: savedKbId }: { kbId: string; knowledgeId: s
 
 const ensureDocumentKbReady = () => {
   if (isFAQ.value) {
-    MessagePlugin.warning(t('knowledgeBase.operationNotSupportedForType'));
+    toast.warning(t('knowledgeBase.operationNotSupportedForType'));
     return false;
   }
   if (!kbId.value) {
-    MessagePlugin.warning(t('knowledgeEditor.messages.missingId'));
+    toast.warning(t('knowledgeEditor.messages.missingId'));
     return false;
   }
   if (!kbInfo.value || !kbInfo.value.summary_model_id) {
-    MessagePlugin.warning(t('knowledgeBase.notInitialized'));
+    toast.warning(t('knowledgeBase.notInitialized'));
     return false;
   }
   // Embedding model only required when RAG indexing is enabled
   const strategy = (kbInfo.value as any).indexing_strategy
   const needsEmbedding = !strategy || strategy.vector_enabled || strategy.keyword_enabled
   if (needsEmbedding && !kbInfo.value.embedding_model_id) {
-    MessagePlugin.warning(t('knowledgeBase.notInitialized'));
+    toast.warning(t('knowledgeBase.notInitialized'));
     return false;
   }
   if (missingStorageEngine.value) {
-    MessagePlugin.warning(t('knowledgeBase.missingStorageEngineUpload'));
+    toast.warning(t('knowledgeBase.missingStorageEngineUpload'));
     return false;
   }
   return true;
@@ -1879,7 +1896,7 @@ const executeUrlImport = async (
 ) => {
   const targetKbId = kbId.value;
   if (!targetKbId) {
-    MessagePlugin.error(t('error.missingKbId'));
+    toast.error(t('error.missingKbId'));
     return;
   }
 
@@ -1895,7 +1912,7 @@ const executeUrlImport = async (
     }));
     const isSuccess = responseData?.success || responseData?.code === 200 || responseData?.status === 'success' || (!responseData?.error && responseData);
     if (isSuccess) {
-      MessagePlugin.success(t('knowledgeBase.urlImportSuccess'));
+      toast.success(t('knowledgeBase.urlImportSuccess'));
     } else {
       let errorMessage = t('knowledgeBase.urlImportFailed');
       if (responseData?.error?.message) {
@@ -1906,14 +1923,14 @@ const executeUrlImport = async (
       if (responseData?.code === 'duplicate_url' || responseData?.error?.code === 'duplicate_url') {
         errorMessage = t('knowledgeBase.urlExists');
       }
-      MessagePlugin.error(errorMessage);
+      toast.error(errorMessage);
     }
   } catch (error: any) {
     let errorMessage = error?.error?.message || error?.message || t('knowledgeBase.urlImportFailed');
     if (error?.code === 'duplicate_url') {
       errorMessage = t('knowledgeBase.urlExists');
     }
-    MessagePlugin.error(errorMessage);
+    toast.error(errorMessage);
   }
 };
 
@@ -1986,7 +2003,7 @@ const handleManualCreate = () => {
 
 const handleOpenKBSettings = () => {
   if (!kbId.value) {
-    MessagePlugin.warning(t('knowledgeEditor.messages.missingId'));
+    toast.warning(t('knowledgeEditor.messages.missingId'));
     return;
   }
   uiStore.openKBSettings(kbId.value);
@@ -2046,11 +2063,11 @@ const confirmRebuildKnowledge = async (index: number, item: KnowledgeCard) => {
   if (isFAQ.value) return;
   if (!canEdit.value) return;
   if (!item?.id) {
-    MessagePlugin.warning(t('knowledgeEditor.messages.missingId'));
+    toast.warning(t('knowledgeEditor.messages.missingId'));
     return;
   }
   if (isParseInFlight(item.parse_status)) {
-    MessagePlugin.info(t('knowledgeBase.rebuildInProgress'));
+    toast.info(t('knowledgeBase.rebuildInProgress'));
     return;
   }
   closeCardMoreMenu(index);
@@ -2096,12 +2113,12 @@ const submitReparse = async (id: string, processConfig?: KnowledgeProcessOverrid
     await reparseKnowledge(id, processConfig ? { process_config: processConfig } : undefined);
     delete traceAvailableById[id];
     traceAvailableById[id] = true;
-    MessagePlugin.success(t('knowledgeBase.rebuildSubmitted'));
+    toast.success(t('knowledgeBase.rebuildSubmitted'));
     resetPage();
     loadKnowledgeFiles(kbId.value);
     scheduleWikiStatusProbes();
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('knowledgeBase.rebuildFailed'));
+    toast.error(error?.message || t('knowledgeBase.rebuildFailed'));
   }
 };
 
@@ -2263,11 +2280,11 @@ const deleteKnowledgeDocuments = async (
     const res = await submit();
     if (!isActive()) return;
     if (!res?.success) {
-      MessagePlugin.error(res?.message || t('knowledgeBase.batchDeleteFailed'));
+      toast.error(res?.message || t('knowledgeBase.batchDeleteFailed'));
       return;
     }
     submitted = true;
-    MessagePlugin.info(t('knowledgeBase.deleteSubmitted'));
+    toast.info(t('knowledgeBase.deleteSubmitted'));
     if (batch) {
       clearSelection();
       batchMode.value = false;
@@ -2283,20 +2300,20 @@ const deleteKnowledgeDocuments = async (
     );
     if (!isActive() || result === 'cancelled') return;
     if (result === 'completed') {
-      MessagePlugin.success(batch
+      toast.success(batch
         ? t('knowledgeBase.batchDeleteSuccess', { count: ids.length })
         : t('knowledgeBase.deleteSuccess'));
     } else if (result === 'failed') {
-      MessagePlugin.error(t('knowledgeBase.deleteTaskFailed'));
+      toast.error(t('knowledgeBase.deleteTaskFailed'));
     } else {
-      MessagePlugin.info(t('knowledgeBase.deletePending'));
+      toast.info(t('knowledgeBase.deletePending'));
     }
   } catch (e: any) {
     if (!isActive()) return;
     if (submitted) {
-      MessagePlugin.warning(t('knowledgeBase.deleteStatusUnavailable'));
+      toast.warning(t('knowledgeBase.deleteStatusUnavailable'));
     } else {
-      MessagePlugin.error(e?.message || t('knowledgeBase.batchDeleteFailed'));
+      toast.error(e?.message || t('knowledgeBase.batchDeleteFailed'));
     }
   } finally {
     if (isActive()) {
@@ -2334,7 +2351,7 @@ const onBatchTagConfirm = async (tagIds: string[]) => {
   batchTagging.value = true;
   try {
     await updateKnowledgeTagBatch({ updates: updateMap });
-    MessagePlugin.success(t('knowledgeBase.batchTagSuccess', { count: ids.length }));
+    toast.success(t('knowledgeBase.batchTagSuccess', { count: ids.length }));
     batchTagDialogVisible.value = false;
     clearSelection();
     batchMode.value = false;
@@ -2342,7 +2359,7 @@ const onBatchTagConfirm = async (tagIds: string[]) => {
     loadKnowledgeFiles(kbId.value);
     loadTags(kbId.value, true);
   } catch (e: any) {
-    MessagePlugin.error(e?.message || t('knowledgeBase.batchTagFailed'));
+    toast.error(e?.message || t('knowledgeBase.batchTagFailed'));
   } finally {
     batchTagging.value = false;
   }
@@ -2352,10 +2369,10 @@ const confirmCancelParseKnowledge = async (item: KnowledgeCard) => {
   if (!item?.id) return;
   try {
     await cancelKnowledgeParse(item.id);
-    MessagePlugin.success(t('knowledgeBase.cancelParseSubmitted'));
+    toast.success(t('knowledgeBase.cancelParseSubmitted'));
     loadKnowledgeFiles(kbId.value);
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('knowledgeBase.cancelParseFailed'));
+    toast.error(error?.message || t('knowledgeBase.cancelParseFailed'));
   }
 };
 
@@ -2376,7 +2393,7 @@ const downloadKnowledge = async (item: KnowledgeCard) => {
       URL.revokeObjectURL(objectUrl);
     });
   } catch {
-    MessagePlugin.error(t('file.downloadFailed'));
+    toast.error(t('file.downloadFailed'));
   }
 };
 
@@ -2461,54 +2478,54 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
               <button type="button" class="breadcrumb-link" @click="handleNavigateToKbList">
                 {{ $t('menu.knowledgeBase') }}
               </button>
-              <t-icon name="chevron-right" class="breadcrumb-separator" />
+              <AppIcon name="chevron-right" class="breadcrumb-separator" />
               <KBSwitcherDropdown v-if="knowledgeList.length" :kb-list="knowledgeList" :current-kb-id="kbId"
                 @select="(id) => handleKnowledgeDropdownSelect({ value: id })">
                 <button type="button" class="breadcrumb-link dropdown" :disabled="!kbId">
                   <template v-if="!kbInfo">
-                    <t-skeleton animation="gradient" :row-col="[{ width: '120px', height: '20px' }]" />
+                    <Skeleton class="h-4 w-full" />
                   </template>
                   <template v-else>
                     <span>{{ kbInfo.name }}</span>
-                    <t-icon name="chevron-down" />
+                    <AppIcon name="chevron-down" />
                   </template>
                 </button>
               </KBSwitcherDropdown>
               <button v-else type="button" class="breadcrumb-link" :disabled="!kbId" @click="handleNavigateToCurrentKB">
                 <template v-if="!kbInfo">
-                  <t-skeleton animation="gradient" :row-col="[{ width: '120px', height: '20px' }]" />
+                  <Skeleton class="h-4 w-full" />
                 </template>
                 <template v-else>
                   {{ kbInfo.name }}
                 </template>
               </button>
-              <t-icon name="chevron-right" class="breadcrumb-separator" />
+              <AppIcon name="chevron-right" class="breadcrumb-separator" />
               <div class="kb-view-tabs" role="tablist" :aria-label="$t('knowledgeEditor.wikiBrowser.viewTabs')">
-                <t-tooltip v-for="tab in kbViewTabs" :key="tab.key" :content="tab.tip" placement="bottom">
+                <GsTooltip v-for="tab in kbViewTabs" :key="tab.key" :content="tab.tip" side="bottom">
                   <button type="button" role="tab" class="kb-view-tab"
                     :class="{ active: shownKbTab === tab.key, indexing: tab.indexing }"
                     :aria-selected="shownKbTab === tab.key" @click="activeKbTab = tab.key">
-                    <t-loading v-if="tab.indexing" size="small" class="kb-view-tab__indicator" />
-                    <t-icon v-else :name="tab.icon" size="16px" />
+                    <Spinner v-if="tab.indexing" class="kb-view-tab__indicator" />
+                    <AppIcon v-else :name="tab.icon" :size="16" />
                     <span>{{ tab.label }}</span>
                   </button>
-                </t-tooltip>
+                </GsTooltip>
               </div>
             </h2>
             <!-- 标题行右侧的动作锚点：聚拢"信息"和"设置"两个圆形按钮。 -->
             <div class="kb-title-actions">
               <KBInfoPopover v-if="kbInfo && !authStore.isLiteMode" :kb-info="kbInfo"
                 :supported-file-types="[...supportedFileTypes]" />
-              <t-tooltip v-if="canManage" :content="$t('knowledgeBase.settings')" placement="top">
+              <GsTooltip v-if="canManage" :content="$t('knowledgeBase.settings')" side="top">
                 <button type="button" class="kb-settings-button" :aria-label="$t('knowledgeBase.settings')" :disabled="!kbId" @click="handleOpenKBSettings">
-                  <t-icon name="setting" size="16px" />
+                  <AppIcon name="setting" :size="16" />
                 </button>
-              </t-tooltip>
+              </GsTooltip>
             </div>
           </div>
           <p v-if="kbInfo?.description" class="document-subtitle">{{ kbInfo.description }}</p>
           <p v-if="canEdit && unsupportedFileTypes.length" class="parser-hint" @click="goToParserSettings">
-            <t-icon name="info-circle" class="parser-hint-icon" />
+            <AppIcon name="info-circle" class="parser-hint-icon" />
             <span>{{$t('knowledgeBase.unsupportedTypesHint', {
               types: unsupportedFileTypes.map(t => '.' + t).join('、')
             })
@@ -2516,7 +2533,7 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
             <span class="parser-hint-link">{{ $t('knowledgeBase.goToParserSettings') }} →</span>
           </p>
           <p v-if="missingStorageEngine" class="storage-engine-warning" @click="handleOpenKBSettings">
-            <t-icon name="info-circle" class="warning-icon" />
+            <AppIcon name="info-circle" class="warning-icon" />
             <span>{{ $t('knowledgeBase.missingStorageEngine') }}</span>
             <span class="warning-link">{{ $t('knowledgeBase.goToStorageSettings') }} →</span>
           </p>
@@ -2549,14 +2566,14 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
                     :aria-expanded="false" :title="$t('knowledgeBase.folderTree.expand')"
                     :aria-label="$t('knowledgeBase.folderTree.expand')"
                     @click="handleFolderTreeCollapsedChange(false)">
-                    <t-icon name="view-list" size="16px" />
+                    <AppIcon name="view-list" :size="16" />
                   </button>
                   <button v-if="folderBreadcrumbs.length" type="button" class="doc-folder-path__crumb" :title="kbInfo?.name" @click="handleFolderSelect('')">
                     {{ kbInfo?.name }}
                   </button>
                   <span v-else class="doc-folder-path__crumb is-current" :title="kbInfo?.name" aria-current="page">{{ kbInfo?.name }}</span>
                   <template v-for="(crumb, index) in folderBreadcrumbs" :key="crumb.path">
-                    <t-icon name="chevron-right" class="doc-folder-path__sep" />
+                    <AppIcon name="chevron-right" class="doc-folder-path__sep" />
                     <span v-if="index === folderBreadcrumbs.length - 1" class="doc-folder-path__crumb is-current" :title="crumb.name" aria-current="page">{{ crumb.name }}</span>
                     <button v-else type="button" class="doc-folder-path__crumb" :title="crumb.name" @click="handleFolderSelect(crumb.path)">{{ crumb.name }}</button>
                   </template>
@@ -2565,27 +2582,21 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
                     <template v-else-if="showFolderContentsCount">{{ $t('knowledgeBase.folderTree.folderContentsCount', folderContentsMessage) }}</template>
                     <template v-else>{{ $t('knowledgeBase.documentCount', { count: folderContentsCount.documents }) }}</template>
                   </span>
-                  <t-tooltip v-if="showFolderTree && isFiltering" :content="$t('knowledgeBase.folderTree.searchingSubtree')">
-                    <t-icon name="info-circle" class="doc-folder-path__sep" />
-                  </t-tooltip>
+                  <GsTooltip v-if="showFolderTree && isFiltering" :content="$t('knowledgeBase.folderTree.searchingSubtree')">
+                    <AppIcon name="info-circle" class="doc-folder-path__sep" />
+                  </GsTooltip>
                 </nav>
                 <div class="doc-filter-bar__trailing">
-                  <t-input v-model.trim="docSearchKeyword" :placeholder="$t('knowledgeBase.docSearchPlaceholder')"
-                    :aria-label="$t('knowledgeBase.docSearchPlaceholder')" clearable class="doc-search-input" @clear="loadKnowledgeFiles(kbId)"
-                    @enter="loadKnowledgeFiles(kbId)">
-                    <template #prefix-icon>
-                      <t-icon name="search" size="16px" />
-                    </template>
-                  </t-input>
-                  <t-popup v-model:visible="filtersExpanded" trigger="click" placement="bottom-right"
-                    overlay-class-name="document-filter-popup" :overlay-inner-style="{ padding: 0 }">
-                    <button type="button" class="doc-filter-toggle" :class="{ active: filtersExpanded || activeFilterCount > 0 }"
+                  <GsSearchInput v-model.trim="docSearchKeyword" :placeholder="$t('knowledgeBase.docSearchPlaceholder')"
+                    class="doc-search-input" @clear="loadKnowledgeFiles(kbId)" @enter="loadKnowledgeFiles(kbId)" />
+                  <Popover v-model:open="filtersExpanded">
+<PopoverTrigger as-child><button type="button" class="doc-filter-toggle" :class="{ active: filtersExpanded || activeFilterCount > 0 }"
                       :aria-expanded="filtersExpanded" aria-controls="document-filters">
-                      <t-icon name="filter" size="16px" />
+                      <AppIcon name="filter" :size="16" />
                       {{ $t('knowledgeBase.filters') }}
                       <span v-if="activeFilterCount" class="doc-filter-count">{{ activeFilterCount }}</span>
-                    </button>
-                    <template #content>
+                    </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-0 document-filter-popup">
                       <section id="document-filters" class="doc-filter-panel" :aria-label="$t('knowledgeBase.filters')">
                         <header class="doc-filter-panel__header">
                           <strong>{{ $t('knowledgeBase.filters') }}</strong>
@@ -2594,54 +2605,63 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
                         <div class="doc-filter-panel__fields">
                           <div class="doc-filter-field">
                             <span>{{ $t('knowledgeBase.fileTypeFilter') }}</span>
-                            <t-select v-model="selectedFileType" :options="fileTypeOptions" :placeholder="$t('knowledgeBase.fileTypeFilter')" clearable />
+                            <GsSelect v-model="selectedFileType" :options="fileTypeOptions" :placeholder="$t('knowledgeBase.fileTypeFilter')" clearable />
                           </div>
                           <div class="doc-filter-field">
                             <span>{{ $t('knowledgeBase.parseStatusFilter') }}</span>
-                            <t-select v-model="selectedParseStatus" :options="parseStatusOptions" :placeholder="$t('knowledgeBase.parseStatusFilter')" clearable />
+                            <GsSelect v-model="selectedParseStatus" :options="parseStatusOptions" :placeholder="$t('knowledgeBase.parseStatusFilter')" clearable />
                           </div>
                           <div class="doc-filter-field">
                             <span>{{ $t('knowledgeBase.sourceFilter') }}</span>
-                            <t-select v-model="selectedSource" :options="sourceOptions" :placeholder="$t('knowledgeBase.sourceFilter')" clearable />
+                            <GsSelect v-model="selectedSource" :options="sourceOptions" :placeholder="$t('knowledgeBase.sourceFilter')" clearable />
                           </div>
                           <div class="doc-filter-field">
                             <span>{{ $t('knowledgeBase.columnUpdatedAt') }}</span>
-                            <t-date-range-picker v-model="updatedTimeRange"
-                              :placeholder="[$t('knowledgeBase.updatedTimeFrom'), $t('knowledgeBase.updatedTimeTo')]"
-                              :disable-date="disableFutureDate" clearable allow-input />
+                            <div class="flex items-center gap-2">
+                              <Input type="date" :model-value="updatedTimeRange[0] || ''" :max="todayIso"
+                                :aria-label="$t('knowledgeBase.updatedTimeFrom')"
+                                @update:model-value="(v) => setUpdatedTime(0, String(v))" />
+                              <span aria-hidden="true">–</span>
+                              <Input type="date" :model-value="updatedTimeRange[1] || ''" :max="todayIso"
+                                :aria-label="$t('knowledgeBase.updatedTimeTo')"
+                                @update:model-value="(v) => setUpdatedTime(1, String(v))" />
+                            </div>
                           </div>
                         </div>
                         <div class="doc-filter-tags">
                           <div class="doc-filter-tags__heading">
                             <span>{{ $t('knowledgeBase.columnTag') }}<span v-if="selectedTagIds.length" class="doc-filter-tags__count">{{ selectedTagIds.length }}</span></span>
                           </div>
-                          <t-input v-model.trim="tagSearchQuery" :placeholder="$t('knowledgeBase.tagSearchPlaceholder')" clearable>
-                            <template #prefix-icon><t-icon name="search" size="14px" /></template>
-                          </t-input>
+                          <GsSearchInput v-model.trim="tagSearchQuery" class="h-8" :placeholder="$t('knowledgeBase.tagSearchPlaceholder')" />
                           <div class="doc-filter-tags__list">
-                            <t-loading v-if="tagLoading && !tagList.length" size="small" />
-                            <t-checkbox v-for="tag in filterTagOptions" :key="tag.id" class="doc-filter-tag" :title="tag.name"
-                              :checked="selectedTagIds.includes(tag.id)"
-                              @change="(checked: boolean) => handleTagFilterChange(checked ? [...selectedTagIds, tag.id] : selectedTagIds.filter(id => id !== tag.id))">
-                              <span>{{ tag.name }}</span>
-                            </t-checkbox>
+                            <Spinner v-if="tagLoading && !tagList.length" />
+                            <Label v-for="tag in filterTagOptions" :key="tag.id" class="doc-filter-tag flex items-center gap-2 font-normal" :title="tag.name"><Checkbox :model-value="selectedTagIds.includes(tag.id)" @update:model-value="(v) => handleTagFilterChange(v === true ? [...selectedTagIds, tag.id] : selectedTagIds.filter(id => id !== tag.id))" /><span>{{ tag.name }}</span></Label>
                             <span v-if="!tagLoading && !filterTagOptions.length" class="doc-filter-tags__empty">{{ $t(tagSearchQuery ? 'knowledgeBase.tagEmptyResult' : 'knowledgeBase.noTags') }}</span>
                           </div>
-                          <t-button v-if="tagHasMore" variant="text" size="small" :loading="tagLoadingMore" @click="kbId && loadTags(kbId)">{{ $t('tenant.loadMore') }}</t-button>
+                          <Button variant="ghost" size="sm" :disabled="tagLoadingMore" v-if="tagHasMore" @click="kbId && loadTags(kbId)"><Spinner v-if="tagLoadingMore" />{{ $t('tenant.loadMore') }}</Button>
                         </div>
                       </section>
-                    </template>
-                  </t-popup>
+                    </PopoverContent>
+</Popover>
                   <button v-if="viewMode === 'grid' && (canDownloadKnowledge || canMutateKnowledge) && cardList.length"
                     type="button" class="doc-filter-toggle doc-batch-toggle" :class="{ active: batchMode }" :aria-pressed="batchMode"
                     :disabled="batchDeleting || batchReparsing || batchTagging || batchDownloading"
                     @click="toggleBatchMode">
-                    <t-icon :name="batchMode ? 'close' : 'check-rectangle'" size="16px" />
+                    <AppIcon :name="batchMode ? 'close' : 'check-rectangle'" :size="16" />
                     {{ $t(batchMode ? 'common.cancel' : 'menu.batchManage') }}
                   </button>
-                  <t-popup v-model:visible="documentSortPanelVisible" trigger="click" placement="bottom-right"
-                    overlay-class-name="document-sort-popup" :overlay-inner-style="{ padding: 0 }">
-                    <template #content>
+                  <Popover v-model:open="documentSortPanelVisible">
+<PopoverTrigger as-child><button type="button" class="doc-sort-trigger" :class="{ active: documentSortPanelVisible }"
+                      :title="`${$t('knowledgeBase.sort.title')}: ${activeDocumentSortLabel}`"
+                      :aria-label="`${$t('knowledgeBase.sort.title')}: ${activeDocumentSortLabel}`">
+                      <AppIcon name="filter-sort" :size="16" />
+                      <span class="doc-sort-trigger__label">
+                        {{ $t('knowledgeBase.sort.title') }} · {{ activeDocumentSortLabel }}
+                      </span>
+                      <AppIcon name="chevron-down" :size="14" class="doc-sort-trigger__caret"
+                        :class="{ open: documentSortPanelVisible }" />
+                      </button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-0 document-sort-popup">
                       <div class="document-sort-panel" role="menu" :aria-label="$t('knowledgeBase.sort.title')">
                         <section v-for="group in documentSortGroups" :key="group.key" class="document-sort-group">
                           <div class="document-sort-group__heading">
@@ -2655,36 +2675,26 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
                               role="menuitemradio" :aria-checked="selectedDocumentSort === option.value"
                               @click.stop="handleDocumentSortSelect(option.value)">
                               <span>{{ documentSortOptionLabel(option) }}</span>
-                              <t-icon v-if="selectedDocumentSort === option.value" name="check" size="14px" />
+                              <AppIcon v-if="selectedDocumentSort === option.value" name="check" :size="14" />
                             </button>
                           </div>
                         </section>
                       </div>
-                    </template>
-                    <button type="button" class="doc-sort-trigger" :class="{ active: documentSortPanelVisible }"
-                      :title="`${$t('knowledgeBase.sort.title')}: ${activeDocumentSortLabel}`"
-                      :aria-label="`${$t('knowledgeBase.sort.title')}: ${activeDocumentSortLabel}`">
-                      <t-icon name="filter-sort" size="16px" />
-                      <span class="doc-sort-trigger__label">
-                        {{ $t('knowledgeBase.sort.title') }} · {{ activeDocumentSortLabel }}
-                      </span>
-                      <t-icon name="chevron-down" size="14px" class="doc-sort-trigger__caret"
-                        :class="{ open: documentSortPanelVisible }" />
-                      </button>
-                    </t-popup>
+                    </PopoverContent>
+</Popover>
                   <div class="doc-view-toggle" role="group" :aria-label="$t('knowledgeBase.viewModeToggle')">
-                    <t-tooltip :content="$t('knowledgeBase.viewModeGrid')" placement="top">
+                    <GsTooltip :content="$t('knowledgeBase.viewModeGrid')" side="top">
                       <button type="button" class="doc-view-toggle-btn" :class="{ active: viewMode === 'grid' }"
                         :aria-label="$t('knowledgeBase.viewModeGrid')" @click="viewMode = 'grid'" :aria-pressed="viewMode === 'grid'">
-                        <t-icon name="view-module" size="16px" />
+                        <AppIcon name="view-module" :size="16" />
                       </button>
-                    </t-tooltip>
-                    <t-tooltip :content="$t('knowledgeBase.viewModeList')" placement="top">
+                    </GsTooltip>
+                    <GsTooltip :content="$t('knowledgeBase.viewModeList')" side="top">
                       <button type="button" class="doc-view-toggle-btn" :class="{ active: viewMode === 'list' }"
                         :aria-label="$t('knowledgeBase.viewModeList')" @click="viewMode = 'list'" :aria-pressed="viewMode === 'list'">
-                        <t-icon name="view-list" size="16px" />
+                        <AppIcon name="view-list" :size="16" />
                       </button>
-                    </t-tooltip>
+                    </GsTooltip>
                   </div>
                   <div v-if="canEdit" class="doc-filter-actions">
                     <KbUploadSourceDropdown ref="uploadSourceRef" :accept-file-types="acceptFileTypes"
@@ -2707,21 +2717,19 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
                 <!-- 文档骨架屏 -->
                 <div v-if="docListLoading && !cardList.length && viewMode === 'list'" class="doc-list-skeleton">
                   <div v-for="n in 8" :key="n" class="doc-list-skeleton-row">
-                    <t-skeleton animation="gradient" :row-col="[[{ width: '32px', height: '38px', type: 'rect' }, { width: '55%', height: '16px' }]]" />
+                    <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
                   </div>
                 </div>
                 <div v-else-if="docListLoading && cardList.length === 0" class="doc-card-list doc-card-list-animated">
                   <div v-for="n in 8" :key="'doc-skel-' + n" class="knowledge-card knowledge-card-skeleton">
                     <div class="card-content">
                       <div class="card-content-nav">
-                        <t-skeleton animation="gradient" :row-col="[{ width: '70%', height: '18px' }]" />
+                        <Skeleton class="h-4 w-full" />
                       </div>
-                      <t-skeleton animation="gradient"
-                        :row-col="[{ width: '100%', height: '14px' }, { width: '60%', height: '14px' }]" />
+                      <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
                     </div>
                     <div class="card-bottom">
-                      <t-skeleton animation="gradient"
-                        :row-col="[[{ width: '80px', height: '14px' }, { width: '40px', height: '18px', type: 'rect' }]]" />
+                      <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
                     </div>
                   </div>
                 </div>

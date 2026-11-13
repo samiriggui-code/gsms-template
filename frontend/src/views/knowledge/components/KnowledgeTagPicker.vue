@@ -1,10 +1,8 @@
 <template>
   <div class="knowledge-tag-picker">
-    <t-input v-model="query" :disabled="busy" :placeholder="$t('knowledgeBase.tagPickerSearch')" :maxlength="40" clearable>
-      <template #prefix-icon><t-icon name="search" size="16px" /></template>
-    </t-input>
+    <GsSearchInput v-model="query" :disabled="busy" :placeholder="$t('knowledgeBase.tagPickerSearch')" />
     <div class="tag-picker-list" :aria-label="$t('knowledgeBase.columnTag')">
-      <t-loading v-if="loading && !tags.length" size="small" />
+      <Spinner v-if="loading && !tags.length" />
       <template v-for="(tag, index) in orderedTags" :key="tag.id">
         <div v-if="index === 0 || index === selectedTags.length" class="tag-picker-group-title" role="heading" aria-level="3">
           <span>{{ $t(selectedIds.includes(tag.id) ? 'knowledgeBase.tagPickerSelected' : 'knowledgeBase.tagPickerUnselected') }}</span>
@@ -12,49 +10,54 @@
         </div>
         <div class="tag-picker-row">
           <template v-if="editingId === tag.id">
-            <t-input v-model="editingName" autofocus :maxlength="40" size="small" :disabled="busy"
-              :aria-label="$t('knowledgeBase.tagEditAction')" @enter="saveName(tag)"
-              @keydown="(_v: string, ctx: { e: KeyboardEvent }) => { if (ctx.e.key === 'Escape') cancelEdit() }" />
-            <t-button variant="text" shape="square" size="small" :loading="busy" :aria-label="$t('common.save')" @click="saveName(tag)"><t-icon name="check" size="14px" /></t-button>
-            <t-button theme="default" variant="text" shape="square" size="small" :disabled="busy" :aria-label="$t('common.cancel')" @click="cancelEdit"><t-icon name="close" size="14px" /></t-button>
+            <Input v-model="editingName" autofocus :maxlength="40" :disabled="busy" :aria-label="$t('knowledgeBase.tagEditAction')" @keydown="(e: KeyboardEvent) => { if (e.key === 'Escape') cancelEdit() }" @keydown.enter="saveName(tag)" />
+            <Button variant="ghost" size="icon-sm" :disabled="busy" :aria-label="$t('common.save')" @click="saveName(tag)"><Spinner v-if="busy" /><AppIcon name="check" :size="14" /></Button>
+            <Button variant="ghost" size="icon-sm" :disabled="busy" :aria-label="$t('common.cancel')" @click="cancelEdit"><AppIcon name="close" :size="14" /></Button>
           </template>
           <template v-else>
-            <t-checkbox :checked="selectedIds.includes(tag.id)" :disabled="busy" @change="toggle(tag.id)"><span :title="tag.name">{{ tag.name }}</span></t-checkbox>
-            <t-popup attach="body" trigger="click" placement="bottom-right" :visible="menuTagId === tag.id"
-              @visible-change="(visible: boolean) => { if (visible) menuTagId = tag.id; else if (menuTagId === tag.id) menuTagId = '' }">
-              <button type="button" class="tag-picker-more" :class="{ 'is-open': menuTagId === tag.id }" :disabled="busy"
-                :aria-label="`${tag.name} · ${$t('knowledgeBase.columnActions')}`" :aria-expanded="menuTagId === tag.id"><t-icon name="ellipsis" size="16px" /></button>
-              <template #content>
+            <Label class="flex min-w-0 items-center gap-2 font-normal"><Checkbox :model-value="selectedIds.includes(tag.id)" :disabled="busy" @update:model-value="toggle(tag.id)" /><span class="truncate" :title="tag.name">{{ tag.name }}</span></Label>
+            <Popover :open="menuTagId === tag.id" @update:open="(visible: boolean) => { if (visible) menuTagId = tag.id; else if (menuTagId === tag.id) menuTagId = '' }">
+<PopoverTrigger as-child><button type="button" class="tag-picker-more" :class="{ 'is-open': menuTagId === tag.id }" :disabled="busy"
+                :aria-label="`${tag.name} · ${$t('knowledgeBase.columnActions')}`" :aria-expanded="menuTagId === tag.id"><AppIcon name="ellipsis" :size="16" /></button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-1">
                 <div class="tag-picker-menu">
                   <button type="button" @click="startEdit(tag)">{{ $t('knowledgeBase.tagEditAction') }}</button>
-                  <t-tooltip v-if="isUsed(tag)" :content="$t('knowledgeBase.tagPickerInUse')">
+                  <GsTooltip v-if="isUsed(tag)" :content="$t('knowledgeBase.tagPickerInUse')">
                     <span><button type="button" disabled>{{ $t('knowledgeBase.tagDeleteAction') }}</button></span>
-                  </t-tooltip>
-                  <t-popconfirm v-else attach="body" :content="$t('knowledgeBase.tagPickerDeleteConfirm', { name: tag.name })"
-                    :confirm-btn="{ content: $t('common.delete'), theme: 'danger', loading: busy }"
-                    :cancel-btn="{ content: $t('common.cancel') }" @confirm="removeTag(tag)">
+                  </GsTooltip>
+                  <GsConfirm v-else :content="$t('knowledgeBase.tagPickerDeleteConfirm', { name: tag.name })" @confirm="removeTag(tag)" :confirm-text="$t('common.delete')" destructive>
                     <button type="button" class="tag-picker-delete" :disabled="busy">{{ $t('knowledgeBase.tagDeleteAction') }}</button>
-                  </t-popconfirm>
+                  </GsConfirm>
                 </div>
-              </template>
-            </t-popup>
+              </PopoverContent>
+</Popover>
           </template>
         </div>
       </template>
       <button v-if="canCreate && !loading" type="button" class="tag-picker-create" :disabled="busy" @click="createTag">
-        <t-icon :name="busy ? 'loading' : 'add'" size="16px" />
+        <AppIcon :name="busy ? 'loading' : 'add'" :size="16" />
         <span :title="query.trim()">{{ $t('knowledgeBase.tagCreateAction') }} “{{ query.trim() }}”</span>
       </button>
       <p v-if="!loading && !tags.length && !canCreate" class="tag-picker-empty">{{ $t(query.trim() ? 'knowledgeBase.tagEmptyResult' : 'knowledgeBase.noTags') }}</p>
-      <t-button v-if="hasMore" variant="text" theme="default" size="small" :loading="loading" @click="load(false)">{{ $t('tenant.loadMore') }}</t-button>
+      <Button variant="ghost" size="sm" :disabled="loading" v-if="hasMore" @click="load(false)"><Spinner v-if="loading" />{{ $t('tenant.loadMore') }}</Button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
+import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MessagePlugin } from 'tdesign-vue-next';
 import { listKnowledgeTags, createKnowledgeBaseTag, updateKnowledgeBaseTag, deleteKnowledgeBaseTag } from '@/api/knowledge-base';
 
 type Tag = { id: string; seq_id: number; name: string; knowledge_count?: number; chunk_count?: number };
@@ -82,7 +85,7 @@ const selectedTags = computed(() => tags.value.filter(tag => selectedTagIds.valu
 const unselectedTags = computed(() => tags.value.filter(tag => !selectedTagIds.value.has(tag.id)));
 const orderedTags = computed(() => [...selectedTags.value, ...unselectedTags.value]);
 const isUsed = (tag: Tag) => !!(tag.knowledge_count || tag.chunk_count);
-const reportError = (error: any) => MessagePlugin.error(error?.message || t('common.operationFailed'));
+const reportError = (error: any) => toast.error(error?.message || t('common.operationFailed'));
 watch(busy, value => emit('busy-change', value), { flush: 'sync' });
 
 async function load(reset = true) {
@@ -126,14 +129,14 @@ async function createTag() {
     emit('update:selectedIds', [...new Set([...props.selectedIds, String(tag.id)])]);
     emit('changed');
     query.value = '';
-    MessagePlugin.success(t('knowledgeBase.tagCreateSuccess'));
+    toast.success(t('knowledgeBase.tagCreateSuccess'));
   } catch (error) { reportError(error); }
   finally { busy.value = false; }
 }
 async function saveName(tag: Tag) {
   const name = editingName.value.trim();
   if (busy.value) return;
-  if (!name) { MessagePlugin.warning(t('knowledgeBase.tagNameRequired')); return; }
+  if (!name) { toast.warning(t('knowledgeBase.tagNameRequired')); return; }
   if (name === tag.name) { cancelEdit(); return; }
   busy.value = true;
   try {
@@ -141,7 +144,7 @@ async function saveName(tag: Tag) {
     tag.name = name;
     editingId.value = '';
     emit('changed');
-    MessagePlugin.success(t('knowledgeBase.tagEditSuccess'));
+    toast.success(t('knowledgeBase.tagEditSuccess'));
   } catch (error) { reportError(error); }
   finally { busy.value = false; }
 }
@@ -155,7 +158,7 @@ async function removeTag(tag: Tag) {
     menuTagId.value = '';
     emit('changed', { deletedTagId: tag.id });
     await load();
-    MessagePlugin.success(t('knowledgeBase.tagDeleteSuccess'));
+    toast.success(t('knowledgeBase.tagDeleteSuccess'));
   } catch (error) { reportError(error); }
   finally { busy.value = false; }
 }

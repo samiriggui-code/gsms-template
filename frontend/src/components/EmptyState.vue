@@ -10,7 +10,7 @@
     <div v-else-if="$slots.icon || icon || image" class="wk-empty-state__icon">
       <slot name="icon">
         <img v-if="image" :src="image" alt="" aria-hidden="true" />
-        <t-icon v-else :name="icon" />
+        <AppIcon v-else :name="icon" />
       </slot>
     </div>
     <div class="wk-empty-state__title">{{ title }}</div>
@@ -24,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import ThemedIllustration from '@/components/ThemedIllustration.vue'
 /**
  * 统一的空状态：图标 / 标题 / 描述 / 操作区。

@@ -6747,6 +6747,7 @@ export default {
     back: '뒤로'
   },
   common: {
+    preview: 'Preview',
     add: '추가',
     me: '나',
     confirm: '확인',

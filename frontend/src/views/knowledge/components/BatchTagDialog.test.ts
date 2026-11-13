@@ -5,6 +5,7 @@ import test from 'node:test'
 import ts from 'typescript'
 import { compileScript, parse } from '@vue/compiler-sfc'
 import * as vue from 'vue'
+import { shadcnRenderStubs } from '../../../test-utils/shadcnRenderStubs.ts'
 
 const source = readFileSync(new URL('./BatchTagDialog.vue', import.meta.url), 'utf8')
 const { descriptor } = parse(source)
@@ -40,6 +41,8 @@ const all = (el: Host, predicate: (node: Host) => boolean): Host[] => [
 ]
 
 
+const stubs = shadcnRenderStubs(vue)
+
 async function fixture() {
   const state = vue.reactive({ visible: false, kbId: 'kb', count: 2, preSelectedTagIds: ['a'], confirmLoading: false })
   const confirmations: string[][] = []
@@ -52,6 +55,8 @@ async function fixture() {
         onSelect: (ids: string[]) => emit('update:selectedIds', ids), onBusy: (busy: boolean) => emit('busy-change', busy),
       }),
     }) }
+    const stub = stubs.resolve(name)
+    if (stub) return stub
     throw new Error(name)
   } })
   const root = node('root')
@@ -60,9 +65,6 @@ async function fixture() {
     onConfirm: (ids: string[]) => confirmations.push([...ids]),
   }) })
   app.config.globalProperties.$t = translate as typeof app.config.globalProperties.$t
-  for (const [name, type] of [['t-dialog','dialog'],['t-button','button'],['t-icon','icon']]) {
-    app.component(name!, vue.defineComponent({ setup: (_props,{slots}) => () => vue.h(type!,{},slots.default?.()) }))
-  }
   app.mount(root)
   const settle = async () => { for (let i=0;i<5;i++) await vue.nextTick() }
   const find = (predicate: (el: Host) => boolean) => { const el=all(root,predicate)[0]; assert.ok(el); return el }
@@ -76,7 +78,7 @@ test('batch tagging starts with common tags and keeps the draft until the parent
   assert.deepEqual([...f.find(el=>el.type==='picker').props.selectedIds], ['a'])
   await f.fire(f.find(el=>el.type==='picker'),'onSelect',['a','b'])
   f.state.preSelectedTagIds=['c']; await f.settle()
-  await f.fire(f.find(el=>el.type==='button'&&textOf(el)==='common.confirm'))
+  await f.fire(f.find(el=>el.type==='button'&&textOf(el).trim()==='common.confirm'))
   assert.deepEqual(f.confirmations, [['a','b']])
   assert.equal(f.state.visible,true)
   f.state.visible=false; await f.settle()
@@ -87,14 +89,14 @@ test('batch tagging starts with common tags and keeps the draft until the parent
 test('tag mutations and batch saving prevent duplicate confirms and closing', async t => {
   const f=await fixture(); t.after(f.close)
   await f.fire(f.find(el=>el.type==='picker'),'onBusy',true)
-  await f.fire(f.find(el=>el.type==='button'&&textOf(el)==='common.confirm'))
-  await f.fire(f.find(el=>el.type==='button'&&textOf(el)==='common.cancel'))
+  await f.fire(f.find(el=>el.type==='button'&&textOf(el).trim()==='common.confirm'))
+  await f.fire(f.find(el=>el.type==='button'&&textOf(el).trim()==='common.cancel'))
   assert.equal(f.confirmations.length,0)
   assert.equal(f.state.visible,true)
   await f.fire(f.find(el=>el.type==='picker'),'onBusy',false)
   f.state.confirmLoading=true; await f.settle()
-  await f.fire(f.find(el=>el.type==='button'&&textOf(el)==='common.confirm'))
-  await f.fire(f.find(el=>el.type==='button'&&textOf(el)==='common.cancel'))
+  await f.fire(f.find(el=>el.type==='button'&&textOf(el).trim()==='common.confirm'))
+  await f.fire(f.find(el=>el.type==='button'&&textOf(el).trim()==='common.cancel'))
   assert.equal(f.confirmations.length,0)
   assert.equal(f.state.visible,true)
 })

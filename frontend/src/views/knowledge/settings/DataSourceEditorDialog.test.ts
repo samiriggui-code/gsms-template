@@ -89,7 +89,7 @@ async function fixture({
     require(name: string) {
       if (name === 'vue') return require('vue')
       if (name === 'vue-i18n') return { useI18n: () => ({ t: (key: string) => key }) }
-      if (name === 'tdesign-vue-next') return { MessagePlugin: { warning(msg: string) { warnings.push(msg) }, success() {}, error() {} } }
+      if (name === 'vue-sonner') return { toast: { warning(msg: string) { warnings.push(msg) }, success() {}, error() {}, info() {} } }
       if (name === '@/api/datasource') return api
       return { default: {} }
     },

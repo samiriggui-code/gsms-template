@@ -27,8 +27,15 @@ function mount(t: TestContext, previewChunking: (input: PreviewChunkingRequest) 
   const errors = t.mock.fn()
   const { vm } = fixture(t).component(new URL('./KBChunkingDebug.vue', import.meta.url), {
     'vue-i18n': { useI18n: () => ({ t: (key: string) => key }) },
-    'tdesign-vue-next': { MessagePlugin: { error: errors } },
-    'tdesign-icons-vue-next': {},
+    'vue-sonner': { toast: { error: errors } },
+    // Rendu désactivé : les composants d'interface ne sont pas utilisés.
+    '@lucide/vue': {},
+    '@/components/ui/badge': {},
+    '@/components/ui/button': {},
+    '@/components/ui/sheet': {},
+    '@/components/ui/spinner': {},
+    '@/components/ui/textarea': {},
+    '@/lib/tagVariant': { tagVariant: () => 'secondary' },
     '@/api/chunker': { previewChunking },
     './chunkingSamples': { CHUNKING_SAMPLES: [{ id: 'preset', text: 'Preset text' }], DEFAULT_SAMPLE_ID: 'preset' },
   }, { config })

@@ -6,12 +6,13 @@
       <path class="file-fold" d="M19 1.5V8a3 3 0 0 0 3 3h6.5" />
       <path class="file-lines" d="M8 14h9M8 18h14" />
     </svg>
-    <span class="document-source-icon__badge"><t-icon :name="sourceType === 'manual' ? 'edit' : 'link'" size="13px" /></span>
+    <span class="document-source-icon__badge"><AppIcon :name="sourceType === 'manual' ? 'edit' : 'link'" :size="13" /></span>
   </span>
   <ArtifactFileIcon v-else :file-name="fileName" />
 </template>
 
 <script setup lang="ts">
+import AppIcon from '@/components/gs/AppIcon.vue'
 import ArtifactFileIcon from '@/views/chat/components/ArtifactFileIcon.vue';
 defineProps<{ sourceType?: string; fileName: string }>();
 </script>

@@ -11,7 +11,8 @@ const platform = readFileSync(new URL('../../platform/index.vue', import.meta.ur
 test('selects multiple document tags and returns them with the confirmation result', () => {
   assert.match(host, /:tag-ids="uploadConfirmStore\.tagIds"/)
   assert.match(dialog, /v-model="selectedTagIds"/)
-  assert.match(dialog, /multiple/)
+  // Choix multiple : GsMultiSelect (shadcn-vue) à la place du t-select multiple.
+  assert.match(dialog, /<GsMultiSelect v-model="selectedTagIds"/)
   assert.match(dialog, /listKnowledgeTags\(kbId, \{ page: 1, page_size: 1000 \}\)/)
   assert.match(dialog, /tagIds: \[\.\.\.selectedTagIds\.value\]/)
 })
@@ -33,8 +34,8 @@ test('takes the upload destination folder from the confirmation result', () => {
   assert.match(host, /:target-folder="uploadConfirmStore\.targetFolder"/)
   assert.match(host, /:folder-options="uploadConfirmStore\.folderOptions"/)
   assert.match(dialog, /class="destination-row"/)
-  assert.match(dialog, /attach="body"/)
-  assert.match(dialog, /overlay-class-name="upload-destination-popup"/)
+  // Le contenu d'un Popover shadcn est rendu dans <body> (portail), avec la même classe qu'avant.
+  assert.match(dialog, /<PopoverContent[^>]*class="upload-destination-popup\b/)
   assert.match(dialog, /FolderPickerMenu/)
   assert.match(dialog, /onDestinationPicked/)
   assert.match(dialog, /targetFolder: localTargetFolder\.value/)
@@ -70,8 +71,8 @@ test('routes global knowledge file drops through the upload confirmation flow', 
 
 test('uses section navigation with inline chunking controls and advanced options grouped', () => {
   assert.match(dialog, /v-model="uiState\.chunkingConfig\.strategy"/)
-  assert.match(dialog, /v-model="uiState\.chunkingConfig\.chunkSize"/)
-  assert.match(dialog, /v-model="uiState\.chunkingConfig\.chunkOverlap"/)
+  assert.match(dialog, /v-model(\.number)?="uiState\.chunkingConfig\.chunkSize"/)
+  assert.match(dialog, /v-model(\.number)?="uiState\.chunkingConfig\.chunkOverlap"/)
   assert.match(dialog, /chunkingMoreOpen/)
   assert.match(dialog, /activeSection === 'graph'/)
   assert.match(dialog, /class="files-panel"/)

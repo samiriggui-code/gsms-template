@@ -1,68 +1,99 @@
 <template>
-  <t-dialog :visible="visible" :close-on-overlay-click="!submitting && !danger" :close-on-esc-keydown="!submitting"
-    :width="fullScreen ? undefined : dialogWidth" :mode="fullScreen ? 'full-screen' : 'modal'" placement="center" attach="body" destroy-on-close
-    :dialog-class-name="`pk-action-dialog${danger ? ' pk-action-dialog--danger' : ''}`" @close="close">
-    <template #header>
-      <div class="ad-head">
-        <span class="ad-head__icon" :class="{ 'is-danger': danger }" aria-hidden="true"><t-icon :name="headIcon" /></span>
-        <span class="ad-head__title">{{ title }}</span>
-      </div>
-    </template>
-    <div class="action-dialog">
-      <p v-if="intro" class="action-dialog__intro">{{ intro }}</p>
-      <div v-if="danger" class="ad-warning" role="note">
-        <t-icon name="error-triangle" class="ad-warning__icon" aria-hidden="true" />
-        <div>
-          <strong class="ad-warning__title">{{ t('pageKit.critique.attention') }}</strong>
-          <p class="ad-warning__text">{{ consequence || t('pageKit.critique.consequenceDefaut') }}</p>
+  <Dialog :open="visible" @update:open="(v) => { if (!v) close() }">
+    <DialogContent :show-close-button="false"
+      :class="['pk-action-dialog gs-ui flex max-h-[calc(100dvh-48px)] flex-col gap-0 p-0', danger && 'pk-action-dialog--danger',
+               fullScreen && 'pk-action-dialog--full h-dvh max-h-none w-screen max-w-none rounded-none']"
+      :style="fullScreen ? undefined : { width: dialogWidth, maxWidth: dialogWidth }"
+      @interact-outside="(e) => { if (submitting || danger) e.preventDefault() }"
+      @escape-key-down="(e) => { if (submitting) e.preventDefault() }">
+      <DialogHeader class="shrink-0 border-b px-6 py-4">
+        <DialogTitle class="ad-head">
+          <span class="ad-head__icon" :class="{ 'is-danger': danger }" aria-hidden="true"><AppIcon :name="headIcon" /></span>
+          <span class="ad-head__title">{{ title }}</span>
+        </DialogTitle>
+        <DialogDescription class="sr-only">{{ intro || title }}</DialogDescription>
+      </DialogHeader>
+      <div class="action-dialog min-h-0 flex-1 overflow-y-auto px-6 py-4">
+        <p v-if="intro" class="action-dialog__intro">{{ intro }}</p>
+        <div v-if="danger" class="ad-warning" role="note">
+          <AppIcon name="error-triangle" class="ad-warning__icon" />
+          <div>
+            <strong class="ad-warning__title">{{ t('pageKit.critique.attention') }}</strong>
+            <p class="ad-warning__text">{{ consequence || t('pageKit.critique.consequenceDefaut') }}</p>
+          </div>
+        </div>
+        <div ref="refusalBox"><PkRefusal v-if="error" :error="error" inline /></div>
+        <form v-if="normalizedFields.length" class="ad-fields" :class="{ 'ad-fields--grouped': grouped }" @submit.prevent>
+          <component :is="g.section ? 'fieldset' : 'div'" v-for="(g, gi) in groups" :key="gi" class="ad-group">
+            <legend v-if="g.section" class="ad-group__title">{{ g.section }}</legend>
+            <div class="ad-grid">
+              <template v-for="f in g.fields" :key="f.name">
+                <div v-if="shown(f)" class="ad-item"
+                  :class="{ 'ad-half': f.half, 'ad-quarter': f.quarter, 'ad-full': !f.half && !f.quarter }">
+                  <Label :for="fieldId(f)" class="ad-item__label">
+                    {{ f.label }}<span v-if="isRequired(f)" class="text-destructive" aria-hidden="true"> *</span>
+                  </Label>
+                  <Input v-if="f.type === 'date'" :id="fieldId(f)" v-model="values[f.name]" type="date"
+                    :placeholder="f.placeholder || t('pageKit.commun.formatDate')" />
+                  <Textarea v-else-if="f.type === 'textarea'" :id="fieldId(f)" v-model="values[f.name]" :maxlength="f.maxlength"
+                    :placeholder="f.placeholder ?? ''" rows="2" class="max-h-60" />
+                  <Input v-else-if="f.type === 'number'" :id="fieldId(f)" v-model.number="values[f.name]" type="number" />
+                  <div v-else-if="f.type === 'select'" class="flex items-center gap-1">
+                    <Select :model-value="optionKey(f, values[f.name])"
+                      @update:model-value="(v) => (values[f.name] = optionValue(f, v))">
+                      <SelectTrigger :id="fieldId(f)" class="w-full">
+                        <SelectValue :placeholder="f.placeholder || t('pageKit.commun.choisir')" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem v-for="(o, oi) in f.options" :key="oi" :value="String(oi)">{{ o.label }}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <Button v-if="values[f.name] !== undefined && values[f.name] !== null && values[f.name] !== ''"
+                      type="button" variant="ghost" size="icon-sm" :aria-label="t('common.clear')"
+                      @click="values[f.name] = undefined">
+                      <XIcon />
+                    </Button>
+                  </div>
+                  <RadioGroup v-else-if="f.type === 'radio'" :id="fieldId(f)" :model-value="optionKey(f, values[f.name])"
+                    class="action-dialog__radios" @update:model-value="(v) => (values[f.name] = optionValue(f, v))">
+                    <Label v-for="(o, oi) in f.options" :key="oi" class="flex items-center gap-2 font-normal">
+                      <RadioGroupItem :value="String(oi)" />{{ o.label }}
+                    </Label>
+                  </RadioGroup>
+                  <Switch v-else-if="f.type === 'switch'" :id="fieldId(f)" v-model="values[f.name]" />
+                  <div v-else-if="f.type === 'checkboxes'" :id="fieldId(f)" class="action-dialog__radios">
+                    <Label v-for="(o, oi) in f.options" :key="oi" class="flex items-center gap-2 font-normal">
+                      <Checkbox :model-value="(values[f.name] || []).includes(o.value)"
+                        @update:model-value="(v) => toggleOption(f, o.value, v === true)" />{{ o.label }}
+                    </Label>
+                  </div>
+                  <Input v-else :id="fieldId(f)" v-model="values[f.name]" :maxlength="f.maxlength" :placeholder="f.placeholder ?? ''"
+                    :type="f.inputType" :autocomplete="f.autocomplete" />
+                  <p v-if="f.help" class="ad-item__help">{{ f.help }}</p>
+                </div>
+              </template>
+            </div>
+          </component>
+        </form>
+        <slot />
+        <div v-if="confirmText" class="ad-retype">
+          <label :for="retypeId" class="ad-retype__label">
+            {{ t('pageKit.critique.ressaisir') }} <strong class="ad-retype__expected">{{ confirmText }}</strong>
+          </label>
+          <Input :id="retypeId" v-model="typed" :aria-invalid="typed && !typedOk ? true : undefined" autocomplete="off"
+            spellcheck="false" :aria-describedby="`${retypeId}-hint`" />
+          <span :id="`${retypeId}-hint`" class="ad-retype__hint">{{ t('pageKit.critique.ressaisirAide') }}</span>
         </div>
       </div>
-      <div ref="refusalBox"><PkRefusal v-if="error" :error="error" inline /></div>
-      <t-form v-if="normalizedFields.length" label-align="top" :data="values" class="ad-fields" :class="{ 'ad-fields--grouped': grouped }" @submit.prevent>
-        <component :is="g.section ? 'fieldset' : 'div'" v-for="(g, gi) in groups" :key="gi" class="ad-group">
-          <legend v-if="g.section" class="ad-group__title">{{ g.section }}</legend>
-          <div class="ad-grid">
-            <template v-for="f in g.fields" :key="f.name">
-              <t-form-item v-if="shown(f)" :label="f.label" :name="f.name" :required-mark="isRequired(f)" :help="f.help"
-                :class="{ 'ad-half': f.half, 'ad-quarter': f.quarter, 'ad-full': !f.half && !f.quarter }">
-                <t-date-picker v-if="f.type === 'date'" v-model="values[f.name]" value-type="YYYY-MM-DD" format="DD/MM/YYYY"
-                  :placeholder="f.placeholder || t('pageKit.commun.formatDate')" clearable style="width: 100%" />
-                <t-textarea v-else-if="f.type === 'textarea'" v-model="values[f.name]" :maxlength="f.maxlength" :placeholder="f.placeholder ?? ''" :autosize="{ minRows: 2, maxRows: 10 }" />
-                <t-input-number v-else-if="f.type === 'number'" v-model="values[f.name]" theme="normal" style="width: 100%" />
-                <t-select v-else-if="f.type === 'select'" v-model="values[f.name]" :options="f.options" clearable
-                  :placeholder="f.placeholder || t('pageKit.commun.choisir')" />
-                <t-radio-group v-else-if="f.type === 'radio'" v-model="values[f.name]" class="action-dialog__radios">
-                  <t-radio v-for="o in f.options" :key="String(o.value)" :value="o.value">{{ o.label }}</t-radio>
-                </t-radio-group>
-                <t-switch v-else-if="f.type === 'switch'" v-model="values[f.name]" />
-                <t-checkbox-group v-else-if="f.type === 'checkboxes'" v-model="values[f.name]" class="action-dialog__radios"
-                  :options="f.options as any" />
-                <t-input v-else v-model="values[f.name]" :maxlength="f.maxlength" :placeholder="f.placeholder ?? ''"
-                  :type="f.inputType" :autocomplete="f.autocomplete" />
-              </t-form-item>
-            </template>
-          </div>
-        </component>
-      </t-form>
-      <slot />
-      <div v-if="confirmText" class="ad-retype">
-        <label :for="retypeId" class="ad-retype__label">
-          {{ t('pageKit.critique.ressaisir') }} <strong class="ad-retype__expected">{{ confirmText }}</strong>
-        </label>
-        <t-input :id="retypeId" v-model="typed" :status="typed && !typedOk ? 'error' : 'default'" autocomplete="off" spellcheck="false"
-          :aria-describedby="`${retypeId}-hint`" />
-        <span :id="`${retypeId}-hint`" class="ad-retype__hint">{{ t('pageKit.critique.ressaisirAide') }}</span>
-      </div>
-    </div>
-    <template #footer>
-      <div class="ad-foot">
-        <t-button variant="outline" :disabled="submitting" @click="close">{{ danger ? t('pageKit.critique.renoncer') : t('pageKit.commun.annuler') }}</t-button>
-        <t-button :theme="danger ? 'danger' : 'primary'" :loading="submitting" :disabled="!typedOk" @click="submit">
+      <DialogFooter class="ad-foot shrink-0 border-t px-6 py-3">
+        <Button variant="outline" :disabled="submitting" @click="close">{{ danger ? t('pageKit.critique.renoncer') : t('pageKit.commun.annuler') }}</Button>
+        <Button :variant="danger ? 'destructive' : 'default'" :disabled="submitting || !typedOk" @click="submit">
+          <Spinner v-if="submitting" />
           {{ confirmLabel || t('pageKit.commun.enregistrer') }}
-        </t-button>
-      </div>
-    </template>
-  </t-dialog>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
@@ -75,6 +106,18 @@
  * Plein écran sous 480 px, pied de dialogue toujours visible.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { XIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
 import PkRefusal from './PkRefusal.vue'
 import { useI18n } from 'vue-i18n'
 
@@ -146,6 +189,20 @@ const groups = computed(() => {
 // Formulaire à sections : large (sections en ligne, titre à gauche) ; sinon étroit. Une largeur donnée l'emporte.
 const dialogWidth = computed(() => props.width
   || (grouped.value ? 'min(1080px, calc(100vw - 32px))' : 'min(560px, calc(100vw - 32px))'))
+// Champs à choix : les composants shadcn veulent des valeurs texte, on passe par la position de l'option.
+const fieldId = (f: ActionField) => `${retypeId}-${f.name}`
+const optionKey = (f: ActionField, v: unknown) => {
+  const i = (f.options ?? []).findIndex((o) => o.value === v)
+  return i < 0 ? undefined : String(i)
+}
+const optionValue = (f: ActionField, key: unknown) => (f.options ?? [])[Number(key)]?.value
+function toggleOption(f: ActionField, v: string | number | boolean, on: boolean) {
+  const list: unknown[] = Array.isArray(values[f.name]) ? [...values[f.name]] : []
+  const i = list.indexOf(v)
+  if (on && i < 0) list.push(v)
+  if (!on && i >= 0) list.splice(i, 1)
+  values[f.name] = list
+}
 const shown = (f: ActionField) => !f.show || f.show(values)
 const isRequired = (f: ActionField) => shown(f) && (typeof f.required === 'function' ? f.required(values) : !!f.required)
 
@@ -267,7 +324,6 @@ async function submit() {
   border: 1px solid var(--td-component-stroke);
   border-radius: var(--app-radius-md);
   background: var(--td-bg-color-secondarycontainer);
-  :deep(.t-form__item) { margin-bottom: 12px; }
 }
 .ad-retype {
   display: flex;
@@ -317,23 +373,19 @@ async function submit() {
   .ad-fields--grouped .ad-half { grid-column: span 2; }
   .ad-fields--grouped .ad-full { grid-column: 1 / -1; }
 }
+.ad-item { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; min-width: 0; }
+.ad-item__label { font-weight: 500; }
+.ad-item__help { margin: 0; color: var(--td-text-color-secondary); font-size: var(--app-text-xs); line-height: 16px; }
 .action-dialog__radios { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .ad-foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 </style>
 
 <style lang="less">
 // Dialogue (téléporté sous <body>) : corps qui défile, pied toujours visible ; plein écran sur téléphone.
-.pk-action-dialog {
-  max-height: calc(100dvh / var(--app-zoom, 1) - 48px);
-  display: flex;
-  flex-direction: column;
-  .t-dialog__header { flex-shrink: 0; }
-  .t-dialog__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-  .t-dialog__footer { flex-shrink: 0; border-top: 1px solid var(--td-component-stroke); padding-top: 12px; }
-  &.t-dialog--fullscreen, &.t-dialog__fullscreen {
-    max-height: none;
-    .t-dialog__footer { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-    .ad-foot .t-button { flex: 1 1 0; }
-  }
+.pk-action-dialog { max-height: calc(100dvh / var(--app-zoom, 1) - 48px); }
+.pk-action-dialog--full {
+  max-height: none;
+  .ad-foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .ad-foot button { flex: 1 1 0; }
 }
 </style>

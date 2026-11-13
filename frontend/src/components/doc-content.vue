@@ -1,4 +1,19 @@
 <script setup lang="ts">
+import GsSelect from '@/components/gs/GsSelect.vue'
+import GsPagination from '@/components/gs/GsPagination.vue'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Textarea } from '@/components/ui/textarea'
+import { Input } from '@/components/ui/input'
+import { Switch } from '@/components/ui/switch'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import GsConfirm from '@/components/gs/GsConfirm.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Spinner } from '@/components/ui/spinner'
+import { tagVariant } from '@/lib/tagVariant'
+import { toast } from 'vue-sonner'
+import AppIcon from '@/components/gs/AppIcon.vue'
 // @ts-nocheck
 import { marked } from "marked";
 import markedKatex from 'marked-katex-extension';
@@ -14,7 +29,6 @@ import {
   updateKnowledgeSummary, regenerateKnowledgeSummary, upsertGeneratedQuestion, regenerateGeneratedQuestions, getKnowledgeDetails,
   KNOWLEDGE_CHUNK_PAGE_SIZE,
 } from "@/api/knowledge-base/index";
-import { MessagePlugin } from "tdesign-vue-next";
 import { sanitizeHTML, safeMarkdownToHTML, createSafeImage, isValidImageURL, hydrateProtectedFileImages, isValidURL } from '@/utils/security';
 import { normalizeSpuriousTablePrefixes } from '@/utils/markdownTableNormalize';
 import { stripDuplicateLeadingH1 } from '@/utils/markdownTitleDedupe';
@@ -79,9 +93,9 @@ const saveSummary = async () => {
     const result: any = await updateKnowledgeSummary(props.details.id, description);
     applySummaryState(result?.data?.summary_status, result?.data?.description ?? description);
     summaryEditing.value = false;
-    MessagePlugin.success(t('common.saveSuccess'));
+    toast.success(t('common.saveSuccess'));
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.saveFailed'));
+    toast.error(error?.message || t('common.saveFailed'));
   } finally {
     summarySaving.value = false;
   }
@@ -164,9 +178,9 @@ const saveMetadata = async () => {
     if (result?.data) {
       applySummaryState(result.data.summary_status, result.data.description);
     }
-    MessagePlugin.success(t('common.saveSuccess'));
+    toast.success(t('common.saveSuccess'));
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.saveFailed'));
+    toast.error(error?.message || t('common.saveFailed'));
   } finally {
     metadataSaving.value = false;
   }
@@ -181,12 +195,12 @@ const refreshSummary = async () => {
     }
     const status = result?.data?.summary_status;
     if (status === 'pending' || status === 'processing') {
-      MessagePlugin.success(t('knowledgeBase.summaryRefreshQueued'));
+      toast.success(t('knowledgeBase.summaryRefreshQueued'));
     } else {
-      MessagePlugin.success(t('knowledgeBase.summaryRefreshed'));
+      toast.success(t('knowledgeBase.summaryRefreshed'));
     }
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.error'));
+    toast.error(error?.message || t('common.error'));
   } finally {
     summaryRefreshing.value = false;
   }
@@ -490,6 +504,12 @@ function cleanupMainDrawerResize() {
   mainDrawerResizing.value = false;
 }
 
+// Couleur du bouton de la frise selon l'état du traitement (même règle que l'ancien thème du bouton).
+const traceEntryClass = computed(() => ({
+  success: 'text-success hover:text-success',
+  danger: 'text-destructive hover:text-destructive',
+  warning: 'text-warning hover:text-warning',
+}[traceEntryTheme.value] ?? ''));
 const traceEntryTheme = computed(() => {
   const s = timelineSummary.value.status || '';
   switch (s) {
@@ -653,7 +673,7 @@ watch(() => props.details?.chunkLoading, (val) => {
   if (val === false && pendingChunkPage !== null) {
     if (props.details?.chunkLoadError) {
       chunkPage.value = loadedChunkPage.value;
-      MessagePlugin.warning(props.details.chunkLoadError);
+      toast.warning(props.details.chunkLoadError);
     } else {
       loadedChunkPage.value = pendingChunkPage;
     }
@@ -954,9 +974,14 @@ const processMarkdown = (markdownText) => {
 
   return result;
 };
+// La poignée de largeur est hors du tiroir : la saisir ne doit pas le fermer.
+const keepOpenOnResizeHandle = (e: Event) => {
+  const target = ((e as CustomEvent).detail?.originalEvent?.target ?? e.target) as HTMLElement | null;
+  if (target?.closest?.('.doc-drawer-resize-handle, .trace-drawer-resize-handle')) e.preventDefault();
+};
 const handleClose = () => {
   emit("closeDoc", false);
-  const scrollEl = document.querySelector('.doc-main-drawer .t-drawer__body') as HTMLElement | null;
+  const scrollEl = document.querySelector('.doc-main-drawer .doc-main-drawer__body') as HTMLElement | null;
   if (scrollEl) scrollEl.scrollTop = 0;
   viewMode.value = 'merged';
 };
@@ -1144,11 +1169,11 @@ const notifyChunkMutationOutcome = (item: any, result: any, successMessage?: str
   Object.assign(item, result.data);
   applySummaryState(result.summary_status, result.description);
   if (item.index_status === 'failed') {
-    MessagePlugin.warning(t('knowledgeBase.chunkSavedIndexFailed'));
+    toast.warning(t('knowledgeBase.chunkSavedIndexFailed'));
     return;
   }
   if (successMessage) {
-    MessagePlugin.success(successMessage);
+    toast.success(successMessage);
   }
 };
 
@@ -1162,11 +1187,11 @@ const reloadChunksFromStart = () => {
 
 const handleChunkEditError = (error: any, fallbackMessage: string) => {
   if (error?.status === 409) {
-    MessagePlugin.warning(error?.message || t('knowledgeBase.chunkEditConflict'));
+    toast.warning(error?.message || t('knowledgeBase.chunkEditConflict'));
     reloadChunksFromStart();
     return;
   }
-  MessagePlugin.error(error?.message || fallbackMessage);
+  toast.error(error?.message || fallbackMessage);
 };
 
 const startChunkEdit = (item: any) => {
@@ -1181,7 +1206,7 @@ const startChunkEdit = (item: any) => {
 
 const saveChunkEdit = async (item: any) => {
   if (!chunkDraft.value.trim()) {
-    MessagePlugin.warning(t('knowledgeBase.chunkContentRequired'));
+    toast.warning(t('knowledgeBase.chunkContentRequired'));
     return;
   }
   savingChunkId.value = item.id;
@@ -1223,9 +1248,9 @@ const retryChunkIndex = async (item: any) => {
     });
     Object.assign(item, result.data);
     if (item.index_status === 'failed') throw new Error(t('knowledgeBase.indexFailed'));
-    MessagePlugin.success(t('knowledgeBase.indexRetrySuccess'));
+    toast.success(t('knowledgeBase.indexRetrySuccess'));
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.error'));
+    toast.error(error?.message || t('common.error'));
   }
 };
 
@@ -1250,7 +1275,7 @@ const loadChunkHistory = async (item: any, force = false, silent = false) => {
       chunkHistories.value[item.id] = result?.data || [];
     }
   } catch (error: any) {
-    if (!silent) MessagePlugin.error(error?.message || t('common.error'));
+    if (!silent) toast.error(error?.message || t('common.error'));
   } finally {
     if (chunkHistoryRequestSequence.value[item.id] === requestSequence) {
       chunkHistoryLoading.value = '';
@@ -1392,9 +1417,9 @@ const addQuestion = async (item: any) => {
     questionDrafts.value[item.id] = '';
     questionComposerChunk.value = '';
     upsertChunkGeneratedQuestion(item, result.data);
-    MessagePlugin.success(t('common.saveSuccess'));
+    toast.success(t('common.saveSuccess'));
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.error'));
+    toast.error(error?.message || t('common.error'));
   } finally {
     savingQuestionChunk.value = '';
   }
@@ -1424,9 +1449,9 @@ const saveQuestionEdit = async (item: any, question: GeneratedQuestion) => {
       upsertChunkGeneratedQuestion(item, result.data);
     }
     cancelQuestionEdit();
-    MessagePlugin.success(t('common.saveSuccess'));
+    toast.success(t('common.saveSuccess'));
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.error'));
+    toast.error(error?.message || t('common.error'));
   } finally {
     savingQuestionKey.value = '';
   }
@@ -1441,9 +1466,9 @@ const regenerateQuestions = async (item: any) => {
     metadata.generated_questions_revision = item.content_revision || 0;
     item.metadata = metadata;
     questionComposerChunk.value = '';
-    MessagePlugin.success(t('knowledgeBase.questionsRegenerated'));
+    toast.success(t('knowledgeBase.questionsRegenerated'));
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.error'));
+    toast.error(error?.message || t('common.error'));
   } finally {
     regeneratingQuestionChunk.value = '';
   }
@@ -1455,20 +1480,20 @@ const deletingQuestion = ref<{ chunkIndex: number; questionId: string } | null>(
 // 删除生成的问题
 const handleDeleteQuestion = async (item: any, chunkIndex: number, question: GeneratedQuestion) => {
   if (!item || !item.id) {
-    MessagePlugin.error(t('common.error'));
+    toast.error(t('common.error'));
     return;
   }
 
   // 检查是否是旧格式数据（无法删除）
   if (question.id.startsWith('legacy-')) {
-    MessagePlugin.warning(t('knowledgeBase.legacyQuestionCannotDelete'));
+    toast.warning(t('knowledgeBase.legacyQuestionCannotDelete'));
     return;
   }
 
   deletingQuestion.value = { chunkIndex, questionId: question.id };
   try {
     await deleteGeneratedQuestion(item.id, question.id);
-    MessagePlugin.success(t('common.deleteSuccess'));
+    toast.success(t('common.deleteSuccess'));
 
     // 更新本地数据
     const metadata = typeof item.metadata === 'string' ? JSON.parse(item.metadata) : item.metadata;
@@ -1483,7 +1508,7 @@ const handleDeleteQuestion = async (item: any, chunkIndex: number, question: Gen
     // 通知父组件刷新数据
     emit('questionDeleted', { chunkId: item.id, questionId: question.id });
   } catch (error: any) {
-    MessagePlugin.error(error?.message || t('common.deleteFailed'));
+    toast.error(error?.message || t('common.deleteFailed'));
   } finally {
     deletingQuestion.value = null;
   }
@@ -1513,7 +1538,7 @@ const loadParentContext = async (item: any, index: number) => {
         parentContextCache.value = new Map(parentContextCache.value);
       }
     } catch (err) {
-      MessagePlugin.error(t('knowledgeBase.parentContextLoadFailed'));
+      toast.error(t('knowledgeBase.parentContextLoadFailed'));
       parentContextPopup.value = '';
       return;
     } finally {
@@ -1578,7 +1603,7 @@ const downloadFile = () => {
       }
     })
     .catch((err) => {
-      MessagePlugin.error(t('file.downloadFailed'));
+      toast.error(t('file.downloadFailed'));
     });
 };
 const handleChunkPageChange = (pageInfo: { current: number }) => {
@@ -1591,15 +1616,19 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 <template>
   <div class="doc_content" ref="mdContentWrap">
     <teleport to="body">
-      <div v-if="visible" class="doc-drawer-resize-handle" :style="{ right: `${mainDrawerWidth}px` }" role="separator"
+      <div v-if="visible && !timelineDrawerVisible" class="doc-drawer-resize-handle" :style="{ right: `${mainDrawerWidth}px` }" role="separator"
         aria-orientation="vertical" @mousedown.prevent="onMainDrawerResizeStart">
         <div class="doc-drawer-resize-line" />
       </div>
     </teleport>
-    <t-drawer :visible="visible" :zIndex="2000" :size="`${mainDrawerWidth}px`" attach="body" :closeBtn="true"
-      :footer="false" :class="['doc-main-drawer', { 'doc-main-drawer--resizing': mainDrawerResizing }]"
-      @close="handleClose">
-      <template #header>
+    <Sheet :open="visible" @update:open="(v) => { if (!v) handleClose() }">
+      <SheetContent side="right"
+        :class="['doc-main-drawer gs-ui w-auto max-w-[100vw] gap-0 p-0 sm:max-w-[100vw]', { 'doc-main-drawer--resizing transition-none': mainDrawerResizing }]"
+        :style="{ width: `${mainDrawerWidth}px` }"
+        @pointer-down-outside="keepOpenOnResizeHandle" @interact-outside="keepOpenOnResizeHandle">
+      <SheetHeader class="doc-main-drawer__header">
+        <SheetTitle class="sr-only">{{ getDisplayTitle() }}</SheetTitle>
+        <SheetDescription class="sr-only">{{ getDisplayTitle() }}</SheetDescription>
         <div class="doc-drawer-header">
           <div class="doc-drawer-header-icon">
             <DocumentFileIcon :source-type="details.type" :file-name="headerIconFileName" />
@@ -1608,25 +1637,21 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
             <div class="doc-drawer-header-title">{{ getDisplayTitle() }}</div>
           </div>
           <div class="header-actions">
-            <t-button v-if="canDownloadKB && (details.type === 'file' || details.type === 'manual')" class="header-action-btn" size="small"
-              variant="text" shape="square" theme="default" :title="$t('common.download') || 'Download'"
-              @click="downloadFile()">
-              <template #icon>
-                <t-icon name="download" size="16px" />
-              </template>
-            </t-button>
-            <t-button v-if="details.id && hasTimelineSpans" class="header-action-btn trace-entry-btn" size="small"
-              variant="text" shape="square" :theme="traceEntryTheme" :title="traceEntryTitle" @click="openTimeline">
-              <template #icon>
-                <t-icon name="chart-line" size="16px" />
-              </template>
-            </t-button>
+            <Button variant="ghost" size="icon-sm" v-if="canDownloadKB && (details.type === 'file' || details.type === 'manual')" :title="$t('common.download') || 'Download'" @click="downloadFile()" class="header-action-btn"><AppIcon name="download" :size="16" />
+              
+            </Button>
+            <Button v-if="details.id && hasTimelineSpans" variant="ghost" size="icon-sm"
+              :class="['header-action-btn trace-entry-btn', traceEntryClass]" :title="traceEntryTitle"
+              :aria-label="traceEntryTitle" @click="openTimeline">
+              <AppIcon name="chart-line" :size="16" />
+            </Button>
             <AssistantActionsButton v-if="details.id" icon-only
               :label="$t('assistant.askAboutDocument', { name: assistant.displayName || $t('assistant.title') })"
               :actions="readingAssistantActions" />
           </div>
         </div>
-      </template>
+      </SheetHeader>
+      <div class="doc-main-drawer__body min-h-0 flex-1 overflow-y-auto">
 
       <!-- Hidden mount: keeps the timeline fetching data so the header
            link's status dot / duration stays live even before the user
@@ -1646,15 +1671,19 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
           <div class="trace-drawer-resize-line" />
         </div>
       </teleport>
-      <t-drawer :visible="timelineDrawerVisible" :zIndex="2100" :size="`${timelineDrawerWidth}px`" attach="body"
-        :closeBtn="false" :footer="false" :header="false" :showOverlay="true" :closeOnOverlayClick="true"
-        placement="right" :class="['kp-secondary-drawer', { 'kp-secondary-drawer--resizing': timelineDrawerResizing }]"
-        @close="closeTimeline">
+      <Sheet :open="timelineDrawerVisible" @update:open="(v) => { if (!v) closeTimeline() }">
+        <SheetContent side="right"
+          :class="['kp-secondary-drawer gs-ui w-auto max-w-[100vw] gap-0 p-0 sm:max-w-[100vw] [&>button:last-child]:hidden', { 'kp-secondary-drawer--resizing transition-none': timelineDrawerResizing }]"
+          :style="{ width: `${timelineDrawerWidth}px` }"
+          @pointer-down-outside="keepOpenOnResizeHandle" @interact-outside="keepOpenOnResizeHandle">
+          <SheetTitle class="sr-only">{{ $t('knowledgeStages.viewTrace') }}</SheetTitle>
+          <SheetDescription class="sr-only">{{ details.title }}</SheetDescription>
         <div class="kp-drawer-shell" :class="{ 'kp-drawer-shell--resizing': timelineDrawerResizing }">
           <KnowledgeProcessingTimeline v-if="details.id && timelineDrawerVisible" :knowledge-id="details.id"
             :parse-status="details.parse_status" :doc-title="details.title" show-close @close="closeTimeline" />
         </div>
-      </t-drawer>
+        </SheetContent>
+      </Sheet>
 
       <div ref="docMarkdownRoot" class="doc-markdown-root doc-drawer-body setting-drawer__body">
         <section v-if="details.id" class="setting-drawer__section">
@@ -1667,27 +1696,21 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
             <div v-if="details.type" class="doc-detail-row">
               <span class="doc-detail-label">{{ $t('knowledgeBase.infoCard.type') }}</span>
               <span class="doc-detail-value">
-                <t-tag size="small" :theme="getTypeTheme()" variant="light">{{ getTypeLabel() }}</t-tag>
+                <Badge :variant="tagVariant(getTypeTheme())">{{ getTypeLabel() }}</Badge>
               </span>
             </div>
             <div v-if="details.channel && details.channel !== 'web'" class="doc-detail-row">
               <span class="doc-detail-label">{{ $t('knowledgeBase.infoCard.source') }}</span>
               <span class="doc-detail-value">
-                <t-tag size="small" variant="light" theme="warning">{{ getChannelLabel(details.channel) }}</t-tag>
+                <Badge variant="warning">{{ getChannelLabel(details.channel) }}</Badge>
               </span>
             </div>
             <div v-if="detailTags.length > 0" class="doc-detail-row">
               <span class="doc-detail-label">{{ $t('knowledgeBase.tagLabel') }}</span>
               <span class="doc-detail-value doc-tag-chips">
-                <t-tag
-                  v-for="tag in detailTags"
-                  :key="tag.id"
-                  size="small"
-                  variant="light-outline"
-                  class="doc-tag-chip"
-                >
+                <Badge variant="secondary" v-for="tag in detailTags" :key="tag.id" class="doc-tag-chip">
                   <span class="tag-text">{{ tag.name }}</span>
-                </t-tag>
+                </Badge>
               </span>
             </div>
           </div>
@@ -1697,18 +1720,18 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
           <div class="section-title-actions">
             <h4 class="setting-drawer__section-title">
               <span>{{ $t('knowledgeBase.customMetadata') }}</span>
-              <t-tooltip :content="$t('knowledgeBase.metadataCapabilityHint')" placement="top">
-                <t-icon name="info-circle" size="14px" class="metadata-capability-icon" />
-              </t-tooltip>
+              <GsTooltip :content="$t('knowledgeBase.metadataCapabilityHint')" side="top">
+                <AppIcon name="info-circle" :size="14" class="metadata-capability-icon" />
+              </GsTooltip>
               <span v-if="Object.keys(details.custom_metadata || {}).length" class="metadata-count">
                 {{ Object.keys(details.custom_metadata || {}).length }}/20
               </span>
             </h4>
-            <t-tooltip v-if="canEditContent && !metadataEditing" :content="$t('common.edit')" placement="top">
-              <t-button class="icon-action-btn" size="small" variant="text" shape="square" @click="startMetadataEdit">
-                <template #icon><t-icon name="edit" size="15px" /></template>
-              </t-button>
-            </t-tooltip>
+            <GsTooltip v-if="canEditContent && !metadataEditing" :content="$t('common.edit')" side="top">
+              <Button variant="ghost" size="icon-sm" @click="startMetadataEdit" class="icon-action-btn"><AppIcon name="edit" :size="15" />
+                
+              </Button>
+            </GsTooltip>
           </div>
 
           <div v-if="!metadataEditing" class="metadata-display">
@@ -1719,7 +1742,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
               </div>
             </div>
             <button v-else-if="canEditContent" type="button" class="metadata-empty-action" @click="startMetadataEdit">
-              <t-icon name="add" size="15px" />
+              <AppIcon name="add" :size="15" />
               <span>{{ $t('knowledgeBase.addMetadataField') }}</span>
             </button>
             <span v-else class="metadata-empty">{{ $t('knowledgeBase.noCustomMetadata') }}</span>
@@ -1727,31 +1750,29 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 
           <div v-else class="metadata-editor">
             <div v-for="row in metadataDraft" :key="row.id" class="metadata-editor-row">
-              <t-input v-model="row.key" class="metadata-key-input" :placeholder="$t('knowledgeBase.metadataKeyPlaceholder')" />
-              <t-select v-model="row.type" class="metadata-type-select" :options="metadataTypeOptions" />
-              <t-select v-if="row.type === 'boolean'" v-model="row.value" class="metadata-value-input"
+              <Input v-model="row.key" class="metadata-key-input" :placeholder="$t('knowledgeBase.metadataKeyPlaceholder')" />
+              <GsSelect v-model="row.type" class="metadata-type-select" :options="metadataTypeOptions" />
+              <GsSelect v-if="row.type === 'boolean'" v-model="row.value" class="metadata-value-input"
                 :options="[{ label: 'true', value: 'true' }, { label: 'false', value: 'false' }]" />
-              <t-input v-else-if="row.type !== 'null'" v-model="row.value" class="metadata-value-input"
-                :placeholder="$t('knowledgeBase.metadataValuePlaceholder')" />
+              <Input v-model="row.value" v-else-if="row.type !== 'null'" class="metadata-value-input" :placeholder="$t('knowledgeBase.metadataValuePlaceholder')" />
               <div v-else class="metadata-null-value">null</div>
-              <t-tooltip :content="$t('common.delete')" placement="top">
-                <t-button class="icon-action-btn metadata-remove-btn" size="small" variant="text" shape="square"
-                  @click="removeMetadataRow(row.id)">
-                  <template #icon><t-icon name="delete" size="15px" /></template>
-                </t-button>
-              </t-tooltip>
+              <GsTooltip :content="$t('common.delete')" side="top">
+                <Button variant="ghost" size="icon-sm" @click="removeMetadataRow(row.id)" class="icon-action-btn metadata-remove-btn"><AppIcon name="delete" :size="15" />
+                  
+                </Button>
+              </GsTooltip>
             </div>
             <button v-if="metadataDraft.length < 20" type="button" class="metadata-add-row" @click="addMetadataRow">
-              <t-icon name="add" size="15px" />
+              <AppIcon name="add" :size="15" />
               <span>{{ $t('knowledgeBase.addMetadataField') }}</span>
             </button>
             <div class="metadata-actions">
-              <t-button size="small" variant="outline" :disabled="metadataSaving" @click="metadataEditing = false; syncMetadataDraft()">
+              <Button variant="outline" size="sm" :disabled="metadataSaving" @click="metadataEditing = false; syncMetadataDraft()">
                 {{ $t('common.cancel') }}
-              </t-button>
-              <t-button size="small" theme="primary" :loading="metadataSaving" @click="saveMetadata">
+              </Button>
+              <Button size="sm" :disabled="metadataSaving" @click="saveMetadata"><Spinner v-if="metadataSaving" />
                 {{ $t('common.save') }}
-              </t-button>
+              </Button>
             </div>
           </div>
         </section>
@@ -1761,9 +1782,9 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
           <div class="url_link_box">
             <a :href="isValidURL(details.source) ? details.source : 'javascript:void(0)'"
               :target="isValidURL(details.source) ? '_blank' : undefined" class="url_link">
-              <t-icon name="link" size="14px" />
+              <AppIcon name="link" :size="14" />
               <span class="url_text">{{ details.source }}</span>
-              <t-icon name="jump" size="14px" class="jump-icon" />
+              <AppIcon name="jump" :size="14" class="jump-icon" />
             </a>
           </div>
         </section>
@@ -1773,35 +1794,32 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
             <div class="summary-section-heading">
               <h4 class="setting-drawer__section-title">{{ $t('knowledgeBase.documentSummary') }}</h4>
               <span v-if="details.description && summaryStatusRefreshing" class="summary-refreshing-indicator">
-                <t-loading size="small" />
+                <Spinner />
                 <span>{{ $t('knowledgeBase.generatingSummary') }}</span>
               </span>
             </div>
             <div v-if="canEditContent && !summaryEditing" class="summary-title-actions">
-              <t-tooltip v-if="canEditSummary" :content="$t('common.edit')" placement="top">
-                <t-button class="icon-action-btn" size="small" variant="text" shape="square"
-                  @click="startSummaryEdit">
-                  <template #icon><t-icon name="edit" size="15px" /></template>
-                </t-button>
-              </t-tooltip>
-              <t-tooltip :content="$t('knowledgeBase.regenerateSummary')" placement="top">
-                <t-button class="icon-action-btn" size="small" variant="text" shape="square"
-                  :loading="summaryRefreshing" @click="refreshSummary">
-                  <template #icon><t-icon name="refresh" size="15px" /></template>
-                </t-button>
-              </t-tooltip>
+              <GsTooltip v-if="canEditSummary" :content="$t('common.edit')" side="top">
+                <Button variant="ghost" size="icon-sm" @click="startSummaryEdit" class="icon-action-btn"><AppIcon name="edit" :size="15" />
+                  
+                </Button>
+              </GsTooltip>
+              <GsTooltip :content="$t('knowledgeBase.regenerateSummary')" side="top">
+                <Button variant="ghost" size="icon-sm" :disabled="summaryRefreshing" @click="refreshSummary" class="icon-action-btn"><Spinner v-if="summaryRefreshing" /><AppIcon v-else name="refresh" :size="15" />
+                  
+                </Button>
+              </GsTooltip>
             </div>
           </div>
           <div v-if="summaryEditing" class="summary_editor">
-            <t-textarea v-model="summaryDraft" :autosize="{ minRows: 4, maxRows: 10 }"
-              :placeholder="$t('knowledgeBase.noDocumentSummary')" />
+            <Textarea v-model="summaryDraft" rows="4" :placeholder="$t('knowledgeBase.noDocumentSummary')" class="max-h-[236px]" />
             <div class="summary_editor_actions">
-              <t-button size="small" variant="outline" :disabled="summarySaving" @click="cancelSummaryEdit">
+              <Button variant="outline" size="sm" :disabled="summarySaving" @click="cancelSummaryEdit">
                 {{ $t('common.cancel') }}
-              </t-button>
-              <t-button size="small" theme="primary" :loading="summarySaving" @click="saveSummary">
+              </Button>
+              <Button size="sm" :disabled="summarySaving" @click="saveSummary"><Spinner v-if="summarySaving" />
                 {{ $t('common.save') }}
-              </t-button>
+              </Button>
             </div>
           </div>
           <div v-else-if="details.description" class="summary_wrapper"
@@ -1812,21 +1830,21 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
             }}</div>
             <div v-if="(summaryOverflow && !summaryExpanded) || summaryExpanded" class="summary_fade"
               :class="{ 'summary_fade_expanded': summaryExpanded }">
-              <t-icon :name="summaryExpanded ? 'chevron-up' : 'chevron-down'" size="14px" class="summary_fade_icon" />
+              <AppIcon :name="summaryExpanded ? 'chevron-up' : 'chevron-down'" :size="14" class="summary_fade_icon" />
             </div>
           </div>
           <div v-else class="summary_loading">
             <template v-if="details.summary_status === 'pending' || details.summary_status === 'processing'">
-              <t-loading size="small" />
+              <Spinner />
               <span>{{ $t('knowledgeBase.generatingSummary') }}</span>
             </template>
             <template v-else>
-              <t-icon name="file-unknown" size="18px" />
+              <AppIcon name="file-unknown" :size="18" />
               <span>{{ $t('knowledgeBase.noDocumentSummary') }}</span>
-              <t-button v-if="canEditContent" size="small" variant="text" :loading="summaryRefreshing" @click="refreshSummary">
-                <template #icon><t-icon name="refresh" size="14px" /></template>
+              <Button variant="ghost" size="sm" :disabled="summaryRefreshing" v-if="canEditContent" @click="refreshSummary"><Spinner v-if="summaryRefreshing" /><AppIcon v-else name="refresh" :size="14" />
+                
                 {{ $t('knowledgeBase.generateSummary') }}
-              </t-button>
+              </Button>
             </template>
           </div>
         </section>
@@ -1840,28 +1858,25 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
               </span>
             </div>
             <div class="view-mode-buttons">
-              <t-button v-if="canPreview()" size="small" :variant="viewMode === 'preview' ? 'base' : 'outline'"
-                :theme="viewMode === 'preview' ? 'primary' : 'default'" @click="viewMode = 'preview'"
-                class="view-mode-btn">
+              <Button v-if="canPreview()" size="sm" :variant="viewMode === 'preview' ? 'default' : 'outline'"
+                :aria-pressed="viewMode === 'preview'" @click="viewMode = 'preview'" class="view-mode-btn">
                 {{ $t('preview.tab') }}
-              </t-button>
-              <t-button v-if="!canPreview()" size="small" :variant="viewMode === 'merged' ? 'base' : 'outline'"
-                :theme="viewMode === 'merged' ? 'primary' : 'default'" @click="viewMode = 'merged'"
-                class="view-mode-btn">
+              </Button>
+              <Button v-if="!canPreview()" size="sm" :variant="viewMode === 'merged' ? 'default' : 'outline'"
+                :aria-pressed="viewMode === 'merged'" @click="viewMode = 'merged'" class="view-mode-btn">
                 {{ $t('knowledgeBase.viewMerged') }}
-              </t-button>
-              <t-button size="small" :variant="viewMode === 'chunks' ? 'base' : 'outline'"
-                :theme="viewMode === 'chunks' ? 'primary' : 'default'" @click="viewMode = 'chunks'"
-                class="view-mode-btn">
+              </Button>
+              <Button size="sm" :variant="viewMode === 'chunks' ? 'default' : 'outline'"
+                :aria-pressed="viewMode === 'chunks'" @click="viewMode = 'chunks'" class="view-mode-btn">
                 {{ $t('knowledgeBase.viewChunks') }}
-              </t-button>
+              </Button>
             </div>
           </div>
 
           <!-- 音频播放器（音频文件时固定显示在内容区顶部） -->
           <div v-if="isAudioFile(details.file_type)" class="audio-player-section">
             <div v-if="audioLoading" class="audio-loading">
-              <t-loading size="small" />
+              <Spinner />
               <span>{{ $t('preview.audioLoading') }}</span>
             </div>
             <audio v-else-if="audioBlobUrl" controls class="audio-player" :src="audioBlobUrl">
@@ -1872,7 +1887,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
           <!-- 合并视图 -->
           <div v-if="viewMode === 'merged'">
             <div v-if="isChunkPageTransition" class="chunk-page-loading">
-              <t-loading size="small" />
+              <Spinner />
               <span>{{ $t('common.loading') }}</span>
             </div>
             <template v-else>
@@ -1884,7 +1899,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
           <!-- 分块视图 -->
           <div v-else-if="viewMode === 'chunks'">
             <div v-if="isChunkPageTransition" class="chunk-page-loading">
-              <t-loading size="small" />
+              <Spinner />
               <span>{{ $t('common.loading') }}</span>
             </div>
             <template v-else>
@@ -1898,53 +1913,41 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                     <span class="chunk-meta">{{ chunk.meta }}</span>
                   </div>
                   <div class="chunk-header-right">
-                    <t-tooltip v-if="chunk.original.index_status === 'failed' && canEditContent"
-                      :content="$t('knowledgeBase.retryIndex')" placement="top">
-                      <t-button class="icon-action-btn" size="small" theme="danger" variant="text" shape="square"
-                        @click="retryChunkIndex(chunk.original)">
-                        <template #icon><t-icon name="refresh" size="15px" /></template>
-                      </t-button>
-                    </t-tooltip>
-                    <t-popup v-if="chunk.hasParent" :visible="parentContextPopup === chunk.original.id"
-                      trigger="click" placement="bottom-right" :show-arrow="true" destroy-on-close
-                      :overlay-inner-style="{ padding: 0 }" overlay-class-name="chunk-context-popup-overlay"
-                      @visible-change="(visible: boolean) => setParentContextPopupVisible(chunk.original, index, visible)">
-                      <t-button class="icon-action-btn" :class="{ 'is-active': parentContextPopup === chunk.original.id }"
-                        size="small" variant="text" shape="square" :title="$t('knowledgeBase.viewParentContext')">
-                        <template #icon><t-icon name="git-branch" size="15px" /></template>
-                      </t-button>
-                      <template #content>
+                    <GsTooltip v-if="chunk.original.index_status === 'failed' && canEditContent" :content="$t('knowledgeBase.retryIndex')" side="top">
+                      <Button variant="ghost" size="icon-sm" @click="retryChunkIndex(chunk.original)" class="icon-action-btn text-destructive hover:text-destructive"><AppIcon name="refresh" :size="15" />
+                        
+                      </Button>
+                    </GsTooltip>
+                    <Popover v-if="chunk.hasParent" :open="parentContextPopup === chunk.original.id" @update:open="(visible: boolean) => setParentContextPopupVisible(chunk.original, index, visible)">
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :class="{ 'is-active': parentContextPopup === chunk.original.id }" :title="$t('knowledgeBase.viewParentContext')" class="icon-action-btn"><AppIcon name="git-branch" :size="15" />
+                        
+                      </Button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-0 chunk-context-popup-overlay">
                         <div class="chunk-context-popup" @click.stop>
                           <div class="chunk-popup-head">
                             <div class="chunk-popup-title">
-                              <t-icon name="git-branch" size="15px" />
+                              <AppIcon name="git-branch" :size="15" />
                               <span>{{ $t('knowledgeBase.viewParentContext') }}</span>
                             </div>
                           </div>
                           <div v-if="parentContextLoading.has(index)" class="chunk-popup-state">
-                            <t-loading size="small" />
+                            <Spinner />
                             <span>{{ $t('common.loading') }}</span>
                           </div>
                           <div v-else class="chunk-context-popup-body md-content"
                             v-html="processMarkdown(getParentContent(chunk.original))"></div>
                         </div>
-                      </template>
-                    </t-popup>
-                    <t-popup v-if="chunk.questions.length > 0 || canEditContent"
-                      :visible="questionPopupChunk === chunk.original.id" trigger="click" placement="bottom-right"
-                      :show-arrow="true" destroy-on-close :overlay-inner-style="{ padding: 0 }"
-                      overlay-class-name="chunk-questions-popup-overlay"
-                      @visible-change="(visible: boolean) => setQuestionPopupVisible(chunk.original, visible)">
-                      <t-button class="icon-action-btn chunk-question-entry"
-                        :class="{ 'is-active': questionPopupChunk === chunk.original.id }" size="small" variant="text"
-                        shape="square" :title="$t('knowledgeBase.generatedQuestions')">
-                        <template #icon><t-icon name="help-circle" size="15px" /></template>
-                      </t-button>
-                      <template #content>
+                      </PopoverContent>
+</Popover>
+                    <Popover v-if="chunk.questions.length > 0 || canEditContent" :open="questionPopupChunk === chunk.original.id" @update:open="(visible: boolean) => setQuestionPopupVisible(chunk.original, visible)">
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :class="{ 'is-active': questionPopupChunk === chunk.original.id }" :title="$t('knowledgeBase.generatedQuestions')" class="icon-action-btn chunk-question-entry"><AppIcon name="help-circle" :size="15" />
+                        
+                      </Button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-0 chunk-questions-popup-overlay">
                         <div class="chunk-questions-popup" @click.stop>
                           <div class="chunk-popup-head">
                             <div class="chunk-popup-title">
-                              <t-icon name="help-circle" size="15px" />
+                              <AppIcon name="help-circle" :size="15" />
                               <span>{{ $t('knowledgeBase.generatedQuestions') }}</span>
                               <span class="chunk-popup-count">{{ chunk.questions.length }}</span>
                               <span v-if="hasStaleGeneratedQuestions(chunk.original)" class="chunk-question-stale-hint">
@@ -1952,100 +1955,79 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                               </span>
                             </div>
                             <div v-if="canEditContent" class="chunk-popup-actions">
-                              <t-tooltip :content="$t('knowledgeBase.addGeneratedQuestion')" placement="top">
-                                <t-button class="icon-action-btn" size="small" variant="text" shape="square"
-                                  @click.stop="openQuestionComposer(chunk.original)">
-                                  <template #icon><t-icon name="add" size="15px" /></template>
-                                </t-button>
-                              </t-tooltip>
-                              <t-tooltip :content="$t('knowledgeBase.regenerateQuestions')" placement="top">
-                                <t-button class="icon-action-btn" size="small" variant="text" shape="square"
-                                  :loading="regeneratingQuestionChunk === chunk.original.id"
-                                  @click.stop="regenerateQuestions(chunk.original)">
-                                  <template #icon><t-icon name="refresh" size="15px" /></template>
-                                </t-button>
-                              </t-tooltip>
+                              <GsTooltip :content="$t('knowledgeBase.addGeneratedQuestion')" side="top">
+                                <Button variant="ghost" size="icon-sm" @click.stop="openQuestionComposer(chunk.original)" class="icon-action-btn"><AppIcon name="add" :size="15" />
+                                  
+                                </Button>
+                              </GsTooltip>
+                              <GsTooltip :content="$t('knowledgeBase.regenerateQuestions')" side="top">
+                                <Button variant="ghost" size="icon-sm" :disabled="regeneratingQuestionChunk === chunk.original.id" @click.stop="regenerateQuestions(chunk.original)" class="icon-action-btn"><Spinner v-if="regeneratingQuestionChunk === chunk.original.id" /><AppIcon v-else name="refresh" :size="15" />
+                                  
+                                </Button>
+                              </GsTooltip>
                             </div>
                           </div>
                           <div class="chunk-questions-popup-body">
                             <div v-if="canEditContent && questionComposerChunk === chunk.original.id" class="question-composer">
-                              <t-input v-model="questionDrafts[chunk.original.id]" autofocus
-                                :placeholder="$t('knowledgeBase.addGeneratedQuestion')" @enter="addQuestion(chunk.original)" />
-                              <t-tooltip :content="$t('common.cancel')" placement="top">
-                                <t-button class="icon-action-btn" size="small" variant="text" shape="square"
-                                  :disabled="savingQuestionChunk === chunk.original.id"
-                                  @click="closeQuestionComposer(chunk.original)">
-                                  <template #icon><t-icon name="close" size="14px" /></template>
-                                </t-button>
-                              </t-tooltip>
-                              <t-button size="small" theme="primary" :loading="savingQuestionChunk === chunk.original.id"
-                                :disabled="!(questionDrafts[chunk.original.id] || '').trim()" @click="addQuestion(chunk.original)">
+                              <Input v-model="questionDrafts[chunk.original.id]" autofocus :placeholder="$t('knowledgeBase.addGeneratedQuestion')" @keydown.enter="addQuestion(chunk.original)" />
+                              <GsTooltip :content="$t('common.cancel')" side="top">
+                                <Button variant="ghost" size="icon-sm" :disabled="savingQuestionChunk === chunk.original.id" @click="closeQuestionComposer(chunk.original)" class="icon-action-btn"><AppIcon name="close" :size="14" />
+                                  
+                                </Button>
+                              </GsTooltip>
+                              <Button size="sm" :disabled="(!(questionDrafts[chunk.original.id] || '').trim()) || (savingQuestionChunk === chunk.original.id)" @click="addQuestion(chunk.original)"><Spinner v-if="savingQuestionChunk === chunk.original.id" />
                                 {{ $t('common.add') }}
-                              </t-button>
+                              </Button>
                             </div>
                             <div v-if="chunk.questions.length" class="questions-list">
                               <div v-for="question in chunk.questions" :key="question.id" class="question-item">
-                                <span class="question-leading-icon"><t-icon name="help-circle" size="14px" /></span>
+                                <span class="question-leading-icon"><AppIcon name="help-circle" :size="14" /></span>
                                 <div v-if="editingQuestionKey === `${chunk.original.id}:${question.id}`" class="question-inline-editor">
-                                  <t-input v-model="questionEditDraft" autofocus
-                                    @enter="saveQuestionEdit(chunk.original, question)" />
-                                  <t-button size="small" variant="text" @click="cancelQuestionEdit">{{ $t('common.cancel') }}</t-button>
-                                  <t-button size="small" theme="primary"
-                                    :loading="savingQuestionKey === `${chunk.original.id}:${question.id}`"
-                                    @click="saveQuestionEdit(chunk.original, question)">{{ $t('common.save') }}</t-button>
+                                  <Input v-model="questionEditDraft" autofocus @keydown.enter="saveQuestionEdit(chunk.original, question)" />
+                                  <Button variant="ghost" size="sm" @click="cancelQuestionEdit">{{ $t('common.cancel') }}</Button>
+                                  <Button size="sm" :disabled="savingQuestionKey === `${chunk.original.id}:${question.id}`" @click="saveQuestionEdit(chunk.original, question)"><Spinner v-if="savingQuestionKey === `${chunk.original.id}:${question.id}`" />{{ $t('common.save') }}</Button>
                                 </div>
                                 <template v-else>
                                   <span class="question-text">{{ question.question }}</span>
                                   <div class="question-actions">
-                                    <t-tooltip v-if="canEditContent && !question.id.startsWith('legacy-')"
-                                      :content="$t('common.edit')" placement="top">
-                                      <t-button class="icon-action-btn" theme="default" variant="text" shape="square"
-                                        size="small" @click.stop="startQuestionEdit(chunk.original, question)">
-                                        <template #icon><t-icon name="edit" size="14px" /></template>
-                                      </t-button>
-                                    </t-tooltip>
-                                    <t-popconfirm v-if="canDeleteGeneratedQuestion && !question.id.startsWith('legacy-')"
-                                      theme="warning" :content="$t('knowledgeBase.confirmDeleteQuestion')"
-                                      :confirm-btn="{ content: $t('common.delete'), theme: 'danger' }"
-                                      @confirm="handleDeleteQuestion(chunk.original, index, question)">
-                                      <t-button class="icon-action-btn delete-question-btn" theme="default" variant="text"
-                                        shape="square" size="small" :loading="isDeleting(index, question.id)">
-                                        <template #icon><t-icon name="delete" size="14px" /></template>
-                                      </t-button>
-                                    </t-popconfirm>
+                                    <GsTooltip v-if="canEditContent && !question.id.startsWith('legacy-')" :content="$t('common.edit')" side="top">
+                                      <Button variant="ghost" size="icon-sm" @click.stop="startQuestionEdit(chunk.original, question)" class="icon-action-btn"><AppIcon name="edit" :size="14" />
+                                        
+                                      </Button>
+                                    </GsTooltip>
+                                    <GsConfirm v-if="canDeleteGeneratedQuestion && !question.id.startsWith('legacy-')" :content="$t('knowledgeBase.confirmDeleteQuestion')" @confirm="handleDeleteQuestion(chunk.original, index, question)" :confirm-text="$t('common.delete')" destructive>
+                                      <Button variant="ghost" size="icon-sm" :disabled="isDeleting(index, question.id)" class="icon-action-btn delete-question-btn"><Spinner v-if="isDeleting(index, question.id)" /><AppIcon v-else name="delete" :size="14" />
+                                        
+                                      </Button>
+                                    </GsConfirm>
                                   </div>
                                 </template>
                               </div>
                             </div>
                             <div v-else-if="questionComposerChunk !== chunk.original.id" class="questions-empty">
-                              <t-icon name="chat-bubble-help" size="20px" />
+                              <AppIcon name="chat-bubble-help" :size="20" />
                               <span>{{ $t('knowledgeBase.noGeneratedQuestions') }}</span>
                             </div>
                           </div>
                         </div>
-                      </template>
-                    </t-popup>
+                      </PopoverContent>
+</Popover>
                     <template v-if="canEditContent">
-                      <t-tooltip :content="$t('common.edit')" placement="top">
-                        <t-button class="icon-action-btn" :class="{ 'is-active': editingChunkId === chunk.original.id }"
-                          size="small" variant="text" shape="square" @click="startChunkEdit(chunk.original)">
-                          <template #icon><t-icon name="edit" size="15px" /></template>
-                        </t-button>
-                      </t-tooltip>
-                      <t-popup :visible="chunkHistoryPopup === chunk.original.id" trigger="click" placement="bottom-right"
-                        :show-arrow="true" destroy-on-close :overlay-inner-style="{ padding: 0 }"
-                        overlay-class-name="chunk-history-popup-overlay"
-                        @visible-change="(visible: boolean) => setChunkHistoryPopupVisible(chunk.original, visible)">
-                        <t-button class="icon-action-btn" :class="{ 'is-active': chunkHistoryPopup === chunk.original.id }"
-                          size="small" variant="text" shape="square" :title="$t('knowledgeBase.chunkHistory')">
-                          <template #icon><t-icon name="history" size="15px" /></template>
-                        </t-button>
-                        <template #content>
+                      <GsTooltip :content="$t('common.edit')" side="top">
+                        <Button variant="ghost" size="icon-sm" :class="{ 'is-active': editingChunkId === chunk.original.id }" @click="startChunkEdit(chunk.original)" class="icon-action-btn"><AppIcon name="edit" :size="15" />
+                          
+                        </Button>
+                      </GsTooltip>
+                      <Popover :open="chunkHistoryPopup === chunk.original.id" @update:open="(visible: boolean) => setChunkHistoryPopupVisible(chunk.original, visible)">
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :class="{ 'is-active': chunkHistoryPopup === chunk.original.id }" :title="$t('knowledgeBase.chunkHistory')" class="icon-action-btn"><AppIcon name="history" :size="15" />
+                          
+                        </Button></PopoverTrigger>
+<PopoverContent align="end" class="gs-ui w-auto p-0 chunk-history-popup-overlay">
                           <div class="chunk-history-popup" @click.stop>
                             <div class="chunk-history-popup-head">
                               <div>
                                 <div class="chunk-history-popup-title">
-                                  <t-icon name="history" size="15px" />
+                                  <AppIcon name="history" :size="15" />
                                   <span>{{ $t('knowledgeBase.chunkHistory') }}</span>
                                 </div>
                                 <div class="chunk-history-current">
@@ -2063,7 +2045,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                               </div>
                             </div>
                             <div v-if="chunkHistoryLoading === chunk.original.id" class="chunk-history-popup-state">
-                              <t-loading size="small" />
+                              <Spinner />
                               <span>{{ $t('common.loading') }}</span>
                             </div>
                             <div v-else-if="!(chunkHistories[chunk.original.id] || []).length" class="chunk-history-popup-state">
@@ -2078,11 +2060,11 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                                   <span class="chunk-history-version">v{{ revision.revision }}</span>
                                   <span class="chunk-history-time">{{ new Date(revision.edited_at).toLocaleString() }}</span>
                                   <span v-if="revisionStatusChanged(chunk.original, revisionIndex)" class="chunk-history-status-change">
-                                    <t-icon :name="revision.is_enabled ? 'play-circle' : 'stop-circle'" size="13px" />
+                                    <AppIcon :name="revision.is_enabled ? 'play-circle' : 'stop-circle'" :size="13" />
                                     {{ revision.is_enabled ? $t('knowledgeBase.enabledStatus') : $t('knowledgeBase.disabledStatus') }}
                                   </span>
-                                  <t-icon :name="selectedChunkRevision[chunk.original.id] === revision.revision ? 'chevron-up' : 'chevron-down'"
-                                    size="14px" class="chunk-history-row-chevron" />
+                                  <AppIcon :name="selectedChunkRevision[chunk.original.id] === revision.revision ? 'chevron-up' : 'chevron-down'"
+                                    :size="14" class="chunk-history-row-chevron" />
                                 </button>
                                 <div v-if="selectedChunkRevision[chunk.original.id] === revision.revision" class="chunk-history-diff">
                                   <div class="chunk-history-diff-head">
@@ -2090,15 +2072,11 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                                       revision: revision.revision,
                                       current: chunk.original.content_revision || 0,
                                     }) }}</span>
-                                    <t-popconfirm theme="warning"
-                                      :content="$t('knowledgeBase.revertRevisionConfirm', { revision: revision.revision })"
-                                      @confirm="revertChunk(chunk.original, revision.revision)">
-                                      <t-button class="icon-action-btn" size="small" variant="text" shape="square"
-                                        :title="$t('knowledgeBase.revertRevision')"
-                                        :loading="revertingRevision === `${chunk.original.id}:${revision.revision}`">
-                                        <template #icon><t-icon name="rollback" size="14px" /></template>
-                                      </t-button>
-                                    </t-popconfirm>
+                                    <GsConfirm :content="$t('knowledgeBase.revertRevisionConfirm', { revision: revision.revision })" @confirm="revertChunk(chunk.original, revision.revision)">
+                                      <Button variant="ghost" size="icon-sm" :disabled="revertingRevision === `${chunk.original.id}:${revision.revision}`" :title="$t('knowledgeBase.revertRevision')" class="icon-action-btn"><Spinner v-if="revertingRevision === `${chunk.original.id}:${revision.revision}`" /><AppIcon v-else name="rollback" :size="14" />
+                                        
+                                      </Button>
+                                    </GsConfirm>
                                   </div>
                                   <div v-if="!compactChunkDiff(chunk.original).length" class="chunk-history-no-diff">
                                     {{ $t('knowledgeBase.noContentChanges') }}
@@ -2111,31 +2089,24 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                               </div>
                             </div>
                           </div>
-                        </template>
-                      </t-popup>
+                        </PopoverContent>
+</Popover>
                       <span class="chunk-toolbar-divider" />
-                      <t-tooltip
-                        :content="chunk.original.is_enabled ? $t('knowledgeBase.disableChunk') : $t('knowledgeBase.enableChunk')"
-                        placement="top">
-                        <t-switch :key="`${chunk.original.id}-${chunk.original.is_enabled}`" size="small"
-                          :value="chunk.original.is_enabled" :loading="chunkStatusLoading === chunk.original.id"
-                          :disabled="chunkStatusLoading === chunk.original.id"
-                          @change="(value: boolean) => toggleChunkEnabled(chunk.original, value)" />
-                      </t-tooltip>
+                      <GsTooltip :content="chunk.original.is_enabled ? $t('knowledgeBase.disableChunk') : $t('knowledgeBase.enableChunk')" side="top">
+                        <Switch :model-value="chunk.original.is_enabled" :key="`${chunk.original.id}-${chunk.original.is_enabled}`" :disabled="chunkStatusLoading === chunk.original.id" @update:model-value="(value: boolean) => toggleChunkEnabled(chunk.original, value)" />
+                      </GsTooltip>
                     </template>
                   </div>
                 </div>
                 <div v-if="editingChunkId === chunk.original.id" class="chunk-editor">
                   <div class="chunk-editor-label">
-                    <t-icon name="edit" size="14px" />
+                    <AppIcon name="edit" :size="14" />
                     <span>{{ $t('knowledgeBase.editChunkContent') }}</span>
                   </div>
-                  <t-textarea v-model="chunkDraft" :autosize="{ minRows: 6, maxRows: 20 }" autofocus />
+                  <Textarea v-model="chunkDraft" rows="6" autofocus class="max-h-[456px]" />
                   <div class="chunk-editor-actions">
-                    <t-button size="small" variant="outline" :disabled="savingChunkId === chunk.original.id"
-                      @click="editingChunkId = ''">{{ $t('common.cancel') }}</t-button>
-                    <t-button size="small" theme="primary" :loading="savingChunkId === chunk.original.id"
-                      @click="saveChunkEdit(chunk.original)">{{ $t('common.save') }}</t-button>
+                    <Button variant="outline" size="sm" :disabled="savingChunkId === chunk.original.id" @click="editingChunkId = ''">{{ $t('common.cancel') }}</Button>
+                    <Button size="sm" :disabled="savingChunkId === chunk.original.id" @click="saveChunkEdit(chunk.original)"><Spinner v-if="savingChunkId === chunk.original.id" />{{ $t('common.save') }}</Button>
                   </div>
                 </div>
                 <div v-else class="md-content" :class="{ 'chunk-disabled': !chunk.original.is_enabled }" v-html="chunk.processedContent"></div>
@@ -2148,9 +2119,8 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
           <!-- 文档预览视图 -->
           <div v-if="(viewMode === 'merged' || viewMode === 'chunks') && details.total > CHUNK_PAGE_SIZE"
             class="chunk-pagination">
-            <t-pagination v-model="chunkPage" :total="details.total" :page-size="CHUNK_PAGE_SIZE" size="small"
-              show-jumper show-page-number :show-page-size="false" :disabled="details.chunkLoading"
-              @change="handleChunkPageChange" />
+            <GsPagination v-model:page="chunkPage" :total="details.total" :page-size="CHUNK_PAGE_SIZE"
+              :disabled="details.chunkLoading" @change="(p: number) => handleChunkPageChange({ current: p })" />
           </div>
 
           <div v-else-if="viewMode === 'preview'">
@@ -2160,7 +2130,9 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
         </section>
       </div>
 
-    </t-drawer>
+      </div>
+      </SheetContent>
+    </Sheet>
   </div>
 </template>
 <style scoped lang="less">
@@ -2211,12 +2183,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   }
 }
 
-/* Drawer widths are now driven by the `:size` prop on each <t-drawer>
-   (see mainDrawerSize / timelineDrawerSize in <script>). CSS rules with
-   !important were removed because they fought each other across the
-   scoped/non-scoped boundary and had no clean specificity ordering in
-   dev mode (Vite injects scoped <style> tags later than non-scoped,
-   inverting prod). Inline width via the prop is unambiguous. */
+/* Largeur des tiroirs : style inline (width en px) sur chaque SheetContent, réglable avec la poignée. */
 
 // 代码块样式
 :deep(.code-block-wrapper) {
@@ -2257,9 +2224,6 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   }
 }
 
-:deep(.t-drawer__header) {
-  font-weight: normal;
-}
 
 .doc-drawer-header {
   display: flex;
@@ -2593,14 +2557,6 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 .kp-drawer-shell> :deep(.kp-timeline) {
   width: 100%;
   height: 100%;
-}
-
-:deep(.kp-secondary-drawer .t-drawer__body) {
-  padding: 0 !important;
-}
-
-:deep(.kp-secondary-drawer .t-drawer__content) {
-  background: var(--td-bg-color-container);
 }
 
 // 文档摘要区域
@@ -3248,21 +3204,15 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 }
 </style>
 
-<!-- Non-scoped padding/background overrides for the secondary drawer.
-     Width is now controlled via the :size prop on <t-drawer> (see
-     timelineDrawerSize in <script>) — that puts width on element.style
-     rather than fighting !important CSS rules. We only keep these
-     non-scoped rules because TDesign's default body padding and
-     content background need to be flushed for the timeline to fill
-     edge-to-edge. -->
+<!-- Styles non scopés : les tiroirs et leurs poignées sont téléportés sous <body>. -->
 <style lang="less">
-.t-drawer.doc-main-drawer {
-  .t-drawer__header {
+.doc-main-drawer {
+  .doc-main-drawer__header {
     padding: 14px 18px;
     border-bottom: 1px solid var(--td-component-stroke);
   }
 
-  .t-drawer__body {
+  .doc-main-drawer__body {
     padding: 16px 18px;
   }
 }
@@ -3278,7 +3228,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   // Its inline right is the drawer width; a docked assistant panel adds to it.
   margin-right: var(--assistant-dock-width, 0px);
   cursor: col-resize;
-  z-index: 2001;
+  z-index: 3001;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3299,7 +3249,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 }
 
 /* 拖拽过程中关闭宽度过渡，避免跟手卡顿 */
-.t-drawer.doc-main-drawer--resizing .t-drawer__content {
+.doc-main-drawer--resizing {
   transition: none !important;
 }
 
@@ -3314,7 +3264,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   // Its inline right is the drawer width; a docked assistant panel adds to it.
   margin-right: var(--assistant-dock-width, 0px);
   cursor: col-resize;
-  z-index: 2101;
+  z-index: 3002;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3334,21 +3284,17 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   background: var(--td-brand-color);
 }
 
-.t-drawer.kp-secondary-drawer--resizing .trace-drawer-resize-line,
-body:has(.t-drawer.kp-secondary-drawer--resizing) .trace-drawer-resize-line {
+.kp-secondary-drawer--resizing .trace-drawer-resize-line,
+body:has(.kp-secondary-drawer--resizing) .trace-drawer-resize-line {
   opacity: 1;
   background: var(--td-brand-color);
 }
 
-.t-drawer.kp-secondary-drawer .t-drawer__body {
-  padding: 0 !important;
-}
-
-.t-drawer.kp-secondary-drawer .t-drawer__content {
+.kp-secondary-drawer {
   background: var(--td-bg-color-container);
 }
 
-.t-drawer.kp-secondary-drawer--resizing .t-drawer__content {
+.kp-secondary-drawer--resizing {
   transition: none !important;
 }
 </style>

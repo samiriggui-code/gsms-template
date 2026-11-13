@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
+import { SearchIcon, XIcon } from '@lucide/vue'
+import AppIcon from '@/components/gs/AppIcon.vue'
+import { Checkbox } from '@/components/ui/checkbox'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Spinner } from '@/components/ui/spinner'
 import { listKnowledgeFiles } from '@/api/knowledge-base'
 
 // GallerySourcePicker is the "filter by source document" panel of the image
@@ -135,7 +140,7 @@ function onKeywordChange(value: string) {
 
 function commit(next: Set<string>): boolean {
   if (next.size > SAFE_HITS) {
-    MessagePlugin.warning(t(`${NS}.sourceFilterTooMany`))
+    toast.warning(t(`${NS}.sourceFilterTooMany`))
     return false
   }
   emit('update:selected', Array.from(next))
@@ -204,7 +209,7 @@ function formatTime(raw: string): string {
 </script>
 
 <template>
-  <section class="gsp-panel" :aria-label="t(`${NS}.sourceFilterTitle`)">
+  <section class="gs-ui gsp-panel" :aria-label="t(`${NS}.sourceFilterTitle`)">
     <header class="gsp-panel__header">
       <strong>{{ t(`${NS}.sourceFilterTitle`) }}</strong>
       <button type="button" :disabled="!props.selected.length" @click="onClear">
@@ -213,19 +218,23 @@ function formatTime(raw: string): string {
     </header>
     <div class="gsp-panel__hint">{{ t(`${NS}.sourceFilterSubtitle`) }}</div>
 
-    <t-input
-      :value="keyword"
-      clearable
-      :placeholder="t(`${NS}.sourceFilterSearch`)"
-      :aria-label="t(`${NS}.sourceFilterSearch`)"
-      class="gsp-search"
-      @change="(v: string) => onKeywordChange(String(v ?? ''))"
-    >
-      <template #prefix-icon><t-icon name="search" size="16px" /></template>
-    </t-input>
+    <InputGroup class="gsp-search">
+      <InputGroupAddon><SearchIcon class="size-4" /></InputGroupAddon>
+      <InputGroupInput
+        :model-value="keyword"
+        :placeholder="t(`${NS}.sourceFilterSearch`)"
+        :aria-label="t(`${NS}.sourceFilterSearch`)"
+        @update:model-value="(v: string | number) => onKeywordChange(String(v ?? ''))"
+      />
+      <InputGroupAddon v-if="keyword" align="inline-end">
+        <InputGroupButton size="icon-xs" :aria-label="t('common.clear')" @click="onKeywordChange('')">
+          <XIcon />
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
 
     <div v-if="overflown" class="gsp-overflow-hint" role="status">
-      <t-icon name="info-circle" size="14px" />
+      <AppIcon name="info-circle" :size="14" />
       <span>
         {{
           keyword.trim()
@@ -236,15 +245,14 @@ function formatTime(raw: string): string {
     </div>
 
     <div class="gsp-bar">
-      <t-checkbox
-        :checked="loadedAllSelected"
-        :indeterminate="loadedSomeSelected && !loadedAllSelected"
-        :disabled="!canSelectAll || bulkLoading"
-        :title="canSelectAll ? t(`${NS}.sourceFilterSelectAll`) : undefined"
-        @change="onToggleAll"
-      >
+      <label class="gsp-bar__all" :title="canSelectAll ? t(`${NS}.sourceFilterSelectAll`) : undefined">
+        <Checkbox
+          :model-value="loadedAllSelected ? true : (loadedSomeSelected ? 'indeterminate' : false)"
+          :disabled="!canSelectAll || bulkLoading"
+          @update:model-value="onToggleAll"
+        />
         {{ t('common.selectAll') }}
-      </t-checkbox>
+      </label>
       <span class="gsp-bar__count">{{ t(`${NS}.sourceFilterSelected`, { count: props.selected.length }) }}</span>
     </div>
 
@@ -258,16 +266,17 @@ function formatTime(raw: string): string {
         @click="toggle(d.id, !selectedSet.has(d.id))"
       >
         <span class="gsp-item__check" @click.stop>
-          <t-checkbox
-            :checked="selectedSet.has(d.id)"
-            @change="(checked: boolean) => toggle(d.id, checked)"
+          <Checkbox
+            :model-value="selectedSet.has(d.id)"
+            :aria-label="d.file_name"
+            @update:model-value="(checked) => toggle(d.id, checked === true)"
           />
         </span>
         <span class="gsp-item__name">{{ d.file_name }}</span>
         <span class="gsp-item__time">{{ formatDate(d.created_at) }}</span>
       </div>
       <div v-if="loading || bulkLoading" class="gsp-list__status">
-        <t-loading size="small" />
+        <Spinner />
       </div>
       <div v-else-if="!docs.length" class="gsp-list__status">
         {{ t(`${NS}.sourceFilterEmpty`) }}
@@ -320,12 +329,6 @@ function formatTime(raw: string): string {
   }
 }
 
-.gsp-search :deep(.t-input) {
-  border-color: var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  font-size: var(--app-text-md);
-}
-
 .gsp-overflow-hint {
   display: flex;
   align-items: flex-start;
@@ -335,10 +338,18 @@ function formatTime(raw: string): string {
   font-size: var(--app-text-xs);
   line-height: 17px;
 
-  .t-icon {
+  svg {
     flex-shrink: 0;
     margin-top: 2px;
   }
+}
+
+.gsp-bar__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: var(--app-text-md);
 }
 
 .gsp-bar {
