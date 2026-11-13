@@ -76,4 +76,15 @@ const onTab = (value: string | number) => {
   max-width: 1200px;
   padding-top: 16px;
 }
+
+// 390 px : marges réduites, comme les autres pages du back-office.
+@media (max-width: 720px) {
+  .pilotage-page {
+    padding: 16px 16px 24px;
+  }
+
+  .pilotage-page__header h2 {
+    font-size: var(--app-text-2xl);
+  }
+}
 </style>
