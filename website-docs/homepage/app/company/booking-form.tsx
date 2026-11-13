@@ -2,7 +2,9 @@
 
 import { FormEvent, useState } from "react";
 import { API_URL, company, POLES } from "./data";
-import s from "../home.module.css";
+import { Button } from "@/components/ui/button";
+import { Input, Label, NativeSelect, Textarea } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type Mode = "appointment" | "quote" | "question";
 
@@ -64,47 +66,52 @@ export function BookingForm() {
   }
 
   return (
-    <form className={s.bookingForm} onSubmit={onSubmit}>
-      <div className={s.bookingTabs} role="tablist" aria-label="Type de demande">
+    <form className="grid gap-5" onSubmit={onSubmit}>
+      <div className="inline-flex w-full rounded-lg bg-muted p-1 sm:w-fit" role="tablist" aria-label="Type de demande">
         {(Object.keys(t.tabs) as Mode[]).map(m => (
           <button
             key={m}
             type="button"
             role="tab"
             aria-selected={mode === m}
-            className={mode === m ? s.bookingTabActive : s.bookingTab}
+            className={cn(
+              "flex-1 rounded-md px-4 py-1.5 text-sm font-medium transition-colors sm:flex-none",
+              mode === m ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
             onClick={() => { setMode(m); setStatus("idle"); setError(""); }}
           >
             {t.tabs[m]}
           </button>
         ))}
       </div>
-      <label>{t.fields.name}<input name="name" required autoComplete="name" /></label>
-      <label>{t.fields.email}<input name="email" type="email" required autoComplete="email" /></label>
-      <label>{t.fields.pole}
-        <select name="pole" defaultValue="">
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Label>{t.fields.name}<Input name="name" required autoComplete="name" /></Label>
+        <Label>{t.fields.email}<Input name="email" type="email" required autoComplete="email" /></Label>
+      </div>
+      <Label>{t.fields.pole}
+        <NativeSelect name="pole" defaultValue="">
           <option value="">{t.fields.poleAny}</option>
           {POLES.map(p => <option key={p.slug} value={p.slug}>{p.name}</option>)}
-        </select>
-      </label>
+        </NativeSelect>
+      </Label>
       {mode === "appointment" && (
-        <>
-          <label>{t.fields.date}<input name="date" type="date" required min={isoDate(0)} defaultValue={isoDate(1)} /></label>
-          <label>{t.fields.time}<input name="time" type="time" required defaultValue="10:00" /></label>
-          <label>{t.fields.duration}
-            <select name="duration" defaultValue="60">
+        <div className="grid gap-5 sm:grid-cols-3">
+          <Label>{t.fields.date}<Input name="date" type="date" required min={isoDate(0)} defaultValue={isoDate(1)} /></Label>
+          <Label>{t.fields.time}<Input name="time" type="time" required defaultValue="10:00" /></Label>
+          <Label>{t.fields.duration}
+            <NativeSelect name="duration" defaultValue="60">
               {Object.entries(t.durations).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-          </label>
-        </>
+            </NativeSelect>
+          </Label>
+        </div>
       )}
-      <label>{t.fields.subject}<input name="subject" required /></label>
-      <label>{t.fields.message}<textarea name="message" rows={4} /></label>
-      <button className={s.primary} type="submit" disabled={status === "sending"}>
+      <Label>{t.fields.subject}<Input name="subject" required /></Label>
+      <Label>{t.fields.message}<Textarea name="message" rows={4} /></Label>
+      <Button type="submit" size="lg" className="w-full sm:w-fit" disabled={status === "sending"}>
         {status === "sending" ? t.sending : t.submit[mode]}
-      </button>
-      {status === "done" && <p className={s.bookingSuccess} role="status">{t.success}</p>}
-      {status === "error" && <p className={s.bookingError} role="alert">{error || t.errorGeneric}</p>}
+      </Button>
+      {status === "done" && <p className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-700 dark:text-emerald-300" role="status">{t.success}</p>}
+      {status === "error" && <p className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive" role="alert">{error || t.errorGeneric}</p>}
     </form>
   );
 }

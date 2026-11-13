@@ -1,44 +1,46 @@
 /* Shared by the product homepage and VitePress documentation. */
 :root {
   color-scheme: light;
-  --wk-ink: #101f38;
-  --wk-ink-deep: #0a1526;
-  --wk-ink-soft: #40536f;
-  --wk-ink-mute: #6d7d94;
+  --wk-ink: #0b1220;
+  --wk-ink-deep: #060b16;
+  --wk-ink-soft: #475569;
+  --wk-ink-mute: #64748b;
   --wk-gold: #0051ff;
   --wk-gold-light: #00c3ff;
-  --wk-paper: #fdfcfa;
-  --wk-paper-2: #f5f3ee;
-  --wk-paper-3: #edeae2;
-  --wk-rule: rgba(16, 31, 56, .12);
-  --wk-rule-soft: rgba(16, 31, 56, .07);
+  --wk-paper: #ffffff;
+  --wk-paper-2: #f6f8fb;
+  --wk-paper-3: #eef2f7;
+  --wk-rule: rgba(15, 23, 42, .10);
+  --wk-rule-soft: rgba(15, 23, 42, .06);
   --wk-surface: #fff;
-  --wk-header: rgba(253, 252, 250, .96);
-  --wk-button-hover: #24395a;
+  --wk-header: rgba(255, 255, 255, .82);
+  --wk-button-hover: #1e293b;
   --wk-accent-text: #0051ff;
-  --wk-accent-border: rgba(0, 81, 255, 0.28);
+  --wk-accent-border: rgba(0, 81, 255, 0.25);
   --wk-logo-ground: #fff;
-  --wk-font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Source Han Sans SC", "Noto Sans CJK SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --wk-font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", "Source Han Serif SC", "Noto Serif CJK SC", "STSong", serif;
+  --wk-radius: 0.75rem;
+  --wk-font-sans: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --wk-font-display: var(--font-montserrat, "Montserrat"), var(--wk-font-sans);
+  --wk-font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --wk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 html.dark {
   color-scheme: dark;
-  --wk-ink: #e6ecf5;
-  --wk-ink-soft: #a9b6c9;
-  --wk-ink-mute: #9aaac0;
-  --wk-gold: #00c3ff;
-  --wk-gold-light: #00ffff;
-  --wk-paper: #0b1220;
-  --wk-paper-2: #101a2b;
-  --wk-paper-3: #16233a;
-  --wk-rule: rgba(190, 208, 232, .14);
-  --wk-rule-soft: rgba(190, 208, 232, .08);
-  --wk-surface: #101a2b;
-  --wk-header: rgba(11, 18, 32, .96);
-  --wk-button-hover: #c3d0e2;
-  --wk-accent-text: #00c3ff;
-  --wk-accent-border: rgba(0, 195, 255, 0.35);
+  --wk-ink: #e8edf5;
+  --wk-ink-soft: #a3b1c6;
+  --wk-ink-mute: #8796ad;
+  --wk-gold: #3b82ff;
+  --wk-gold-light: #00c3ff;
+  --wk-paper: #070c17;
+  --wk-paper-2: #0d1524;
+  --wk-paper-3: #141f33;
+  --wk-rule: rgba(190, 208, 232, .12);
+  --wk-rule-soft: rgba(190, 208, 232, .07);
+  --wk-surface: #0d1524;
+  --wk-header: rgba(7, 12, 23, .8);
+  --wk-button-hover: #cbd5e1;
+  --wk-accent-text: #5b9bff;
+  --wk-accent-border: rgba(59, 130, 255, 0.35);
 }
 
 /* Original README artwork, copied byte-for-byte. Only blank outer canvas is

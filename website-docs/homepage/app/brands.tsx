@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Icon } from "./ui";
+import { iconFor } from "@/components/site/icons";
 import { homeAssets } from "../../shared/header";
 
 type Integration = { name: string; logo: string } | { name: string; icon: string };
@@ -36,7 +36,7 @@ export function IntegrationMark({ item }: { item: Integration }) {
   return <>
     {"logo" in item
       ? <Image src={`${homeAssets}/brands/${item.logo}`} alt="" aria-hidden="true" width={22} height={22} />
-      : <Icon name={item.icon} />}
+      : (() => { const ItemIcon = iconFor(item.icon); return <ItemIcon aria-hidden="true" />; })()}
     {item.name}
   </>;
 }

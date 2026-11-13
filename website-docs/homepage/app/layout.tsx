@@ -1,19 +1,18 @@
 import type { Metadata } from "next";
-import { Almarai, Montserrat } from "next/font/google";
+import { Inter, Montserrat } from "next/font/google";
 import "./globals.css";
 import { themeInitializationScript } from "./theme";
 import { SiteChat } from "./site-chat";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
-  weight: ["600", "700"],
+  weight: ["600", "700", "800"],
   variable: "--font-montserrat",
   display: "swap",
 });
-const almarai = Almarai({
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["300", "400", "700"],
-  variable: "--font-almarai",
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -30,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`h-full antialiased ${montserrat.variable} ${almarai.variable}`} suppressHydrationWarning>
+    <html lang="fr" className={`h-full antialiased ${montserrat.variable} ${inter.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeInitializationScript }} /></head>
       <body className="min-h-full flex flex-col">{children}<SiteChat /></body>
     </html>

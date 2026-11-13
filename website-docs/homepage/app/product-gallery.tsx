@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Icon } from "./ui";
+import { ArrowRight, ExternalLink, Github } from "lucide-react";
+import { iconFor } from "@/components/site/icons";
+import { cn } from "@/lib/utils";
 import { homeAssets } from "../../shared/header";
-import s from "./home.module.css";
 
 export type GalleryShot = { label?: string; icon?: string; image: string; alt: string; available: boolean };
 export type GallerySlide = {
@@ -26,7 +27,7 @@ const STEP_MS = 4000;
 const AUTO_ROUNDS = 2;
 
 /** Feature descriptions beside a shared screenshot; each item switches its corresponding view. */
-export function ProductGallery({ id, label, slides, layout = "sidebar" }: { id: string; label: string; slides: GallerySlide[]; layout?: "sidebar" | "compact" }) {
+export function ProductGallery({ id, label, slides }: { id: string; label: string; slides: GallerySlide[] }) {
   const root = useRef<HTMLDivElement>(null);
   const [item, setItem] = useState(0);
   const [shot, setShot] = useState(0);
@@ -71,49 +72,56 @@ export function ProductGallery({ id, label, slides, layout = "sidebar" }: { id: 
     setShot(view);
   }
 
-  return <div id={id} ref={root} className={`${s.showcase} ${layout === "compact" ? s.showcaseCompact : ""}`} data-layout={layout} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-    <div className={s.showcaseList} aria-label={`Fonctionnalités ${label}`}>
-      {slides.map((slide, index) => <div key={slide.name} className={s.showcaseItem} data-active={index === item} onClick={() => { if (index !== item) selectItem(index); }}>
-        <h3><button type="button" aria-pressed={index === item} onClick={event => { event.stopPropagation(); selectItem(index); }}>
-          <span className={s.showcaseName}><Icon name={slide.icon} />{slide.name}</span>
-          <span className={s.showcaseTitle}>{slide.title}</span>
-        </button></h3>
-        <div className={s.showcaseDetail}>
-          <p>{slide.description}</p>
-          {slide.shots.length > 1 && <div className={s.viewChips} aria-label={`Captures ${slide.name}`}>
-            {slide.shots.map((entry, view) => {
-              const current = index === item && view === shot;
-              return <button key={entry.image} type="button" aria-pressed={current} onClick={event => { event.stopPropagation(); selectView(index, view); }}>
-                <Icon name={entry.icon ?? slide.icon} />{entry.label}
-                {/* Restarted whenever the timer restarts (new step or resume), so the bar and the switch stay in step. */}
-                {auto && current && <span key={`${item}-${shot}-${steps}-${running}`} className={s.tabProgress} data-running={running} style={{ "--step-ms": `${STEP_MS}ms` } as CSSProperties} aria-hidden="true" />}
-              </button>;
-            })}
+  const ActiveIcon = iconFor(activeShot.icon ?? active.icon);
+  return <div id={id} ref={root} className="grid items-start gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]" onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+    <div className="flex flex-col gap-2" aria-label={`Fonctionnalités ${label}`}>
+      {slides.map((slide, index) => {
+        const current = index === item;
+        const SlideIcon = iconFor(slide.icon);
+        return <div key={slide.name} data-active={current} onClick={() => { if (!current) selectItem(index); }}
+          className={cn("rounded-xl border p-4 transition-all", current ? "border-primary/40 bg-card shadow-sm ring-1 ring-primary/15" : "cursor-pointer border-transparent hover:bg-card/60")}>
+          <h3><button type="button" aria-pressed={current} className="flex w-full flex-col items-start gap-1 text-left" onClick={event => { event.stopPropagation(); selectItem(index); }}>
+            <span className={cn("flex items-center gap-2 text-sm font-semibold", current ? "text-primary" : "text-muted-foreground")}><SlideIcon className="size-4" />{slide.name}</span>
+            <span className="text-base font-semibold text-foreground">{slide.title}</span>
+          </button></h3>
+          {current && <div className="mt-2 flex flex-col gap-3">
+            <p className="text-[15px] leading-relaxed text-muted-foreground">{slide.description}</p>
+            {slide.shots.length > 1 && <div className="flex flex-wrap gap-2" aria-label={`Captures ${slide.name}`}>
+              {slide.shots.map((entry, view) => {
+                const on = view === shot;
+                const ViewIcon = iconFor(entry.icon ?? slide.icon);
+                return <button key={entry.image} type="button" aria-pressed={on} onClick={event => { event.stopPropagation(); selectView(index, view); }}
+                  className={cn("relative inline-flex items-center gap-1.5 overflow-hidden rounded-md border px-2.5 py-1 text-xs", on ? "border-primary/40 bg-primary/10 text-primary" : "text-muted-foreground")}>
+                  <ViewIcon className="size-3.5" />{entry.label}
+                </button>;
+              })}
+            </div>}
+            {auto && <span key={`${item}-${shot}-${steps}-${running}`} aria-hidden="true" className="block h-0.5 overflow-hidden rounded-full bg-muted">
+              <span className="block h-full origin-left bg-primary" style={{ animation: running ? `gallery-progress ${STEP_MS}ms linear forwards` : "none", transform: running ? undefined : "scaleX(0)" } as CSSProperties} />
+            </span>}
+            {(slide.link || slide.external) && <div className="flex flex-wrap gap-4">
+              {slide.link && <a className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline" href={slide.link}>En savoir plus <ArrowRight className="size-4" /></a>}
+              {slide.external && <a className="inline-flex items-center gap-1.5 text-sm font-medium hover:underline" href={slide.external.href} target="_blank" rel="noreferrer">{slide.external.logo && <Image src={`${homeAssets}/brands/${slide.external.logo}`} alt="" aria-hidden="true" width={16} height={16} />}{slide.external.label}<Github className="size-4" /></a>}
+            </div>}
           </div>}
-          {(slide.link || slide.external) && <div className={s.slideLinks}>
-            {slide.link && <a className={s.textLink} href={slide.link}>En savoir plus <Icon name="arrow" /></a>}
-            {slide.external && <a className={`${s.textLink} ${s.externalLink}`} href={slide.external.href} target="_blank" rel="noreferrer">{slide.external.logo && <Image src={`${homeAssets}/brands/${slide.external.logo}`} alt="" aria-hidden="true" width={20} height={20} />}{slide.external.label}<Icon name="github" /></a>}
-          </div>}
-        </div>
-      </div>)}
+        </div>;
+      })}
     </div>
-    <figure className={`${s.artifactFigure} ${s.showcaseFigure}`}>
-      <div className={s.artifactHeading}>
-        <span><Icon name={activeShot.icon ?? active.icon} />{active.name}{active.shots.length > 1 && activeShot.label && <em className={s.viewLabel}>· {activeShot.label}</em>}</span>
-        <div className={s.cardActions}>
-          {activeShot.available
-            ? <a className={s.textLink} href={`${homeAssets}/product/${activeShot.image}.png`} target="_blank" rel="noreferrer" aria-label={`Voir l’image originale de ${active.name} (nouvel onglet)`}>Voir l’image originale <Icon name="external" /></a>
-            : <span className={s.pendingLabel}>À compléter</span>}
-        </div>
+    <figure className="overflow-hidden rounded-xl border bg-card shadow-lg">
+      <div className="flex items-center justify-between gap-3 border-b bg-muted/60 px-4 py-2.5 text-sm">
+        <span className="flex min-w-0 items-center gap-2 font-medium"><ActiveIcon className="size-4 text-primary" /><span className="truncate">{active.name}{active.shots.length > 1 && activeShot.label && <em className="font-normal text-muted-foreground not-italic"> · {activeShot.label}</em>}</span></span>
+        {activeShot.available
+          ? <a className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground" href={`${homeAssets}/product/${activeShot.image}.png`} target="_blank" rel="noreferrer" aria-label={`Voir l’image originale de ${active.name} (nouvel onglet)`}><span className="max-sm:hidden">Image originale</span> <ExternalLink className="size-3.5" /></a>
+          : <span className="text-xs text-muted-foreground">À compléter</span>}
       </div>
-      {/* Every screenshot stays mounted in one cell so switching cross-fades without resizing. */}
-      <div className={`${s.artifactImage} ${s.shotStack}`}>
+      {/* Toutes les captures restent montées dans la même cellule : fondu sans changement de taille. */}
+      <div className="grid">
         {slides.flatMap((slide, index) => slide.shots.map((entry, shotIndex) => {
           const current = index === item && shotIndex === shot;
-          return <div key={entry.image} className={s.shotLayer} data-active={current} aria-hidden={!current}>
+          return <div key={entry.image} data-active={current} aria-hidden={!current} className={cn("col-start-1 row-start-1 transition-opacity duration-500", current ? "opacity-100" : "pointer-events-none opacity-0")}>
             {entry.available
-              ? <Image src={`${homeAssets}/product/${entry.image}.png`} alt={entry.alt} width={3840} height={2112} sizes="(min-width: 1100px) 60vw, 100vw" />
-              : <div className={s.shotPlaceholder} role="img" aria-label={entry.alt}><span>Capture à compléter</span><code>{`website-docs/homepage/public${homeAssets}/product/${entry.image}.png`}</code></div>}
+              ? <Image src={`${homeAssets}/product/${entry.image}.png`} alt={entry.alt} width={3840} height={2112} sizes="(min-width: 1100px) 60vw, 100vw" className="h-auto w-full" />
+              : <div className="flex aspect-[16/9] flex-col items-center justify-center gap-2 bg-muted p-6 text-center text-sm text-muted-foreground" role="img" aria-label={entry.alt}><span>Capture à compléter</span><code className="text-xs break-all">{`website-docs/homepage/public${homeAssets}/product/${entry.image}.png`}</code></div>}
           </div>;
         }))}
       </div>
