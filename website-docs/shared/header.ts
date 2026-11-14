@@ -13,12 +13,12 @@ export type SiteNavItem = {
 };
 
 export const siteNavigation: SiteNavItem[] = [
-  { label: 'Pôles', href: '/#poles' },
-  { label: 'Moteur IA', href: '/#engine' },
-  { label: 'GsKnora', href: '/#product', badge: 'NEW' },
+  { label: 'Pourquoi GsKnora', href: '/#benefits' },
+  { label: 'Fonctions', href: '/#capabilities' },
+  { label: 'Expérience', href: '/#experience' },
+  { label: 'Pilotage', href: '/#pilotage' },
   { label: 'Intégrations', href: '/#ecosystem' },
   { label: 'Documentation', href: '/docs/' },
-  { label: 'Contact', href: '/#contact' },
   {
     label: 'Benchmarks',
     href: '/docs/models',
@@ -36,9 +36,14 @@ export const siteNavigation: SiteNavItem[] = [
 export const homeAssets = '/docs/_home';
 /** En-tête doc + homepage (assets sous homepage/public → /docs/_home/). */
 export const siteBrand = {
-  name: 'Global-IT-SS',
-  tagline: 'IT Services & Sales',
-  logoSrc: `${homeAssets}/brand-gis/logo-claude.svg`,
+  name: 'GsKnora',
+  tagline: 'Plateforme IA',
+  logoSrc: `${homeAssets}/brand-gsknora/icon.svg`,
+} as const;
+/** Symbole GsKnora (provisoire) : carré arrondi aux couleurs du thème (jeton --primary), K de Knora. */
+export const brandMark = {
+  viewBox: '0 0 24 24',
+  path: 'M9 6.5v11M9 12l5.5-5.5M10.8 10.2l3.7 7.3',
 } as const;
 const configuredAppUrl = typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL;
 export const proAppUrl = (configuredAppUrl ?? 'https://app.global-it-ss.com').replace(/\/$/, '');

@@ -7,17 +7,18 @@ const output = process.argv[2] ?? join(process.cwd(), 'dist');
 const html = await readFile(join(output, 'index.html'), 'utf8');
 const visible = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '');
 assert.equal((html.match(/<h1\b/g) || []).length, 1, 'The homepage must have one main heading');
-for (const term of ['Global-IT-SS', 'orchestrée avec exigence', 'Neuf expertises', 'Moteur IA', 'Trouvez la bonne réponse', 'mettez la connaissance en action', 'RAG', 'Agent', 'Pilotage', 'Garde-fous', 'Évaluations', 'Coûts et usage', 'Automatisations', 'Citation à la source', 'Mémoire longue durée', 'MCP Server', 'Confluence', 'GitLab', 'Seafile', 'LiteLLM', 'OpenRouter', 'Espace pro', 'Licences et crédits']) {
+for (const term of ['GsKnora', 'Pourquoi GsKnora', 'Trouvez la bonne réponse', 'mettez la connaissance en action', 'RAG', 'Agent', 'Pilotage', 'Garde-fous', 'Évaluations', 'Coûts et usage', 'Automatisations', 'Citation à la source', 'Mémoire longue durée', 'MCP Server', 'Confluence', 'GitLab', 'Seafile', 'LiteLLM', 'OpenRouter', 'Se connecter', 'Licences et crédits']) {
   assert.ok(visible.includes(term), `Missing product content: ${term}`);
 }
-// GsKnora only: no upstream branding, Chinese platforms or retired release notes on the homepage.
-for (const term of ['WeKnora', 'Tencent', 'WeChat', 'Lighthouse', 'v0.9.0', 'Feishu', 'DingTalk', 'WeCom', 'BrowserSkill', '三套', '方案选择', '历史 Demo', '成为行动力']) {
+// GsKnora only: no Global-IT-SS showcase (it moves to its own repository), no upstream branding, Chinese platforms or retired release notes on the homepage.
+for (const term of ['Global-IT-SS', 'Neuf expertises', 'WeKnora', 'Tencent', 'WeChat', 'Lighthouse', 'v0.9.0', 'Feishu', 'DingTalk', 'WeCom', 'BrowserSkill', '三套', '方案选择', '历史 Demo', '成为行动力']) {
   assert.ok(!visible.includes(term), `Retired content still visible: ${term}`);
 }
 assert.ok(!html.includes('github.com/Tencent'), 'No link to the upstream repository');
 assert.ok(!/<video\b/.test(html), 'The homepage shows screenshots of the app, not the upstream films');
 for (const [section, shots] of [
   ['product', ['gs-knowledge-bases']],
+  ['experience', ['gs-chat', 'gs-voice', 'gs-themes']],
   ['work', ['gs-knowledge-bases', 'gs-agents', 'gs-automations']],
   ['pilotage', ['gs-guardrails', 'gs-pilotage-evaluations', 'gs-pilotage-costs']],
 ]) {

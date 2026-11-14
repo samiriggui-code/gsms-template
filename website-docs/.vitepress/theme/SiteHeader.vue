@@ -2,7 +2,7 @@
 import { computed, h, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import Search from 'vitepress/dist/client/theme-default/components/VPNavBarSearch.vue'
-import { proAppUrl, headerIcons, siteBrand, homeAssets } from '../../shared/header'
+import { proAppUrl, headerIcons, siteBrand, brandMark } from '../../shared/header'
 const { isDark } = useData()
 const route = useRoute()
 // route.path includes the /docs base; compare and rebuild links without it.
@@ -51,8 +51,8 @@ onUnmounted(() => document.removeEventListener('keydown', closeMenu))
 <template>
   <header class="wk-header wk-docs-header">
     <div class="wk-header-inner">
-      <a class="wk-brand" href="/" target="_self" :aria-label="isEn ? 'Global-IT-SS home' : 'Accueil Global-IT-SS'">
-        <img :src="`${homeAssets}/brand-gis/symbol-claude.svg`" alt="" width="36" height="36" style="width: 36px; height: 36px">
+      <a class="wk-brand" href="/" target="_self" :aria-label="isEn ? 'GsKnora home' : 'Accueil GsKnora'">
+        <span class="wk-brand-mark" aria-hidden="true"><svg :viewBox="brandMark.viewBox"><path :d="brandMark.path" /></svg></span>
         <span class="wk-brand-lockup">
           <span class="wk-brand-name">{{ siteBrand.name }}</span>
           <span class="wk-brand-tagline">{{ siteBrand.tagline }}</span>
@@ -62,10 +62,10 @@ onUnmounted(() => document.removeEventListener('keydown', closeMenu))
         <a v-for="item in docsNavigation" :key="item.href" :href="item.href" :aria-current="pagePath.startsWith(item.section) ? 'page' : undefined" @click="open = false">{{ item.label }}</a>
         <a class="wk-locale" :href="otherLocaleHref">{{ isEn ? 'FR' : 'EN' }}</a>
         <div class="wk-header-search"><Search /></div>
-        <a class="wk-mobile-github" :href="proAppUrl" target="_blank" rel="noreferrer">{{ isEn ? 'Pro space' : 'Espace pro' }} <HeaderIcon name="external" /></a>
+        <a class="wk-mobile-github" :href="proAppUrl" target="_blank" rel="noreferrer">{{ isEn ? 'Sign in' : 'Se connecter' }} <HeaderIcon name="external" /></a>
       </nav>
       <button class="wk-theme-toggle" type="button" role="switch" :aria-checked="isDark" :aria-label="label" :title="label" @click="isDark = !isDark"><HeaderIcon :name="isDark ? 'moon' : 'sun'" /></button>
-      <a class="wk-header-github" :href="proAppUrl" target="_blank" rel="noreferrer"><HeaderIcon name="external" /><span>{{ isEn ? 'Pro space' : 'Espace pro' }}</span></a>
+      <a class="wk-header-github" :href="proAppUrl" target="_blank" rel="noreferrer"><HeaderIcon name="external" /><span>{{ isEn ? 'Sign in' : 'Se connecter' }}</span></a>
       <button ref="menu" class="wk-menu-toggle" type="button" :aria-label="open ? (isEn ? 'Close menu' : 'Fermer le menu') : (isEn ? 'Open menu' : 'Ouvrir le menu')" :aria-expanded="open" aria-controls="main-navigation" @click="open = !open"><HeaderIcon :name="open ? 'close' : 'menu'" /></button>
     </div>
   </header>

@@ -95,7 +95,7 @@ export default withMermaid(
   defineConfig({
     title: 'GsKnora',
     titleTemplate: ':title · Documentation GsKnora',
-    description: 'Documentation GsKnora (Global-IT-SS) : déploiement, configuration, fonctions, référence API et développement.',
+    description: 'Documentation GsKnora : déploiement, configuration, fonctions, référence API et développement.',
     lang: 'fr',
     locales: {
       root: { label: 'Français', lang: 'fr' },
@@ -104,7 +104,7 @@ export default withMermaid(
         lang: 'en',
         title: 'GsKnora',
         titleTemplate: ':title · GsKnora docs',
-        description: 'GsKnora documentation (Global-IT-SS): deploy, configure, features, API reference, and development.',
+        description: 'GsKnora documentation: deploy, configure, features, API reference, and development.',
         themeConfig: {
           sidebar: sidebarEn,
           outline: { level: [2, 3], label: 'On this page' },
@@ -131,8 +131,8 @@ export default withMermaid(
             },
           },
           footer: {
-            message: 'GsKnora by Global-IT-SS · <a href="/docs/en/01-getting-started/07-licences-credits.html">Licenses and credits</a>',
-            copyright: '© Global-IT-SS',
+            message: 'GsKnora · <a href="/docs/en/01-getting-started/07-licences-credits.html">Licenses and credits</a>',
+            copyright: '© GsKnora',
           },
         },
       },
@@ -159,8 +159,7 @@ export default withMermaid(
     },
 
     head: [
-      ['link', { rel: 'icon', href: '/docs/_home/brand-gis/icon-claude.svg', type: 'image/svg+xml' }],
-      ['link', { rel: 'icon', href: '/docs/_home/brand-gis/icon.png', type: 'image/png' }],
+      ['link', { rel: 'icon', href: '/docs/_home/brand-gsknora/icon.svg', type: 'image/svg+xml' }],
       ['meta', { name: 'theme-color', content: '#faf9f5' }],
       ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/docs/_home/brand-gis/apple-touch-icon.png' }],
       // Titres en Montserrat, comme la landing (le corps reste en Inter, fourni par VitePress).
@@ -168,7 +167,7 @@ export default withMermaid(
       ['link', { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' }],
       ['link', { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&display=swap' }],
       ['meta', { property: 'og:type', content: 'website' }],
-      ['meta', { property: 'og:title', content: 'GsKnora · Documentation (Global-IT-SS)' }],
+      ['meta', { property: 'og:title', content: 'GsKnora · Documentation' }],
       [
         'meta',
         {
@@ -245,8 +244,8 @@ export default withMermaid(
       },
 
       footer: {
-        message: 'GsKnora par Global-IT-SS · <a href="/docs/01-getting-started/07-licences-credits.html">Licences et crédits</a>',
-        copyright: '© Global-IT-SS',
+        message: 'GsKnora · <a href="/docs/01-getting-started/07-licences-credits.html">Licences et crédits</a>',
+        copyright: '© GsKnora',
       },
     },
 

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // En-tête partagé avec la doc (classes wk-* de shared/header.css).
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { headerIcons, siteNavigation } from '../../../../shared/header'
-import { APP_URL, company } from '@/data/company'
+import { headerIcons, siteBrand, siteNavigation } from '../../../../shared/header'
+import BrandMark from './BrandMark.vue'
+import { APP_URL } from '@/data/site'
 
 const THEME_KEY = 'vitepress-theme-appearance'
 const open = ref(false)
@@ -35,11 +36,11 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <header class="wk-header" @keydown="onKeydown">
     <div class="wk-header-inner">
-      <a class="wk-brand" href="/" target="_self" aria-label="Accueil Global-IT-SS">
-        <img src="/docs/_home/brand-gis/symbol-claude.svg" alt="" width="36" height="36" class="size-9" />
+      <a class="wk-brand" href="/" target="_self" aria-label="Accueil GsKnora">
+        <BrandMark />
         <span class="wk-brand-lockup">
-          <span class="wk-brand-name">{{ company.brandName }}</span>
-          <span class="wk-brand-tagline">{{ company.brandTagline }}</span>
+          <span class="wk-brand-name">{{ siteBrand.name }}</span>
+          <span class="wk-brand-tagline">{{ siteBrand.tagline }}</span>
         </span>
       </a>
       <nav id="main-navigation" :class="['wk-navigation', open && 'is-open']" aria-label="Navigation principale" @click="open = false">
@@ -60,9 +61,9 @@ function onKeydown(event: KeyboardEvent) {
         :aria-label="dark ? 'Passer en mode clair' : 'Passer en mode sombre'" @click="toggleTheme">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="dark ? headerIcons.moon : headerIcons.sun" /></svg>
       </button>
-      <a class="wk-header-github" :href="APP_URL" target="_blank" rel="noreferrer" title="Espace pro">
+      <a class="wk-header-github" :href="APP_URL" target="_blank" rel="noreferrer" title="Se connecter">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path :d="headerIcons.external" /></svg>
-        <span>Espace pro</span>
+        <span>Se connecter</span>
       </a>
       <button ref="menuButton" type="button" class="wk-menu-toggle" :aria-label="open ? 'Fermer le menu' : 'Ouvrir le menu'"
         :aria-expanded="open" aria-controls="main-navigation" @click="open = !open">

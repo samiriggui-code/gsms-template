@@ -1,6 +1,6 @@
 # Présentation de GsKnora
 
-GsKnora est la plus récente des applications de Global-IT-SS. Elle s’adresse aux entreprises, et à toute personne qui veut faire entrer l’IA dans son métier : une IA qui connaît vos documents, cite ses sources, agit pour vous, et dont vous gardez la maîtrise, des coûts aux données. C’est un système de questions-réponses sur base de connaissances, avec des agents, hébergé en France ou chez vous. Il permet d’importer des PDF, Word, pages web et des contenus depuis Notion, Confluence, Seafile, GitLab, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
+GsKnora s’adresse aux entreprises, et à toute personne qui veut faire entrer l’IA dans son métier : une IA qui connaît vos documents, cite ses sources, agit pour vous, et dont vous gardez la maîtrise, des coûts aux données. C’est un système de questions-réponses sur base de connaissances, avec des agents, hébergé en France ou chez vous. Il permet d’importer des PDF, Word, pages web et des contenus depuis Notion, Confluence, Seafile, GitLab, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
 
 Le système repose sur la génération augmentée par récupération (RAG) : les documents sont analysés et indexés, puis des passages pertinents sont récupérés pour que un grand modèle de langage produise la réponse.
 

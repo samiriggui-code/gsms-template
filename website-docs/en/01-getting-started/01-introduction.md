@@ -1,6 +1,6 @@
 # GsKnora product overview
 
-GsKnora is a knowledge-base Q&A system published by Global-IT-SS and hosted in France. Import PDFs, Word, web pages, and content from Notion, Confluence, Seafile, GitLab, and similar platforms. Users ask questions over those sources and open citations to the original text in answers.
+GsKnora is for businesses, and for anyone who wants to bring AI into their work: an AI that knows your documents, cites its sources, acts for you, and stays under your control, from costs to data. It is a knowledge-base Q&A system with agents, hosted in France or on your own servers. Import PDFs, Word, web pages, and content from Notion, Confluence, Seafile, GitLab, and similar platforms. Users ask questions over those sources and open citations to the original text in answers.
 
 The system uses retrieval-augmented generation (RAG): documents are parsed and indexed, relevant passages are retrieved for each question, and a large language model generates the answer.
 
