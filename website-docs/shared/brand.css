@@ -1,46 +1,48 @@
-/* Shared by the product homepage and VitePress documentation. */
+/* Shared by the product homepage and VitePress documentation.
+   Palette: tweakcn « claude » theme chosen by samir on 14 Nov 2026 (cream, warm greys,
+   terracotta, system font), the same as the app (frontend/src/assets/theme/theme-tweakcn.css). */
 :root {
   color-scheme: light;
-  --wk-ink: #0b1220;
-  --wk-ink-deep: #060b16;
-  --wk-ink-soft: #475569;
-  --wk-ink-mute: #64748b;
-  --wk-gold: #0051ff;
-  --wk-gold-light: #00c3ff;
-  --wk-paper: #ffffff;
-  --wk-paper-2: #f6f8fb;
-  --wk-paper-3: #eef2f7;
-  --wk-rule: rgba(15, 23, 42, .10);
-  --wk-rule-soft: rgba(15, 23, 42, .06);
-  --wk-surface: #fff;
-  --wk-header: rgba(255, 255, 255, .82);
-  --wk-button-hover: #1e293b;
-  --wk-accent-text: #0051ff;
-  --wk-accent-border: rgba(0, 81, 255, 0.25);
-  --wk-logo-ground: #fff;
+  --wk-ink: #3d3929;
+  --wk-ink-deep: #141413;
+  --wk-ink-soft: #6b6960;
+  --wk-ink-mute: #83827d;
+  --wk-gold: #c96442;
+  --wk-gold-light: #d97757;
+  --wk-paper: #faf9f5;
+  --wk-paper-2: #f5f4ee;
+  --wk-paper-3: #ede9de;
+  --wk-rule: #dad9d4;
+  --wk-rule-soft: #e9e6dc;
+  --wk-surface: #faf9f5;
+  --wk-header: rgba(250, 249, 245, .85);
+  --wk-button-hover: #3d3929;
+  --wk-accent-text: #c96442;
+  --wk-accent-border: rgba(201, 100, 66, 0.28);
+  --wk-logo-ground: #faf9f5;
   --wk-radius: 0.75rem;
-  --wk-font-sans: var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --wk-font-display: var(--font-montserrat, "Montserrat"), var(--wk-font-sans);
+  --wk-font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --wk-font-display: var(--wk-font-sans);
   --wk-font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --wk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 html.dark {
   color-scheme: dark;
-  --wk-ink: #e8edf5;
-  --wk-ink-soft: #a3b1c6;
-  --wk-ink-mute: #8796ad;
-  --wk-gold: #3b82ff;
-  --wk-gold-light: #00c3ff;
-  --wk-paper: #070c17;
-  --wk-paper-2: #0d1524;
-  --wk-paper-3: #141f33;
-  --wk-rule: rgba(190, 208, 232, .12);
-  --wk-rule-soft: rgba(190, 208, 232, .07);
-  --wk-surface: #0d1524;
-  --wk-header: rgba(7, 12, 23, .8);
-  --wk-button-hover: #cbd5e1;
-  --wk-accent-text: #5b9bff;
-  --wk-accent-border: rgba(59, 130, 255, 0.35);
+  --wk-ink: #e9e6dc;
+  --wk-ink-soft: #b7b5a9;
+  --wk-ink-mute: #9b998f;
+  --wk-gold: #d97757;
+  --wk-gold-light: #e39b81;
+  --wk-paper: #262624;
+  --wk-paper-2: #30302e;
+  --wk-paper-3: #3a3a37;
+  --wk-rule: #3e3e38;
+  --wk-rule-soft: #34342f;
+  --wk-surface: #30302e;
+  --wk-header: rgba(38, 38, 36, .85);
+  --wk-button-hover: #c3c0b6;
+  --wk-accent-text: #e39b81;
+  --wk-accent-border: rgba(217, 119, 87, 0.38);
 }
 
 /* Original README artwork, copied byte-for-byte. Only blank outer canvas is
@@ -57,7 +59,7 @@ html.dark .wk-logo img { filter: invert(1) hue-rotate(180deg); }
   font-size: clamp(16px, 2.1vw, 20px);
   font-weight: 700;
   letter-spacing: -.03em;
-  background: linear-gradient(100deg, #0051ff, #00c3ff 55%, #00ffff);
+  background: linear-gradient(100deg, var(--wk-gold), var(--wk-gold-light));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

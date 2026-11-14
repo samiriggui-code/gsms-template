@@ -10,8 +10,8 @@
 .wk-navigation a:hover, .wk-navigation a[aria-current="page"] { color: var(--wk-ink); background: var(--wk-paper-3); }
 .wk-header svg { width: 24px; height: 24px; flex-shrink: 0; }
 .wk-navigation svg { width: 14px; height: 14px; }
-.wk-new-label { font-size: 10px; font-weight: 700; color: #fff; letter-spacing: .04em; background: linear-gradient(100deg, #0051ff, #00c3ff); border-radius: 999px; padding: 0 6px; line-height: 1.6; }
-.wk-header-github { flex-shrink: 0; white-space: nowrap; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; color: #fff; background: var(--wk-gold); border-radius: 8px; padding: 0 14px; min-height: 36px; box-shadow: 0 1px 2px rgba(0, 81, 255, .25); transition: background-color .2s; }
+.wk-new-label { font-size: 10px; font-weight: 700; color: #fff; letter-spacing: .04em; background: linear-gradient(100deg, var(--wk-gold), var(--wk-gold-light)); border-radius: 999px; padding: 0 6px; line-height: 1.6; }
+.wk-header-github { flex-shrink: 0; white-space: nowrap; font-size: 14px; font-weight: 500; display: flex; align-items: center; gap: 8px; color: #fff; background: var(--wk-gold); border-radius: 8px; padding: 0 14px; min-height: 36px; box-shadow: 0 1px 2px var(--wk-accent-border); transition: background-color .2s; }
 .wk-header-github:hover { background: color-mix(in oklab, var(--wk-gold) 88%, black); }
 .wk-header-github svg { width: 16px; height: 16px; }
 .wk-header .wk-menu-toggle { display: none; border: 0; background: none; width: 44px; height: 44px; color: var(--wk-ink); align-items: center; justify-content: center; }

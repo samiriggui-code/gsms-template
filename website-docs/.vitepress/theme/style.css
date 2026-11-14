@@ -16,7 +16,7 @@
   --vp-c-brand-1: var(--wk-ink);
   --vp-c-brand-2: #24395a;
   --vp-c-brand-3: var(--wk-gold);
-  --vp-c-brand-soft: rgba(0, 81, 255, 0.10);
+  --vp-c-brand-soft: color-mix(in srgb, var(--wk-gold) 12%, transparent);
 
   --vp-c-bg: var(--wk-paper);
   --vp-c-bg-alt: var(--wk-paper-2);
@@ -60,7 +60,7 @@ body {
 }
 
 ::selection {
-  background: rgba(0, 81, 255, 0.18);
+  background: var(--wk-accent-border);
 }
 
 /* --------------------------------------------------------------------------
@@ -664,8 +664,8 @@ body {
 
 /* ==========================================================================
    Refonte shadcn (13 nov. 2026) : mêmes jetons, rayons et typographie que la
-   landing (shared/brand.css). Titres Montserrat, liens et état actif en bleu
-   de marque, blocs en cartes arrondies.
+   landing (shared/brand.css). Titres, liens et état actif aux couleurs
+   du thème (Claude, 14 nov.), blocs en cartes arrondies.
    ========================================================================== */
 
 :root {
@@ -679,7 +679,7 @@ body {
 }
 .dark {
   --vp-c-brand-1: var(--wk-accent-text);
-  --vp-c-brand-2: #7fb0ff;
+  --vp-c-brand-2: color-mix(in oklab, var(--wk-accent-text) 85%, white);
   --vp-code-block-bg: var(--wk-paper-2);
 }
 
