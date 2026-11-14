@@ -15,18 +15,18 @@ const chip = 'gap-1.5 px-2.5 py-1 text-sm font-normal [&>img]:size-4 [&>svg]:siz
   <Section id="ecosystem" eyebrow="04 · Intégrations" title="Sources de données et intégrations"
     subtitle="Synchronisez Confluence, GitLab, Notion et d’autres sources, puis interrogez via le site, la messagerie, le serveur MCP ou l’API.">
     <div class="grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]">
-      <Card>
-        <CardHeader><CardTitle class="text-lg">Importer et synchroniser</CardTitle><CardDescription class="text-[15px]">Fichiers, pages web ou connecteurs externes, avec mises à jour incrémentales.</CardDescription></CardHeader>
+      <Card data-reveal class="shadow-xs">
+        <CardHeader><CardTitle class="text-base font-semibold">Importer et synchroniser</CardTitle><CardDescription class="text-[15px]">Fichiers, pages web ou connecteurs externes, avec mises à jour incrémentales.</CardDescription></CardHeader>
         <CardContent><ul class="flex flex-wrap gap-2"><li v-for="item in dataSources" :key="item.name"><Badge variant="outline" :class="chip"><IntegrationMark :item="item" /></Badge></li></ul></CardContent>
         <CardFooter class="mt-auto"><a :class="linkClass" :href="guide('03-features/10-datasource')">Connecteurs de données <ArrowRight class="size-4" /></a></CardFooter>
       </Card>
-      <div class="flex flex-col items-center justify-center gap-3 rounded-xl border border-primary/30 bg-gradient-to-b from-primary/10 to-brand-cyan/5 px-8 py-8 text-center lg:w-64">
-        <img src="/docs/_home/brand-gis/symbol.png" alt="" width="72" height="72" loading="lazy" class="size-16 drop-shadow-lg" />
-        <p class="font-display text-base font-semibold">Moteur GsKnora</p>
+      <div data-reveal class="flex flex-col items-center justify-center gap-3 rounded-xl border bg-muted/50 px-8 py-8 text-center lg:w-64">
+        <img src="/docs/_home/brand-gis/symbol.png" alt="" width="72" height="72" loading="lazy" class="size-14" />
+        <p class="font-serif text-lg">Moteur GsKnora</p>
         <p class="text-xs leading-relaxed text-muted-foreground">Comprendre · Rechercher · Raisonner · Agir</p>
       </div>
-      <Card>
-        <CardHeader><CardTitle class="text-lg">Dans vos outils habituels</CardTitle><CardDescription class="text-[15px]">Bulle de discussion sur votre site, messageries, clients MCP et API.</CardDescription></CardHeader>
+      <Card data-reveal class="shadow-xs">
+        <CardHeader><CardTitle class="text-base font-semibold">Dans vos outils habituels</CardTitle><CardDescription class="text-[15px]">Bulle de discussion sur votre site, messageries, clients MCP et API.</CardDescription></CardHeader>
         <CardContent class="flex flex-col gap-4">
           <ul class="flex flex-wrap gap-2"><li v-for="item in clients" :key="item.name"><Badge variant="outline" :class="chip"><IntegrationMark :item="item" /></Badge></li></ul>
           <div class="rounded-lg bg-muted p-4">
@@ -38,7 +38,7 @@ const chip = 'gap-1.5 px-2.5 py-1 text-sm font-normal [&>img]:size-4 [&>svg]:siz
         <CardFooter class="mt-auto"><a :class="linkClass" :href="guide('03-features/13-embed-channel')">Bulle sur votre site <ArrowRight class="size-4" /></a></CardFooter>
       </Card>
     </div>
-    <div class="mt-6 flex flex-col gap-4 rounded-xl border bg-muted/60 p-5 lg:flex-row lg:items-center">
+    <div data-reveal class="mt-6 flex flex-col gap-4 rounded-xl border bg-muted/50 p-5 lg:flex-row lg:items-center">
       <p class="shrink-0 text-sm font-medium">Modèles à votre choix, via OpenRouter ou en local <a :class="[linkClass, 'ml-2']" :href="guide('03-features/06-models')">Voir la liste <ArrowRight class="size-4" /></a></p>
       <ul class="flex flex-wrap gap-2 lg:ml-auto"><li v-for="item in modelProviders" :key="item.name"><Badge variant="outline" :class="[chip, 'bg-background']"><IntegrationMark :item="item" /></Badge></li></ul>
     </div>

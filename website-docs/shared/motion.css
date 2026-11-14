@@ -1,0 +1,46 @@
+/*
+ * Mouvements du site (landing et doc), sur le modèle de claude.ai : courts, doux, sans rebond.
+ * Mêmes valeurs que le back office (frontend/src/assets/theme/motion.css et components/ui) :
+ * - changement de vue : fondu + montée de 4 px, 220 ms ;
+ * - fenêtres : fondu + zoom depuis 95 %, 200 ms, voile noir 40 % flouté 2 px ;
+ * - panneaux latéraux : 300 ms à l'ouverture ;
+ * - survols : 150 ms.
+ * Tout est coupé si la personne réduit les animations.
+ */
+:root {
+  --gs-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --gs-motion-hover: 150ms;
+  --gs-motion-window: 200ms;
+  --gs-motion-page: 220ms;
+  --gs-motion-sheet: 300ms;
+  --gs-overlay: rgb(0 0 0 / 0.4);
+}
+
+@keyframes gs-page-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes gs-window-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes gs-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Utilitaires : à poser sur l'élément qui apparaît. Fill-mode « backwards » : aucune
+   transformation ne reste après l'animation (pas de décalage des éléments fixes). */
+.gs-page-in { animation: gs-page-in var(--gs-motion-page) var(--gs-ease) backwards; }
+.gs-window-in { animation: gs-window-in var(--gs-motion-window) ease-out backwards; transform-origin: top center; }
+
+/* Passage de la landing à la doc (et retour) : fondu croisé natif entre les deux pages,
+   comme le changement de vue dans l'app. Navigateurs sans prise en charge : rien ne change. */
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: var(--gs-motion-page); animation-timing-function: var(--gs-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gs-page-in, .gs-window-in { animation: none; }
+  @view-transition { navigation: none; }
+}

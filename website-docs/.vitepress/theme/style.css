@@ -1,5 +1,7 @@
 @import '../../shared/brand.css';
 @import '../../shared/header.css';
+@import '../../shared/font-serif.css';
+@import '../../shared/motion.css';
 
 /* ==========================================================================
    WeKnora 文档站主题
@@ -528,7 +530,7 @@ body {
 }
 
 .vp-doc .mermaid::after {
-  content: "点击放大";
+  content: "Cliquer pour agrandir";
   position: absolute;
   right: 12px;
   bottom: 10px;
@@ -785,3 +787,84 @@ body {
 /* Recherche dans l'en-tête */
 .wk-header-search .DocSearch-Button { border-radius: 8px; background: transparent; }
 .wk-header-search .DocSearch-Button:hover { background: var(--wk-paper-3); }
+
+
+/* ==========================================================================
+   Rendu « comme claude.ai » (14 nov. 2026), aligné sur le back office :
+   titres en serif (Source Serif 4), cartes sobres (arrondi 12 px, bordure
+   légère, survol en fond accent), menu latéral façon barre de l'app,
+   fenêtres (recherche, zoom des schémas) en fondu + zoom 95 % sur voile
+   noir 40 % flouté, changement de page en fondu + montée de 4 px.
+   Valeurs communes : shared/motion.css et shared/font-serif.css.
+   ========================================================================== */
+
+:root { --wk-doc-radius: 12px; }
+
+/* Titres : serif, graisse normale, comme l'accueil de l'app */
+.vp-doc h1,
+.vp-doc h2 {
+  font-family: var(--wk-font-serif);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.vp-doc h1 { font-size: clamp(32px, 4vw, 42px); line-height: 1.15; }
+.vp-doc h2 { font-size: 26px; line-height: 1.3; }
+.vp-doc h3 { font-weight: 600; letter-spacing: -0.01em; }
+
+/* Changement de page : le contenu arrive en fondu avec une légère montée */
+.VPDoc .content-container,
+.VPPage { animation: gs-page-in var(--gs-motion-page) var(--gs-ease) backwards; }
+
+/* Menu latéral : entrées arrondies, page active sur fond accent et texte foncé (barre de l'app) */
+.VPSidebarItem.level-1 > .item { transition: background-color var(--gs-motion-hover); }
+.VPSidebarItem.level-1:not(.is-active) > .item:hover { background: color-mix(in srgb, var(--wk-paper-3) 60%, transparent); }
+.VPSidebarItem.level-1.is-active > .item { background: var(--wk-paper-3); }
+.VPSidebarItem.level-1.is-active .link .text { color: var(--wk-ink) !important; font-weight: 500; }
+.VPSidebarItem.level-0 > .item > .text { color: var(--wk-ink-mute) !important; font-weight: 500 !important; letter-spacing: 0.01em; }
+
+/* Menu latéral mobile : panneau qui glisse (300 ms, courbe des panneaux du back office) sur voile */
+@media (max-width: 959px) {
+  .VPSidebar { transition: opacity var(--gs-motion-sheet) var(--gs-ease), transform var(--gs-motion-sheet) var(--gs-ease) !important; box-shadow: 0 10px 30px -10px rgb(0 0 0 / .2); }
+  .VPBackdrop { background: var(--gs-overlay) !important; backdrop-filter: blur(2px); }
+}
+
+/* Cartes : blocs de code, tableaux, encadrés, pages précédente / suivante */
+.vp-doc div[class*="language-"],
+.vp-doc .wk-table,
+.vp-doc .custom-block { border-color: var(--wk-rule-soft); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+.vp-doc .custom-block.tip { background: var(--wk-surface); border-color: var(--wk-rule-soft); border-left: 3px solid var(--wk-gold); }
+.VPDocFooter .pager-link {
+  border-color: var(--wk-rule-soft);
+  box-shadow: 0 1px 2px rgb(0 0 0 / .04);
+  transition: background-color var(--gs-motion-hover), border-color var(--gs-motion-hover);
+}
+.VPDocFooter .pager-link:hover { background: color-mix(in srgb, var(--wk-paper-3) 50%, var(--wk-surface)); border-color: var(--wk-rule); box-shadow: 0 1px 2px rgb(0 0 0 / .04); }
+.VPDocFooter .pager-link .title { color: var(--wk-ink); font-weight: 500; }
+.vp-doc .mermaid { border-radius: var(--wk-doc-radius); transition: border-color var(--gs-motion-hover); }
+
+/* Liens du texte : couleur du thème, soulignement fin au survol */
+.vp-doc a { transition: color var(--gs-motion-hover); }
+.vp-doc a:hover { background: none; text-decoration-thickness: 1px; }
+
+/* Fenêtre de recherche : carte arrondie, ombre douce, ouverture en fondu + zoom 95 % sur voile flouté */
+.VPLocalSearchBox .backdrop { background: var(--gs-overlay) !important; backdrop-filter: blur(2px); animation: gs-fade-in var(--gs-motion-window) ease-out backwards; }
+.VPLocalSearchBox .shell {
+  border: 1px solid var(--wk-rule-soft);
+  border-radius: 16px !important;
+  background: var(--wk-surface) !important;
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / .1), 0 8px 10px -6px rgb(0 0 0 / .1) !important;
+  animation: gs-window-in var(--gs-motion-window) ease-out backwards;
+}
+.VPLocalSearchBox .search-bar { border-radius: 10px !important; border-color: var(--wk-rule) !important; }
+.VPLocalSearchBox .result { border-radius: 10px !important; transition: background-color var(--gs-motion-hover), border-color var(--gs-motion-hover); }
+.VPLocalSearchBox .result.selected { border-color: transparent !important; background: var(--wk-paper-3) !important; }
+.VPLocalSearchBox .result.selected .title,
+.VPLocalSearchBox .result.selected .title-icon { color: var(--wk-ink) !important; }
+.VPLocalSearchBox .search-actions button,
+.VPLocalSearchBox .search-icon { color: var(--wk-ink-soft) !important; }
+.VPLocalSearchBox .search-actions button:hover { color: var(--wk-ink) !important; }
+.VPLocalSearchBox mark { background: color-mix(in srgb, var(--wk-gold) 22%, transparent) !important; color: var(--wk-ink) !important; border-radius: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .VPDoc .content-container, .VPPage, .VPLocalSearchBox .backdrop, .VPLocalSearchBox .shell { animation: none; }
+}

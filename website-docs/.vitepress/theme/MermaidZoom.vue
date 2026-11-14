@@ -169,10 +169,10 @@ onUnmounted(() => {
   align-items: center;
   gap: 4px;
   padding: 6px 8px;
-  border: 1px solid var(--wk-rule);
-  border-radius: 3px;
-  background: var(--wk-paper);
-  box-shadow: 0 6px 22px rgba(16, 31, 56, 0.08);
+  border: 1px solid var(--wk-rule-soft);
+  border-radius: 12px;
+  background: var(--wk-surface);
+  box-shadow: 0 10px 24px -6px rgb(0 0 0 / 0.12);
   cursor: default;
 }
 
@@ -180,15 +180,15 @@ onUnmounted(() => {
   min-width: 30px;
   height: 28px;
   padding: 0 8px;
-  border-radius: 2px;
+  border-radius: 8px;
   font-size: 15px;
   line-height: 1;
   color: var(--wk-ink-soft);
-  transition: background-color 0.18s ease, color 0.18s ease;
+  transition: background-color var(--gs-motion-hover, 150ms), color var(--gs-motion-hover, 150ms);
 }
 
 .zoom-bar button:hover {
-  background: var(--wk-paper-2);
+  background: var(--wk-paper-3);
   color: var(--wk-ink);
 }
 
@@ -217,15 +217,21 @@ onUnmounted(() => {
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
-  font-family: var(--wk-font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
+  font-size: 12.5px;
   color: var(--wk-ink-mute);
 }
 
+/* Ouverture comme les fenêtres du back office : fondu, et le schéma arrive en zoom depuis 95 % (200 ms). */
 .zoom-fade-enter-active,
 .zoom-fade-leave-active {
-  transition: opacity 0.18s ease;
+  transition: opacity var(--gs-motion-window, 200ms) ease-out;
+}
+.zoom-fade-enter-active .zoom-stage {
+  animation: gs-window-in var(--gs-motion-window, 200ms) ease-out backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoom-fade-enter-active, .zoom-fade-leave-active { transition: none; }
+  .zoom-fade-enter-active .zoom-stage { animation: none; }
 }
 
 .zoom-fade-enter-from,

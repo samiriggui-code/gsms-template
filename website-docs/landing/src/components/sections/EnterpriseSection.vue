@@ -15,9 +15,9 @@ const items = [
 <template>
   <Section id="enterprise" eyebrow="05 · Pour votre équipe" title="Déploiement privé, droits adaptés à l’équipe." subtitle="Espaces de travail, membres et permissions, journaux d’activité et suivi des tâches." tinted>
     <div class="grid gap-4 md:grid-cols-3">
-      <Card v-for="item in items" :key="item.title">
-        <CardHeader><span class="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><component :is="iconFor(item.icon)" class="size-5" /></span></CardHeader>
-        <CardContent class="flex flex-1 flex-col gap-2"><CardTitle class="text-lg">{{ item.title }}</CardTitle><CardDescription class="text-[15px] leading-relaxed">{{ item.text }}</CardDescription></CardContent>
+      <Card v-for="item in items" :key="item.title" data-reveal class="shadow-xs">
+        <CardHeader><span class="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground"><component :is="iconFor(item.icon)" class="size-5" /></span></CardHeader>
+        <CardContent class="flex flex-1 flex-col gap-2"><CardTitle class="text-base font-semibold">{{ item.title }}</CardTitle><CardDescription class="text-[15px] leading-relaxed">{{ item.text }}</CardDescription></CardContent>
         <CardFooter><a class="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline underline-offset-4" :href="item.link">{{ item.cta }} <ArrowRight class="size-4" /></a></CardFooter>
       </Card>
     </div>
