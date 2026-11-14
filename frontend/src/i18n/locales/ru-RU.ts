@@ -6408,6 +6408,8 @@ export default {
     }
   },
   embedPublish: {
+    followTheme: 'Follow the workspace theme',
+    followThemeDesc: 'The bubble uses the main colour of the theme chosen in General settings. Turn off to pick a fixed colour.',
     create: 'Новый канал встраивания',
     channelsTitle: 'Каналы встраивания',
     disabled: 'Отключено',

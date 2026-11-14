@@ -35,7 +35,7 @@ const titleBase = h.title.replace(h.titleHighlight, '').trim()
         </dl>
       </div>
       <div class="gs-page-in relative mx-auto w-full max-w-md [animation-delay:80ms]" aria-hidden="true">
-        <img src="/docs/_home/brand-gis/symbol.png" alt="" width="420" height="420" class="relative mx-auto h-auto w-1/2 sm:w-3/4 lg:w-full" />
+        <img src="/docs/_home/brand-gis/symbol-claude.svg" alt="" width="420" height="420" class="relative mx-auto h-auto w-1/2 sm:w-3/4 lg:w-full" />
       </div>
     </Container>
   </section>

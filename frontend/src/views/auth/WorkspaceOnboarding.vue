@@ -4,7 +4,7 @@
     <Card class="workspace-card w-full max-w-lg text-center">
       <CardHeader class="items-center gap-3">
         <div class="bg-primary/10 ring-primary/20 mx-auto grid size-18 place-items-center rounded-2xl ring-1" aria-hidden="true">
-          <img src="@/assets/brand/logo-grayscale.svg" alt="" class="h-auto w-13" />
+          <BrandLogo class="w-13" alt="" />
         </div>
         <CardTitle class="text-2xl text-balance">
           {{ authStore.canCreateTenant ? $t('auth.workspaceOnboarding.title') : $t('auth.workspaceOnboarding.inviteOnlyTitle') }}
@@ -58,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import BrandLogo from '@/components/gs/BrandLogo.vue'
 import { onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { CircleAlertIcon, Loader2Icon, LockIcon, MailIcon, PlusIcon } from '@lucide/vue'

@@ -3872,6 +3872,8 @@ export default {
     },
   },
   embedPublish: {
+    followTheme: 'Follow the workspace theme',
+    followThemeDesc: 'The bubble uses the main colour of the theme chosen in General settings. Turn off to pick a fixed colour.',
     create: '埋め込みチャネルを作成',
     channelsTitle: '埋め込みチャネル',
     disabled: '無効',

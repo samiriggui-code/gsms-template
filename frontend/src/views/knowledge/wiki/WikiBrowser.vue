@@ -104,7 +104,7 @@
           <div class="legend-items">
             <div class="legend-item clickable" :class="{ disabled: !graphFilterTypes.has('summary') }"
               @click="toggleGraphFilterType('summary')">
-              <span class="legend-dot" style="background: #0052d9"></span>
+              <span class="legend-dot" style="background: var(--td-brand-color)"></span>
               {{ $t('knowledgeEditor.wikiBrowser.filterSummary') }}
             </div>
             <div class="legend-item clickable" :class="{ disabled: !graphFilterTypes.has('entity') }"
@@ -119,7 +119,7 @@
             </div>
             <div class="legend-item clickable" :class="{ disabled: !graphFilterTypes.has('synthesis') }"
               @click="toggleGraphFilterType('synthesis')">
-              <span class="legend-dot" style="background: #0594fa"></span>
+              <span class="legend-dot" style="background: var(--chart-2, #9c87f5)"></span>
               {{ $t('knowledgeEditor.wikiBrowser.filterSynthesis') }}
             </div>
             <div class="legend-item clickable" :class="{ disabled: !graphFilterTypes.has('comparison') }"
@@ -3889,9 +3889,16 @@ const graphHighlightSlug = ref<string | null>(null)
 const graphSelectedSlug = ref<string | null>(null)
 
 // Color map for node types
+// SVG attributes cannot read CSS variables: read the theme colours when drawing.
+function themeColor(name: string, fallback: string): string {
+  if (typeof document === 'undefined') return fallback
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback
+}
 const nodeColorMap: Record<string, string> = {
-  summary: '#0052d9', entity: '#2ba471', concept: '#e37318',
-  synthesis: '#0594fa', comparison: '#d54941', index: '#8c8c8c',
+  get summary() { return themeColor('--td-brand-color', '#c96442') },
+  entity: '#2ba471', concept: '#e37318',
+  get synthesis() { return themeColor('--chart-2', '#9c87f5') },
+  comparison: '#d54941', index: '#8c8c8c',
 }
 const graphEdgeColor = '#aeb5c0'
 const graphEdgeWidth = '0.8'
@@ -4169,7 +4176,7 @@ function renderGraph(opts: RenderGraphOpts = {}) {
     m.setAttribute('orient', 'auto')
     const p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
     p.setAttribute('d', id.includes('end') ? 'M0,0 L10,3 L0,6 L2,3 Z' : 'M10,0 L0,3 L10,6 L8,3 Z')
-    p.setAttribute('fill', '#0052d9')
+    p.setAttribute('fill', themeColor('--td-brand-color', '#c96442'))
     m.appendChild(p)
     defs.appendChild(m)
   }
@@ -4267,7 +4274,7 @@ function renderGraph(opts: RenderGraphOpts = {}) {
       const familiarRing = document.createElementNS('http://www.w3.org/2000/svg', 'circle')
       familiarRing.setAttribute('r', String(r + 7))
       familiarRing.setAttribute('fill', 'none')
-      familiarRing.setAttribute('stroke', '#0052d9')
+      familiarRing.setAttribute('stroke', themeColor('--td-brand-color', '#c96442'))
       familiarRing.setAttribute('stroke-width', '2')
       familiarRing.setAttribute('pointer-events', 'none')
       familiarRing.style.opacity = '0.9'
@@ -4913,7 +4920,7 @@ function applyHighlight(
       const focusSlug = (hoverSlug && (e.source === hoverSlug || e.target === hoverSlug)) ? hoverSlug : slug
       const hlColor = nodeColorMap[
         nodeEls.find(n => n.node.slug === focusSlug)?.node.type || ''
-      ] || '#0052d9'
+      ] || themeColor('--td-brand-color', '#c96442')
 
       e.line.setAttribute('stroke', hlColor)
       setEdgeMarkers(e, '-hl')
@@ -6820,7 +6827,7 @@ span.graph-focus-name {
   display: inline-block;
   flex-shrink: 0;
   box-sizing: border-box;
-  border: 2px solid #0052d9;
+  border: 2px solid var(--td-brand-color);
   background: transparent;
 }
 

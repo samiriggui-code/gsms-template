@@ -21,7 +21,7 @@ const chip = 'gap-1.5 px-2.5 py-1 text-sm font-normal [&>img]:size-4 [&>svg]:siz
         <CardFooter class="mt-auto"><a :class="linkClass" :href="guide('03-features/10-datasource')">Connecteurs de données <ArrowRight class="size-4" /></a></CardFooter>
       </Card>
       <div data-reveal class="flex flex-col items-center justify-center gap-3 rounded-xl border bg-muted/50 px-8 py-8 text-center lg:w-64">
-        <img src="/docs/_home/brand-gis/symbol.png" alt="" width="72" height="72" loading="lazy" class="size-14" />
+        <img src="/docs/_home/brand-gis/symbol-claude.svg" alt="" width="72" height="72" loading="lazy" class="size-14" />
         <p class="font-serif text-lg">Moteur GsKnora</p>
         <p class="text-xs leading-relaxed text-muted-foreground">Comprendre · Rechercher · Raisonner · Agir</p>
       </div>

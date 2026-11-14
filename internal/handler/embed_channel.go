@@ -2,6 +2,7 @@ package handler
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -35,6 +36,9 @@ type EmbedChannelHandler struct {
 	mcpOAuthHandler   *MCPOAuthHandler
 	mcpServiceHandler *MCPServiceHandler
 	redis             *redis.Client
+	// tenantService resolves the workspace colour theme for channels that
+	// follow it (empty primary colour).
+	tenantService interfaces.TenantService
 }
 
 func NewEmbedChannelHandler(
@@ -46,6 +50,7 @@ func NewEmbedChannelHandler(
 	mcpOAuthHandler *MCPOAuthHandler,
 	mcpServiceHandler *MCPServiceHandler,
 	redisClient *redis.Client,
+	tenantService interfaces.TenantService,
 ) *EmbedChannelHandler {
 	return &EmbedChannelHandler{
 		embedSvc:          embedSvc,
@@ -56,6 +61,7 @@ func NewEmbedChannelHandler(
 		mcpOAuthHandler:   mcpOAuthHandler,
 		mcpServiceHandler: mcpServiceHandler,
 		redis:             redisClient,
+		tenantService:     tenantService,
 	}
 }
 
@@ -327,9 +333,24 @@ func (h *EmbedChannelHandler) GetSiteWidget(c *gin.Context) {
 		"token":        token,
 		"expiresIn":    expiresIn,
 		"position":     ch.WidgetPosition,
-		"primaryColor": ch.PrimaryColor,
+		"primaryColor": h.launcherColor(ctx, ch),
 		"title":        ch.PageTitle,
 	})
+}
+
+// launcherColor is the colour of the chat launcher drawn on the host page: the
+// channel's own colour, or else the primary colour of its workspace theme.
+func (h *EmbedChannelHandler) launcherColor(ctx context.Context, ch *types.EmbedChannel) string {
+	if ch.PrimaryColor != "" {
+		return ch.PrimaryColor
+	}
+	var theme *types.UIThemeConfig
+	if h.tenantService != nil {
+		if tenant, err := h.tenantService.GetTenantByID(ctx, ch.TenantID); err == nil {
+			theme = tenant.EffectiveUITheme()
+		}
+	}
+	return types.UIThemePrimaryColor(theme)
 }
 
 func (h *EmbedChannelHandler) DeleteEmbedChannel(c *gin.Context) {

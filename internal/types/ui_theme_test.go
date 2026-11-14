@@ -92,3 +92,21 @@ func TestUIThemeConfigCustomCSS(t *testing.T) {
 		t.Fatalf("pasted theme refused: %s", msg)
 	}
 }
+
+func TestUIThemePrimaryColor(t *testing.T) {
+	if got := UIThemePrimaryColor(nil); got != "#c96442" {
+		t.Fatalf("default theme: got %q", got)
+	}
+	if got := UIThemePrimaryColor(&UIThemeConfig{PresetID: "gsknora"}); got != "#0051ff" {
+		t.Fatalf("preset: got %q", got)
+	}
+	custom := &UIThemeConfig{PresetID: UIThemeCustomPresetID, Custom: &UIThemeCustom{
+		Light: map[string]string{"primary": " #123456 "},
+	}}
+	if got := UIThemePrimaryColor(custom); got != "#123456" {
+		t.Fatalf("custom: got %q", got)
+	}
+	if got := UIThemePrimaryColor(&UIThemeConfig{PresetID: "inconnu"}); got != "#c96442" {
+		t.Fatalf("unknown preset falls back to the default: got %q", got)
+	}
+}

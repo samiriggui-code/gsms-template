@@ -833,7 +833,7 @@ onMounted(async () => {
 
 .provider-card__badge {
   .provider-card-badge();
-  .provider-card-badge-color(#0052d9);
+  .provider-card-badge-color(var(--td-brand-color));
 }
 
 // 真实品牌 logo：白底 + 细边，logo 用 mask-image 染成 currentColor（沿用品牌色）。
@@ -868,7 +868,7 @@ onMounted(async () => {
   .provider-card-badge-color(#149e82);
 }
 .provider-card--zhipu .provider-card__badge {
-  .provider-card-badge-color(#2563eb);
+  .provider-card-badge-color(var(--td-brand-color));
 }
 .provider-card--deepseek .provider-card__badge {
   .provider-card-badge-color(#4D6BFE);
@@ -1142,7 +1142,7 @@ onMounted(async () => {
 }
 .websearch-drawer--zhipu .setting-drawer__header-icon {
   background: rgba(37, 99, 235, 0.12);
-  color: #2563EB;
+  color: var(--td-brand-color);
 }
 .websearch-drawer--deepseek .setting-drawer__header-icon {
   background: rgba(77, 107, 254, 0.12);
