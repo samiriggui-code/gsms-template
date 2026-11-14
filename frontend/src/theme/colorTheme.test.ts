@@ -29,6 +29,13 @@ test('les thèmes intégrés sont ceux que le serveur accepte, dans le même ord
   assert.ok(ids.includes(DEFAULT_COLOR_THEME_ID))
 })
 
+test('le serveur a la copie exacte des thèmes intégrés (site public)', () => {
+  const file = new URL('../../../internal/types/ui_theme_presets.json', import.meta.url)
+  const copy = JSON.parse(readFileSync(file, 'utf8'))
+  const expected = COLOR_THEME_PRESETS.map(({ id, name, theme, light, dark }) => ({ id, name, theme, light, dark }))
+  assert.deepEqual(copy, expected, 'relancer : node scripts/export-theme-presets.mjs (depuis frontend/)')
+})
+
 test('chaque thème intégré est complet en clair et en sombre', () => {
   for (const p of COLOR_THEME_PRESETS) {
     assert.equal(themeProblem(p), null, p.id)

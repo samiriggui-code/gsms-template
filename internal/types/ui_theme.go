@@ -18,6 +18,33 @@ type UIThemeConfig struct {
 	// CustomCSS is input only: a theme pasted as CSS (tweakcn "Code" export,
 	// :root { … } and .dark { … }). Normalize turns it into Custom.
 	CustomCSS string `json:"custom_css,omitempty"`
+	// Site says whether the shipped site (homepage, documentation) also takes
+	// this theme. A single workspace dresses each page of the site. In a
+	// request, nil keeps the current choice.
+	Site *UIThemeSite `json:"site,omitempty"`
+}
+
+// UIThemeSite lists the pages of the shipped site dressed with the theme.
+type UIThemeSite struct {
+	Landing bool `json:"landing"`
+	Docs    bool `json:"docs"`
+}
+
+// Any reports whether at least one page of the site takes the theme.
+func (s *UIThemeSite) Any() bool { return s != nil && (s.Landing || s.Docs) }
+
+// Has reports whether the page (homepage or docs) takes the theme.
+func (s *UIThemeSite) Has(placement string) bool {
+	if s == nil {
+		return false
+	}
+	switch placement {
+	case EmbedSitePlacementHomepage:
+		return s.Landing
+	case EmbedSitePlacementDocs:
+		return s.Docs
+	}
+	return false
 }
 
 // UIThemeCustom is an imported theme, in the tweakcn / shadcn format:

@@ -34,6 +34,34 @@
       <p class="text-xs text-muted-foreground">{{ t('colorTheme.askAssistant') }}</p>
     </div>
 
+    <div v-if="canEditSite" class="flex flex-col gap-3 rounded-lg border bg-card p-4 text-card-foreground">
+      <div class="flex flex-col gap-1">
+        <span class="text-sm font-medium">{{ t('colorTheme.siteTitle') }}</span>
+        <p class="text-sm text-muted-foreground">{{ t('colorTheme.siteDescription') }}</p>
+      </div>
+      <div class="flex flex-col gap-2.5">
+        <div class="flex items-center gap-2">
+          <Checkbox
+            id="workspace-theme-site-landing"
+            :model-value="site.landing"
+            :disabled="saving"
+            @update:model-value="(v) => toggleSite('landing', v === true)"
+          />
+          <Label for="workspace-theme-site-landing" class="font-normal">{{ t('colorTheme.siteLanding') }}</Label>
+        </div>
+        <div class="flex items-center gap-2">
+          <Checkbox
+            id="workspace-theme-site-docs"
+            :model-value="site.docs"
+            :disabled="saving"
+            @update:model-value="(v) => toggleSite('docs', v === true)"
+          />
+          <Label for="workspace-theme-site-docs" class="font-normal">{{ t('colorTheme.siteDocs') }}</Label>
+        </div>
+      </div>
+      <p class="text-xs text-muted-foreground">{{ t('colorTheme.siteHint') }}</p>
+    </div>
+
     <Dialog v-model:open="importOpen">
       <DialogContent class="sm:max-w-xl">
         <DialogHeader>
@@ -79,6 +107,7 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { Check, Upload } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -87,11 +116,11 @@ import ThemeSwatch from './ThemeSwatch.vue'
 import { updateWorkspaceTheme } from '@/api/uiTheme'
 import { useAuthStore } from '@/stores/auth'
 import { useTheme } from '@/composables/useTheme'
-import { COLOR_THEME_PRESETS } from '@/theme/presets'
+import { COLOR_THEME_PRESETS, DEFAULT_COLOR_THEME_ID } from '@/theme/presets'
 import { resolveWorkspaceTheme } from '@/theme/applyColorTheme'
 import { parseTweakcnTheme } from '@/theme/parseTweakcn'
 import { setWorkspaceTheme, workspaceTheme } from '@/theme/useWorkspaceTheme'
-import type { ColorThemePreset, WorkspaceThemeConfig } from '@/theme/types'
+import type { ColorThemePreset, WorkspaceThemeConfig, WorkspaceThemeSite } from '@/theme/types'
 
 const { t } = useI18n()
 const IMPORT_PLACEHOLDER = ':root {\n  --background: …;\n  --primary: …;\n}\n.dark {\n  …\n}'
@@ -100,6 +129,8 @@ const { isDark } = useTheme()
 
 const canEdit = computed(() => authStore.hasRole('admin'))
 const saving = ref(false)
+/** Le site public est commun à toute l'installation : seul l'administrateur système l'habille. */
+const canEditSite = computed(() => authStore.isSystemAdmin)
 
 const activeId = computed(() => resolveWorkspaceTheme(workspaceTheme.value).id)
 
@@ -124,6 +155,33 @@ async function save(config: WorkspaceThemeConfig, name: string) {
     setWorkspaceTheme(previous)
     toast.error(t('colorTheme.applyFailed'))
     return false
+  } finally {
+    saving.value = false
+  }
+}
+
+const site = computed<WorkspaceThemeSite>(() => ({
+  landing: !!workspaceTheme.value?.site?.landing,
+  docs: !!workspaceTheme.value?.site?.docs,
+}))
+
+async function toggleSite(page: keyof WorkspaceThemeSite, value: boolean) {
+  if (!canEditSite.value || saving.value) return
+  const current = workspaceTheme.value
+  const next: WorkspaceThemeSite = { ...site.value, [page]: value }
+  const config: WorkspaceThemeConfig = {
+    preset_id: current?.preset_id || DEFAULT_COLOR_THEME_ID,
+    custom: current?.preset_id === 'custom' ? current.custom : undefined,
+    site: next,
+  }
+  saving.value = true
+  try {
+    const res = await updateWorkspaceTheme(config)
+    if (!res?.success) throw new Error('refused')
+    setWorkspaceTheme(res.data ?? config)
+    toast.success(t(value ? 'colorTheme.siteOn' : 'colorTheme.siteOff', { page: t(page === 'landing' ? 'colorTheme.siteLanding' : 'colorTheme.siteDocs') }))
+  } catch {
+    toast.error(t('colorTheme.applyFailed'))
   } finally {
     saving.value = false
   }
