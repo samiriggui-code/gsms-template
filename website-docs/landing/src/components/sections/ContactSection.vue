@@ -15,8 +15,8 @@ const rows = [
 <template>
   <Section id="contact" :eyebrow="c.eyebrow" :title="c.title" tinted>
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      <li v-for="row in rows" :key="row.label" class="flex items-start gap-4 rounded-xl border bg-card p-5 shadow-sm">
-        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><component :is="row.icon" class="size-5" /></span>
+      <li v-for="row in rows" :key="row.label" data-reveal class="flex items-start gap-4 rounded-xl border bg-card p-5 shadow-xs">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground"><component :is="row.icon" class="size-5" /></span>
         <div class="min-w-0">
           <p class="text-sm text-muted-foreground">{{ row.label }}</p>
           <a v-if="row.href" class="mt-1 block font-medium break-words hover:text-primary" :href="row.href">{{ row.value }}</a>
