@@ -3,7 +3,7 @@
         <div
             class="dialogue-answers flex w-full max-w-[960px] flex-col items-center gap-6 px-5 max-md:gap-4 max-md:pt-[max(56px,calc(env(safe-area-inset-top)+48px))] max-md:pr-[max(12px,env(safe-area-inset-right))] max-md:pb-[max(16px,env(safe-area-inset-bottom))] max-md:pl-[max(12px,env(safe-area-inset-left))]">
             <ThemedIllustration name="1" class="mb-2" width="260px" height="170px" />
-            <h1 class="m-0 text-center text-2xl font-semibold tracking-tight text-foreground md:text-3xl"
+            <h1 class="m-0 text-center font-serif text-3xl font-normal tracking-tight text-foreground md:text-4xl"
                 style="--wails-draggable: drag">{{ welcomeTitle }}</h1>
             <div class="create-chat-composer flex w-full flex-col items-stretch gap-2">
                 <InputField ref="inputFieldRef" @send-msg="sendMsg"></InputField>

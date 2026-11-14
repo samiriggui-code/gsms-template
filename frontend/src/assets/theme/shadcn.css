@@ -13,6 +13,8 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
 @import "tw-animate-css";
+@import "./font-serif.css";
+@import "./motion.css";
 
 @source "../../components/ui";
 @source "../../components/gs";
@@ -108,6 +110,7 @@
 @theme inline {
   --font-sans: var(--app-font-family);
   --font-mono: var(--app-font-family-mono);
+  --font-serif: var(--font-serif);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
