@@ -705,10 +705,13 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-/* Vitrine : dégradé de marque GSMS (#0051ff), identique en clair et en sombre. */
+/* Vitrine : dégradé tiré de la couleur principale du thème (--td-brand-color),
+   identique en clair et en sombre. Il suit le thème choisi (terre cuite pour « claude »). */
 .login-showcase {
   background:
     radial-gradient(circle at 15% 20%, rgb(255 255 255 / 0.12), transparent 45%),
-    linear-gradient(160deg, #0a162e 0%, #0039b8 45%, #0051ff 75%, #0088ff 100%);
+    linear-gradient(160deg, color-mix(in srgb, var(--td-brand-color) 30%, black) 0%,
+      color-mix(in srgb, var(--td-brand-color) 70%, black) 45%, var(--td-brand-color) 75%,
+      color-mix(in srgb, var(--td-brand-color) 80%, white) 100%);
 }
 </style>
