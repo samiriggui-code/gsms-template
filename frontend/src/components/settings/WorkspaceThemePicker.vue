@@ -129,8 +129,8 @@ const { isDark } = useTheme()
 
 const canEdit = computed(() => authStore.hasRole('admin'))
 const saving = ref(false)
-/** Le site public est commun à toute l'installation : seul l'administrateur système l'habille. */
-const canEditSite = computed(() => authStore.isSystemAdmin)
+/** Comme le thème : l'administrateur de l'espace choisit si la landing et la doc le suivent. */
+const canEditSite = computed(() => canEdit.value)
 
 const activeId = computed(() => resolveWorkspaceTheme(workspaceTheme.value).id)
 

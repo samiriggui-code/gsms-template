@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandSymbol from '../../../../shared/BrandSymbol.vue'
 import { ArrowRight } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
@@ -35,7 +36,7 @@ const titleBase = h.title.replace(h.titleHighlight, '').trim()
         </dl>
       </div>
       <div class="gs-page-in relative mx-auto w-full max-w-md [animation-delay:80ms]" aria-hidden="true">
-        <img src="/docs/_home/brand-gis/symbol-claude.svg" alt="" width="420" height="420" class="relative mx-auto h-auto w-1/2 sm:w-3/4 lg:w-full" />
+        <BrandSymbol class="relative mx-auto h-auto w-1/2 sm:w-3/4 lg:w-full" />
       </div>
     </Container>
   </section>

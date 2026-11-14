@@ -6060,7 +6060,7 @@ export default {
       siteDescription: 'This workspace\'s theme can also dress the site\'s homepage and documentation. With nothing ticked, only the workspace changes colours.',
       siteLanding: 'Homepage (landing)',
       siteDocs: 'Documentation',
-      siteHint: 'A single workspace dresses each page: ticking it here takes it away from other workspaces. The site updates within about a minute.',
+      siteHint: 'A single workspace dresses each page: ticking it here takes it away from other workspaces. Reload the site page to see the change.',
       siteOn: '{page} now uses this workspace\'s theme',
       siteOff: '{page} is back to its original colours',
       cancel: 'Cancel'
