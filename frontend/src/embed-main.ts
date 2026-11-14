@@ -4,6 +4,11 @@ import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import TDesign from 'tdesign-vue-next'
 import 'tdesign-vue-next/es/style/index.css'
 import '@/assets/theme/theme.css'
+// Composants shadcn-vue de la bulle (lot 8) : styles Tailwind, info-bulles, notifications, confirmations.
+import '@/assets/theme/shadcn.css'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { Toaster } from '@/components/ui/sonner'
+import ConfirmHost from '@/components/gs/ConfirmHost.vue'
 import { installTDesignIconOfflineGuard } from '@/utils/tdesign-icon-offline'
 import i18n from './i18n/embed'
 import EmbedPage from '@/views/embed/EmbedPage.vue'
@@ -23,7 +28,14 @@ const router = createRouter({
 })
 
 // Runtime-only Vue build cannot compile string templates — use a render fn.
-const app = createApp({ render: () => [h(RouterView), h(ProtectedResourcePreview)] })
+const app = createApp({
+  render: () => h(TooltipProvider, { delayDuration: 300 }, () => [
+    h(RouterView),
+    h(ProtectedResourcePreview),
+    h(Toaster, { richColors: true, position: 'top-center' }),
+    h(ConfirmHost),
+  ]),
+})
 
 app.use(TDesign)
 app.use(createPinia())

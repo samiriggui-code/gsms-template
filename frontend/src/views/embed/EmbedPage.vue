@@ -179,10 +179,9 @@ watch(headerTitle, (title) => {
   flex-direction: column;
   background: var(--td-bg-color-container);
   overflow: hidden;
-  /* 子组件（含 AgentStreamDisplay）内凡用 --td-brand-color 的 loading / 强调色均跟随渠道主题 */
-  --td-brand-color: var(--embed-primary, var(--td-brand-color));
-  --td-brand-color-hover: var(--embed-primary, var(--td-brand-color-hover));
-  --td-brand-color-active: var(--embed-primary, var(--td-brand-color-active));
+  /* La couleur du canal est posée en style en ligne (pageStyle : --embed-primary et --td-brand-color*).
+     Pas de « --td-brand-color: var(--embed-primary, var(--td-brand-color)) » ici : une variable qui se
+     référence elle-même est invalide, et sans couleur de canal tous les boutons perdaient leur fond. */
   /* Les boutons shadcn (bg-primary) suivent aussi la couleur du canal. */
   --primary: var(--td-brand-color);
 
