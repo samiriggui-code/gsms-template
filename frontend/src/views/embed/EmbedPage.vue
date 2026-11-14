@@ -185,13 +185,6 @@ watch(headerTitle, (title) => {
   /* Les boutons shadcn (bg-primary) suivent aussi la couleur du canal. */
   --primary: var(--td-brand-color);
 
-  /* Boutons TDesign encore présents dans le fil (réponses, outils) tant qu'ils ne sont pas migrés. */
-  :deep(.t-button--theme-primary) {
-    --td-brand-color: var(--embed-primary, var(--td-brand-color));
-    --td-brand-color-hover: var(--embed-primary, var(--td-brand-color-hover));
-    --td-brand-color-active: var(--embed-primary, var(--td-brand-color-active));
-  }
-
   :deep(.embed-input-box:focus-within) {
     border-color: var(--embed-primary, var(--td-brand-color));
   }

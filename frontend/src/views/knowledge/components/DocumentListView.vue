@@ -382,10 +382,8 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
         <div class="cell cell-status" role="cell">
           <template v-if="statusByRow.get(item.id) as StatusInfo | undefined">
             <Badge :variant="tagVariant(statusByRow.get(item.id)!.theme)" v-if="statusByRow.get(item.id)!.label !== '--'" class="row-status-tag" :class="`status-${statusByRow.get(item.id)!.theme}`" :title="statusByRow.get(item.id)!.hint">
-              <template v-if="statusByRow.get(item.id)!.icon" #icon>
-                <AppIcon :name="statusByRow.get(item.id)!.icon!"
-                  :class="{ 'icon-spin': statusByRow.get(item.id)!.spin }" />
-              </template>
+              <AppIcon v-if="statusByRow.get(item.id)!.icon" :name="statusByRow.get(item.id)!.icon!"
+                :class="{ 'icon-spin': statusByRow.get(item.id)!.spin }" />
               {{ statusByRow.get(item.id)!.label }}
             </Badge>
             <span v-else class="row-muted">--</span>
@@ -703,29 +701,8 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
   justify-content: flex-end;
 }
 
-/* TDesign 勾选框：去掉空白 label、与表格行对齐 */
 .doc-list-check {
   margin: 0;
-
-  :deep(.t-checkbox) {
-    align-items: center;
-  }
-
-  :deep(.t-checkbox__label) {
-    display: none !important;
-    width: 0 !important;
-    min-width: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  :deep(.t-checkbox__input) {
-    margin: 0;
-  }
-
-  :deep(.t-checkbox__input-wrapper) {
-    margin: 0;
-  }
 }
 
 .row-file-icon-wrap {
@@ -805,7 +782,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
     white-space: nowrap;
   }
 
-  .t-icon {
+  svg {
     flex: 0 0 auto;
     font-size: var(--app-text-md);
   }
@@ -875,7 +852,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
   width: 100%; border: 0; background: transparent; text-align: left; font-family: inherit; cursor: pointer;
   &:hover { background: var(--td-bg-color-container-hover); }
 }
-.row-status-tag :deep(.t-icon) {
+.row-status-tag :deep(svg) {
   margin-right: 2px;
 }
 

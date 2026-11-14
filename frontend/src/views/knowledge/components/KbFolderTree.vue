@@ -423,7 +423,7 @@ watch(
     background: var(--td-bg-color-secondarycontainer);
   }
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-base);
   }
 }
@@ -487,7 +487,7 @@ watch(
     background: var(--td-bg-color-secondarycontainer);
   }
 
-  .t-icon {
+  svg {
     font-size: var(--app-text-base);
   }
 }

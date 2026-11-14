@@ -37,7 +37,6 @@ async function fixture(type: string, images = true, legacyVision = false) {
       if (name === '@/utils') return { fileSizeVerification: () => false }
       if (name === '@/utils/reasoningEffort') return require('../utils/reasoningEffort.ts')
       if (name === '@/utils/contextWindow') return require('../utils/contextWindow.ts')
-      if (name === 'tdesign-vue-next') return { MessagePlugin: { error() {} } }
       return { default: {} }
     },
   })

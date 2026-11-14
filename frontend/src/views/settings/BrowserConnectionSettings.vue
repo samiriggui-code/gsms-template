@@ -473,7 +473,7 @@ onBeforeUnmount(() => { alive = false; controller.abort(); clearTimeout(timer); 
   font-size: var(--app-text-md);
   line-height: 1.55;
 
-  .t-icon {
+  svg {
     flex-shrink: 0;
     margin-top: 3px;
     color: var(--td-warning-color);
@@ -520,7 +520,7 @@ onBeforeUnmount(() => { alive = false; controller.abort(); clearTimeout(timer); 
     overflow: hidden;
     text-overflow: ellipsis;
 
-    .t-icon {
+    svg {
       flex-shrink: 0;
       color: var(--td-brand-color);
     }
@@ -548,7 +548,7 @@ onBeforeUnmount(() => { alive = false; controller.abort(); clearTimeout(timer); 
   &:hover { color: var(--td-error-color); }
 }
 
-.connection-card :deep(.t-button--variant-outline.t-button--theme-default) {
+.connection-card :deep(button[data-variant="outline"]) {
   &:hover,
   &:focus-visible,
   &:active {
@@ -602,9 +602,7 @@ onBeforeUnmount(() => { alive = false; controller.abort(); clearTimeout(timer); 
   transition: background-color .16s, border-color .16s;
   &:disabled { opacity: .5; cursor: not-allowed; }
   &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; }
-  :deep(.t-icon) { color: currentColor; margin: 0; flex-shrink: 0; }
-  // TDesign adds 8px here; use the same flex gap as the other actions.
-  :deep(.t-icon + .t-button__text:not(:empty)) { margin-left: 0; }
+  :deep(svg) { color: currentColor; margin: 0; flex-shrink: 0; }
 }
 
 .connection-card .setup-main-action {
@@ -688,7 +686,7 @@ onBeforeUnmount(() => { alive = false; controller.abort(); clearTimeout(timer); 
     &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 3px; }
   }
 
-  &[open] summary :deep(.t-icon) { transform: rotate(180deg); }
+  &[open] summary :deep(svg) { transform: rotate(180deg); }
 }
 
 .setup-help {
@@ -711,7 +709,7 @@ onBeforeUnmount(() => { alive = false; controller.abort(); clearTimeout(timer); 
   font-size: var(--app-text-sm);
   line-height: 1.55;
 
-  :deep(.t-icon) {
+  :deep(svg) {
     color: var(--td-success-color);
   }
 

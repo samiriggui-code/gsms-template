@@ -1135,12 +1135,6 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   color: var(--td-text-color-placeholder);
-
-  /* 状态标签保持整行，窄抽屉里让后面的时间先省略 */
-  :deep(.t-tag) {
-    flex-shrink: 0;
-    white-space: nowrap;
-  }
 }
 
 .manual-editor-footer-count {
@@ -1155,7 +1149,7 @@ onBeforeUnmount(() => {
   justify-content: flex-end;
   gap: 8px;
 
-  :deep(.t-button) {
+  > button {
     min-width: 88px;
   }
 }
@@ -1186,30 +1180,21 @@ onBeforeUnmount(() => {
 :deep(.doc-title) {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0;
-  background: transparent;
   /* 负外边距抵掉内边距：文字和下方编辑卡左对齐，hover 底色仍有呼吸空间 */
   margin: 0 -8px;
+  /* L'Input est à la fois le cadre et le champ */
+  height: auto;
+  padding: 4px 8px;
+  border-radius: var(--app-radius-sm);
+  background: transparent;
+  transition: background var(--app-motion-fast) ease;
+  font-size: var(--app-text-xl);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--td-text-color-primary);
 
-  .t-input {
-    padding: 4px 8px;
-    border-radius: var(--app-radius-sm);
-    background: transparent;
-    transition: background var(--app-motion-fast) ease;
-  }
-
-  .t-input__inner {
-    font-size: var(--app-text-xl);
-    font-weight: 600;
-    line-height: 1.4;
-    color: var(--td-text-color-primary);
-  }
-
-  &:hover .t-input {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  .t-input.t-is-focused {
+  &:hover,
+  &:focus {
     background: var(--td-bg-color-container-hover);
   }
 }
@@ -1229,25 +1214,19 @@ onBeforeUnmount(() => {
 }
 
 :deep(.doc-meta__kb) {
-  /* TDesign 的 select 根节点是块级；这里让它收到内容宽度，
-     否则框比文字宽，箭头够不到右边缘，看着就是没对齐 */
+  /* 收到内容宽度，否则框比文字宽，箭头够不到右边缘，看着就是没对齐 */
   flex: 0 1 auto;
   width: auto;
   min-width: 0;
   max-width: 260px;
+  /* SelectTrigger est à la fois le cadre et le texte */
+  border-color: transparent;
+  background: transparent;
+  padding-left: 4px;
+  padding-right: 4px;
+  color: var(--td-text-color-secondary);
 
-  .t-input {
-    border-color: transparent;
-    background: transparent;
-    padding-left: 4px;
-    padding-right: 4px;
-  }
-
-  .t-input__inner {
-    color: var(--td-text-color-secondary);
-  }
-
-  &:hover .t-input {
+  &:hover {
     border-color: var(--td-component-border);
     background: var(--td-bg-color-container);
   }
@@ -1475,9 +1454,8 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
 
-  .t-icon {
+  svg {
     color: var(--td-text-color-secondary);
-    font-size: var(--app-text-xl);
     width: 16px;
     height: 16px;
   }
@@ -1487,7 +1465,7 @@ onBeforeUnmount(() => {
   background: var(--td-bg-color-container-hover);
   color: var(--td-text-color-primary);
 
-  .t-icon {
+  svg {
     color: var(--td-text-color-primary);
   }
 }

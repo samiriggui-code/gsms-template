@@ -409,7 +409,8 @@ watch(searchQuery, (newVal, oldVal) => {
 .tag-manage-search {
   width: 100%;
 
-  :deep(.t-input) {
+  // GsSearchInput : la classe est posée sur le cadre (InputGroup) lui-même.
+  &[data-slot="input-group"] {
     font-size: var(--app-text-md);
     background-color: var(--td-bg-color-secondarycontainer);
     border-color: transparent;
@@ -417,20 +418,15 @@ watch(searchQuery, (newVal, oldVal) => {
     box-shadow: none !important;
 
     &:hover,
-    &:focus,
-    &.t-is-focused {
+    &:focus-within {
       border-color: var(--td-component-border);
       background-color: var(--td-bg-color-container);
       box-shadow: none !important;
     }
   }
 
-  :deep(.t-input__inner) {
+  :deep(input) {
     font-size: var(--app-text-md);
-  }
-
-  :deep(.t-input__prefix-icon) {
-    margin-right: 0;
   }
 }
 
@@ -441,10 +437,6 @@ watch(searchQuery, (newVal, oldVal) => {
   padding: 0;
   border-radius: var(--app-radius-sm);
   color: var(--td-text-color-secondary);
-
-  :deep(.t-icon) {
-    font-size: var(--app-text-xl);
-  }
 
   &:hover:not(:disabled) {
     background: var(--td-bg-color-secondarycontainer);
@@ -520,39 +512,21 @@ watch(searchQuery, (newVal, oldVal) => {
 .tag-tile__input {
   flex: 1;
   min-width: 0;
+  /* L'Input est à la fois le cadre et le champ */
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-left: 0;
+  padding-right: 0;
+  font-size: var(--app-text-md);
+  font-weight: 500;
 
-  :deep(.t-input) {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  :deep(.t-input__wrap) {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-
-  :deep(.t-input__inner) {
-    padding: 0;
-    font-size: var(--app-text-md);
-    font-weight: 500;
-  }
-
-  :deep(.t-input:hover),
-  :deep(.t-input.t-is-focused),
-  :deep(.t-input__wrap:hover),
-  :deep(.t-input__wrap.t-is-focused) {
+  &:hover,
+  &:focus,
+  &:focus-visible {
     border-color: transparent !important;
     box-shadow: none !important;
     outline: none;
-  }
-
-  :deep(.t-input.t-is-focused .t-input__suffix),
-  :deep(.t-input.t-is-focused .t-input__prefix) {
-    box-shadow: none;
   }
 }
 
@@ -634,7 +608,7 @@ watch(searchQuery, (newVal, oldVal) => {
   justify-content: center;
   padding-top: 8px;
 
-  :deep(.t-button) {
+  :deep(button[data-variant]) {
     font-size: var(--app-text-sm);
     color: var(--td-text-color-placeholder);
   }

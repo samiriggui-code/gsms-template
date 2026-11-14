@@ -124,7 +124,6 @@ export default defineConfig({
             dep.includes('vendor-mermaid')
             || dep.includes('vendor-highlight')
             || dep.includes('vendor-markdown')
-            || dep.includes('vendor-tdesign')
             || dep.includes('botmsg')
             || dep.includes('usermsg')
             || dep.includes('EmbedBotMessage')

@@ -418,10 +418,6 @@ const statRows = computed<Array<{ key: string; label: string; value: number | st
     border-radius: 50%;
     border: 1.5px solid var(--td-bg-color-container);
   }
-
-  :deep(.t-icon) {
-    font-size: var(--app-text-xl);
-  }
 }
 
 .kb-info-card {

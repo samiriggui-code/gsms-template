@@ -585,7 +585,7 @@ onBeforeUnmount(() => {
   font-size: var(--app-text-sm);
   line-height: 18px;
 
-  .t-icon {
+  svg {
     flex-shrink: 0;
     margin-top: 2px;
     color: var(--td-text-color-placeholder);
@@ -595,7 +595,7 @@ onBeforeUnmount(() => {
   &.is-parsing {
     background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
 
-    .t-icon {
+    svg {
       color: var(--td-brand-color);
     }
   }

@@ -70,7 +70,7 @@
     cursor: pointer;
     transition: color var(--app-motion-base) @suggested-ease, background var(--app-motion-base) @suggested-ease;
 
-    :deep(.t-icon) {
+    :deep(svg) {
         font-size: var(--app-text-sm);
     }
 
@@ -150,15 +150,7 @@
             width: 210px;
         }
 
-        :deep(.t-skeleton) {
-            width: 100%;
-        }
-
-        :deep(.t-skeleton__row) {
-            margin: 0;
-        }
-
-        :deep(.t-skeleton__col) {
+        :deep([data-slot="skeleton"]) {
             border-radius: 3px;
         }
 

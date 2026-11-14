@@ -176,12 +176,11 @@ async function removeTag(tag: Tag) {
 .tag-picker-row {
   display: flex; align-items: center; gap: 4px; min-width: 0; box-sizing: border-box; min-height: 34px; padding: 2px 4px; border-radius: var(--app-radius-xs);
   &:hover { background: var(--td-bg-color-container-hover); }
-  > .t-checkbox { flex: 1; min-width: 0; margin: 0; }
-  :deep(.t-checkbox__label) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
-  > .t-button, > .t-popup { flex-shrink: 0; }
-  > .t-input__wrap { flex: 1; min-width: 0; }
-  :deep(.t-button--theme-default) { color: var(--td-text-color-secondary); }
-  :deep(.t-button--theme-default.t-is-disabled) { color: var(--td-text-color-disabled); }
+  > [data-slot="label"] { flex: 1; min-width: 0; margin: 0; }
+  > button { flex-shrink: 0; }
+  > [data-slot="input"] { flex: 1; min-width: 0; }
+  :deep(button[data-variant]) { color: var(--td-text-color-secondary); }
+  :deep(button[data-variant]:disabled) { color: var(--td-text-color-disabled); }
 }
 .tag-picker-empty { padding: 12px 4px; margin: 0; font-size: var(--app-text-sm); color: var(--td-text-color-placeholder); }
 .tag-picker-more {
@@ -205,7 +204,7 @@ async function removeTag(tag: Tag) {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px;
   padding: 4px; border: 0; border-radius: var(--app-radius-xs); background: transparent;
   font: inherit; font-size: var(--app-text-md); text-align: left; color: var(--td-text-color-secondary); cursor: pointer;
-  .t-icon { color: var(--td-brand-color); flex-shrink: 0; }
+  svg { color: var(--td-brand-color); flex-shrink: 0; }
   span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   &:hover:enabled { background: var(--td-bg-color-container-hover); color: var(--td-text-color-primary); }
   &:disabled { cursor: wait; }

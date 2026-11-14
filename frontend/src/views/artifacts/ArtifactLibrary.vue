@@ -485,7 +485,8 @@ onBeforeUnmount(() => {
 .search-input {
   width: 260px;
   max-width: 100%;
-  :deep(.t-input) { border-radius: var(--app-radius-sm); }
+  // GsSearchInput : la classe est posée sur le cadre (InputGroup) lui-même.
+  &[data-slot="input-group"] { border-radius: var(--app-radius-sm); }
 }
 
 .library-main {
@@ -638,10 +639,6 @@ onBeforeUnmount(() => {
     text-overflow: ellipsis;
   }
 
-  .t-icon {
-    flex-shrink: 0;
-  }
-
   &:hover {
     background: var(--td-bg-color-secondarycontainer);
     color: var(--td-brand-color);
@@ -664,23 +661,19 @@ onBeforeUnmount(() => {
   }
 }
 
-.row-action.t-button {
+.row-action {
   flex-shrink: 0;
   width: 30px;
   height: 30px;
   border-radius: var(--app-radius-sm);
   color: var(--td-text-color-secondary);
 
-  &:not(.t-is-disabled):not(.t-is-loading):hover {
+  &:not(:disabled):hover {
     background: color-mix(in srgb, var(--td-text-color-primary) 10%, var(--td-bg-color-container));
     color: var(--td-text-color-primary);
   }
 
-  :deep(.t-button__icon) {
-    margin: 0;
-  }
-
-  &--danger:not(.t-is-disabled):not(.t-is-loading):hover {
+  &--danger:not(:disabled):hover {
     background: var(--td-error-color-1);
     color: var(--td-error-color);
   }

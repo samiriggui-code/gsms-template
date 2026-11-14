@@ -1141,7 +1141,7 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   font-weight: 500;
   transition: all var(--app-motion-base) ease;
 
-  .t-icon {
+  svg {
     color: var(--td-brand-color);
   }
 
@@ -1150,7 +1150,7 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
     border-color: var(--td-brand-color);
     color: var(--td-brand-color);
 
-    .t-icon {
+    svg {
       color: var(--td-brand-color);
     }
   }
@@ -1193,7 +1193,7 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
     color: var(--td-text-color-primary);
   }
 
-  :deep(.t-icon),
+  :deep(svg),
   :deep(.btn-icon-wrapper),
   :deep(.org-create-icon) {
     color: var(--td-brand-color);
@@ -1224,7 +1224,7 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   .relation-role-tag { flex-shrink: 0; white-space: nowrap; height: 20px; font-weight: 400; }
 
   .feature-badge {
-    &.stat-kb .t-icon { color: inherit; }
+    &.stat-kb svg { color: inherit; }
   }
 }
 
@@ -1250,15 +1250,11 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
 .feature-badge {
   .resource-feature-badge();
 
-  .t-icon {
-    flex-shrink: 0;
-  }
-
   .badge-count {
     line-height: 1;
   }
 
-  &.stat-kb .t-icon { color: var(--td-brand-color); }
+  &.stat-kb svg { color: var(--td-brand-color); }
 
   .stat-agent-icon {
     width: 14px;
@@ -1297,51 +1293,25 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   background: color-mix(in srgb, var(--td-text-color-secondary) 8%, transparent);
   color: var(--td-text-color-secondary);
 
-  .t-icon {
-    flex-shrink: 0;
-    color: var(--td-text-color-secondary);
-  }
-
   &.owner {
     background: color-mix(in srgb, var(--app-accent-purple) 10%, transparent);
     color: var(--td-brand-color);
-
-    .t-icon {
-      color: var(--td-brand-color);
-    }
   }
 
   &.admin {
     background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
     color: var(--td-brand-color);
-
-    .t-icon {
-      color: var(--td-brand-color);
-    }
   }
 
   &.editor {
     background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
     color: var(--td-brand-color);
-
-    .t-icon {
-      color: var(--td-brand-color);
-    }
   }
 
   &.viewer {
     background: color-mix(in srgb, var(--td-text-color-secondary) 8%, transparent);
     color: var(--td-text-color-secondary);
-
-    .t-icon {
-      color: var(--td-text-color-secondary);
-    }
   }
-}
-
-// 删除/离开确认对话框样式
-:deep(.t-dialog__position.t-dialog--top) {
-  padding-top: 40vh !important;
 }
 
 .resource-list-header();
@@ -1552,12 +1522,6 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
     font-size: var(--app-text-sm);
     color: var(--td-text-color-placeholder);
     line-height: 1.45;
-  }
-
-  :deep(.t-input),
-  :deep(.t-select),
-  :deep(.t-textarea) {
-    width: 100%;
   }
 }
 
@@ -1819,7 +1783,7 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
     padding: 0;
   }
 
-  .t-icon {
+  svg {
     flex-shrink: 0;
     color: var(--td-text-color-placeholder);
   }
@@ -1829,7 +1793,7 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
     color: var(--td-text-color-secondary);
 
     code,
-    .t-icon {
+    svg {
       color: var(--td-brand-color);
     }
   }
@@ -1883,11 +1847,6 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px dashed var(--td-component-stroke);
-
-  .t-select,
-  .t-textarea {
-    width: 100%;
-  }
 
   .join-form-item--compact:last-child {
     margin-bottom: 0;

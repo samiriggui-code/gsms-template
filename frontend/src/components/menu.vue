@@ -2223,48 +2223,4 @@ html[theme-mode="dark"] .aside_box .menu_item_active .menu_icon img.icon {
 }
 
 // 下拉菜单样式已统一至 @/assets/dropdown-menu.less
-
-// 退出登录确认框样式
-:deep(.t-popconfirm) {
-    .t-popconfirm__content {
-        background: var(--td-bg-color-container);
-        border: 1px solid var(--td-component-stroke);
-        border-radius: var(--app-radius-sm);
-        box-shadow: var(--td-shadow-3);
-        padding: 12px 16px;
-        font-size: var(--app-text-base);
-        color: var(--td-text-color-primary);
-        max-width: 200px;
-    }
-
-    .t-popconfirm__arrow {
-        border-bottom-color: var(--td-component-stroke);
-    }
-
-    .t-popconfirm__arrow::after {
-        border-bottom-color: var(--td-bg-color-container);
-    }
-
-    .t-popconfirm__buttons {
-        margin-top: 8px;
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-    }
-
-    .t-button--variant-outline {
-        border-color: var(--td-component-border);
-        color: var(--td-text-color-secondary);
-    }
-
-    .t-button--theme-danger {
-        background-color: var(--td-error-color);
-        border-color: var(--td-error-color);
-    }
-
-    .t-button--theme-danger:hover {
-        background-color: var(--td-error-color);
-        border-color: var(--td-error-color);
-    }
-}
 </style>

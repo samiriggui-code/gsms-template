@@ -1,13 +1,11 @@
 /* 共享到空间添加弹层（对齐空间设置里的添加成员 / 权限升级 popup） */
 .share-add-popup-overlay {
   z-index: 3050 !important;
-
-  .t-popup__content {
-    padding: 16px;
-    border-radius: var(--app-radius-lg);
-    border: 1px solid var(--td-component-stroke);
-    box-shadow: var(--td-shadow-2), 0 8px 24px rgba(15, 23, 42, 0.08);
-  }
+  // La classe est posée sur le PopoverContent lui-même.
+  padding: 16px;
+  border-radius: var(--app-radius-lg);
+  border: 1px solid var(--td-component-stroke);
+  box-shadow: var(--td-shadow-2), 0 8px 24px rgba(15, 23, 42, 0.08);
 
   .share-add-popup-inner {
     width: min(360px, calc(100vw - 32px));
@@ -61,7 +59,6 @@
     color: var(--td-text-color-primary);
   }
 
-  .org-upgrade-field .t-select,
   .org-upgrade-field .share-org-select {
     width: 100%;
     box-sizing: border-box;
@@ -88,45 +85,26 @@
 .share-org-select-popup {
   z-index: 3060 !important;
 
-  .t-popup__content {
-    padding: 4px !important;
-    border-radius: var(--app-radius-md) !important;
-    border: 1px solid var(--td-component-stroke) !important;
-    background: var(--td-bg-color-container) !important;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.1) !important;
-    max-height: min(400px, 60vh);
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
-
-  .t-select-option {
+  [data-slot="select-item"] {
     height: 36px !important;
     min-height: 36px;
     align-items: center;
-    padding: 0 !important;
     margin: 0 !important;
     border-radius: var(--app-radius-sm) !important;
     transition: background-color var(--app-motion-fast) ease;
 
     &:hover,
-    &.t-is-hover {
+    &[data-highlighted] {
       background: var(--td-bg-color-secondarycontainer) !important;
     }
 
-    &.t-is-selected {
-      background: transparent !important;
+    &[data-state="checked"] {
       font-weight: 500;
 
       .share-org-option-name {
         color: var(--td-brand-color);
       }
     }
-  }
-
-  .t-select-option__content {
-    width: 100%;
-    padding: 0 10px;
-    box-sizing: border-box;
   }
 
   .share-org-option {
@@ -155,7 +133,7 @@
   }
 }
 
-/* 共享说明提示弹出层（t-popup 挂到 body，须全局样式） */
+/* 共享说明提示弹出层（挂到 body，须全局样式） */
 .share-hint-popup-overlay {
   z-index: 3050 !important;
 

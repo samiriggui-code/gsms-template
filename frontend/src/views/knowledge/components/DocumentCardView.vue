@@ -860,7 +860,6 @@ const handleAction = (action: 'download' | 'edit' | 'view-trace' | 'reparse' | '
     height: 24px;
     margin: -3px -5px 0 0;
     .card-select-checkbox { display: flex; margin: 0; padding: 0; line-height: 1; }
-    :deep(.t-checkbox__label) { display: none; }
   }
   .card-preview { min-height: 32px; }
   .card-content-txt {
@@ -902,7 +901,6 @@ const handleAction = (action: 'download' | 'edit' | 'view-trace' | 'reparse' | '
     cursor: pointer;
     &:hover { color: var(--td-brand-color); }
     span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .t-icon { flex-shrink: 0; }
   }
 
 }

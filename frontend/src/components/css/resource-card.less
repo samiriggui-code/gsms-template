@@ -176,7 +176,7 @@
 .resource-card-footer() {
   .card-bottom {
     :deep(.resource-origin-badge .badge-icon) { width: 14px; height: 14px; }
-    .builtin-badge .t-icon { width: 14px; height: 14px; }
+    .builtin-badge svg { width: 14px; height: 14px; }
     .bottom-left { min-width: 0; flex-wrap: wrap; }
     .feature-badges { align-items: center; gap: 6px 8px; min-width: 0; }
     .feature-badge {
@@ -196,7 +196,6 @@
       // document, image and help icons. Keep their 20px targets unchanged.
       &.knowledge, &.stat-kb, &.mcp, &.mode-normal { --footer-icon-size: 15px; }
       &.web-search { --footer-icon-size: 16px; }
-      .t-icon { color: inherit; font-size: var(--footer-icon-size, 14px); }
       :deep(svg) {
         display: block;
         width: var(--footer-icon-size, 14px);
@@ -243,7 +242,6 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: default;
-  .t-icon { flex-shrink: 0; }
   .badge-count { font-size: var(--app-text-xs); font-weight: 500; line-height: 1; }
 }
 

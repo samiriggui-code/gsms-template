@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
  * 注释中的示例代码不计入。
  *
  * 令牌定义在 assets/theme/theme.css（--app-radius-* / --app-text-* / --app-space-* /
- * --app-motion-* / --z-*），TDesign 全局覆盖放在 assets/theme/tdesign-overrides.less。
+ * --app-motion-* / --z-*）。
  * 用 .mjs 是因为 `npm test`（tsx --test）在 Node 20 下只自动发现 .mjs 测试文件。
  */
 const SRC_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -64,7 +64,7 @@ const RULES = [
   },
   {
     name: 'important',
-    why: '!important 通常意味着在和 TDesign 或自己的样式打架；全局意图的覆盖放 tdesign-overrides.less',
+    why: '!important 通常意味着在和 TDesign 或自己的样式打架；全局意图的覆盖放 assets/theme/ 下的主题文件',
     pattern: /!important/g,
     baseline: 414,
   },

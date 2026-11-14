@@ -39,7 +39,7 @@ defineProps<{ sourceType?: string; fileName: string }>();
     height: 16px;
     border-radius: var(--app-radius-xs);
     background: currentColor;
-    .t-icon { color: #fff; }
+    svg { color: #fff; }
   }
 }
 </style>
