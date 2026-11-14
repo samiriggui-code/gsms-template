@@ -24345,7 +24345,6 @@ const docTemplate = `{
         "github_com_Tencent_WeKnora_internal_types.AuditAction": {
             "type": "string",
             "enum": [
-                "guardrails.triggered",
                 "cost.budget_exceeded",
                 "rbac.member_added",
                 "rbac.member_removed",
@@ -24408,10 +24407,10 @@ const docTemplate = `{
                 "wiki.content_changed",
                 "faq.import_started",
                 "faq.import_completed",
-                "faq.import_failed"
+                "faq.import_failed",
+                "guardrails.triggered"
             ],
             "x-enum-varnames": [
-                "AuditActionGuardrailsTriggered",
                 "AuditActionBudgetExceeded",
                 "AuditActionMemberAdded",
                 "AuditActionMemberRemoved",
@@ -24474,7 +24473,8 @@ const docTemplate = `{
                 "AuditActionWikiContentChanged",
                 "AuditActionFAQImportStarted",
                 "AuditActionFAQImportCompleted",
-                "AuditActionFAQImportFailed"
+                "AuditActionFAQImportFailed",
+                "AuditActionGuardrailsTriggered"
             ]
         },
         "github_com_Tencent_WeKnora_internal_types.AuditLog": {

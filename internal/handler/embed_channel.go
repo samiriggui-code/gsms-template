@@ -414,7 +414,12 @@ func (h *EmbedChannelHandler) GetEmbedConfig(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"success": true, "data": h.embedSvc.PublicConfig(c.Request.Context(), ch)})
+	cfg := h.embedSvc.PublicConfig(c.Request.Context(), ch)
+	// The bubble follows the colour theme chosen by the workspace admin.
+	if tenant, _ := types.TenantInfoFromContext(c.Request.Context()); tenant != nil && tenant.ID == ch.TenantID {
+		cfg.UITheme = tenant.EffectiveUITheme()
+	}
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": cfg})
 }
 
 func (h *EmbedChannelHandler) GetEmbedChunk(c *gin.Context) {

@@ -11,6 +11,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import ConfirmHost from '@/components/gs/ConfirmHost.vue'
 import 'vue-sonner/style.css'
+import { useWorkspaceThemeSync } from '@/theme/useWorkspaceTheme'
 import { useAuthStore } from '@/stores/auth'
 import { useSettingsStore } from '@/stores/settings'
 import { getCurrentUser, userInfoFromApi } from '@/api/auth'
@@ -19,6 +20,9 @@ import { useRoleLabel } from '@/composables/useRoleLabel'
 import { notifyLoginSuccess } from '@/utils/loginNotify'
 import { renderWorkspaceNotifyContent } from '@/utils/workspaceNotifyContent'
 
+
+// Thème de couleurs de l'espace (réglé par l'admin dans Paramètres → Paramètres généraux).
+useWorkspaceThemeSync()
 
 const { locale, t, tm } = useI18n()
 const { formatRole, roleIcon } = useRoleLabel()

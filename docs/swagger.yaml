@@ -1477,7 +1477,6 @@ definitions:
     type: object
   github_com_Tencent_WeKnora_internal_types.AuditAction:
     enum:
-    - guardrails.triggered
     - cost.budget_exceeded
     - rbac.member_added
     - rbac.member_removed
@@ -1541,9 +1540,9 @@ definitions:
     - faq.import_started
     - faq.import_completed
     - faq.import_failed
+    - guardrails.triggered
     type: string
     x-enum-varnames:
-    - AuditActionGuardrailsTriggered
     - AuditActionBudgetExceeded
     - AuditActionMemberAdded
     - AuditActionMemberRemoved
@@ -1607,6 +1606,7 @@ definitions:
     - AuditActionFAQImportStarted
     - AuditActionFAQImportCompleted
     - AuditActionFAQImportFailed
+    - AuditActionGuardrailsTriggered
   github_com_Tencent_WeKnora_internal_types.AuditLog:
     properties:
       action:

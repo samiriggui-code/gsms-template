@@ -6015,6 +6015,26 @@ export default {
     settings: 'Paramètres',
     close: 'Fermer les paramètres'
   },
+  colorTheme: {
+    title: 'Thème de couleurs de l\'espace',
+    description: 'Couleurs, arrondis et police de toute l\'interface, pour tous les membres de l\'espace et la bulle de discussion. Le mode clair ou sombre reste un choix personnel.',
+    adminOnly: 'Seul un administrateur de l\'espace peut changer le thème.',
+    current: 'Thème actuel',
+    apply: 'Appliquer',
+    applied: 'Thème « {name} » appliqué à tout l’espace',
+    applyFailed: 'Le thème n\'a pas pu être enregistré',
+    import: 'Importer un thème',
+    importTitle: 'Importer un thème tweakcn',
+    importDescription: 'Créez ou choisissez un thème sur tweakcn.com, ouvrez « Code », copiez le CSS (ou le JSON du registre) et collez-le ici.',
+    importName: 'Nom du thème',
+    importNamePlaceholder: 'Mon thème',
+    importInvalid: 'Aucun thème reconnu : il faut au moins --background et --primary dans :root.',
+    importPreview: 'Aperçu',
+    importApply: 'Appliquer à l’espace',
+    custom: 'Thème importé',
+    askAssistant: 'Astuce : vous pouvez aussi demander à l’Assistant « mets le thème Nature ».',
+    cancel: 'Annuler'
+  },
   theme: {
     theme: 'Thème',
     themeDescription: 'Choisissez le thème d\'affichage de l\'interface ; il peut suivre automatiquement le réglage du système',
@@ -7990,6 +8010,10 @@ export default {
           get: 'Informations sur l\'espace de travail actuel',
           update: 'Modifier le profil de l\'espace de travail actuel',
           list_members: 'Lister les membres de l\'espace de travail actuel'
+        },
+        workspace_theme: {
+          get: 'Lire le thème de couleurs de l\'espace',
+          update: 'Changer le thème de couleurs de l\'espace'
         },
         system: {
           get_info: 'Version et informations système'

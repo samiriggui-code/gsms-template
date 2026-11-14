@@ -18,11 +18,13 @@ import "vue-virtual-scroller/dist/vue-virtual-scroller.css";
 import i18n from "./i18n";
 import { initTheme } from "@/composables/useTheme";
 import { initFont } from "@/composables/useFont";
+import { initWorkspaceTheme } from "@/theme/useWorkspaceTheme";
 import { installAutofillGuard } from "@/utils/disable-autofill";
 import { useAuthStore } from "@/stores/auth";
 
 initTheme();
 initFont();
+initWorkspaceTheme();
 
 async function bootstrap() {
   const app = createApp(App);

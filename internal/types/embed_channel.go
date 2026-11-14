@@ -156,6 +156,8 @@ type EmbedChannelPublicConfig struct {
 	// AgentImageUploadEnabled reflects whether the bound agent supports image upload.
 	AgentImageUploadEnabled bool   `json:"agent_image_upload_enabled"`
 	DefaultLocale           string `json:"default_locale,omitempty"`
+	// UITheme is the colour theme of the channel's workspace (null: default theme).
+	UITheme *UIThemeConfig `json:"ui_theme,omitempty"`
 }
 
 // NormalizeEmbedDefaultLocale returns a supported locale tag or empty string

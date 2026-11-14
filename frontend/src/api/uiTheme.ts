@@ -1,0 +1,15 @@
+import { get, put } from '@/utils/request'
+import type { ThemeVars, WorkspaceThemeConfig } from '@/theme/types'
+
+/** Thème de couleurs de l'espace courant (null : thème par défaut). Lisible par tous les membres. */
+export function getWorkspaceTheme() {
+  return get<{ success: boolean; data: WorkspaceThemeConfig | null }>('/api/v1/tenants/current/ui-theme')
+}
+
+/** Applique un thème à tout l'espace (réservé aux admins). */
+export function updateWorkspaceTheme(config: {
+  preset_id: string
+  custom?: { name: string; theme: ThemeVars; light: ThemeVars; dark: ThemeVars } | null
+}) {
+  return put<{ success: boolean; data: WorkspaceThemeConfig | null }>('/api/v1/tenants/current/ui-theme', config)
+}

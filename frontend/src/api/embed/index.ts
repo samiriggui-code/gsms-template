@@ -1,3 +1,4 @@
+import type { WorkspaceThemeConfig } from '@/theme/types'
 import { get, post, put, del } from '@/utils/request'
 import { resolveEmbedBaseUrl } from '@/utils/embedBaseUrl'
 
@@ -46,6 +47,8 @@ export interface EmbedChannelPublicConfig {
   agent_web_search_enabled?: boolean
   agent_image_upload_enabled?: boolean
   default_locale?: string
+  /** Thème de couleurs de l'espace (null : thème par défaut). */
+  ui_theme?: WorkspaceThemeConfig | null
 }
 
 export type EmbedLocaleTag = 'fr-FR' | 'zh-CN' | 'zh-TW' | 'en-US' | 'ko-KR' | 'ja-JP' | 'ru-RU' | ''

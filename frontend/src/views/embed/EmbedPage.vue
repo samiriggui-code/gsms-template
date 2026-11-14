@@ -60,6 +60,7 @@ import { useI18n } from 'vue-i18n'
 import EmbedChatView from '@/views/embed/EmbedChatView.vue'
 import { useEmbedBridge } from '@/composables/useEmbedBridge'
 import { setDefaultProtectedFileAccess } from '@/utils/protectedFileAccess'
+import { applyWorkspaceTheme } from '@/theme/applyColorTheme'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -101,6 +102,9 @@ const handleNewChat = () => {
   sessionTitle.value = ''
   startNewSession()
 }
+
+// La bulle suit le thème de couleurs choisi par l'admin de l'espace.
+watch(() => config.value?.ui_theme, (theme) => applyWorkspaceTheme(theme), { immediate: true })
 
 const kbIds = computed(() => config.value?.knowledge_base_ids ?? [])
 

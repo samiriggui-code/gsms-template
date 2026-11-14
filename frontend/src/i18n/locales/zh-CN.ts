@@ -2478,6 +2478,10 @@ export default {
           update: "修改当前空间基本信息",
           list_members: "查询当前空间成员",
         },
+        workspace_theme: {
+          get: 'Read the workspace colour theme',
+          update: 'Change the workspace colour theme'
+        },
         system: {
           get_info: "查询版本与系统信息",
         },
@@ -4300,6 +4304,26 @@ export default {
       'dejavu-serif': 'DejaVu Serif 衬线',
       'sans-serif': '通用无衬线'
     }
+  },
+  colorTheme: {
+    title: 'Workspace colour theme',
+    description: 'Colours, corner radius and font of the whole interface, for every member of the workspace and the chat bubble. Light or dark mode stays a personal choice.',
+    adminOnly: 'Only a workspace admin can change the theme.',
+    current: 'Current theme',
+    apply: 'Apply',
+    applied: 'Theme “{name}” applied to the whole workspace',
+    applyFailed: 'The theme could not be saved',
+    import: 'Import a theme',
+    importTitle: 'Import a tweakcn theme',
+    importDescription: 'Create or pick a theme on tweakcn.com, open “Code”, copy the CSS (or the registry JSON) and paste it here.',
+    importName: 'Theme name',
+    importNamePlaceholder: 'My theme',
+    importInvalid: 'No theme found: :root needs at least --background and --primary.',
+    importPreview: 'Preview',
+    importApply: 'Apply to workspace',
+    custom: 'Imported theme',
+    askAssistant: 'Tip: you can also ask the Assistant “switch to the Nature theme”.',
+    cancel: 'Cancel'
   },
   theme: {
     theme: '主题模式',

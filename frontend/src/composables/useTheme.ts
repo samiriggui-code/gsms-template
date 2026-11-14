@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import {
   loadPreference,
   savePreference,
@@ -17,6 +17,9 @@ function loadTheme(): ThemeMode {
 
 // Shared reactive state across all consumers
 const currentTheme = ref<ThemeMode>(loadTheme())
+/** Mode réellement affiché (« Suivre le système » résolu). */
+const effectiveMode = ref<'light' | 'dark'>('light')
+const isDark = computed(() => effectiveMode.value === 'dark')
 
 let lastEffective: 'light' | 'dark' | null = null
 
@@ -26,7 +29,8 @@ function getSystemTheme(): 'light' | 'dark' {
 
 /** Wails：与原生窗口底色 / 系统深浅色一致，减轻 Ctrl+R 整窗白闪（浅色与 --td-bg-color-page #eee 对齐） */
 function syncWailsNativeChrome(effective: 'light' | 'dark') {
-  const bg = effective === 'dark' ? '#181818' : '#eeeeee'
+  // Fond du thème de couleurs de l'espace (theme/applyColorTheme.ts), couleur fixe en repli.
+  const bg = `var(--background, ${effective === 'dark' ? '#181818' : '#eeeeee'})`
   document.documentElement.style.background = bg
   document.documentElement.style.minHeight = '100%'
   document.documentElement.style.colorScheme = effective === 'dark' ? 'dark' : 'light'
@@ -64,6 +68,7 @@ function applyTheme(mode: ThemeMode) {
   const effective = mode === 'system' ? getSystemTheme() : mode
   if (lastEffective === effective) return
   lastEffective = effective
+  effectiveMode.value = effective
   document.documentElement.setAttribute('theme-mode', effective)
   syncWailsNativeChrome(effective)
 }
@@ -77,7 +82,7 @@ export function useTheme() {
     return true
   }
 
-  return { currentTheme, setTheme }
+  return { currentTheme, setTheme, isDark }
 }
 
 /** Call once in main.ts to initialise theme and listen for OS changes. */

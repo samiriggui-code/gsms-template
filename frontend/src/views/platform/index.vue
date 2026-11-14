@@ -34,7 +34,7 @@
                     </svg>
                 </button>
                 <button type="button" class="platform-mobile-header__brand" @click="router.push('/platform/knowledge-bases')">
-                    <img src="@/assets/brand/logo-transparent.svg" alt="Global-IT-SS" width="28" height="28" />
+                    <BrandLogo class="h-7 w-7" />
                     <span>Global-IT-SS</span>
                 </button>
             </header>
@@ -66,6 +66,7 @@
     </div>
 </template>
 <script setup lang="ts">
+import BrandLogo from '@/components/gs/BrandLogo.vue'
 import Menu from '@/components/menu.vue'
 import { ref, onMounted, onUnmounted, nextTick, provide, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router'
