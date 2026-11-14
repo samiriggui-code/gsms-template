@@ -353,9 +353,6 @@
                                 <SelectContent>
                                   <SelectItem value="French">{{ t('language.frFR') }}</SelectItem>
                                   <SelectItem value="English">{{ t('language.enUS') }}</SelectItem>
-                                  <SelectItem value="Chinese">{{ t('language.zhCN') }}</SelectItem>
-                                  <SelectItem value="Korean">{{ t('language.koKR') }}</SelectItem>
-                                  <SelectItem value="Russian">{{ t('language.ruRU') }}</SelectItem>
                                 </SelectContent>
                               </Select>
                               <Button v-if="uiState.multimodalConfig.descriptionLanguage" variant="ghost" size="icon-sm" :aria-label="t('common.clear')" @click="uiState.multimodalConfig.descriptionLanguage = undefined"><XIcon /></Button>

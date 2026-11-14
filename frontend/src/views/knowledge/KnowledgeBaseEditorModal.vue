@@ -414,9 +414,6 @@
                     <SelectContent>
                       <SelectItem value="French">{{ $t('language.frFR') }}</SelectItem>
                       <SelectItem value="English">{{ $t('language.enUS') }}</SelectItem>
-                      <SelectItem value="Chinese">{{ $t('language.zhCN') }}</SelectItem>
-                      <SelectItem value="Korean">{{ $t('language.koKR') }}</SelectItem>
-                      <SelectItem value="Russian">{{ $t('language.ruRU') }}</SelectItem>
                     </SelectContent>
                   </Select>
                   <Button v-if="formData.multimodalConfig.descriptionLanguage" type="button" variant="ghost"
