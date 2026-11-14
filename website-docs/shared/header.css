@@ -6,7 +6,7 @@
 .wk-header-inner { width: 100%; max-width: 1280px; padding-inline: 32px; margin-inline: auto; height: 64px; display: flex; align-items: center; gap: 24px; }
 .wk-brand { display: inline-flex; align-items: center; gap: 12px; color: var(--wk-ink); flex-shrink: 0; max-width: min(240px, 48vw); }
 .wk-navigation { display: flex; align-items: center; justify-content: center; gap: clamp(2px, .6vw, 8px); flex: 1; }
-.wk-navigation a { white-space: nowrap; min-height: 36px; padding-inline: 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--wk-ink-soft); transition: color .2s, background-color .2s; }
+.wk-navigation a { white-space: nowrap; min-height: 36px; padding-inline: 12px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; color: var(--wk-ink-soft); transition: color var(--gs-motion-hover, 150ms), background-color var(--gs-motion-hover, 150ms); }
 .wk-navigation a:hover, .wk-navigation a[aria-current="page"] { color: var(--wk-ink); background: var(--wk-paper-3); }
 .wk-header svg { width: 24px; height: 24px; flex-shrink: 0; }
 .wk-navigation svg { width: 14px; height: 14px; }
@@ -60,4 +60,22 @@ html.dark .wk-nav-dropdown { box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 @media (max-width: 480px) {
  .wk-header-inner { padding-inline: 16px; }
  .wk-brand-tagline { white-space: normal; letter-spacing: .1em; }
+}
+
+/* Rendu « comme claude.ai » (14 nov. 2026) : menus qui s'ouvrent en fondu + zoom 95 %
+   (200 ms, comme les fenêtres du back office), menu mobile qui descend en fondu (220 ms),
+   survols en 150 ms. Valeurs dans shared/motion.css. */
+.wk-header { border-bottom-color: var(--wk-rule-soft); }
+.wk-nav-dropdown { border-radius: 12px; border-color: var(--wk-rule-soft); box-shadow: 0 4px 6px -1px rgb(0 0 0 / .06), 0 10px 24px -4px rgb(0 0 0 / .08); transform-origin: top right; }
+.wk-nav-menu.is-open .wk-nav-dropdown,
+.wk-nav-menu:hover .wk-nav-dropdown,
+.wk-nav-menu:focus-within .wk-nav-dropdown { animation: gs-window-in var(--gs-motion-window, 200ms) ease-out backwards; }
+.wk-nav-dropdown a { transition: background-color var(--gs-motion-hover, 150ms), color var(--gs-motion-hover, 150ms); }
+.wk-header-github, .wk-theme-toggle, .wk-nav-caret svg { transition-duration: var(--gs-motion-hover, 150ms); }
+@media (max-width: 800px) {
+ .wk-navigation.is-open { animation: gs-page-in var(--gs-motion-page, 220ms) var(--gs-ease, ease-out) backwards; box-shadow: 0 10px 24px -8px rgb(0 0 0 / .12); }
+ .wk-nav-menu .wk-nav-dropdown { animation: none !important; border-radius: 0; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .wk-nav-dropdown, .wk-navigation.is-open { animation: none !important; }
 }

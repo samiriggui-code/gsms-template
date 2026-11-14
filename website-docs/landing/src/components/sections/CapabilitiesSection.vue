@@ -13,13 +13,13 @@ const linkClass = 'inline-flex items-center gap-1.5 text-sm font-medium text-pri
   <Section id="capabilities" eyebrow="01 · La connaissance au travail" title="Question-réponse, agents et pilotage"
     subtitle="Le RAG pour interroger vos sources, les agents pour les tâches en plusieurs étapes, le pilotage pour garder la main sur la qualité et les coûts." tinted>
     <div class="grid gap-4 lg:grid-cols-3">
-      <Card v-for="mode in modes" :key="mode.label" class="h-full">
+      <Card v-for="mode in modes" :key="mode.label" data-reveal class="h-full shadow-xs">
         <CardHeader class="flex flex-row items-center justify-between">
-          <span class="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary"><component :is="iconFor(mode.icon)" class="size-5" /></span>
+          <span class="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground"><component :is="iconFor(mode.icon)" class="size-5" /></span>
           <span class="font-mono text-xs tracking-wider text-muted-foreground">{{ mode.number }} / {{ mode.label.toUpperCase() }}</span>
         </CardHeader>
         <CardContent class="flex flex-1 flex-col gap-3">
-          <CardTitle class="text-xl">{{ mode.title }}</CardTitle>
+          <CardTitle class="font-serif text-xl font-normal">{{ mode.title }}</CardTitle>
           <CardDescription class="text-[15px] leading-relaxed">{{ mode.description }}</CardDescription>
           <ul class="mt-auto flex flex-wrap gap-2 pt-3"><li v-for="tag in mode.tags" :key="tag"><Badge variant="secondary">{{ tag }}</Badge></li></ul>
         </CardContent>

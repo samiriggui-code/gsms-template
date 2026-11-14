@@ -9,7 +9,7 @@ const t = company.trust
 <template>
   <Section id="trust" :eyebrow="t.eyebrow" :title="t.title" :subtitle="t.subtitle" tinted>
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <li v-for="v in t.values" :key="v.title" class="flex gap-3 rounded-xl border bg-card p-5 shadow-sm">
+      <li v-for="v in t.values" :key="v.title" data-reveal class="flex gap-3 rounded-xl border bg-card p-5 shadow-xs">
         <CircleCheck class="mt-0.5 size-5 shrink-0 text-primary" />
         <div>
           <h3 class="font-semibold">{{ v.title }}</h3>

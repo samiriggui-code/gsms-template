@@ -5,6 +5,8 @@
 @import "tw-animate-css";
 @import "../../shared/brand.css";
 @import "../../shared/header.css";
+@import "../../shared/font-serif.css";
+@import "../../shared/motion.css";
 
 /* shadcn-vue : jetons branchés sur les jetons de marque partagés avec la doc (shared/brand.css). */
 @custom-variant dark (&:is(.dark *));
@@ -13,6 +15,7 @@
   --font-sans: var(--wk-font-sans);
   --font-display: var(--wk-font-display);
   --font-mono: var(--wk-font-mono);
+  --font-serif: var(--font-serif);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -67,6 +70,8 @@ html.dark { --input: rgba(190, 208, 232, .18); }
   html { scroll-behavior: smooth; }
   body { @apply bg-background text-foreground; font-family: var(--wk-font-sans); -webkit-font-smoothing: antialiased; }
   h1, h2, h3, h4 { font-family: var(--wk-font-display); letter-spacing: -0.02em; }
+  /* Grands titres en serif, graisse normale, comme les titres d'accueil de claude.ai et du back office. */
+  h1, h2 { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.015em; }
   button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   ::selection { background: var(--wk-accent-border); color: var(--wk-ink); }
   section[id] { scroll-margin-top: 80px; }
@@ -75,6 +80,18 @@ html.dark { --input: rgba(190, 208, 232, .18); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* Les sections apparaissent en fondu avec une légère montée en entrant à l'écran
+   (animation liée au défilement, sans JavaScript ; ignorée par les navigateurs qui ne la gèrent pas). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal] {
+      animation: gs-page-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
 }
 
 @keyframes gallery-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }

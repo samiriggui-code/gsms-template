@@ -14,11 +14,11 @@ const e = company.engine
       <a :class="buttonVariants({ variant: 'outline' })" :href="e.productAnchor">{{ e.cta }} <ArrowRight /></a>
     </template>
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <li v-for="(f, i) in e.features" :key="f.title">
-        <Card class="h-full gap-3">
+      <li v-for="(f, i) in e.features" :key="f.title" data-reveal>
+        <Card class="h-full gap-3 shadow-xs">
           <CardHeader>
-            <span class="font-mono text-xs text-primary">0{{ i + 1 }}</span>
-            <CardTitle class="text-lg">{{ f.title }}</CardTitle>
+            <span class="font-mono text-xs text-muted-foreground">0{{ i + 1 }}</span>
+            <CardTitle class="text-base font-semibold">{{ f.title }}</CardTitle>
           </CardHeader>
           <CardContent><p class="text-[15px] leading-relaxed text-muted-foreground">{{ f.text }}</p></CardContent>
         </Card>

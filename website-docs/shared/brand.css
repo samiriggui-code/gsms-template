@@ -23,7 +23,8 @@
   --wk-radius: 0.75rem;
   --wk-font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --wk-font-display: var(--wk-font-sans);
-  --wk-font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  /* Titres en serif, comme claude.ai : jeton --font-serif de shared/font-serif.css (Source Serif 4). */
+  --wk-font-serif: var(--font-serif, "Source Serif 4 Variable", ui-serif, Georgia, Cambria, "Times New Roman", Times, serif);
   --wk-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 html.dark {
