@@ -412,8 +412,9 @@
                       <SelectValue :placeholder="$t('knowledgeEditor.advanced.multimodal.descriptionLanguageAuto')" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Chinese">{{ $t('language.zhCN') }}</SelectItem>
+                      <SelectItem value="French">{{ $t('language.frFR') }}</SelectItem>
                       <SelectItem value="English">{{ $t('language.enUS') }}</SelectItem>
+                      <SelectItem value="Chinese">{{ $t('language.zhCN') }}</SelectItem>
                       <SelectItem value="Korean">{{ $t('language.koKR') }}</SelectItem>
                       <SelectItem value="Russian">{{ $t('language.ruRU') }}</SelectItem>
                     </SelectContent>

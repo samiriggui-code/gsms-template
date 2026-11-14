@@ -4414,6 +4414,7 @@ export default {
     close: '关闭设置'
   },
   language: {
+    frFR: 'Français',
     zhCN: '简体中文',
     zhTW: '繁體中文',
     enUS: 'English',
@@ -4674,9 +4675,9 @@ export default {
     loadingInfo: '正在加载信息...',
     retry: '重试',
     versionLabel: '应用版本',
-    versionDescription: '当前应用服务（weknora-app）的版本号',
+    versionDescription: 'GsKnora application service version',
     frontendVersionLabel: 'UI 版本',
-    frontendVersionDescription: '当前 UI 界面（weknora-ui）的构建版本号',
+    frontendVersionDescription: 'GsKnora interface build version',
     versionMismatch: '与应用版本不一致',
     buildTimeLabel: '构建时间',
     buildTimeDescription: '系统构建的时间',

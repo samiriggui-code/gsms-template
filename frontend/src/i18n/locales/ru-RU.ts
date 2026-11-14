@@ -4412,6 +4412,7 @@ export default {
     close: 'Закрыть настройки'
   },
   language: {
+    frFR: 'Français',
     zhCN: '简体中文',
     zhTW: 'Традиционный китайский',
     enUS: 'English',
@@ -4672,9 +4673,9 @@ export default {
     loadingInfo: 'Загрузка данных...',
     retry: 'Повторить',
     versionLabel: 'Версия приложения',
-    versionDescription: 'Версия сервиса приложения (weknora-app)',
+    versionDescription: 'GsKnora application service version',
     frontendVersionLabel: 'Версия UI',
-    frontendVersionDescription: 'Версия сборки UI (weknora-ui)',
+    frontendVersionDescription: 'GsKnora interface build version',
     versionMismatch: 'Не совпадает с версией приложения',
     buildTimeLabel: 'Время сборки',
     buildTimeDescription: 'Время, когда система была собрана',
