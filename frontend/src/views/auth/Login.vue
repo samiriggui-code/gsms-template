@@ -8,7 +8,7 @@
         :title="$t('common.website')">
         <BrandLogo tone="inverse" class="h-14 w-28" />
       </a>
-      <div class="relative z-10 mt-auto flex flex-col gap-5 max-w-xl">
+      <div class="relative z-10 my-auto flex flex-col gap-5 max-w-xl">
         <h1 class="text-3xl font-semibold leading-tight tracking-tight text-balance xl:text-4xl">
           {{ $t('platform.subtitle') }}
         </h1>
@@ -18,24 +18,6 @@
             class="rounded-full border border-white/25 bg-white/10 px-3 py-1 text-sm backdrop-blur">
             {{ $t(`platform.${tag}`) }}
           </span>
-        </div>
-      </div>
-      <div class="relative z-10 mb-auto flex flex-col gap-3">
-        <Carousel class="w-full max-w-xl" :opts="{ loop: true }" @init-api="onCarouselInit">
-          <CarouselContent>
-            <CarouselItem v-for="(slide, index) in slides" :key="index">
-              <div class="overflow-hidden rounded-xl bg-white shadow-2xl ring-1 ring-white/20">
-                <img :src="slide.image" :alt="slide.title" class="block aspect-[16/10] w-full object-cover" />
-              </div>
-            </CarouselItem>
-          </CarouselContent>
-        </Carousel>
-        <div class="flex gap-2" role="tablist">
-          <Button v-for="(slide, index) in slides" :key="index" type="button" variant="ghost" size="xs" role="tab"
-            :aria-selected="activeSlide === index" :aria-label="slide.title"
-            class="h-1.5 min-w-0 rounded-full p-0 transition-all"
-            :class="activeSlide === index ? 'w-6 bg-white hover:bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'"
-            @click="carouselApi?.scrollTo(index)" />
         </div>
       </div>
     </aside>
@@ -204,7 +186,7 @@
 
 <script setup lang="ts">
 import BrandLogo from '@/components/gs/BrandLogo.vue'
-import { ref, reactive, nextTick, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, reactive, nextTick, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon, GlobeIcon, LinkIcon, Loader2Icon } from '@lucide/vue'
@@ -214,7 +196,6 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldSeparator } from '@/com
 import { Input } from '@/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Carousel, CarouselContent, CarouselItem, type CarouselApi } from '@/components/ui/carousel'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { validateForm, type FieldRule } from '@/lib/formRules'
 import { useRoleLabel } from '@/composables/useRoleLabel'
@@ -237,12 +218,6 @@ import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 import { publicSiteUrl } from '@/utils/runtimeConfig'
 
-// Import screenshot images
-import screenshot1 from '@/assets/img/screenshot-1.svg'
-import screenshot2 from '@/assets/img/screenshot-2.svg'
-import screenshot3 from '@/assets/img/screenshot-3.svg'
-import screenshot4 from '@/assets/img/screenshot-4.svg'
-
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
@@ -250,47 +225,10 @@ const landingSiteUrl = publicSiteUrl()
 const { t, tm, locale } = useI18n()
 const { formatRole, roleIcon } = useRoleLabel()
 
-// Carousel slides data
-const slides = [
-  {
-    image: screenshot4,
-    title: t('platform.carousel.agenticRagTitle'),
-    description: t('platform.carousel.agenticRagDesc')
-  },
-  {
-    image: screenshot2,
-    title: t('platform.carousel.hybridSearchTitle'),
-    description: t('platform.carousel.hybridSearchDesc')
-  },
-  {
-    image: screenshot3,
-    title: t('platform.carousel.wikiTitle'),
-    description: t('platform.carousel.wikiDesc')
-  },
-  {
-    image: screenshot1,
-    title: t('platform.carousel.smartDocRetrievalTitle'),
-    description: t('platform.carousel.smartDocRetrievalDesc')
-  }
-]
-
 // Erreurs affichées sous chaque champ
 const loginErrors = ref<Record<string, string>>({})
 const registerErrors = ref<Record<string, string>>({})
 const showPassword = ref(false)
-
-// Carrousel des captures : défilement automatique toutes les 4 s, pastilles cliquables
-const carouselApi = ref<CarouselApi>()
-const activeSlide = ref(0)
-let carouselTimer: ReturnType<typeof setInterval> | undefined
-const onCarouselInit = (api: CarouselApi) => {
-  carouselApi.value = api
-  api?.on('select', () => { activeSlide.value = api.selectedScrollSnap() })
-  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-    carouselTimer = setInterval(() => api?.scrollNext(), 4000)
-  }
-}
-onBeforeUnmount(() => { if (carouselTimer) clearInterval(carouselTimer) })
 
 // State management
 const loading = ref(false)
