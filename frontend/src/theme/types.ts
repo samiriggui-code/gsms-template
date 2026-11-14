@@ -15,4 +15,12 @@ export interface ColorThemePreset {
 export interface WorkspaceThemeConfig {
   preset_id: string
   custom?: { name: string; theme: ThemeVars; light: ThemeVars; dark: ThemeVars } | null
+  /** Pages du site public (landing, documentation) habillées avec ce thème. Absent : aucune. */
+  site?: WorkspaceThemeSite | null
+}
+
+/** Pages du site public qui prennent le thème de l'espace (un seul espace par page). */
+export interface WorkspaceThemeSite {
+  landing: boolean
+  docs: boolean
 }

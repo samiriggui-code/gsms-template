@@ -4385,6 +4385,13 @@ export default {
     importApply: 'Apply to workspace',
     custom: 'Imported theme',
     askAssistant: 'Tip: you can also ask the Assistant “switch to the Nature theme”.',
+    siteTitle: 'Public site',
+    siteDescription: 'This workspace\'s theme can also dress the site\'s homepage and documentation. With nothing ticked, only the workspace changes colours.',
+    siteLanding: 'Homepage (landing)',
+    siteDocs: 'Documentation',
+    siteHint: 'A single workspace dresses each page: ticking it here takes it away from other workspaces. The site updates within about a minute.',
+    siteOn: '{page} now uses this workspace\'s theme',
+    siteOff: '{page} is back to its original colours',
     cancel: 'Cancel'
   },
   theme: {

@@ -6043,6 +6043,13 @@ export default {
     importApply: 'Appliquer à l’espace',
     custom: 'Thème importé',
     askAssistant: 'Astuce : vous pouvez aussi demander à l’Assistant « mets le thème Nature ».',
+    siteTitle: 'Site public',
+    siteDescription: 'Le thème de cet espace peut aussi habiller la page d\'accueil et la documentation du site. Sans case cochée, seul l\'espace change de couleurs.',
+    siteLanding: 'Page d\'accueil (landing)',
+    siteDocs: 'Documentation',
+    siteHint: 'Un seul espace habille chaque page : cocher ici la retire aux autres espaces. Le site se met à jour en une minute environ.',
+    siteOn: '{page} : prend maintenant le thème de cet espace',
+    siteOff: '{page} : reprend ses couleurs d\'origine',
     cancel: 'Annuler'
   },
   theme: {

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/gin-gonic/gin"
 )
@@ -64,6 +65,19 @@ func (h *TenantHandler) saveUITheme(c *gin.Context, tenant *types.Tenant) {
 		_ = c.Error(errors.NewBadRequestError("Workspace is empty"))
 		return
 	}
+	var prevSite *types.UIThemeSite
+	if tenant.UIThemeConfig != nil {
+		prevSite = tenant.UIThemeConfig.Site
+	}
+	if cfg.Site == nil {
+		cfg.Site = prevSite
+	} else if !sameSitePages(prevSite, cfg.Site) && !types.IsSystemAdminFromContext(ctx) {
+		_ = c.Error(errors.NewForbiddenError("Only a system administrator can apply a theme to the public site"))
+		return
+	}
+	if !cfg.Site.Any() {
+		cfg.Site = nil
+	}
 	tenant.UIThemeConfig = &cfg
 	updated, err := h.service.UpdateTenant(ctx, tenant)
 	if err != nil {
@@ -75,5 +89,90 @@ func (h *TenantHandler) saveUITheme(c *gin.Context, tenant *types.Tenant) {
 		}
 		return
 	}
+	if cfg.Site.Any() {
+		h.releaseSiteTheme(c, updated.ID, cfg.Site)
+	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": updated.EffectiveUITheme()})
+}
+
+func sameSitePages(a, b *types.UIThemeSite) bool {
+	return a.Has(types.EmbedSitePlacementHomepage) == b.Has(types.EmbedSitePlacementHomepage) &&
+		a.Has(types.EmbedSitePlacementDocs) == b.Has(types.EmbedSitePlacementDocs)
+}
+
+// releaseSiteTheme takes the pages dressed by workspace keep away from every
+// other workspace: each page of the site shows a single theme. A failure is
+// logged only, the public page then follows the first workspace found.
+func (h *TenantHandler) releaseSiteTheme(c *gin.Context, keep uint64, taken *types.UIThemeSite) {
+	ctx := c.Request.Context()
+	tenants, err := h.service.ListAllTenants(ctx)
+	if err != nil {
+		logger.ErrorWithFields(ctx, err, nil)
+		return
+	}
+	for _, other := range tenants {
+		if other == nil || other.ID == keep || other.UIThemeConfig == nil || !other.UIThemeConfig.Site.Any() {
+			continue
+		}
+		site := *other.UIThemeConfig.Site
+		changed := false
+		if taken.Landing && site.Landing {
+			site.Landing, changed = false, true
+		}
+		if taken.Docs && site.Docs {
+			site.Docs, changed = false, true
+		}
+		if !changed {
+			continue
+		}
+		cfg := *other.UIThemeConfig
+		cfg.Site = nil
+		if site.Any() {
+			cfg.Site = &site
+		}
+		other.UIThemeConfig = &cfg
+		if _, err := h.service.UpdateTenant(ctx, other); err != nil {
+			logger.ErrorWithFields(ctx, err, map[string]interface{}{"tenant_id": other.ID})
+		}
+	}
+}
+
+// SiteTheme gives a page of the shipped site (homepage or docs) the theme of
+// the workspace chosen for it in Settings → General, as tweakcn variables.
+// Public and read-only: colours are not secret.
+func SiteTheme(tenants interfaces.TenantService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Header("Access-Control-Allow-Origin", "*")
+		c.Header("Cache-Control", "public, max-age=60")
+		ctx := c.Request.Context()
+		placement := c.Param("placement")
+		if !types.IsEmbedSitePlacement(placement) {
+			c.JSON(http.StatusOK, gin.H{"enabled": false})
+			return
+		}
+		rows, err := tenants.ListAllTenants(ctx)
+		if err != nil {
+			logger.ErrorWithFields(ctx, err, nil)
+			c.JSON(http.StatusOK, gin.H{"enabled": false})
+			return
+		}
+		for _, t := range rows {
+			if t == nil || t.UIThemeConfig == nil || !t.UIThemeConfig.Site.Has(placement) {
+				continue
+			}
+			theme := types.ResolvedUITheme(t.UIThemeConfig)
+			if theme == nil {
+				break
+			}
+			c.JSON(http.StatusOK, gin.H{
+				"enabled": true,
+				"name":    theme.Name,
+				"theme":   theme.Theme,
+				"light":   theme.Light,
+				"dark":    theme.Dark,
+			})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"enabled": false})
+	}
 }

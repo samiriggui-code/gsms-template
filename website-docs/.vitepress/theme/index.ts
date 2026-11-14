@@ -7,6 +7,7 @@ import MermaidZoom from './MermaidZoom.vue'
 import Screenshot from './Screenshot.vue'
 import { proAppUrl } from '../../shared/header'
 import { mountSiteChat } from '../../shared/site-chat'
+import { applySiteTheme } from '../../shared/site-theme'
 import './style.css'
 
 declare const __SITE_APP_URL__: string
@@ -20,6 +21,9 @@ export default {
   }),
   enhanceApp({ app }) {
     app.component('Screenshot', Screenshot)
-    if (!import.meta.env.SSR) void mountSiteChat('docs', __SITE_APP_URL__ || proAppUrl)
+    if (!import.meta.env.SSR) {
+      void applySiteTheme('docs', __SITE_APP_URL__ || proAppUrl)
+      void mountSiteChat('docs', __SITE_APP_URL__ || proAppUrl)
+    }
   },
 } satisfies Theme
