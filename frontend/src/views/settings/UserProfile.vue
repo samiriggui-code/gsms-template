@@ -1,5 +1,5 @@
 <template>
-  <div class="gs-ui flex w-full min-w-0 max-w-3xl flex-col gap-6">
+  <div class="gs-ui flex w-full min-w-0 flex-col gap-6">
     <div class="flex flex-col gap-1">
       <h2 class="text-xl font-semibold text-foreground">{{ $t('userProfile.title') }}</h2>
       <p class="text-sm text-muted-foreground">{{ $t('userProfile.description') }}</p>
