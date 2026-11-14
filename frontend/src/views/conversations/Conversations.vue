@@ -4,20 +4,20 @@
     :empty-title="filtered ? t('pageKit.commun.aucunResultat') : t('conversations.aucune')"
     :empty-description="filtered ? t('pageKit.commun.aucunResultatFiltres') : t('conversations.aucuneAide')" @retry="load">
     <template #toolbar>
-      <GsSelect v-model="assistant" class="filter" :options="assistantOptions" :aria-label="t('conversations.filtrerAssistant')" />
-      <GsSelect v-model="period" class="filter" :options="periodOptions" :aria-label="t('conversations.filtrerDate')" />
-      <GsSearchInput v-model="query" class="search" :placeholder="t('conversations.rechercher')" :aria-label="t('conversations.rechercher')" />
+      <GsSelect v-model="assistant" class="w-[200px] max-[720px]:w-full" :options="assistantOptions" :aria-label="t('conversations.filtrerAssistant')" />
+      <GsSelect v-model="period" class="w-[200px] max-[720px]:w-full" :options="periodOptions" :aria-label="t('conversations.filtrerDate')" />
+      <GsSearchInput v-model="query" class="ml-auto w-[260px] max-w-full max-[720px]:ml-0 max-[720px]:w-full" :placeholder="t('conversations.rechercher')" :aria-label="t('conversations.rechercher')" />
       <!-- Dans la barre d'outils, qui ne défile pas : l'action reste visible quand on coche loin dans la liste. -->
-      <div v-if="selected.length" class="selection-bar">
-        <span class="selection-bar__count" aria-live="polite">{{ t('conversations.nSelectionnees', { n: selected.length }, selected.length) }}</span>
-        <Button variant="outline" size="sm" @click="confirmDelete" class="selection-bar__delete text-destructive hover:text-destructive"><AppIcon name="delete" />
+      <div v-if="selected.length" class="flex flex-[1_1_100%] flex-wrap items-center gap-x-4 gap-y-2">
+        <span class="text-sm text-muted-foreground" aria-live="polite">{{ t('conversations.nSelectionnees', { n: selected.length }, selected.length) }}</span>
+        <Button variant="outline" size="sm" @click="confirmDelete" class="ml-auto text-destructive hover:text-destructive"><AppIcon name="delete" />
           {{ t('pageKit.commun.supprimer') }}
         </Button>
       </div>
     </template>
 
     <template v-if="rows?.length" #before>
-      <div class="select-all">
+      <div class="mb-3 min-h-6">
         <Label class="flex items-center gap-2 font-normal"><Checkbox :model-value="(someSelected) ? 'indeterminate' : (allSelected)" @update:model-value="(v) => toggleAll(v === true)" />{{ t('conversations.toutSelectionner') }}</Label>
       </div>
     </template>
@@ -26,43 +26,39 @@
       <span @click.stop><Checkbox :model-value="isSelected(row.id)" :aria-label="t('conversations.selectionner')" @update:model-value="toggle(row.id)" /></span>
     </template>
     <template #cell-title="{ row }">
-      <router-link :to="openPath(row)" class="cell-title" @click.stop>
-        <AppIcon v-if="row.is_pinned" name="pin-filled" :size="14" class="pin" :aria-label="t('conversations.epinglee')" />{{ titleOf(row) }}
+      <router-link :to="openPath(row)" class="font-medium text-foreground no-underline [overflow-wrap:anywhere] hover:text-primary" @click.stop>
+        <AppIcon v-if="row.is_pinned" name="pin-filled" :size="14" class="mr-1 inline text-primary" :aria-label="t('conversations.epinglee')" />{{ titleOf(row) }}
       </router-link>
     </template>
     <template #cell-assistant="{ row }">{{ assistantOf(row) || '—' }}</template>
     <template #cell-actions="{ row }">
-      <div class="row-actions" @click.stop>
-        <button type="button" class="link-btn" @click="openRename(row)">{{ t('conversations.renommer') }}</button>
-        <button type="button" class="link-btn" :disabled="pinning === row.id" @click="togglePin(row)">{{ row.is_pinned ? t('conversations.desepingler') : t('conversations.epingler') }}</button>
+      <div class="flex flex-nowrap gap-1 whitespace-nowrap" @click.stop>
+        <Button variant="ghost" size="xs" @click="openRename(row)"><Pencil />{{ t('conversations.renommer') }}</Button>
+        <Button variant="ghost" size="xs" :disabled="pinning === row.id" @click="togglePin(row)"><Pin />{{ row.is_pinned ? t('conversations.desepingler') : t('conversations.epingler') }}</Button>
       </div>
     </template>
 
     <template #card="{ item }">
-      <article class="card">
-        <div class="card-header">
-          <div class="card-header-left conv-head">
-            <Checkbox :model-value="isSelected(item.id)" :aria-label="t('conversations.selectionner')" @update:model-value="toggle(item.id)" />
-            <router-link :to="openPath(item)" class="card-title conv-title" :title="titleOf(item)">{{ titleOf(item) }}</router-link>
-            <AppIcon v-if="item.is_pinned" name="pin-filled" :size="14" class="pin" :aria-label="t('conversations.epinglee')" />
-          </div>
+      <Card class="gap-3 p-4 shadow-xs transition-shadow hover:shadow-sm">
+        <div class="flex min-w-0 items-start gap-2">
+          <Checkbox class="mt-0.5" :model-value="isSelected(item.id)" :aria-label="t('conversations.selectionner')" @update:model-value="toggle(item.id)" />
+          <router-link :to="openPath(item)" class="line-clamp-2 min-w-0 flex-1 font-medium text-foreground no-underline hover:text-primary" :title="titleOf(item)">{{ titleOf(item) }}</router-link>
+          <AppIcon v-if="item.is_pinned" name="pin-filled" :size="14" class="mt-1 shrink-0 text-primary" :aria-label="t('conversations.epinglee')" />
         </div>
-        <div class="card-bottom">
-          <div class="card-meta">
-            <span v-if="assistantOf(item)"><AppIcon name="user-circle" :size="14" />{{ assistantOf(item) }}</span>
-            <span><AppIcon name="time" :size="14" /><time :datetime="item.updated_at" :title="exactDate(item.updated_at)">{{ fmtRelative(item.updated_at) }}</time></span>
-          </div>
-          <div class="row-actions card-actions">
-            <router-link :to="openPath(item)" class="link-btn">{{ t('conversations.ouvrir') }}</router-link>
-            <button type="button" class="link-btn" @click="openRename(item)">{{ t('conversations.renommer') }}</button>
-            <button type="button" class="link-btn" :disabled="pinning === item.id" @click="togglePin(item)">{{ item.is_pinned ? t('conversations.desepingler') : t('conversations.epingler') }}</button>
-          </div>
+        <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <span v-if="assistantOf(item)" class="inline-flex items-center gap-1"><AppIcon name="user-circle" :size="14" />{{ assistantOf(item) }}</span>
+          <span class="inline-flex items-center gap-1"><AppIcon name="time" :size="14" /><time :datetime="item.updated_at" :title="exactDate(item.updated_at)">{{ fmtRelative(item.updated_at) }}</time></span>
         </div>
-      </article>
+        <div class="-mx-1.5 flex flex-wrap gap-1">
+          <Button variant="ghost" size="xs" as-child><router-link :to="openPath(item)"><ExternalLink />{{ t('conversations.ouvrir') }}</router-link></Button>
+          <Button variant="ghost" size="xs" @click="openRename(item)"><Pencil />{{ t('conversations.renommer') }}</Button>
+          <Button variant="ghost" size="xs" :disabled="pinning === item.id" @click="togglePin(item)"><Pin />{{ item.is_pinned ? t('conversations.desepingler') : t('conversations.epingler') }}</Button>
+        </div>
+      </Card>
     </template>
 
     <template v-if="hasMore" #after>
-      <div class="load-more">
+      <div class="flex justify-center pt-3 pb-5">
         <Button variant="outline" size="sm" :disabled="loadingMore" @click="loadMore"><Spinner v-if="loadingMore" />{{ t('pageKit.commun.chargerSuite') }}</Button>
       </div>
     </template>
@@ -76,6 +72,8 @@
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { ExternalLink, Pencil, Pin } from '@lucide/vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import GsSelect from '@/components/gs/GsSelect.vue'
 import { Label } from '@/components/ui/label'
@@ -263,22 +261,3 @@ async function togglePin(row: ConversationRow) {
   }
 }
 </script>
-
-<style scoped lang="less">
-@import (reference) '@/components/page-kit/page-kit.less';
-.search { .pk-search(); }
-.filter { width: 200px; @media (max-width: 720px) { width: 100%; } }
-.card { .pk-card(); }
-.select-all { margin-bottom: 12px; min-height: 24px; }
-.selection-bar { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.selection-bar__count { color: var(--td-text-color-secondary); font-size: var(--app-text-sm); }
-.selection-bar__delete { margin-left: auto; }
-.conv-head { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
-.conv-title { color: var(--td-text-color-primary); text-decoration: none; &:hover { color: var(--td-brand-color); } }
-.cell-title { font-weight: 500; color: var(--td-text-color-primary); text-decoration: none; overflow-wrap: anywhere; &:hover { color: var(--td-brand-color); } }
-.pin { color: var(--td-brand-color); margin-right: 4px; flex: none; }
-.row-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.card-actions { margin-top: 8px; }
-.link-btn { .pk-link-button(); text-decoration: none; }
-.load-more { display: flex; justify-content: center; padding: 12px 0 20px; }
-</style>

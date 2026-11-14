@@ -19,19 +19,19 @@ test('composer browser button is disabled and opens settings when the extension 
   assert.match(inputField, /\$t\('localBrowser\.reconnectHint'\)|\$t\(browserSourceUnavailableHint\)/)
 })
 
-test('mention button matches icon controls and leaves the count to the selected chips', () => {
-  const css = inputField.slice(inputField.indexOf('.kb-btn {'), inputField.indexOf('.kb-btn-text'))
-  assert.match(css, /width: 28px/)
-  assert.match(css, /&:hover:not\(\.disabled\):not\(\.active\)/)
-  assert.doesNotMatch(css, /box-shadow: inset/)
+test('mention button is a shadcn icon button like the other controls, the count stays on the chips', () => {
+  const button = inputField.slice(inputField.indexOf("setAnchor('at', c)"), inputField.indexOf('<AtSign'))
+  assert.match(button, /variant="ghost" size="icon-sm" class="control-btn kb-btn"/)
+  assert.match(button, /'active': allSelectedItems\.length > 0/)
+  assert.match(button, /'disabled': isMentionDisabled/)
   assert.doesNotMatch(inputField, /class="kb-count"/)
 })
 
-test('a selected browser source keeps brand color on hover', () => {
-  const css = inputField.slice(inputField.indexOf('.browser-source-btn {'))
-  assert.match(css, /&:hover:not\(\.disabled\):not\(\.active\)/)
-  assert.match(css, /&\.active \{[\s\S]*&:hover \{[\s\S]*color: var\(--td-brand-color\)/)
-  assert.doesNotMatch(css.slice(0, css.indexOf('&.active')), /&:hover:not\(\.disabled\) \{/)
+test('a selected control keeps the primary color on hover, from theme tokens only', () => {
+  const css = inputField.slice(inputField.indexOf('<style scoped>'))
+  assert.match(css, /\.control-btn\.active,\s*\.control-btn\.active:hover \{[\s\S]*?color: var\(--primary\)/)
+  assert.doesNotMatch(css, /--td-/)
+  assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/)
 })
 
 test('a chat turn does not request the local browser while the extension is known offline', () => {

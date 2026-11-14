@@ -360,7 +360,8 @@ test('list run and delete actions call APIs only after their inline confirmation
   const popups = nodes(render()).filter(node => typeName(node) === 'GsConfirm')
   assert.equal(popups.length, 2)
   for (const popup of popups) {
-    const trigger = nodes(popup).find(node => node.type === 'button')
+    // Déclencheur : bouton natif ou Button shadcn, reconnu à son libellé accessible.
+    const trigger = nodes(popup).find(node => node.type === 'button' || node.props?.['aria-label'])
     assert.ok(trigger)
     trigger.props.onClick?.()
     popup.props.onCancel?.()

@@ -1,27 +1,32 @@
 <template>
-  <div class="header">
-    <div class="header-title">
-      <router-link v-if="back" :to="back" class="back">
-        <AppIcon name="chevron-left" :size="16" />{{ backLabel || t('pageKit.commun.retour') }}
-      </router-link>
-      <div class="title-row">
-        <h2>
-          <slot name="icon"><span class="title-icon"><AppIcon :name="icon" :size="20" /></span></slot>
-          <span class="title-text">{{ title }}</span>
-          <slot name="title-extra" />
-        </h2>
-        <div v-if="$slots.actions" class="header-actions"><slot name="actions" /></div>
-      </div>
-      <p v-if="subtitle" class="header-subtitle">{{ subtitle }}</p>
-      <div v-if="$slots.meta" class="header-meta"><slot name="meta" /></div>
+  <header class="pk-header mb-4 flex shrink-0 flex-col gap-1">
+    <router-link v-if="back" :to="back"
+      class="inline-flex items-center gap-0.5 self-start text-sm text-muted-foreground no-underline hover:text-primary focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring">
+      <ChevronLeft class="size-4" />{{ backLabel || t('pageKit.commun.retour') }}
+    </router-link>
+    <div class="flex flex-wrap items-center gap-3">
+      <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
+        <slot name="icon">
+          <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs">
+            <AppIcon :name="icon" :size="18" />
+          </span>
+        </slot>
+        <span class="min-w-0 [overflow-wrap:anywhere]">{{ title }}</span>
+        <slot name="title-extra" />
+      </h1>
+      <div v-if="$slots.actions" class="flex max-w-full min-w-0 flex-wrap items-center gap-2"><slot name="actions" /></div>
     </div>
-  </div>
+    <p v-if="subtitle" class="m-0 text-sm text-muted-foreground">{{ subtitle }}</p>
+    <div v-if="$slots.meta" class="mt-1.5 flex flex-wrap gap-1.5"><slot name="meta" /></div>
+  </header>
 </template>
 
 <script setup lang="ts">
 /**
- * En-tête des pages : lien retour, titre, icône, sous-titre, actions — même disposition que l'en-tête des listes.
+ * En-tête des pages (shadcn-vue) : lien retour, titre, icône, sous-titre, actions.
+ * Uniquement des jetons de thème.
  */
+import { ChevronLeft } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { useI18n } from 'vue-i18n'
 
@@ -29,60 +34,3 @@ withDefaults(defineProps<{ title: string; icon?: string; subtitle?: string; back
   { icon: 'app', subtitle: '', back: '', backLabel: '' })
 const { t } = useI18n()
 </script>
-
-<style scoped lang="less">
-@import (reference) '@/components/css/resource-card.less';
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  .header-title { display: flex; flex-direction: column; }
-  .title-row { display: flex; align-items: center; }
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    margin: 0;
-    color: var(--td-text-color-primary);
-    font-family: var(--app-font-family-display);
-    font-size: var(--app-text-4xl);
-    font-weight: 600;
-    line-height: 32px;
-  }
-}
-.title-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-}
-.title-text { min-width: 0; overflow-wrap: anywhere; }
-.header-subtitle { margin: 0; font-family: var(--app-font-family); line-height: 20px; }
-.header-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.back {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  align-self: flex-start;
-  margin-bottom: 2px;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  text-decoration: none;
-  &:hover { color: var(--td-brand-color); }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; border-radius: var(--app-radius-xs); }
-}
-
-.resource-list-header();
-
-@media (max-width: 720px) {
-  .header h2 { font-size: var(--app-text-2xl); line-height: 28px; }
-}
-</style>

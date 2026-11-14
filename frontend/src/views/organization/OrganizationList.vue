@@ -1,36 +1,33 @@
 <template>
-  <div class="org-list-container">
-    <div class="org-list-content">
-      <div class="header" style="--wails-draggable: drag">
-        <div class="header-title" style="--wails-draggable: drag">
-          <div class="title-row" style="--wails-draggable: drag">
-            <h2 style="--wails-draggable: drag">
-              <ResourceIcon type="organization" :size="24" />
-              {{ $t('organization.title') }}
-            </h2>
-            <div class="header-actions" style="--wails-draggable: no-drag">
-              <ResourceSortControl v-model="selectedResourceSort" />
-              <GsTooltip :content="canManageOrg ? $t('organization.joinOrg') : noPermissionTip" side="bottom">
-                <Button variant="ghost" size="sm" :disabled="!canManageOrg" style="--wails-draggable: no-drag" @click="handleJoinOrganization" class="header-action-btn"><AppIcon name="enter" :size="16" />
-                  
-                {{ $t('organization.joinOrg') }}
-                </Button>
-              </GsTooltip>
-              <GsTooltip :content="canManageOrg ? $t('organization.createOrg') : noPermissionTip" side="bottom">
-                <Button variant="ghost" size="sm" :disabled="!canManageOrg" style="--wails-draggable: no-drag" @click="handleCreateOrganization" class="header-action-btn"><img src="@/assets/img/organization-green.svg" class="org-create-icon" alt=""
-                      aria-hidden="true" />
-                  
-                {{ $t('organization.createOrg') }}
-                </Button>
-              </GsTooltip>
-            </div>
+  <div class="org-list-container gs-ui flex h-full min-h-0 min-w-0 flex-1">
+    <div class="org-list-content flex h-full min-h-0 min-w-0 flex-1 flex-col px-7 pt-5 max-[720px]:overflow-x-hidden max-[720px]:overflow-y-auto max-[720px]:px-4 max-[720px]:pt-4">
+      <header class="mb-4 flex shrink-0 flex-col gap-1" style="--wails-draggable: drag">
+        <div class="flex flex-wrap items-center gap-3" style="--wails-draggable: drag">
+          <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-tight text-foreground md:text-3xl" style="--wails-draggable: drag">
+            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs">
+              <ResourceIcon type="organization" :size="18" />
+            </span>
+            {{ $t('organization.title') }}
+          </h1>
+          <div class="flex max-w-full min-w-0 flex-wrap items-center gap-2" style="--wails-draggable: no-drag">
+            <ResourceSortControl v-model="selectedResourceSort" />
+            <GsTooltip :content="canManageOrg ? $t('organization.joinOrg') : noPermissionTip" side="bottom">
+              <Button variant="outline" size="sm" :disabled="!canManageOrg" style="--wails-draggable: no-drag" @click="handleJoinOrganization">
+                <LogIn />{{ $t('organization.joinOrg') }}
+              </Button>
+            </GsTooltip>
+            <GsTooltip :content="canManageOrg ? $t('organization.createOrg') : noPermissionTip" side="bottom">
+              <Button size="sm" :disabled="!canManageOrg" style="--wails-draggable: no-drag" @click="handleCreateOrganization">
+                <Plus />{{ $t('organization.createOrg') }}
+              </Button>
+            </GsTooltip>
           </div>
-          <p class="header-subtitle" style="--wails-draggable: drag">{{ $t('organization.subtitle') }}</p>
         </div>
-      </div>
+        <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">{{ $t('organization.subtitle') }}</p>
+      </header>
       <ResourceListToolbar mode="organization" :model-value="spaceSelection" @update:model-value="value => spaceSelection = value === 'created' || value === 'joined' ? value : 'all'" v-model:query="keyword" :count-all="organizations.length"
       :count-created="createdCount" :count-joined="joinedCount" />
-      <div class="org-list-main">
+      <div class="org-list-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pt-3 pb-6 max-[720px]:flex-none max-[720px]:overflow-visible">
         <!-- Usages des espaces partagés (views/espace-ia) -->
         <OrganizationGuide />
         <EmptyState v-if="keyword.trim() && !loading && filteredOrganizations.length === 0" icon="search"
@@ -38,9 +35,9 @@
           <Button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</Button>
         </EmptyState>
         <!-- 骨架屏占位 -->
-        <div v-if="loading && filteredOrganizations.length === 0" class="org-card-wrap">
-          <div v-for="n in 4" :key="'skel-' + n" class="org-card org-card-skeleton is-skeleton">
-            <div class="card-header">
+        <div v-if="loading && filteredOrganizations.length === 0" class="org-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
+          <Card v-for="n in 4" :key="'skel-' + n" class="org-card org-card-skeleton is-skeleton group/card relative min-h-[148px] cursor-default gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <div class="card-header flex min-w-0 items-center gap-2.5 pr-10">
               <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
             <div style="flex:1;margin-top:12px">
@@ -49,47 +46,47 @@
             <div style="margin-top:auto">
               <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
-          </div>
+          </Card>
         </div>
 
         <!-- 卡片网格 -->
-        <div v-if="filteredOrganizations.length > 0" class="org-card-wrap">
+        <div v-if="filteredOrganizations.length > 0" class="org-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <template v-for="(org, index) in filteredOrganizations" :key="org.id">
             <!-- 我创建的：仅在 all 视图下出现；created/joined 子视图自身已经
                  隐含了语义，再加标题反而冗余。-->
-            <div v-if="spaceSelection === 'all' && org.is_owner && index === 0" class="org-section-header"
+            <div v-if="spaceSelection === 'all' && org.is_owner && index === 0" class="org-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               role="button" tabindex="0" :aria-expanded="!isOrgSectionCollapsed('created')" @click="toggleOrgSection('created')"
               @keydown.enter.prevent="toggleOrgSection('created')"
               @keydown.space.prevent="toggleOrgSection('created')">
               <AppIcon name="user" :size="14" />
               <span>{{ $t('organization.createdByMe') }}</span>
-              <span class="org-section-count">{{ orgSectionCounts.created }}</span>
-              <AppIcon class="org-section-toggle"
+              <span class="org-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ orgSectionCounts.created }}</span>
+              <AppIcon class="org-section-toggle ml-0.5 opacity-60"
                 :name="isOrgSectionCollapsed('created') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 我加入的：第一张非 owner 卡片前打标题（all 视图下） -->
             <div v-if="spaceSelection === 'all' && !org.is_owner
-              && (index === 0 || filteredOrganizations[index - 1].is_owner)" class="org-section-header" role="button"
+              && (index === 0 || filteredOrganizations[index - 1].is_owner)" class="org-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isOrgSectionCollapsed('joined')" @click="toggleOrgSection('joined')"
               @keydown.enter.prevent="toggleOrgSection('joined')"
               @keydown.space.prevent="toggleOrgSection('joined')">
               <AppIcon name="usergroup" :size="14" />
               <span>{{ $t('organization.joinedByMe') }}</span>
-              <span class="org-section-count">{{ orgSectionCounts.joined }}</span>
-              <AppIcon class="org-section-toggle"
+              <span class="org-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ orgSectionCounts.joined }}</span>
+              <AppIcon class="org-section-toggle ml-0.5 opacity-60"
                 :name="isOrgSectionCollapsed('joined') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
-            <div v-show="!isOrgRowHidden(org)" class="org-card"
+            <Card v-show="!isOrgRowHidden(org)" class="org-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             :class="{ 'joined-org': !org.is_owner }" role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(org)" @keydown.space.self.prevent="handleCardClick(org)" @click="handleCardClick(org)">
 
             <!-- 卡片头部 -->
-            <div class="card-header">
-              <div class="card-header-left">
+            <div class="card-header flex min-w-0 items-center gap-2.5 pr-10">
+              <div class="card-header-left flex min-w-0 flex-1 items-center gap-2.5">
                 <ResourceCardAvatar kind="space"
                   :emoji="org.avatar?.startsWith('emoji:') ? org.avatar.slice(6) : undefined" />
-                <div class="card-title-block">
-                  <span class="card-title" :title="org.name">{{ org.name }}</span>
-                  <span v-if="showOrgRelationTag(org)" class="relation-role-tag"
+                <div class="card-title-block flex min-w-0 flex-1 items-center gap-2.5">
+                  <span class="card-title min-w-0 flex-1 truncate font-medium leading-snug text-foreground" :title="org.name">{{ org.name }}</span>
+                  <span v-if="showOrgRelationTag(org)" class="relation-role-tag inline-flex h-5 shrink-0 items-center rounded-full border px-2 text-xs whitespace-nowrap text-muted-foreground"
                     :class="org.is_owner ? 'owner' : (org.my_role || '')">
                     {{ org.is_owner ? $t('organization.owner') : (org.my_role ?
                       $t(`organization.role.${org.my_role}`) : $t('organization.joinedByMe')) }}
@@ -97,22 +94,22 @@
                 </div>
               </div>
               <Popover :open="organizationMenuVisibility[org.id]" @update:open="(visible: boolean) => onVisibleChange(visible, org)">
-<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" @click.stop :class="{ 'active-more': organizationMenuVisibility[org.id] }" :aria-expanded="!!organizationMenuVisibility[org.id]" aria-haspopup="true">
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap absolute top-3 right-3 size-7 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" @click.stop :class="{ 'active-more': organizationMenuVisibility[org.id] }" :aria-expanded="!!organizationMenuVisibility[org.id]" aria-haspopup="true">
                   <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
-                </button></PopoverTrigger>
+                </Button></PopoverTrigger>
 <PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
-                  <div class="popup-menu" @click.stop>
-                    <div class="popup-menu-item" @click.stop="handleSettings(org)">
-                      <AppIcon class="menu-icon" name="setting" />
+                  <div class="popup-menu flex min-w-40 flex-col" @click.stop>
+                    <div class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click.stop="handleSettings(org)">
+                      <AppIcon class="menu-icon size-4 text-muted-foreground" name="setting" />
                       <span>{{ $t('organization.settings.editTitle') }}</span>
                     </div>
-                    <div v-if="!org.is_owner" class="popup-menu-item delete" @click.stop="handleLeave(org)">
-                      <AppIcon class="menu-icon" name="logout" />
+                    <div v-if="!org.is_owner" class="popup-menu-item delete flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground text-destructive hover:text-destructive" @click.stop="handleLeave(org)">
+                      <AppIcon class="menu-icon size-4 text-muted-foreground" name="logout" />
                       <span>{{ $t('organization.leave') }}</span>
                     </div>
-                    <div v-if="org.is_owner && canManageOrg" class="popup-menu-item delete"
+                    <div v-if="org.is_owner && canManageOrg" class="popup-menu-item delete flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground text-destructive hover:text-destructive"
                       @click.stop="handleDelete(org)">
-                      <AppIcon class="menu-icon" name="delete" />
+                      <AppIcon class="menu-icon size-4 text-muted-foreground" name="delete" />
                       <span>{{ $t('common.delete') }}</span>
                     </div>
                   </div>
@@ -121,43 +118,43 @@
             </div>
 
             <!-- 卡片内容 -->
-            <div class="card-content">
-              <div class="card-description" :class="{ 'is-empty': !org.description }" :title="org.description || $t('organization.noDescription')">
+            <div class="card-content min-w-0 flex-1">
+              <div class="card-description line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground" :class="{ 'is-empty': !org.description }" :title="org.description || $t('organization.noDescription')">
                   {{ org.description || $t('organization.noDescription') }}
               </div>
             </div>
 
             <!-- 数量常显，与知识库和智能体共用底部图标样式。 -->
-            <div class="card-bottom">
-              <div class="bottom-left">
-                <div class="feature-badges">
+            <div class="card-bottom mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
+              <div class="bottom-left flex min-w-0 flex-1 items-center gap-2">
+                <div class="feature-badges flex flex-wrap items-center gap-1.5">
                   <GsTooltip :content="$t('organization.memberCount')" side="top">
-                    <div class="feature-badge is-count stat-member">
+                    <div class="feature-badge is-count stat-member inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                       <AppIcon name="user" :size="14" />
-                      <span class="badge-count">{{ $t('organization.cardStats.members', { count: org.member_count ?? 0 }) }}</span>
+                      <span class="badge-count tabular-nums">{{ $t('organization.cardStats.members', { count: org.member_count ?? 0 }) }}</span>
                     </div>
                   </GsTooltip>
                   <GsTooltip :content="$t('organization.invite.knowledgeBases')" side="top">
-                    <div class="feature-badge is-count stat-kb">
+                    <div class="feature-badge is-count stat-kb inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                       <AppIcon name="folder" :size="14" />
-                      <span class="badge-count">{{ $t('organization.cardStats.knowledgeBases', { count: org.share_count ?? 0 }) }}</span>
+                      <span class="badge-count tabular-nums">{{ $t('organization.cardStats.knowledgeBases', { count: org.share_count ?? 0 }) }}</span>
                     </div>
                   </GsTooltip>
                   <GsTooltip :content="$t('organization.invite.agents')" side="top">
-                    <div class="feature-badge is-count stat-agent">
+                    <div class="feature-badge is-count stat-agent inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                       <AppIcon name="control-platform" :size="14" />
-                      <span class="badge-count">{{ $t('organization.cardStats.agents', { count: org.agent_share_count ?? 0 }) }}</span>
+                      <span class="badge-count tabular-nums">{{ $t('organization.cardStats.agents', { count: org.agent_share_count ?? 0 }) }}</span>
                     </div>
                   </GsTooltip>
                 </div>
                 <GsTooltip v-if="(org.pending_join_request_count ?? 0) > 0" :content="$t('organization.settings.pendingJoinRequestsBadge')" side="top">
-                  <span class="pending-requests-badge">{{ org.pending_join_request_count }} {{
+                  <span class="pending-requests-badge inline-flex shrink-0 items-center rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">{{ org.pending_join_request_count }} {{
                     $t('organization.settings.pendingReview') }}</span>
                 </GsTooltip>
               </div>
 
             </div>
-          </div>
+          </Card>
           </template>
         </div>
 
@@ -166,16 +163,11 @@
           :description="emptyStateDesc">
           <template #icon><ResourceIcon type="organization" :size="32" /></template>
           <GsTooltip :content="noPermissionTip" side="top" :disabled="canManageOrg">
-            <Button variant="outline" :disabled="!canManageOrg" @click="handleJoinOrganization" class="org-join-btn"><AppIcon name="enter" />
-              
-              {{ $t('organization.joinOrg') }}
+            <Button variant="outline" :disabled="!canManageOrg" @click="handleJoinOrganization" class="org-join-btn"><LogIn />{{ $t('organization.joinOrg') }}
             </Button>
           </GsTooltip>
           <GsTooltip :content="noPermissionTip" side="top" :disabled="canManageOrg">
-            <Button :disabled="!canManageOrg" @click="handleCreateOrganization" class="org-create-btn"><img src="@/assets/img/organization-green.svg" class="org-create-icon" alt=""
-                  aria-hidden="true" />
-              
-              {{ $t('organization.createOrg') }}
+            <Button :disabled="!canManageOrg" @click="handleCreateOrganization" class="org-create-btn"><Plus />{{ $t('organization.createOrg') }}
             </Button>
           </GsTooltip>
         </EmptyState>
@@ -328,23 +320,23 @@
                     </div>
                     <h3 class="preview-space-name">{{ invitePreviewData.name }}</h3>
                     <p class="preview-space-desc">{{ invitePreviewData.description || $t('organization.noDescription') }}</p>
-                    <div class="feature-badges preview-space-badges">
+                    <div class="feature-badges preview-space-badges flex flex-wrap items-center gap-1.5">
                       <GsTooltip :content="$t('organization.memberCount')" side="top">
-                        <div class="feature-badge stat-member">
+                        <div class="feature-badge stat-member inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                           <AppIcon name="user" :size="14" />
-                          <span class="badge-count">{{ invitePreviewData.member_count }}</span>
+                          <span class="badge-count tabular-nums">{{ invitePreviewData.member_count }}</span>
                         </div>
                       </GsTooltip>
                       <GsTooltip :content="$t('organization.invite.knowledgeBases')" side="top">
-                        <div class="feature-badge stat-kb">
+                        <div class="feature-badge stat-kb inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                           <AppIcon name="folder" :size="14" />
-                          <span class="badge-count">{{ invitePreviewData.share_count }}</span>
+                          <span class="badge-count tabular-nums">{{ invitePreviewData.share_count }}</span>
                         </div>
                       </GsTooltip>
                       <GsTooltip :content="$t('organization.invite.agents')" side="top">
-                        <div class="feature-badge stat-agent">
-                          <img src="@/assets/img/agent-green.svg" class="stat-agent-icon" alt="" aria-hidden="true" />
-                          <span class="badge-count">{{ invitePreviewData.agent_share_count ?? 0 }}</span>
+                        <div class="feature-badge stat-agent inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
+                          <img src="@/assets/img/agent-green.svg" class="stat-agent-icon size-3.5" alt="" aria-hidden="true" />
+                          <span class="badge-count tabular-nums">{{ invitePreviewData.agent_share_count ?? 0 }}</span>
                         </div>
                       </GsTooltip>
                     </div>
@@ -411,6 +403,8 @@
 </template>
 
 <script setup lang="ts">
+import { Card } from '@/components/ui/card'
+import { LogIn, Plus } from '@lucide/vue'
 import { Input } from '@/components/ui/input'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Badge } from '@/components/ui/badge'
@@ -1074,249 +1068,6 @@ onUnmounted(() => {
 watch(keyword, () => { collapsedOrgSections.value = new Set() })
 </script>
 
-<style scoped lang="less">
-@import (reference) '@/components/css/resource-card.less';
-
-.org-list-container {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  display: flex;
-}
-
-.org-list-content { .resource-list-content(); }
-
-.org-list-main { .resource-list-main(); }
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  flex-shrink: 0;
-
-  .header-title {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .title-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    color: var(--td-text-color-primary);
-    font-family: var(--app-font-family);
-    font-size: var(--app-text-4xl);
-    font-weight: 600;
-    line-height: 32px;
-  }
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-// 390 px : le titre et les actions passent sur deux lignes, les boutons se replient au lieu d'être coupés.
-@media (max-width: 720px) {
-  .header .header-title { width: 100%; min-width: 0; }
-  .header .title-row { flex-wrap: wrap; }
-  .header-actions { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
-}
-
-.org-join-btn {
-  border-color: color-mix(in srgb, var(--td-brand-color) 50%, transparent);
-  color: var(--td-brand-color);
-  font-weight: 500;
-  transition: all var(--app-motion-base) ease;
-
-  svg {
-    color: var(--td-brand-color);
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
-    border-color: var(--td-brand-color);
-    color: var(--td-brand-color);
-
-    svg {
-      color: var(--td-brand-color);
-    }
-  }
-}
-
-.org-create-btn .org-create-icon {
-  width: 16px;
-  height: 16px;
-  filter: brightness(0) invert(1);
-}
-
-.header-subtitle {
-  margin: 0;
-  color: var(--td-text-color-secondary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-base);
-  font-weight: 400;
-  line-height: 20px;
-}
-
-.header-action-btn {
-  padding: 0;
-  min-width: 28px;
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--td-bg-color-secondarycontainer);
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--td-bg-color-container) 72%, transparent);
-  transition: background var(--app-motion-base), border-color var(--app-motion-base), color var(--app-motion-base);
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-    border-color: var(--td-component-stroke);
-    color: var(--td-text-color-primary);
-  }
-
-  :deep(svg),
-  :deep(.btn-icon-wrapper),
-  :deep(.org-create-icon) {
-    color: var(--td-brand-color);
-  }
-
-  :deep(.org-create-icon) {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-.org-card-wrap {
-  .resource-card-grid();
-}
-
-// 共享空间分组标题——与 KB / Agent 列表口径完全一致（图标 + 名称 + 数量 + 折叠 chevron）。
-.org-section-header {
-  .resource-section-header();
-}
-
-/* 与知识库 / 智能体列表统一：紧凑 + 1px 描边 */
-.org-card {
-  .resource-card();
-  .resource-card-quiet();
-
-  .card-title-block { gap: 6px; }
-  .card-title { flex: 0 1 auto; }
-  .relation-role-tag { flex-shrink: 0; white-space: nowrap; height: 20px; font-weight: 400; }
-
-  .feature-badge {
-    &.stat-kb svg { color: inherit; }
-  }
-}
-
-// 空间头像容器（SpaceAvatar 自带样式）
-.org-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-/* 与知识库卡片内容区一致 */
-/* 三个列表卡片统一：描述字体 */
-.bottom-left {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-}
-
-// 与知识库卡片统一的底部标签：小尺寸、统一圆角
-.feature-badge {
-  .resource-feature-badge();
-
-  .badge-count {
-    line-height: 1;
-  }
-
-  &.stat-kb svg { color: var(--td-brand-color); }
-
-  .stat-agent-icon {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-    /* 将绿色 icon 着色为紫色，与智能体能力色一致 */
-    filter: brightness(0) saturate(100%) invert(48%) sepia(79%) saturate(2476%) hue-rotate(236deg);
-  }
-}
-
-// 待审核角标：与 feature-badge 同高
-.pending-requests-badge {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: var(--app-radius-sm);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  background: rgba(250, 173, 20, 0.12);
-  color: var(--td-warning-color);
-  white-space: nowrap;
-}
-
-// Keep the role beside the title so metrics have the full footer width.
-.relation-role-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: var(--app-radius-sm);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  font-family: var(--app-font-family);
-  background: color-mix(in srgb, var(--td-text-color-secondary) 8%, transparent);
-  color: var(--td-text-color-secondary);
-
-  &.owner {
-    background: color-mix(in srgb, var(--app-accent-purple) 10%, transparent);
-    color: var(--td-brand-color);
-  }
-
-  &.admin {
-    background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-    color: var(--td-brand-color);
-  }
-
-  &.editor {
-    background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
-    color: var(--td-brand-color);
-  }
-
-  &.viewer {
-    background: color-mix(in srgb, var(--td-text-color-secondary) 8%, transparent);
-    color: var(--td-text-color-secondary);
-  }
-}
-
-.resource-list-header();
-
-</style>
 
 <style lang="less">
 /* 下拉菜单样式已统一至 @/assets/dropdown-menu.less */

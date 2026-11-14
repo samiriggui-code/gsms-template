@@ -2039,7 +2039,9 @@ onBeforeRouteUpdate((to, from, next) => {
         min-width: 0;
         width: 100%;
         --chat-content-inset: 12px;
-        padding-top: max(52px, calc(env(safe-area-inset-top) + 44px));
+        // L'en-tête mobile de la plateforme est dans le flux et gère déjà l'encoche :
+        // pas de marge en plus, sinon la barre de titre descend et cache la première question.
+        padding-top: 0;
         box-sizing: border-box;
     }
 
@@ -2287,7 +2289,7 @@ onBeforeRouteUpdate((to, from, next) => {
     display: flex;
     flex-direction: column;
     gap: 20px;
-    max-width: 960px;
+    max-width: var(--chat-column-width, 768px);
     padding: 16px 0;
     animation: contentFadeIn 0.3s ease-out;
 }
@@ -2309,13 +2311,13 @@ onBeforeRouteUpdate((to, from, next) => {
     flex-shrink: 0;
     margin: 0 auto;
     width: 100%;
-    max-width: 960px;
+    max-width: var(--chat-column-width, 768px);
     box-sizing: border-box;
     position: relative;
 
     &:not(.is-embedded) {
         padding: 0 var(--chat-content-inset, 20px);
-        max-width: calc(960px + 2 * var(--chat-content-inset, 20px));
+        max-width: calc(var(--chat-column-width, 768px) + 2 * var(--chat-content-inset, 20px));
     }
 
     &.is-embedded {
@@ -2346,7 +2348,7 @@ onBeforeRouteUpdate((to, from, next) => {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    max-width: 960px;
+    max-width: var(--chat-column-width, 768px);
     flex: 1;
     margin: 0 auto;
     width: 100%;
@@ -2354,7 +2356,7 @@ onBeforeRouteUpdate((to, from, next) => {
 
     &:not(.is-embedded) {
         padding: 0 var(--chat-content-inset, 20px);
-        max-width: calc(960px + 2 * var(--chat-content-inset, 20px));
+        max-width: calc(var(--chat-column-width, 768px) + 2 * var(--chat-content-inset, 20px));
     }
 
     // Matches the composer's inset, and keeps text clear of the scrollbar,

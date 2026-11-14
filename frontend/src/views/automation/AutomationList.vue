@@ -1,86 +1,88 @@
 <template>
-  <main class="automation-page gs-ui">
-    <header class="automation-page__header" style="--wails-draggable: drag">
-      <div class="automation-page__title-row" style="--wails-draggable: drag">
-        <h2 style="--wails-draggable: drag">
-          <ResourceIcon type="automation" :size="24" />
+  <main class="automation-page gs-ui flex h-full min-h-0 min-w-0 flex-1 flex-col px-7 pt-5 text-foreground max-[720px]:overflow-x-hidden max-[720px]:overflow-y-auto max-[720px]:px-4 max-[720px]:pt-4">
+    <header class="mb-4 flex shrink-0 flex-col gap-1" style="--wails-draggable: drag">
+      <div class="flex flex-wrap items-center gap-3" style="--wails-draggable: drag">
+        <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-tight text-foreground md:text-3xl" style="--wails-draggable: drag">
+          <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs">
+            <ResourceIcon type="automation" :size="18" />
+          </span>
           {{ t('automation.title') }}
-        </h2>
-        <div class="automation-page__tools" style="--wails-draggable: no-drag">
-          <GsSearchInput v-if="automations.length > 0" v-model="query" class="automation-page__search"
+        </h1>
+        <div class="flex max-w-full min-w-0 flex-wrap items-center gap-2 max-[720px]:w-full" style="--wails-draggable: no-drag">
+          <GsSearchInput v-if="automations.length > 0" v-model="query" class="automation-page__search w-64 max-w-full max-[720px]:w-auto max-[720px]:flex-1"
             :placeholder="t('menu.search')" />
-          <Button variant="ghost" size="sm" @click="startCreate" class="automation-page__add"><AppIcon name="add" :size="16" />
-            
-            {{ t('automation.add') }}
-          </Button>
+          <Button size="sm" class="automation-page__add shrink-0" @click="startCreate"><Plus />{{ t('automation.add') }}</Button>
         </div>
       </div>
-      <p class="automation-page__subtitle" style="--wails-draggable: drag">{{ t('automation.description') }}</p>
+      <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">{{ t('automation.description') }}</p>
     </header>
 
-    <div v-if="loading" class="loading-container">
+    <div v-if="loading" class="loading-container flex justify-center py-10">
       <Spinner />
     </div>
 
-    <section v-else class="automation-page__main">
+    <section v-else class="automation-page__main min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-8 max-[720px]:flex-none max-[720px]:overflow-visible">
       <!-- Modèles prêts à l'emploi (views/espace-ia) -->
       <AutomationTemplates @use="openTemplate" />
-      <div v-if="automations.length > 0 && filtered.length === 0" class="empty-state">
+      <div v-if="automations.length > 0 && filtered.length === 0" class="empty-state flex flex-col items-center gap-3 py-20">
         <Empty><EmptyDescription>{{ t('common.noResult') }}</EmptyDescription></Empty>
         <Button variant="outline" @click="query = ''">{{ t('common.clear') }}</Button>
       </div>
-      <div v-else class="automation-grid">
-        <article v-for="item in filtered" :key="item.id" class="automation-card" :class="{ 'is-paused': !item.enabled }">
-          <button type="button" class="automation-card__open" :aria-label="item.name" @click="openDetail(item)" />
-          <div class="automation-card__header">
-            <div class="automation-card__badge" aria-hidden="true"><AppIcon name="time" :size="14" /></div>
-            <h3 class="automation-card__title" :title="item.name">{{ item.name }}</h3>
-            <div class="automation-card__actions">
+      <div v-else class="automation-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
+        <Card v-for="item in filtered" :key="item.id" class="automation-card group/card relative min-h-[148px] gap-2 p-4 shadow-xs transition-colors hover:bg-accent/50" :class="{ 'is-paused': !item.enabled }">
+          <!-- Toute la carte ouvre le détail ; les boutons passent au-dessus de cette couche. -->
+          <button type="button" class="automation-card__open absolute inset-0 cursor-pointer rounded-[inherit] border-0 bg-transparent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :aria-label="item.name" @click="openDetail(item)" />
+          <div class="pointer-events-none relative flex min-h-7 items-center gap-2.5">
+            <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground" aria-hidden="true"><Clock class="size-3.5" /></span>
+            <h3 class="m-0 min-w-0 flex-1 truncate text-sm font-medium leading-snug text-foreground" :title="item.name">{{ item.name }}</h3>
+            <div class="pointer-events-auto flex gap-0.5 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100">
               <GsConfirm :content="t('automation.runConfirm', { name: item.name })" :confirm-text="t('automation.actions.runNow')" :cancel-text="t('common.cancel')" @confirm="runNow(item)">
-                <button type="button" class="automation-card__icon-btn" :title="t('automation.actions.runNow')"
+                <Button variant="ghost" size="icon-sm" class="size-7 text-muted-foreground" :title="t('automation.actions.runNow')"
                   :aria-label="`${item.name} · ${t('automation.actions.runNow')}`" :disabled="busy.has(item.id)">
-                  <ChatActionIcon name="play" />
-                </button>
+                  <Play />
+                </Button>
               </GsConfirm>
-              <button type="button" class="automation-card__icon-btn" :title="t('common.edit')"
+              <Button variant="ghost" size="icon-sm" class="size-7 text-muted-foreground" :title="t('common.edit')"
                 :aria-label="`${item.name} · ${t('common.edit')}`" @click="openEditor(item)">
-                <ChatActionIcon name="edit" />
-              </button>
+                <Pencil />
+              </Button>
               <GsConfirm :content="t('automation.deleteBody', { name: item.name })" :confirm-text="t('common.delete')" :cancel-text="t('common.cancel')" destructive @confirm="remove(item)">
-                <button type="button" class="automation-card__icon-btn" :title="t('common.delete')"
+                <Button variant="ghost" size="icon-sm" class="size-7 text-muted-foreground hover:text-destructive" :title="t('common.delete')"
                   :aria-label="`${item.name} · ${t('common.delete')}`" :disabled="busy.has(item.id)">
-                  <ChatActionIcon name="delete" />
-                </button>
+                  <Trash2 />
+                </Button>
               </GsConfirm>
             </div>
           </div>
-          <p class="automation-card__schedule">{{ describeTrigger(item.trigger, t, locale) }}</p>
-          <p v-if="!item.enabled && item.paused_reason" class="automation-card__paused" :title="item.paused_reason">
+          <p class="pointer-events-none relative m-0 truncate text-sm leading-normal" :class="item.enabled ? 'text-muted-foreground' : 'text-muted-foreground/70'">{{ describeTrigger(item.trigger, t, locale) }}</p>
+          <p v-if="!item.enabled && item.paused_reason" class="pointer-events-none relative m-0 truncate text-sm text-warning" :title="item.paused_reason">
             {{ item.paused_reason }}
           </p>
-          <div class="automation-card__footer">
-            <div class="automation-card__meta">
+          <div class="pointer-events-none relative mt-auto flex items-center justify-between gap-2">
+            <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground">
               <span v-if="item.enabled && item.next_run_at">
                 {{ t('automation.nextRunAt', { time: formatInZone(item.next_run_at, item.trigger.timezone, locale) }) }}
               </span>
               <AutomationStatusTag :status="item.active_run_status || item.last_run_status" />
             </div>
-            <span v-if="hasEndedOnceSchedule(item)" class="automation-card__status is-ended" :title="t('automation.scheduleEndedHint')">
+            <span v-if="hasEndedOnceSchedule(item)" class="pointer-events-auto shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground" :title="t('automation.scheduleEndedHint')">
               {{ t('automation.scheduleEnded') }}
             </span>
-            <button v-else type="button" role="switch" class="automation-card__status" :class="{ 'is-enabled': item.enabled }"
+            <button v-else type="button" role="switch"
+              class="automation-card__status pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait"
+              :class="item.enabled ? 'is-enabled text-success' : 'text-muted-foreground'"
               :aria-checked="item.enabled" :aria-label="`${item.name} · ${t('automation.fields.enabled')}`"
               :disabled="busy.has(item.id)" @click="toggle(item)">
-              <Spinner v-if="busy.has(item.id)" />
-              <span v-else class="automation-card__dot" aria-hidden="true" />
+              <Spinner v-if="busy.has(item.id)" class="size-3" />
+              <span v-else class="size-1.5 rounded-full bg-current" aria-hidden="true" />
               {{ item.enabled ? t('common.on') : t('automation.paused') }}
             </button>
           </div>
-        </article>
-        <button type="button" class="automation-card automation-card--add" @click="startCreate">
-          <span class="automation-card--add__icon" aria-hidden="true"><AppIcon name="add" /></span>
-          <span class="automation-card--add__label">{{ t('automation.add') }}</span>
-          <span class="automation-card--add__hint">{{ t('automation.addHint') }}</span>
+        </Card>
+        <button type="button" class="automation-card automation-card--add flex min-h-[148px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed bg-transparent p-4 text-center text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" @click="startCreate">
+          <span class="mb-1 inline-flex size-8 items-center justify-center rounded-lg bg-muted" aria-hidden="true"><Plus class="size-4" /></span>
+          <span class="text-sm font-medium">{{ t('automation.add') }}</span>
+          <span class="text-xs">{{ t('automation.addHint') }}</span>
         </button>
       </div>
     </section>
@@ -95,11 +97,12 @@
 <script setup lang="ts">
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Clock, Pencil, Play, Plus, Trash2 } from '@lucide/vue'
 import { Empty, EmptyDescription } from '@/components/ui/empty'
 import GsConfirm from '@/components/gs/GsConfirm.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from 'vue-sonner'
-import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -117,7 +120,6 @@ import { useAssistantDataChange } from '@/utils/assistantDataChange'
 import AutomationEditor from './AutomationEditor.vue'
 import AutomationDetail from './AutomationDetail.vue'
 import AutomationStatusTag from './AutomationStatusTag.vue'
-import ChatActionIcon from '@/components/ChatActionIcon.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 import AssistantCreateDialog from '@/components/assistant/AssistantCreateDialog.vue'
 import AutomationTemplates from '@/views/espace-ia/AutomationTemplates.vue'
@@ -306,335 +308,3 @@ onMounted(async () => {
   await openFromRoute()
 })
 </script>
-
-<style scoped lang="less">
-@import (reference) '@/components/css/provider-card.less';
-@import (reference) '@/components/css/resource-card.less';
-
-.automation-page {
-  .resource-list-content();
-  color: var(--td-text-color-primary);
-}
-
-.automation-page__header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 16px;
-  flex-shrink: 0;
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-family: var(--app-font-family);
-    font-size: var(--app-text-4xl);
-    font-weight: 600;
-    line-height: 32px;
-  }
-}
-
-.automation-page__title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-4);
-}
-
-.automation-page__tools {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-// 390 px : le bouton « Nouvelle automatisation » et la recherche passent sous le titre au lieu d'être coupés.
-@media (max-width: 720px) {
-  .automation-page__title-row { flex-wrap: wrap; gap: var(--app-space-2); }
-  .automation-page__tools { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; }
-  .automation-page__search { flex: 1 1 160px; width: auto; }
-}
-
-.automation-page__search {
-  width: 260px;
-  max-width: 100%;
-
-  :deep([data-slot=input]) {
-    border-radius: var(--app-radius-sm);
-  }
-}
-
-.automation-page__add[data-variant] {
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-primary);
-
-  :deep(svg) {
-    color: var(--td-text-color-secondary);
-  }
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    border-color: var(--td-component-stroke);
-  }
-}
-
-.automation-page__subtitle {
-  margin: 0;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-base);
-  line-height: 20px;
-}
-
-.automation-page__main {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-bottom: var(--app-space-8);
-
-  // 390 px : la page entière défile (voir .resource-list-content()).
-  @media (max-width: 720px) {
-    flex: none;
-    min-height: auto;
-    overflow: visible;
-  }
-}
-
-.loading-container {
-  padding: 40px 0;
-  text-align: center;
-}
-
-.empty-state {
-  padding: 80px 0;
-  text-align: center;
-}
-
-.automation-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  gap: 10px;
-  align-items: stretch;
-}
-
-.automation-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-container);
-  transition: background-color var(--app-motion-base) ease, box-shadow var(--app-motion-base) ease;
-
-  &:hover:not(.automation-card--add) {
-    box-shadow: 0 3px 12px color-mix(in srgb, var(--td-text-color-primary) 6%, transparent);
-  }
-
-  &.is-paused .automation-card__schedule {
-    color: var(--td-text-color-placeholder);
-  }
-
-  &--add {
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 112px;
-    border-style: dashed;
-    background: transparent;
-    color: var(--td-text-color-placeholder);
-    cursor: pointer;
-    font: inherit;
-    text-align: center;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--td-text-color-primary);
-      border-color: var(--td-component-border);
-      background: color-mix(in srgb, var(--td-bg-color-secondarycontainer) 15%, var(--td-bg-color-container));
-      box-shadow: 0 3px 12px color-mix(in srgb, var(--td-text-color-primary) 5%, transparent);
-    }
-
-    &__icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: var(--app-radius-md);
-      background: var(--td-bg-color-secondarycontainer);
-      font-size: var(--app-text-2xl);
-    }
-
-    &__label {
-      font-size: var(--app-text-md);
-      font-weight: 500;
-    }
-
-    &__hint {
-      font-size: var(--app-text-xs);
-    }
-  }
-}
-
-// The whole card opens the detail; the buttons on it sit above this layer.
-.automation-card__open {
-  position: absolute;
-  inset: 0;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  cursor: pointer;
-}
-
-.automation-card__header,
-.automation-card__footer,
-.automation-card__schedule,
-.automation-card__paused {
-  position: relative;
-  pointer-events: none;
-}
-
-.automation-card__actions,
-.automation-card__status {
-  pointer-events: auto;
-}
-
-.automation-card__header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 28px;
-}
-
-.automation-card__badge {
-  .provider-card-badge(28px, 8px);
-}
-
-.automation-card__title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--app-text-base);
-  font-weight: 600;
-  line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.automation-card__actions {
-  display: flex;
-  gap: 2px;
-}
-
-.automation-card__icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: none;
-  color: color-mix(in srgb, var(--td-text-color-primary) 55%, transparent);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    color: var(--td-text-color-secondary);
-    background: color-mix(in srgb, var(--td-text-color-primary) 5%, transparent);
-  }
-
-  &:active:not(:disabled) {
-    background: color-mix(in srgb, var(--td-text-color-primary) 9%, transparent);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-  }
-}
-
-.automation-card__schedule,
-.automation-card__paused {
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--app-text-sm);
-  line-height: 1.5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--td-text-color-secondary);
-}
-
-.automation-card__paused {
-  color: var(--td-warning-color);
-}
-
-.automation-card__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.automation-card__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  min-width: 0;
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-xs);
-}
-
-.automation-card__status {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 4px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: none;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--app-text-sm);
-
-  &.is-enabled {
-    color: var(--td-success-color);
-  }
-
-  &.is-ended { cursor: default; }
-
-  &:hover:not(:disabled):not(.is-ended) {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &:disabled {
-    cursor: wait;
-  }
-}
-
-.automation-card__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.automation-card button:focus-visible,
-.automation-card--add:focus-visible {
-  outline: 2px solid var(--td-text-color-secondary);
-  outline-offset: -2px;
-}
-</style>

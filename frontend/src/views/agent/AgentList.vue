@@ -1,37 +1,31 @@
 <template>
-  <div class="agent-list-container gs-ui" :class="{ 'is-lite': authStore.isLiteMode }">
-    <div class="agent-list-content">
-      <div class="header" style="--wails-draggable: drag">
-        <div class="header-title" style="--wails-draggable: drag">
-          <div class="title-row" style="--wails-draggable: drag">
-            <h2 style="--wails-draggable: drag">
-              <ResourceIcon type="agent" :size="24" />
-              {{ $t('agent.title') }}
-            </h2>
-            <div class="header-actions" :class="{ 'header-actions-lite': authStore.isLiteMode }" style="--wails-draggable: no-drag">
-              <ResourceListToolbar v-if="authStore.isLiteMode" hide-scopes v-model="spaceSelection" v-model:query="keyword" />
-              <ResourceSortControl v-model="selectedResourceSort" />
-              <GsTooltip v-if="authStore.hasRole('contributor')" :content="$t('agent.createAgent')" side="bottom">
-                <Button variant="ghost" size="sm" data-guide="agent-list-create" style="--wails-draggable: no-drag" @click="handleCreateAgent" class="header-action-btn"><AppIcon name="add" :size="18" />
-                  
-                  {{ $t('agent.createAgent') }}
-                </Button>
-              </GsTooltip>
-              <GsTooltip v-if="authStore.hasRole('contributor') && assistantStore.pageAccess" :content="$t('assistant.create.agentHint')" side="bottom">
-                <Button variant="ghost" size="sm" style="--wails-draggable: no-drag" @click="assistantCreateVisible = true" class="header-action-btn"><ResourceIcon type="assistant" :size="16" />
-                  
-                  {{ $t('assistant.create.agentAction') }}
-                </Button>
-              </GsTooltip>
-            </div>
+  <div class="agent-list-container gs-ui flex h-full min-h-0 min-w-0 flex-1" :class="{ 'is-lite': authStore.isLiteMode }">
+    <div class="agent-list-content flex h-full min-h-0 min-w-0 flex-1 flex-col px-7 pt-5 max-[720px]:overflow-x-hidden max-[720px]:overflow-y-auto max-[720px]:px-4 max-[720px]:pt-4">
+      <header class="mb-4 flex shrink-0 flex-col gap-1" style="--wails-draggable: drag">
+        <div class="flex flex-wrap items-center gap-3" style="--wails-draggable: drag">
+          <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-tight text-foreground md:text-3xl" style="--wails-draggable: drag">
+            <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs">
+              <ResourceIcon type="agent" :size="18" />
+            </span>
+            {{ $t('agent.title') }}
+          </h1>
+          <div class="flex max-w-full min-w-0 flex-wrap items-center gap-2" :class="{ 'w-full md:w-auto': authStore.isLiteMode }" style="--wails-draggable: no-drag">
+            <ResourceListToolbar v-if="authStore.isLiteMode" hide-scopes v-model="spaceSelection" v-model:query="keyword" />
+            <ResourceSortControl v-model="selectedResourceSort" />
+            <Button v-if="authStore.hasRole('contributor') && assistantStore.pageAccess" variant="outline" size="sm" :title="$t('assistant.create.agentHint')" style="--wails-draggable: no-drag" @click="assistantCreateVisible = true">
+              <Sparkles />{{ $t('assistant.create.agentAction') }}
+            </Button>
+            <Button v-if="authStore.hasRole('contributor')" size="sm" data-guide="agent-list-create" style="--wails-draggable: no-drag" @click="handleCreateAgent">
+              <Plus />{{ $t('agent.createAgent') }}
+            </Button>
           </div>
-          <p class="header-subtitle" style="--wails-draggable: drag">{{ $t('agent.subtitle') }}</p>
         </div>
-      </div>
+        <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">{{ $t('agent.subtitle') }}</p>
+      </header>
       <ResourceListToolbar v-if="!authStore.isLiteMode" v-model="spaceSelection" v-model:query="keyword" :count-all="allAgentsCount"
       :count-mine="agents.length" :count-by-org="effectiveSharedCountByOrg" :count-favorites="agentFavoritesCount"
       :count-recents="agentRecentsCount" />
-      <div class="agent-list-main">
+      <div class="agent-list-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pt-3 pb-6 max-[720px]:flex-none max-[720px]:overflow-visible">
         <EmptyState v-if="keyword.trim() && !(loading || spaceAgentsLoading) && visibleResultCount === 0" icon="search"
           :title="$t('common.noResult')">
           <Button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</Button>
@@ -40,26 +34,26 @@
              Card-level creator display + URL-state field are retained. -->
 
         <!-- 骨架屏占位 -->
-        <div v-if="loading && agents.length === 0" class="agent-card-wrap">
-          <div v-for="n in 6" :key="'skel-' + n" class="agent-card agent-card-skeleton is-skeleton">
-            <div class="card-header">
-              <div class="card-header-left">
+        <div v-if="loading && agents.length === 0" class="agent-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
+          <Card v-for="n in 6" :key="'skel-' + n" class="agent-card agent-card-skeleton is-skeleton group/card relative min-h-[148px] cursor-default gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
+              <div class="card-header-left flex min-w-0 flex-1 items-center gap-2.5">
                 <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
               </div>
             </div>
-            <div class="card-content">
+            <div class="card-content min-w-0 flex-1">
               <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
-            <div class="card-bottom">
+            <div class="card-bottom mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
               <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
             </div>
-          </div>
+          </Card>
         </div>
 
         <!-- 全部 / 收藏 / 最近：共用同一份卡片模板 -->
         <div
           v-if="(spaceSelection === 'all' || spaceSelection === 'favorites' || spaceSelection === 'recents') && filteredAgents.length > 0"
-          class="agent-card-wrap">
+          class="agent-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <template v-for="(agent, index) in filteredAgents"
             :key="agent.isMine ? agent.id : `shared-${agent.share_id}`">
             <!-- 内置：始终置顶。filteredAgents 在 all 视图里已经把
@@ -68,14 +62,14 @@
               && agent.is_builtin
               && (index === 0
                 || !filteredAgents[index - 1].isMine
-                || !(filteredAgents[index - 1] as AgentWithUI).is_builtin)" class="agent-section-header" role="button"
+                || !(filteredAgents[index - 1] as AgentWithUI).is_builtin)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('builtin')" @click="toggleAgentSection('builtin')"
               @keydown.enter.prevent="toggleAgentSection('builtin')"
               @keydown.space.prevent="toggleAgentSection('builtin')">
               <AppIcon name="app" :size="14" />
               <span>{{ $t('agent.sections.builtin') }}</span>
-              <span class="agent-section-count">{{ filteredAgentSectionCounts.builtin }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.builtin }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('builtin') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 我创建的：当前 agent 是本空间 + 非内置 + 我亲手创建，且前一张
@@ -87,14 +81,14 @@
               && (index === 0
                 || !filteredAgents[index - 1].isMine
                 || (filteredAgents[index - 1] as AgentWithUI).is_builtin
-                || !isMyAgent(filteredAgents[index - 1] as AgentWithUI))" class="agent-section-header" role="button"
+                || !isMyAgent(filteredAgents[index - 1] as AgentWithUI))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('mine')" @click="toggleAgentSection('mine')"
               @keydown.enter.prevent="toggleAgentSection('mine')"
               @keydown.space.prevent="toggleAgentSection('mine')">
               <AppIcon name="user" :size="14" />
               <span>{{ $t('agent.sections.mine') }}</span>
-              <span class="agent-section-count">{{ filteredAgentSectionCounts.mine }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.mine }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 本空间 · 仅查看 / 其他成员：本空间里非内置且非我创建的同事 agent。 -->
@@ -104,28 +98,28 @@
               && (index === 0
                 || !filteredAgents[index - 1].isMine
                 || (filteredAgents[index - 1] as AgentWithUI).is_builtin
-                || isMyAgent(filteredAgents[index - 1] as AgentWithUI))" class="agent-section-header" role="button"
+                || isMyAgent(filteredAgents[index - 1] as AgentWithUI))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('tenantOthers')" @click="toggleAgentSection('tenantOthers')"
               @keydown.enter.prevent="toggleAgentSection('tenantOthers')"
               @keydown.space.prevent="toggleAgentSection('tenantOthers')">
               <AppIcon :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
-              <span class="agent-section-count">{{ filteredAgentSectionCounts.tenantOthers }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.tenantOthers }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 可编辑：仅在「全部」视图过渡处显示分组标题 -->
             <div v-if="!agent.isMine
               && isSharedAgentEditable((agent as any).permission)
-              && (index === 0 || filteredAgents[index - 1].isMine)" class="agent-section-header" role="button"
+              && (index === 0 || filteredAgents[index - 1].isMine)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedEditable')" @click="toggleAgentSection('sharedEditable')"
               @keydown.enter.prevent="toggleAgentSection('sharedEditable')"
               @keydown.space.prevent="toggleAgentSection('sharedEditable')">
               <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="edit-1" :size="12" class="agent-section-subicon" />
+              <AppIcon name="edit-1" :size="12" class="agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedEditable') }}</span>
-              <span class="agent-section-count">{{ filteredAgentSectionCounts.sharedEditable }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.sharedEditable }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 仅查看 -->
@@ -133,146 +127,141 @@
               && !isSharedAgentEditable((agent as any).permission)
               && (index === 0
                 || filteredAgents[index - 1].isMine
-                || isSharedAgentEditable((filteredAgents[index - 1] as any).permission))" class="agent-section-header"
+                || isSharedAgentEditable((filteredAgents[index - 1] as any).permission))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               role="button" tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedReadonly')" @click="toggleAgentSection('sharedReadonly')"
               @keydown.enter.prevent="toggleAgentSection('sharedReadonly')"
               @keydown.space.prevent="toggleAgentSection('sharedReadonly')">
               <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="browse" :size="12" class="agent-section-subicon" />
+              <AppIcon name="browse" :size="12" class="agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedReadonly') }}</span>
-              <span class="agent-section-count">{{ filteredAgentSectionCounts.sharedReadonly }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.sharedReadonly }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
-            <div v-show="!isAgentRowHidden(agent)" class="agent-card" :class="{
+            <Card v-show="!isAgentRowHidden(agent)" class="agent-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'is-builtin': agent.is_builtin,
               'agent-mode-normal': agent.config?.agent_mode === 'quick-answer',
               'agent-mode-agent': agent.config?.agent_mode === 'smart-reasoning',
               'shared-agent-card': !agent.isMine
             }" role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(agent)" @keydown.space.self.prevent="handleCardClick(agent)" @click="handleCardClick(agent)">
               <!-- 行尾收藏操作，与更多菜单分开。 -->
-              <button type="button" class="agent-favorite-star"
-                :class="{ 'is-favorited': isAgentFavorited(agent.id) }"
+              <button type="button" class="agent-favorite-star absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100"
+                :class="{ 'is-favorited !opacity-100 text-warning': isAgentFavorited(agent.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isAgentFavorited(agent.id)" @click.stop="toggleFavoriteAgent(agent.id, $event)">
                 <AppIcon :name="isAgentFavorited(agent.id) ? 'star-filled' : 'star'" :size="14" />
               </button>
-              <div class="card-header">
-                <div class="card-header-left">
+              <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
+                <div class="card-header-left flex min-w-0 flex-1 items-center gap-2.5">
                   <ResourceCardAvatar kind="agent" :emoji="agent.is_builtin ? undefined : agent.avatar" />
-                  <span class="card-title" :title="agent.name">{{ agent.name }}</span>
+                  <span class="card-title min-w-0 flex-1 truncate font-medium leading-snug text-foreground" :title="agent.name">{{ agent.name }}</span>
                 </div>
                 <Popover v-if="agent.isMine && (canManageAgent(agent) || authStore.hasRole('contributor') || authStore.hasRole('admin'))" :open="openMoreAgentId === agent.id" @update:open="(v: boolean) => { openMoreAgentId = v ? agent.id : null }">
-<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" :class="{ 'active-more': openMoreAgentId === agent.id }" :aria-expanded="openMoreAgentId === agent.id" aria-haspopup="true"
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap absolute top-3 right-10 size-7 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'active-more': openMoreAgentId === agent.id }" :aria-expanded="openMoreAgentId === agent.id" aria-haspopup="true"
                     @click.stop>
                     <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
-                  </button></PopoverTrigger>
+                  </Button></PopoverTrigger>
 <PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
-                    <div class="popup-menu">
-                      <div v-if="canManageAgent(agent)" class="popup-menu-item" @click="handleEdit(agent)"><AppIcon
-                          class="menu-icon" name="edit" /><span>{{ $t('common.edit') }}</span></div>
-                      <div v-if="authStore.hasRole('contributor')" class="popup-menu-item" @click="handleCopy(agent)">
-                        <AppIcon class="menu-icon" name="file-copy" /><span>{{ $t('common.copy') }}</span>
+                    <div class="popup-menu flex min-w-40 flex-col">
+                      <div v-if="canManageAgent(agent)" class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click="handleEdit(agent)"><AppIcon
+                          class="menu-icon size-4 text-muted-foreground" name="edit" /><span>{{ $t('common.edit') }}</span></div>
+                      <div v-if="authStore.hasRole('contributor')" class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click="handleCopy(agent)">
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="file-copy" /><span>{{ $t('common.copy') }}</span>
                       </div>
-                      <div v-if="authStore.hasRole('admin')" class="popup-menu-item"
+                      <div v-if="authStore.hasRole('admin')" class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground"
                         @click="handleToggleDisabled(agent)">
-                        <AppIcon class="menu-icon" name="poweroff" />
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="poweroff" />
                         <span>{{ agent.disabled_by_me ? $t('agent.enable') : $t('agent.disable') }}</span>
                       </div>
-                      <div v-if="!agent.is_builtin && canManageAgent(agent)" class="popup-menu-item delete"
-                        @click="handleDelete(agent)"><AppIcon class="menu-icon" name="delete" /><span>{{
+                      <div v-if="!agent.is_builtin && canManageAgent(agent)" class="popup-menu-item delete flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground text-destructive hover:text-destructive"
+                        @click="handleDelete(agent)"><AppIcon class="menu-icon size-4 text-muted-foreground" name="delete" /><span>{{
                           $t('common.delete') }}</span></div>
                     </div>
                   </PopoverContent>
 </Popover>
                 <Popover v-else-if="!agent.isMine && authStore.hasRole('admin')" :open="openMoreAgentId === 'shared-' + agent.share_id" @update:open="(v: boolean) => { openMoreAgentId = v ? 'shared-' + agent.share_id : null }">
-<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" :class="{ 'active-more': openMoreAgentId === 'shared-' + agent.share_id }" :aria-expanded="openMoreAgentId === 'shared-' + agent.share_id" aria-haspopup="true"
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap absolute top-3 right-10 size-7 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'active-more': openMoreAgentId === 'shared-' + agent.share_id }" :aria-expanded="openMoreAgentId === 'shared-' + agent.share_id" aria-haspopup="true"
                     @click.stop>
                     <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
-                  </button></PopoverTrigger>
+                  </Button></PopoverTrigger>
 <PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
-                    <div class="popup-menu">
-                      <div class="popup-menu-item" @click="handleToggleSharedDisabled(agent)">
-                        <AppIcon class="menu-icon" name="poweroff" />
+                    <div class="popup-menu flex min-w-40 flex-col">
+                      <div class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click="handleToggleSharedDisabled(agent)">
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="poweroff" />
                         <span>{{ agent.disabled_by_me ? $t('agent.enable') : $t('agent.disable') }}</span>
                       </div>
                     </div>
                   </PopoverContent>
 </Popover>
               </div>
-              <div class="card-content">
-                <div class="card-description" :class="{ 'is-empty': !agent.description }" :title="agent.description || $t('agent.noDescription')">
+              <div class="card-content min-w-0 flex-1">
+                <div class="card-description line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground" :class="{ 'is-empty': !agent.description }" :title="agent.description || $t('agent.noDescription')">
                   {{ agent.description || $t('agent.noDescription') }}</div>
               </div>
-              <div class="card-bottom">
-                <div class="bottom-left">
-                  <div class="feature-badges">
+              <div class="card-bottom mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div class="bottom-left flex min-w-0 flex-1 items-center gap-2">
+                  <div class="feature-badges flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" v-if="agent.isMine && agent.disabled_by_me" class="disabled-badge">{{
                         $t('agent.disabled') }}</Badge>
                     <Badge variant="secondary" v-if="!agent.isMine && agent.disabled_by_me" class="disabled-badge">{{
                         $t('agent.disabled') }}</Badge>
                     <GsTooltip :content="agent.config?.agent_mode === 'smart-reasoning' ? $t('agent.mode.agent') : $t('agent.mode.normal')" side="top">
-                      <div class="feature-badge"
+                      <div class="feature-badge inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5"
                         :class="{ 'mode-normal': agent.config?.agent_mode === 'quick-answer', 'mode-agent': agent.config?.agent_mode === 'smart-reasoning' }">
                         <AppIcon :name="agent.config?.agent_mode === 'smart-reasoning' ? 'control-platform' : 'chat'"
                           :size="14" />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.web_search_enabled" :content="$t('agent.features.webSearch')" side="top">
-                      <div class="feature-badge web-search">
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-                          <ellipse cx="8" cy="8" rx="2.5" ry="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-                          <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" stroke-width="1.2" />
-                          <line x1="2" y1="10" x2="14" y2="10" stroke="currentColor" stroke-width="1.2" />
-                        </svg>
+                      <div class="feature-badge web-search inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
+                        <Globe />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.knowledge_bases?.length || agent.config?.kb_selection_mode === 'all'" :content="$t('agent.features.knowledgeBase')" side="top">
-                      <div class="feature-badge knowledge">
+                      <div class="feature-badge knowledge inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                         <AppIcon name="folder" :size="14" />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.mcp_services?.length || agent.config?.mcp_selection_mode === 'all'" :content="$t('agent.features.mcp')" side="top">
-                      <div class="feature-badge mcp">
+                      <div class="feature-badge mcp inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                         <AppIcon name="extension" :size="14" />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.multi_turn_enabled" :content="$t('agent.features.multiTurn')" side="top">
-                      <div class="feature-badge multi-turn">
+                      <div class="feature-badge multi-turn inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                         <AppIcon name="chat-bubble" :size="14" />
                       </div>
                     </GsTooltip>
                   </div>
                 </div>
                 <!-- 右下角：内置 / 来源徽章 / 空间图标+名称 -->
-                <div v-if="!agent.isMine" class="card-bottom-source">
-                  <AppIcon name="usergroup" class="org-icon" :size="14" aria-hidden="true" />
-                  <span class="org-source-text">{{ agent.org_name }}</span>
+                <div v-if="!agent.isMine" class="card-bottom-source inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5">
+                  <AppIcon name="usergroup" class="org-icon size-3.5 shrink-0 text-muted-foreground" :size="14" aria-hidden="true" />
+                  <span class="org-source-text text-xs font-medium text-muted-foreground">{{ agent.org_name }}</span>
                 </div>
-                <div v-else-if="showAgentBuiltinBadge(agent)" class="builtin-badge">
+                <div v-else-if="showAgentBuiltinBadge(agent)" class="builtin-badge inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground [&_svg]:size-3">
                   <AppIcon name="lock-on" :size="12" />
                   <span>{{ $t('agent.builtin') }}</span>
                 </div>
                 <ResourceOriginBadge v-else-if="showAgentOriginBadge(agent)" :variant="agentOriginVariant(agent)"
                   :creator-name="(agent as any).creator_name" />
               </div>
-            </div>
+            </Card>
           </template>
         </div>
 
         <!-- 我的智能体 -->
-        <div v-if="spaceSelection === 'mine' && sortedMineAgents.length > 0" class="agent-card-wrap">
+        <div v-if="spaceSelection === 'mine' && sortedMineAgents.length > 0" class="agent-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <template v-for="(agent, index) in sortedMineAgents" :key="agent.id">
             <!-- 内置：始终置顶。sortedMineAgents 已按 内置→我→同事 排序。 -->
             <div v-if="agent.is_builtin
-              && (index === 0 || !sortedMineAgents[index - 1].is_builtin)" class="agent-section-header" role="button"
+              && (index === 0 || !sortedMineAgents[index - 1].is_builtin)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('builtin')" @click="toggleAgentSection('builtin')"
               @keydown.enter.prevent="toggleAgentSection('builtin')"
               @keydown.space.prevent="toggleAgentSection('builtin')">
               <AppIcon name="app" :size="14" />
               <span>{{ $t('agent.sections.builtin') }}</span>
-              <span class="agent-section-count">{{ mineAgentSectionCounts.builtin }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineAgentSectionCounts.builtin }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('builtin') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 我创建的：非 Lite 在第一张非内置且我亲手创建的卡片前打标题 -->
@@ -280,14 +269,14 @@
               && isMyAgent(agent)
               && (index === 0
                 || sortedMineAgents[index - 1].is_builtin
-                || !isMyAgent(sortedMineAgents[index - 1]))" class="agent-section-header" role="button"
+                || !isMyAgent(sortedMineAgents[index - 1]))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('mine')" @click="toggleAgentSection('mine')"
               @keydown.enter.prevent="toggleAgentSection('mine')"
               @keydown.space.prevent="toggleAgentSection('mine')">
               <AppIcon name="user" :size="14" />
               <span>{{ $t('agent.sections.mine') }}</span>
-              <span class="agent-section-count">{{ mineAgentSectionCounts.mine }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineAgentSectionCounts.mine }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 本空间 · 仅查看 / 其他成员：非内置且非我创建的同事 agent -->
@@ -295,57 +284,57 @@
               && !isMyAgent(agent)
               && (index === 0
                 || sortedMineAgents[index - 1].is_builtin
-                || isMyAgent(sortedMineAgents[index - 1]))" class="agent-section-header" role="button"
+                || isMyAgent(sortedMineAgents[index - 1]))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('tenantOthers')" @click="toggleAgentSection('tenantOthers')"
               @keydown.enter.prevent="toggleAgentSection('tenantOthers')"
               @keydown.space.prevent="toggleAgentSection('tenantOthers')">
               <AppIcon :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
-              <span class="agent-section-count">{{ mineAgentSectionCounts.tenantOthers }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineAgentSectionCounts.tenantOthers }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
-            <div v-show="!isAgentRowHidden(agent)" class="agent-card" :class="{
+            <Card v-show="!isAgentRowHidden(agent)" class="agent-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'is-builtin': agent.is_builtin,
               'agent-mode-normal': agent.config?.agent_mode === 'quick-answer',
               'agent-mode-agent': agent.config?.agent_mode === 'smart-reasoning'
             }" role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(agent)" @keydown.space.self.prevent="handleCardClick(agent)" @click="handleCardClick(agent)">
 
-              <button type="button" class="agent-favorite-star"
-                :class="{ 'is-favorited': isAgentFavorited(agent.id) }"
+              <button type="button" class="agent-favorite-star absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100"
+                :class="{ 'is-favorited !opacity-100 text-warning': isAgentFavorited(agent.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isAgentFavorited(agent.id)" @click.stop="toggleFavoriteAgent(agent.id, $event)">
                 <AppIcon :name="isAgentFavorited(agent.id) ? 'star-filled' : 'star'" :size="14" />
               </button>
               <!-- 卡片头部 -->
-              <div class="card-header">
-                <div class="card-header-left">
+              <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
+                <div class="card-header-left flex min-w-0 flex-1 items-center gap-2.5">
                   <!-- 内置智能体使用简洁图标 -->
                   <ResourceCardAvatar kind="agent" :emoji="agent.is_builtin ? undefined : agent.avatar" />
-                  <span class="card-title" :title="agent.name">{{ agent.name }}</span>
+                  <span class="card-title min-w-0 flex-1 truncate font-medium leading-snug text-foreground" :title="agent.name">{{ agent.name }}</span>
                 </div>
                 <Popover v-if="canManageAgent(agent) || authStore.hasRole('contributor') || authStore.hasRole('admin')" :open="openMoreAgentId === agent.id" @update:open="(v: boolean) => { openMoreAgentId = v ? agent.id : null }">
-<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" :class="{ 'active-more': openMoreAgentId === agent.id }" :aria-expanded="openMoreAgentId === agent.id" aria-haspopup="true"
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap absolute top-3 right-10 size-7 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'active-more': openMoreAgentId === agent.id }" :aria-expanded="openMoreAgentId === agent.id" aria-haspopup="true"
                     @click.stop>
                     <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
-                  </button></PopoverTrigger>
+                  </Button></PopoverTrigger>
 <PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
-                    <div class="popup-menu">
-                      <div v-if="canManageAgent(agent)" class="popup-menu-item" @click="handleEdit(agent)">
-                        <AppIcon class="menu-icon" name="edit" />
+                    <div class="popup-menu flex min-w-40 flex-col">
+                      <div v-if="canManageAgent(agent)" class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click="handleEdit(agent)">
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="edit" />
                         <span>{{ $t('common.edit') }}</span>
                       </div>
-                      <div v-if="authStore.hasRole('contributor')" class="popup-menu-item" @click="handleCopy(agent)">
-                        <AppIcon class="menu-icon" name="file-copy" />
+                      <div v-if="authStore.hasRole('contributor')" class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click="handleCopy(agent)">
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="file-copy" />
                         <span>{{ $t('common.copy') }}</span>
                       </div>
-                      <div v-if="authStore.hasRole('admin')" class="popup-menu-item"
+                      <div v-if="authStore.hasRole('admin')" class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground"
                         @click="handleToggleDisabled(agent)">
-                        <AppIcon class="menu-icon" name="poweroff" />
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="poweroff" />
                         <span>{{ agent.disabled_by_me ? $t('agent.enable') : $t('agent.disable') }}</span>
                       </div>
-                      <div v-if="!agent.is_builtin && canManageAgent(agent)" class="popup-menu-item delete"
+                      <div v-if="!agent.is_builtin && canManageAgent(agent)" class="popup-menu-item delete flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground text-destructive hover:text-destructive"
                         @click="handleDelete(agent)">
-                        <AppIcon class="menu-icon" name="delete" />
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="delete" />
                         <span>{{ $t('common.delete') }}</span>
                       </div>
                     </div>
@@ -354,93 +343,88 @@
               </div>
 
               <!-- 卡片内容 -->
-              <div class="card-content">
-                <div class="card-description" :class="{ 'is-empty': !agent.description }" :title="agent.description || $t('agent.noDescription')">
+              <div class="card-content min-w-0 flex-1">
+                <div class="card-description line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground" :class="{ 'is-empty': !agent.description }" :title="agent.description || $t('agent.noDescription')">
                   {{ agent.description || $t('agent.noDescription') }}
                 </div>
               </div>
 
               <!-- 卡片底部 -->
-              <div class="card-bottom">
-                <div class="bottom-left">
-                  <div class="feature-badges">
+              <div class="card-bottom mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div class="bottom-left flex min-w-0 flex-1 items-center gap-2">
+                  <div class="feature-badges flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" v-if="agent.disabled_by_me" class="disabled-badge">{{
                       $t('agent.disabled') }}</Badge>
                     <GsTooltip :content="agent.config?.agent_mode === 'smart-reasoning' ? $t('agent.mode.agent') : $t('agent.mode.normal')" side="top">
-                      <div class="feature-badge"
+                      <div class="feature-badge inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5"
                         :class="{ 'mode-normal': agent.config?.agent_mode === 'quick-answer', 'mode-agent': agent.config?.agent_mode === 'smart-reasoning' }">
                         <AppIcon :name="agent.config?.agent_mode === 'smart-reasoning' ? 'control-platform' : 'chat'"
                           :size="14" />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.web_search_enabled" :content="$t('agent.features.webSearch')" side="top">
-                      <div class="feature-badge web-search">
-                        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-                          <ellipse cx="8" cy="8" rx="2.5" ry="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-                          <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" stroke-width="1.2" />
-                          <line x1="2" y1="10" x2="14" y2="10" stroke="currentColor" stroke-width="1.2" />
-                        </svg>
+                      <div class="feature-badge web-search inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
+                        <Globe />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.knowledge_bases?.length || agent.config?.kb_selection_mode === 'all'" :content="$t('agent.features.knowledgeBase')" side="top">
-                      <div class="feature-badge knowledge">
+                      <div class="feature-badge knowledge inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                         <AppIcon name="folder" :size="14" />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.mcp_services?.length || agent.config?.mcp_selection_mode === 'all'" :content="$t('agent.features.mcp')" side="top">
-                      <div class="feature-badge mcp">
+                      <div class="feature-badge mcp inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                         <AppIcon name="extension" :size="14" />
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="agent.config?.multi_turn_enabled" :content="$t('agent.features.multiTurn')" side="top">
-                      <div class="feature-badge multi-turn">
+                      <div class="feature-badge multi-turn inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
                         <AppIcon name="chat-bubble" :size="14" />
                       </div>
                     </GsTooltip>
                   </div>
                 </div>
                 <!-- 右下角：内置 / 来源徽章（我创建 / 同空间其他成员） -->
-                <div v-if="showAgentBuiltinBadge(agent)" class="builtin-badge">
+                <div v-if="showAgentBuiltinBadge(agent)" class="builtin-badge inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium text-muted-foreground [&_svg]:size-3">
                   <AppIcon name="lock-on" :size="12" />
                   <span>{{ $t('agent.builtin') }}</span>
                 </div>
                 <ResourceOriginBadge v-else-if="showAgentOriginBadge(agent)" :variant="agentOriginVariant(agent)"
                   :creator-name="(agent as any).creator_name" />
               </div>
-            </div>
+            </Card>
           </template>
         </div>
 
         <!-- 按空间筛选：该空间内全部智能体（含我共享的） -->
-        <div v-if="spaceSelectionOrgId && spaceAgentsLoading" class="agent-list-main-loading">
+        <div v-if="spaceSelectionOrgId && spaceAgentsLoading" class="agent-list-main-loading flex min-h-[200px] items-center justify-center p-3">
           <Spinner />
         </div>
-        <div v-else-if="spaceSelectionOrgId && sortedSpaceAgentsList.length > 0" class="agent-card-wrap">
+        <div v-else-if="spaceSelectionOrgId && sortedSpaceAgentsList.length > 0" class="agent-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <template v-for="(shared, index) in sortedSpaceAgentsList" :key="'shared-' + shared.share_id">
             <!-- 我共享的：当前用户共享进本空间的智能体，只在首条 is_mine 上挂标题 -->
-            <div v-if="shared.is_mine && index === 0" class="agent-section-header"
+            <div v-if="shared.is_mine && index === 0" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               role="button" tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedByMe')" @click="toggleAgentSection('sharedByMe')"
               @keydown.enter.prevent="toggleAgentSection('sharedByMe')"
               @keydown.space.prevent="toggleAgentSection('sharedByMe')">
               <AppIcon name="share" :size="14" />
               <span>{{ $t('agent.sections.sharedByMe') }}</span>
-              <span class="agent-section-count">{{ spaceAgentSectionCounts.sharedByMe }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceAgentSectionCounts.sharedByMe }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedByMe') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 可编辑：首次从 is_mine 进入共享 + editable -->
             <div v-if="!shared.is_mine
               && isSharedAgentEditable(shared.permission)
-              && (index === 0 || sortedSpaceAgentsList[index - 1].is_mine)" class="agent-section-header" role="button"
+              && (index === 0 || sortedSpaceAgentsList[index - 1].is_mine)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
               tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedEditable')" @click="toggleAgentSection('sharedEditable')"
               @keydown.enter.prevent="toggleAgentSection('sharedEditable')"
               @keydown.space.prevent="toggleAgentSection('sharedEditable')">
               <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="edit-1" :size="12" class="agent-section-subicon" />
+              <AppIcon name="edit-1" :size="12" class="agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedEditable') }}</span>
-              <span class="agent-section-count">{{ spaceAgentSectionCounts.sharedEditable }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceAgentSectionCounts.sharedEditable }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
             <!-- 共享给我 · 仅查看：首次从可编辑 / is_mine 进入 viewer -->
@@ -448,52 +432,52 @@
               && !isSharedAgentEditable(shared.permission)
               && (index === 0
                 || sortedSpaceAgentsList[index - 1].is_mine
-                || isSharedAgentEditable(sortedSpaceAgentsList[index - 1].permission))" class="agent-section-header"
+                || isSharedAgentEditable(sortedSpaceAgentsList[index - 1].permission))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
               role="button" tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedReadonly')" @click="toggleAgentSection('sharedReadonly')"
               @keydown.enter.prevent="toggleAgentSection('sharedReadonly')"
               @keydown.space.prevent="toggleAgentSection('sharedReadonly')">
               <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="browse" :size="12" class="agent-section-subicon" />
+              <AppIcon name="browse" :size="12" class="agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedReadonly') }}</span>
-              <span class="agent-section-count">{{ spaceAgentSectionCounts.sharedReadonly }}</span>
-              <AppIcon class="agent-section-toggle"
+              <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceAgentSectionCounts.sharedReadonly }}</span>
+              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
             </div>
-            <div v-show="!isSpaceAgentCollapsed(shared)" class="agent-card shared-agent-card" :class="{
+            <Card v-show="!isSpaceAgentCollapsed(shared)" class="agent-card shared-agent-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'agent-mode-normal': shared.agent?.config?.agent_mode === 'quick-answer',
               'agent-mode-agent': shared.agent?.config?.agent_mode === 'smart-reasoning'
             }" role="link" tabindex="0" @keydown.enter.self.prevent="handleSpaceAgentCardClick(shared)" @keydown.space.self.prevent="handleSpaceAgentCardClick(shared)" @click="handleSpaceAgentCardClick(shared)">
-              <div class="card-header">
-                <div class="card-header-left">
+              <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
+                <div class="card-header-left flex min-w-0 flex-1 items-center gap-2.5">
                   <ResourceCardAvatar kind="agent" :emoji="shared.agent?.avatar" />
-                  <span class="card-title" :title="shared.agent?.name">{{ shared.agent?.name }}</span>
+                  <span class="card-title min-w-0 flex-1 truncate font-medium leading-snug text-foreground" :title="shared.agent?.name">{{ shared.agent?.name }}</span>
                 </div>
                 <Popover v-if="!shared.is_mine && authStore.hasRole('admin')" :open="openMoreAgentId === 'shared-tab-' + shared.share_id" @update:open="(v: boolean) => { openMoreAgentId = v ? 'shared-tab-' + shared.share_id : null }">
-<PopoverTrigger as-child><button type="button" :aria-label="$t('common.expand')" class="more-wrap" :class="{ 'active-more': openMoreAgentId === 'shared-tab-' + shared.share_id }" :aria-expanded="openMoreAgentId === 'shared-tab-' + shared.share_id" aria-haspopup="true"
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap absolute top-3 right-10 size-7 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'active-more': openMoreAgentId === 'shared-tab-' + shared.share_id }" :aria-expanded="openMoreAgentId === 'shared-tab-' + shared.share_id" aria-haspopup="true"
                     @click.stop>
                     <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
-                  </button></PopoverTrigger>
+                  </Button></PopoverTrigger>
 <PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
-                    <div class="popup-menu">
-                      <div class="popup-menu-item" @click="handleToggleSharedDisabledFromShared(shared)">
-                        <AppIcon class="menu-icon" name="poweroff" />
+                    <div class="popup-menu flex min-w-40 flex-col">
+                      <div class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click="handleToggleSharedDisabledFromShared(shared)">
+                        <AppIcon class="menu-icon size-4 text-muted-foreground" name="poweroff" />
                         <span>{{ shared.disabled_by_me ? $t('agent.enable') : $t('agent.disable') }}</span>
                       </div>
                     </div>
                   </PopoverContent>
 </Popover>
               </div>
-              <div class="card-content">
-                <div class="card-description" :class="{ 'is-empty': !shared.agent?.description }" :title="shared.agent?.description || $t('agent.noDescription')">
+              <div class="card-content min-w-0 flex-1">
+                <div class="card-description line-clamp-2 min-h-10 text-sm leading-5 text-muted-foreground" :class="{ 'is-empty': !shared.agent?.description }" :title="shared.agent?.description || $t('agent.noDescription')">
                   {{ shared.agent?.description || $t('agent.noDescription') }}</div>
               </div>
-              <div class="card-bottom">
-                <div class="bottom-left">
-                  <div class="feature-badges">
+              <div class="card-bottom mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div class="bottom-left flex min-w-0 flex-1 items-center gap-2">
+                  <div class="feature-badges flex flex-wrap items-center gap-1.5">
                     <Badge variant="secondary" v-if="shared.disabled_by_me" class="disabled-badge">{{
                       $t('agent.disabled') }}</Badge>
                     <GsTooltip :content="shared.agent?.config?.agent_mode === 'smart-reasoning' ? $t('agent.mode.agent') : $t('agent.mode.normal')" side="top">
-                      <div class="feature-badge"
+                      <div class="feature-badge inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5"
                         :class="{ 'mode-normal': shared.agent?.config?.agent_mode === 'quick-answer', 'mode-agent': shared.agent?.config?.agent_mode === 'smart-reasoning' }">
                         <AppIcon
                           :name="shared.agent?.config?.agent_mode === 'smart-reasoning' ? 'control-platform' : 'chat'"
@@ -501,27 +485,21 @@
                       </div>
                     </GsTooltip>
                     <GsTooltip v-if="shared.agent?.config?.web_search_enabled" :content="$t('agent.features.webSearch')" side="top">
-                      <div class="feature-badge web-search"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"
-                          xmlns="http://www.w3.org/2000/svg">
-                          <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-                          <ellipse cx="8" cy="8" rx="2.5" ry="6" stroke="currentColor" stroke-width="1.2" fill="none" />
-                          <line x1="2" y1="6" x2="14" y2="6" stroke="currentColor" stroke-width="1.2" />
-                          <line x1="2" y1="10" x2="14" y2="10" stroke="currentColor" stroke-width="1.2" />
-                        </svg></div>
+                      <div class="feature-badge web-search inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5"><Globe /></div>
                     </GsTooltip>
                     <GsTooltip v-if="shared.agent?.config?.knowledge_bases?.length || shared.agent?.config?.kb_selection_mode === 'all'" :content="$t('agent.features.knowledgeBase')" side="top">
-                      <div class="feature-badge knowledge"><AppIcon name="folder" :size="14" /></div>
+                      <div class="feature-badge knowledge inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5"><AppIcon name="folder" :size="14" /></div>
                     </GsTooltip>
                     <GsTooltip v-if="shared.agent?.config?.mcp_services?.length || shared.agent?.config?.mcp_selection_mode === 'all'" :content="$t('agent.features.mcp')" side="top">
-                      <div class="feature-badge mcp"><AppIcon name="extension" :size="14" /></div>
+                      <div class="feature-badge mcp inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5"><AppIcon name="extension" :size="14" /></div>
                     </GsTooltip>
                     <GsTooltip v-if="shared.agent?.config?.multi_turn_enabled" :content="$t('agent.features.multiTurn')" side="top">
-                      <div class="feature-badge multi-turn"><AppIcon name="chat-bubble" :size="14" /></div>
+                      <div class="feature-badge multi-turn inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5"><AppIcon name="chat-bubble" :size="14" /></div>
                     </GsTooltip>
                   </div>
                 </div>
               </div>
-            </div>
+            </Card>
           </template>
         </div>
 
@@ -529,27 +507,9 @@
         <EmptyState illustration="1" v-if="!keyword.trim() && spaceSelection === 'all' && filteredAgents.length === 0 && !loading" :title="$t('agent.empty.title')"
           :description="$t('agent.empty.description')">
           <template #icon><ResourceIcon type="agent" :size="32" /></template>
-          <Button v-if="authStore.hasRole('contributor')" data-guide="agent-list-create" @click="handleCreateAgent" class="agent-create-btn"><span class="btn-icon-wrapper">
-                <svg class="sparkles-icon" width="18" height="18" viewBox="0 0 20 20" fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M10 3L10.8 6.2C10.9 6.7 11.3 7.1 11.8 7.2L15 8L11.8 8.8C11.3 8.9 10.9 9.3 10.8 9.8L10 13L9.2 9.8C9.1 9.3 8.7 8.9 8.2 8.8L5 8L8.2 7.2C8.7 7.1 9.1 6.7 9.2 6.2L10 3Z"
-                    fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linecap="round"
-                    stroke-linejoin="round" />
-                  <path
-                    d="M15.5 4L15.8 5.2C15.85 5.45 16.05 5.65 16.3 5.7L17.5 6L16.3 6.3C16.05 6.35 15.85 6.55 15.8 6.8L15.5 8L15.2 6.8C15.15 6.55 14.95 6.35 14.7 6.3L13.5 6L14.7 5.7C14.95 5.65 15.15 5.45 15.2 5.2L15.5 4Z"
-                    fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linecap="round"
-                    stroke-linejoin="round" />
-                  <path
-                    d="M4.5 13L4.8 14.2C4.85 14.45 5.05 14.65 5.3 14.7L6.5 15L5.3 15.3C5.05 15.35 4.85 15.55 4.8 15.8L4.5 17L4.2 15.8C4.15 15.55 3.95 15.35 3.7 15.3L2.5 15L3.7 14.7C3.95 14.65 4.15 14.45 4.2 14.2L4.5 13Z"
-                    fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linecap="round"
-                    stroke-linejoin="round" />
-                </svg>
-              </span>
-            
-            <span>{{ $t('agent.createAgent') }}</span>
+          <Button v-if="authStore.hasRole('contributor')" data-guide="agent-list-create" @click="handleCreateAgent" class="agent-create-btn"><Plus />{{ $t('agent.createAgent') }}
           </Button>
-          <Button variant="outline" v-if="authStore.hasRole('contributor') && assistantStore.pageAccess" @click="assistantCreateVisible = true" class="agent-create-btn"><ResourceIcon type="assistant" :size="16" />
+          <Button variant="outline" v-if="authStore.hasRole('contributor') && assistantStore.pageAccess" @click="assistantCreateVisible = true" class="agent-create-btn"><Sparkles />
             
             {{ $t('assistant.create.agentAction') }}
           </Button>
@@ -564,27 +524,9 @@
         <EmptyState illustration="1" v-if="!keyword.trim() && spaceSelection === 'mine' && agents.length === 0 && !loading" :title="$t('agent.empty.title')"
           :description="$t('agent.empty.description')">
           <template #icon><ResourceIcon type="agent" :size="32" /></template>
-          <Button v-if="authStore.hasRole('contributor')" @click="handleCreateAgent" class="agent-create-btn"><span class="btn-icon-wrapper">
-                <svg class="sparkles-icon" width="18" height="18" viewBox="0 0 20 20" fill="none"
-                  xmlns="http://www.w3.org/2000/svg">
-                  <path
-                    d="M10 3L10.8 6.2C10.9 6.7 11.3 7.1 11.8 7.2L15 8L11.8 8.8C11.3 8.9 10.9 9.3 10.8 9.8L10 13L9.2 9.8C9.1 9.3 8.7 8.9 8.2 8.8L5 8L8.2 7.2C8.7 7.1 9.1 6.7 9.2 6.2L10 3Z"
-                    fill="currentColor" stroke="currentColor" stroke-width="0.8" stroke-linecap="round"
-                    stroke-linejoin="round" />
-                  <path
-                    d="M15.5 4L15.8 5.2C15.85 5.45 16.05 5.65 16.3 5.7L17.5 6L16.3 6.3C16.05 6.35 15.85 6.55 15.8 6.8L15.5 8L15.2 6.8C15.15 6.55 14.95 6.35 14.7 6.3L13.5 6L14.7 5.7C14.95 5.65 15.15 5.45 15.2 5.2L15.5 4Z"
-                    fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linecap="round"
-                    stroke-linejoin="round" />
-                  <path
-                    d="M4.5 13L4.8 14.2C4.85 14.45 5.05 14.65 5.3 14.7L6.5 15L5.3 15.3C5.05 15.35 4.85 15.55 4.8 15.8L4.5 17L4.2 15.8C4.15 15.55 3.95 15.35 3.7 15.3L2.5 15L3.7 14.7C3.95 14.65 4.15 14.45 4.2 14.2L4.5 13Z"
-                    fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linecap="round"
-                    stroke-linejoin="round" />
-                </svg>
-              </span>
-            
-            <span>{{ $t('agent.createAgent') }}</span>
+          <Button v-if="authStore.hasRole('contributor')" @click="handleCreateAgent" class="agent-create-btn"><Plus />{{ $t('agent.createAgent') }}
           </Button>
-          <Button variant="outline" v-if="authStore.hasRole('contributor') && assistantStore.pageAccess" @click="assistantCreateVisible = true" class="agent-create-btn"><ResourceIcon type="assistant" :size="16" />
+          <Button variant="outline" v-if="authStore.hasRole('contributor') && assistantStore.pageAccess" @click="assistantCreateVisible = true" class="agent-create-btn"><Sparkles />
             
             {{ $t('assistant.create.agentAction') }}
           </Button>
@@ -597,71 +539,56 @@
       </div>
     </div>
 
-    <!-- 共享智能体详情侧边栏 -->
-    <Transition name="shared-detail-drawer">
-      <div v-if="sharedDetailVisible && currentSharedAgent" class="shared-detail-drawer-overlay"
-        @click.self="closeSharedAgentDetail">
-        <div class="shared-detail-drawer">
-          <div class="shared-detail-drawer-header">
-            <h3 class="shared-detail-drawer-title">{{ $t('agent.detail.title') }}</h3>
-            <button type="button" class="shared-detail-drawer-close" @click="closeSharedAgentDetail"
-              :aria-label="$t('general.close')">
-              <AppIcon name="close" />
-            </button>
+    <!-- 共享智能体 : fiche latérale (Sheet shadcn) -->
+    <Sheet :open="sharedDetailVisible && !!currentSharedAgent" @update:open="(v: boolean) => { if (!v) closeSharedAgentDetail() }">
+      <SheetContent side="right" class="gs-ui w-[360px] max-w-[90vw] gap-0 p-0">
+        <SheetHeader class="border-b px-6 py-5">
+          <SheetTitle>{{ $t('agent.detail.title') }}</SheetTitle>
+        </SheetHeader>
+        <dl v-if="currentSharedAgent" class="m-0 flex flex-1 flex-col gap-5 overflow-y-auto p-6">
+          <div class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('agent.editor.name') }}</dt>
+            <dd class="m-0 text-sm text-foreground">{{ currentSharedAgent.agent?.name }}</dd>
           </div>
-          <div class="shared-detail-drawer-body">
-            <div class="shared-detail-row">
-              <span class="shared-detail-label">{{ $t('agent.editor.name') }}</span>
-              <span class="shared-detail-value">{{ currentSharedAgent.agent?.name }}</span>
-            </div>
-            <div class="shared-detail-row">
-              <span class="shared-detail-label">{{ $t('knowledgeList.detail.sourceOrg') }}</span>
-              <span class="shared-detail-value shared-detail-org">
-                <img src="@/assets/img/organization-green.svg" class="shared-detail-org-icon" alt=""
-                  aria-hidden="true" />
-                <span>{{ currentSharedAgent.org_name }}</span>
-              </span>
-            </div>
-            <div class="shared-detail-row">
-              <span class="shared-detail-label">{{ $t('knowledgeList.detail.myPermission') }}</span>
-              <span class="shared-detail-value">{{ $t('organization.share.permissionReadonly') }}</span>
-            </div>
-            <!-- 能力范围（与共享范围说明一致） -->
-            <template v-if="currentSharedAgent.agent?.config">
-              <div class="shared-detail-section-title">{{ $t('agent.shareScope.title') }}</div>
-              <div class="shared-detail-row">
-                <span class="shared-detail-label">{{ $t('agent.shareScope.knowledgeBase') }}</span>
-                <span class="shared-detail-value">{{ sharedAgentKbScopeText }}</span>
-              </div>
-              <div class="shared-detail-row">
-                <span class="shared-detail-label">{{ $t('agent.shareScope.chatModel') }}</span>
-                <span class="shared-detail-value">{{ currentSharedAgent.agent.config.model_id ?
-                  $t('agent.shareScope.modelConfigured') : $t('agent.shareScope.modelNotSet') }}</span>
-              </div>
-              <div v-if="sharedAgentUsesKb" class="shared-detail-row">
-                <span class="shared-detail-label">{{ $t('agent.shareScope.rerankModel') }}</span>
-                <span class="shared-detail-value">{{ currentSharedAgent.agent.config.rerank_model_id ?
-                  $t('agent.shareScope.modelConfigured') : $t('agent.shareScope.modelNotSet') }}</span>
-              </div>
-              <div class="shared-detail-row">
-                <span class="shared-detail-label">{{ $t('agent.shareScope.webSearch') }}</span>
-                <span class="shared-detail-value">{{ currentSharedAgent.agent.config.web_search_enabled ?
-                  $t('agent.shareScope.enabled') : $t('agent.shareScope.disabled') }}</span>
-              </div>
-              <div class="shared-detail-row">
-                <span class="shared-detail-label">{{ $t('agent.shareScope.mcp') }}</span>
-                <span class="shared-detail-value">{{ sharedAgentMcpScopeText }}</span>
-              </div>
-            </template>
+          <div class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('knowledgeList.detail.sourceOrg') }}</dt>
+            <dd class="m-0 inline-flex items-center gap-1.5 text-sm text-foreground"><Users class="size-4 text-muted-foreground" aria-hidden="true" />{{ currentSharedAgent.org_name }}</dd>
           </div>
-          <div class="shared-detail-drawer-footer">
-            <Button @click="handleUseSharedAgentInChat(currentSharedAgent)" class="w-full">
-              {{ $t('agent.detail.useInChat') }}
-            </Button>
+          <div class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('knowledgeList.detail.myPermission') }}</dt>
+            <dd class="m-0 text-sm text-foreground">{{ $t('organization.share.permissionReadonly') }}</dd>
           </div>
-        </div>
-      </div>
-    </Transition>
+          <template v-if="currentSharedAgent.agent?.config">
+            <p class="m-0 border-t pt-4 text-sm font-semibold text-foreground">{{ $t('agent.shareScope.title') }}</p>
+          <div class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('agent.shareScope.knowledgeBase') }}</dt>
+            <dd class="m-0 text-sm text-foreground">{{ sharedAgentKbScopeText }}</dd>
+          </div>
+          <div class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('agent.shareScope.chatModel') }}</dt>
+            <dd class="m-0 text-sm text-foreground">{{ currentSharedAgent.agent.config.model_id ? $t('agent.shareScope.modelConfigured') : $t('agent.shareScope.modelNotSet') }}</dd>
+          </div>
+          <div v-if="sharedAgentUsesKb" class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('agent.shareScope.rerankModel') }}</dt>
+            <dd class="m-0 text-sm text-foreground">{{ currentSharedAgent.agent.config.rerank_model_id ? $t('agent.shareScope.modelConfigured') : $t('agent.shareScope.modelNotSet') }}</dd>
+          </div>
+          <div class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('agent.shareScope.webSearch') }}</dt>
+            <dd class="m-0 text-sm text-foreground">{{ currentSharedAgent.agent.config.web_search_enabled ? $t('agent.shareScope.enabled') : $t('agent.shareScope.disabled') }}</dd>
+          </div>
+          <div class="flex flex-col gap-1">
+            <dt class="text-xs text-muted-foreground">{{ $t('agent.shareScope.mcp') }}</dt>
+            <dd class="m-0 text-sm text-foreground">{{ sharedAgentMcpScopeText }}</dd>
+          </div>
+          </template>
+        </dl>
+        <SheetFooter class="border-t px-6 py-4">
+          <Button v-if="currentSharedAgent" class="w-full" @click="handleUseSharedAgentInChat(currentSharedAgent)">
+            <MessageSquare />{{ $t('agent.detail.useInChat') }}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
 
     <AssistantCreateDialog v-model:visible="assistantCreateVisible" kind="agent" @manual="handleCreateAgent" />
 
@@ -678,6 +605,9 @@
 </template>
 
 <script setup lang="ts">
+import { Card } from '@/components/ui/card'
+import { Sheet, SheetContent, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Globe, MessageSquare, Plus, Sparkles, Users } from '@lucide/vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -1511,320 +1441,7 @@ const visibleResultCount = computed(() => spaceSelection.value === 'mine' ? sort
 watch(keyword, () => { collapsedAgentSections.value = new Set() })
 </script>
 
-<style scoped lang="less">
-@import (reference) '@/components/css/resource-card.less';
-
-.agent-list-container {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  display: flex;
-}
-
-.agent-list-content { .resource-list-content(); }
-
-.agent-list-main { .resource-list-main(); }
-
-.agent-list-main-loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 200px;
-  padding: 12px;
-  background: var(--td-bg-color-container);
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  padding-right: 28px;
-
-  .header-title {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .title-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    color: var(--td-text-color-primary);
-    font-family: var(--app-font-family);
-    font-size: var(--app-text-4xl);
-    font-weight: 600;
-    line-height: 32px;
-  }
-}
-
-.header-subtitle {
-  margin: 0;
-  color: var(--td-text-color-placeholder);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-base);
-  font-weight: 400;
-  line-height: 20px;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.header-action-btn {
-  padding: 0;
-  min-width: 28px;
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--td-bg-color-secondarycontainer);
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--td-bg-color-container) 72%, transparent);
-  transition: background var(--app-motion-base), border-color var(--app-motion-base), color var(--app-motion-base);
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-    border-color: var(--td-component-stroke);
-    color: var(--td-text-color-primary);
-  }
-
-  :deep(svg),
-  :deep(.btn-icon-wrapper),
-  :deep(.resource-icon) {
-    color: var(--td-brand-color);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-  }
-}
-
-.card-bottom-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--app-radius-lg);
-  background: var(--td-bg-color-container-hover);
-  flex-shrink: 0;
-}
-
-.card-bottom-source .org-icon {
-  width: 14px;
-  height: 14px;
-  color: var(--td-text-color-secondary);
-  flex-shrink: 0;
-}
-
-.org-source-text {
-  color: var(--td-text-color-secondary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-xs);
-  font-weight: 500;
-  flex-shrink: 0;
-}
-
-// 共享给我 · 可编辑 / 仅查看 分组标题，与 KB 列表 .kb-section-header 对齐。
-.is-lite .agent-card.is-builtin + .agent-card:not(.is-builtin) {
-  grid-column-start: 1;
-}
-
-.agent-section-header {
-  .resource-section-header();
-}
-
-.agent-card-wrap {
-  .resource-card-grid();
-}
-
-// 共享卡片尺寸与交互。
-.agent-card {
-  .resource-card();
-
-  .resource-card-quiet();
-}
-
-.builtin-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 8px;
-  border-radius: var(--app-radius-lg);
-  background: var(--td-bg-color-container-hover);
-  color: var(--td-text-color-secondary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-xs);
-  font-weight: 500;
-  flex-shrink: 0;
-}
-
-/* 与知识库卡片内容区一致 */
-/* 三个列表卡片统一：描述字体 */
-.bottom-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-// Card capability icons share the knowledge-base list's quiet treatment.
-.feature-badge {
-  .resource-feature-badge();
-}
-
-.resource-list-header();
-
-</style>
-
-<style lang="less">
-/* 下拉菜单样式已统一至 @/assets/dropdown-menu.less */
-
-// 共享智能体详情侧边栏
-.shared-detail-drawer-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.4);
-  z-index: 1000;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.shared-detail-drawer {
-  width: 360px;
-  max-width: 90vw;
-  height: 100%;
-  background: var(--td-bg-color-container);
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.12);
-  display: flex;
-  flex-direction: column;
-  font-family: var(--app-font-family);
-}
-
-.shared-detail-drawer-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--td-component-stroke);
-  flex-shrink: 0;
-}
-
-.shared-detail-drawer-title {
-  margin: 0;
-  font-size: var(--app-text-2xl);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-}
-
-.shared-detail-drawer-close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-primary);
-  }
-}
-
-.shared-detail-drawer-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.shared-detail-drawer-body .shared-detail-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.shared-detail-drawer-body .shared-detail-section-title {
-  font-size: var(--app-text-md);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-  margin: 20px 0 12px 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--td-component-stroke);
-}
-
-.shared-detail-drawer-body .shared-detail-label {
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
-  line-height: 1.4;
-}
-
-.shared-detail-drawer-body .shared-detail-value {
-  font-size: var(--app-text-base);
-  color: var(--td-text-color-primary);
-  line-height: 1.5;
-  word-break: break-word;
-
-  &.shared-detail-org {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-}
-
-.shared-detail-drawer-body .shared-detail-org-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-}
-
-.shared-detail-drawer-footer {
-  padding: 16px 24px;
-  border-top: 1px solid var(--td-component-stroke);
-  flex-shrink: 0;
-  background: var(--td-bg-color-container);
-}
-
-.shared-detail-drawer-enter-active,
-.shared-detail-drawer-leave-active {
-  transition: opacity 0.25s ease;
-
-  .shared-detail-drawer {
-    transition: transform 0.25s ease;
-  }
-}
-
-.shared-detail-drawer-enter-from,
-.shared-detail-drawer-leave-to {
-  opacity: 0;
-
-  .shared-detail-drawer {
-    transform: translateX(100%);
-  }
-}
+<style scoped>
+/* Lite : les agents perso repartent en début de ligne après les intégrés. */
+.is-lite .agent-card.is-builtin + .agent-card:not(.is-builtin) { grid-column-start: 1; }
 </style>

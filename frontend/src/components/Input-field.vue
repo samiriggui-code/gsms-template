@@ -3,6 +3,10 @@ import AppIcon from '@/components/gs/AppIcon.vue'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
+import { ArrowUp, AtSign, Check, ChevronDown, Clock, Globe, ImageIcon, Paperclip, Plus, RefreshCw, Square, X } from '@lucide/vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { toast } from 'vue-sonner'
 import { ref, onMounted, onBeforeUnmount, onUnmounted, computed, watch, nextTick, type PropType } from "vue";
@@ -691,9 +695,19 @@ const getMentionIcon = (item: MentionItem) => {
   }
 };
 
-const getMentionChipClass = (item: MentionItem) => {
-  if (item.type === 'kb') return item.kbType === 'faq' ? 'mention-chip--faq' : 'mention-chip--kb';
-  return `mention-chip--${item.type}`;
+// Couleur de l'icône selon le type de ressource ; la pastille reste neutre (jetons du thème).
+const mentionIconColor = (item: MentionItem) => {
+  if (item.type === 'kb') return item.kbType === 'faq' ? 'text-chart-2' : 'text-primary';
+  if (item.type === 'file') return 'text-muted-foreground';
+  if (item.type === 'tag' || item.type === 'mcp') return 'text-warning';
+  return 'text-muted-foreground';
+};
+
+// Les boutons shadcn sont des composants : on garde leur élément DOM comme ancre des menus.
+const setAnchor = (which: 'agent' | 'at' | 'model', c: unknown) => {
+  const el = (c && typeof c === 'object' && '$el' in c ? (c as { $el: HTMLElement }).$el : c) as HTMLElement | null;
+  const target = which === 'agent' ? agentModeButtonRef : which === 'at' ? atButtonRef : modelButtonRef;
+  target.value = el ?? undefined;
 };
 
 // 使用 computed 从 store 读取，并通过 setter 同步回 store
@@ -2710,7 +2724,8 @@ defineExpose({
 
 </script>
 <template>
-  <div class="answers-input gs-ui" :class="{ 'is-embedded': embeddedMode, 'is-compact': compact }" @drop="onDrop" @dragover="onDragOver">
+  <div class="answers-input gs-ui relative flex w-full flex-col items-center"
+    :class="{ 'is-embedded': embeddedMode, 'is-compact': compact }" @drop="onDrop" @dragover="onDragOver">
     <!-- Hidden file input for image upload -->
     <input ref="imageInputRef" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple
       style="display:none" @change="handleImageSelect" />
@@ -2718,33 +2733,34 @@ defineExpose({
     <div v-if="queuedSteers.length" class="steer-queue" role="list" :aria-label="$t('input.steerQueueWaiting')">
       <div v-for="item in queuedSteers" :key="item.steer_id" class="steer-queue-item" role="listitem">
         <GsTooltip :content="$t('input.steerAfter')">
-          <AppIcon name="time" class="steer-queue-icon" :aria-label="$t('input.steerAfter')" />
+          <Clock class="size-4 shrink-0 text-muted-foreground" :aria-label="$t('input.steerAfter')" />
         </GsTooltip>
-        <span class="steer-queue-text" :title="item.content">{{ item.content }}</span>
-        <div class="steer-queue-actions">
+        <span class="min-w-0 flex-1 truncate text-sm text-foreground" :title="item.content">{{ item.content }}</span>
+        <div class="flex shrink-0 items-center gap-1">
           <GsTooltip v-if="item.failed" :content="$t('input.steerRetry')">
-            <button type="button" class="steer-queue-action" :aria-label="$t('input.steerRetry')" @click="emit('retry-steer', item.steer_id)"><AppIcon name="refresh" /></button>
+            <Button variant="ghost" size="icon-xs" class="steer-queue-action text-muted-foreground" :aria-label="$t('input.steerRetry')" @click="emit('retry-steer', item.steer_id)"><RefreshCw /></Button>
           </GsTooltip>
-          <AppIcon v-else-if="item.pending" name="loading" class="steer-sending" :aria-label="$t('common.loading')" />
+          <Spinner v-else-if="item.pending" class="size-3.5 text-muted-foreground" :aria-label="$t('common.loading')" />
           <GsTooltip v-else :content="`${$t('input.steerQueueSendNow')}${item.steer_id === firstQueuedSteer?.steer_id ? ` · ${steerShortcutLabel}` : ''}`">
-            <button type="button" class="steer-queue-action"
+            <Button variant="ghost" size="icon-xs" class="steer-queue-action text-muted-foreground"
               :aria-label="$t('input.steerQueueSendNow')" :disabled="item.promoting || item.pending"
-              @click="emit('promote-steer', item.steer_id)"><AppIcon name="arrow-up" /></button>
+              @click="emit('promote-steer', item.steer_id)"><ArrowUp /></Button>
           </GsTooltip>
           <GsTooltip :content="$t('common.remove')">
-            <button type="button" class="steer-queue-action steer-queue-remove"
+            <Button variant="ghost" size="icon-xs" class="steer-queue-action steer-queue-remove text-muted-foreground"
               :aria-label="$t('common.remove')" :disabled="item.promoting || item.pending"
-              @click="emit('remove-steer', item.steer_id)"><AppIcon name="close" /></button>
+              @click="emit('remove-steer', item.steer_id)"><X /></Button>
           </GsTooltip>
         </div>
       </div>
     </div>
     <div class="rich-input-container" data-guide="chat-input">
       <!-- 图片预览区域 -->
-      <div v-if="uploadedImages.length > 0" class="image-preview-bar">
-        <div v-for="(img, idx) in uploadedImages" :key="idx" class="image-preview-item">
-          <img :src="img.preview" class="image-preview-thumb" />
-          <span class="image-preview-remove" @click="removeImage(idx)">×</span>
+      <div v-if="uploadedImages.length > 0" class="flex flex-wrap gap-2 px-4 pt-3">
+        <div v-for="(img, idx) in uploadedImages" :key="idx" class="group relative size-16 overflow-hidden rounded-md border bg-muted">
+          <img :src="img.preview" class="size-full object-cover" alt="" />
+          <button type="button" class="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-foreground/70 text-background opacity-90 transition-opacity hover:opacity-100"
+            :aria-label="$t('common.remove')" @click="removeImage(idx)"><X class="size-3" /></button>
         </div>
       </div>
 
@@ -2755,26 +2771,23 @@ defineExpose({
         @update:files="uploadedAttachments = $event" />
 
       <!-- 选中的知识库和文件标签（显示在输入框内顶部） -->
-      <div v-if="$slots.chips || (!embeddedMode && allSelectedItems.length > 0)" class="selected-tags-inline">
+      <div v-if="$slots.chips || (!embeddedMode && allSelectedItems.length > 0)" class="selected-tags-inline flex flex-wrap items-center gap-1.5 px-4 pt-3">
         <slot name="chips" />
-        <span v-for="item in (embeddedMode ? [] : allSelectedItems)" :key="`${item.type}:${item.id}`" class="mention-chip" :class="[
-          getMentionChipClass(item),
-          { 'mention-chip--agent': item.isAgentConfigured }
-        ]">
-          <span class="mention-chip__icon-wrap" :class="{ 'has-org': item.org_name }">
-            <span class="mention-chip__icon">
-              <AppIcon v-if="item.type === 'kb'" :name="item.kbType === 'faq' ? 'chat-bubble-help' : 'folder'" />
-              <AppIcon v-else :name="getMentionIcon(item)" />
-            </span>
-            <span v-if="item.org_name" class="mention-chip__org-badge">
+        <Badge v-for="item in (embeddedMode ? [] : allSelectedItems)" :key="`${item.type}:${item.id}`" variant="outline"
+          class="mention-chip group/chip h-7 max-w-[180px] gap-1.5 rounded-md bg-muted/40 px-2 font-medium text-foreground"
+          :class="{ 'border-dashed': item.isAgentConfigured }">
+          <span class="relative inline-flex size-4 shrink-0 items-center justify-center" :class="mentionIconColor(item)">
+            <AppIcon v-if="item.type === 'kb'" :name="item.kbType === 'faq' ? 'chat-bubble-help' : 'folder'" />
+            <AppIcon v-else :name="getMentionIcon(item)" />
+            <span v-if="item.org_name" class="absolute -right-px -bottom-px flex size-2 items-center justify-center rounded-full bg-muted ring-1 ring-border">
               <img :src="getImgSrc(item.type === 'file' ? 'organization-grey.svg' : 'organization-green.svg')"
-                class="mention-chip__org-img" alt="" aria-hidden="true" />
+                class="size-[5px] object-contain" alt="" aria-hidden="true" />
             </span>
           </span>
-          <span class="mention-chip__name" :title="item.name">{{ item.name }}</span>
-          <span class="mention-chip__remove" @click.stop="removeSelectedItem(item)"
-            :aria-label="$t('common.remove')">×</span>
-        </span>
+          <span class="truncate" :title="item.name">{{ item.name }}</span>
+          <button type="button" class="-mr-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-60 transition-opacity hover:bg-accent hover:text-foreground hover:opacity-100 group-hover/chip:opacity-90"
+            :aria-label="$t('common.remove')" @click.stop="removeSelectedItem(item)"><X class="size-3" /></button>
+        </Badge>
       </div>
 
       <!-- 实际输入框 -->
@@ -2790,19 +2803,14 @@ defineExpose({
           <!-- 嵌入时宿主已定好 agent/KB，只保留模型选择 -->
           <template v-if="!embeddedMode">
           <!-- Agent 模式切换按钮 -->
-          <div ref="agentModeButtonRef" class="control-btn agent-mode-btn" :class="{
-            'is-normal': !isCustomAgent && !isAgentEnabled,
-            'is-agent': !isCustomAgent && isAgentEnabled,
-            'is-custom': isCustomAgent
-          }" @click.stop="toggleAgentModeSelector">
-            <span class="agent-mode-text">
+          <Button :ref="(c) => setAnchor('agent', c)" variant="ghost" size="sm" class="agent-mode-btn h-8 max-w-[180px] gap-1 rounded-lg px-2.5 font-medium"
+            :class="isCustomAgent || isAgentEnabled ? 'text-primary' : 'text-muted-foreground'"
+            :aria-expanded="showAgentModeSelector" @click.stop="toggleAgentModeSelector">
+            <span class="truncate">
               {{ selectedAgent.name || (isAgentEnabled ? $t('input.agentMode') : $t('input.normalMode')) }}
             </span>
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" class="dropdown-arrow"
-              :class="{ 'rotate': showAgentModeSelector }">
-              <path d="M2.5 4.5L6 8L9.5 4.5H2.5Z" />
-            </svg>
-          </div>
+            <ChevronDown class="size-3.5 opacity-60 transition-transform" :class="{ 'rotate-180': showAgentModeSelector }" />
+          </Button>
 
           <!-- Agent 选择器下拉菜单 -->
           <AgentSelector :visible="showAgentModeSelector" :anchorEl="agentModeButtonRef"
@@ -2811,7 +2819,7 @@ defineExpose({
 
           <Tooltip v-if="settingsStore.isAgentStreamMode">
             <TooltipTrigger as-child>
-            <button type="button" class="control-btn browser-source-btn"
+            <Button variant="ghost" size="icon-sm" class="control-btn browser-source-btn"
               :class="{
                 active: settingsStore.isLocalBrowserEnabled && browserConnection.online,
                 disabled: browserConnection.knownOffline,
@@ -2821,16 +2829,16 @@ defineExpose({
               :aria-label="$t('localBrowser.local')"
               @click.stop="toggleBrowserSource">
               <BrowserIcon class="control-icon" />
-            </button>
+            </Button>
             </TooltipTrigger>
-            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
-              <div v-if="!browserConnection.knownOffline" class="browser-source-tooltip">
+            <TooltipContent side="top" class="input-field-tooltip max-w-72">
+              <div v-if="!browserConnection.knownOffline" class="flex flex-col gap-0.5">
                 <strong>{{ $t('localBrowser.local') }}</strong>
-                <span>{{ $t('localBrowser.sourceHint') }}</span>
+                <span class="opacity-80">{{ $t('localBrowser.sourceHint') }}</span>
               </div>
-              <div v-else class="tooltip-with-link">
+              <div v-else class="tooltip-with-link flex flex-col gap-1">
                 <span>{{ $t(browserSourceUnavailableHint) }}</span>
-                <a href="#" @click.prevent="openBrowserConnectionSettings">{{ $t('localBrowser.openSettings') }}</a>
+                <a href="#" class="font-medium underline underline-offset-2" @click.prevent="openBrowserConnectionSettings">{{ $t('localBrowser.openSettings') }}</a>
               </div>
             </TooltipContent>
           </Tooltip>
@@ -2838,28 +2846,20 @@ defineExpose({
           <!-- WebSearch 开关按钮（智能体未启用时不显示） -->
           <Tooltip v-if="showWebSearchButton">
             <TooltipTrigger as-child>
-            <div class="control-btn websearch-btn" :class="{
+            <Button variant="ghost" size="icon-sm" class="control-btn websearch-btn" :class="{
               'active': isWebSearchEnabled && isWebSearchConfigured,
               'disabled': !isWebSearchConfigured
-            }" @click.stop="toggleWebSearch">
-              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"
-                class="control-icon websearch-icon" :class="{ 'active': isWebSearchEnabled && isWebSearchConfigured }">
-                <circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.2" fill="none" />
-                <path d="M 9 2 A 3.5 7 0 0 0 9 16" stroke="currentColor" stroke-width="1.2" fill="none" />
-                <path d="M 9 2 A 3.5 7 0 0 1 9 16" stroke="currentColor" stroke-width="1.2" fill="none" />
-                <line x1="2.94" y1="5.5" x2="15.06" y2="5.5" stroke="currentColor" stroke-width="1.2"
-                  stroke-linecap="round" />
-                <line x1="2.94" y1="12.5" x2="15.06" y2="12.5" stroke="currentColor" stroke-width="1.2"
-                  stroke-linecap="round" />
-              </svg>
-            </div>
+            }" :aria-pressed="isWebSearchEnabled && isWebSearchConfigured" :aria-label="$t('input.webSearch.toggleOn')"
+              @click.stop="toggleWebSearch">
+              <Globe class="control-icon" />
+            </Button>
             </TooltipTrigger>
-            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+            <TooltipContent side="top" class="input-field-tooltip max-w-72">
               <span v-if="isWebSearchConfigured">{{ isWebSearchEnabled ? $t('input.webSearch.toggleOff') :
                 $t('input.webSearch.toggleOn') }}</span>
-              <div v-else class="tooltip-with-link">
+              <div v-else class="tooltip-with-link flex flex-col gap-1">
                 <span>{{ $t('input.webSearch.notConfigured') }}</span>
-                <a href="#" @click.prevent="handleGoToWebSearchConfig">{{ $t('input.goToAgentSettings') }}</a>
+                <a href="#" class="font-medium underline underline-offset-2" @click.prevent="handleGoToWebSearchConfig">{{ $t('input.goToAgentSettings') }}</a>
               </div>
             </TooltipContent>
           </Tooltip>
@@ -2867,19 +2867,14 @@ defineExpose({
           <!-- 图片上传按钮（智能体未启用时不显示） -->
           <Tooltip v-if="showImageUploadButton">
             <TooltipTrigger as-child>
-            <div class="control-btn image-upload-btn" :class="{
+            <Button variant="ghost" size="icon-sm" class="control-btn image-upload-btn relative" :class="{
               'active': uploadedImages.length > 0
-            }" @click.stop="triggerImageUpload()">
-              <svg width="18" height="18" viewBox="0 0 1024 1024" fill="currentColor" class="control-icon">
-                <path
-                  d="M896 128H128c-35.3 0-64 28.7-64 64v640c0 35.3 28.7 64 64 64h768c35.3 0 64-28.7 64-64V192c0-35.3-28.7-64-64-64zM128 832V192h768l0.1 640H128z" />
-                <path d="M352 448a96 96 0 1 0 0-192 96 96 0 0 0 0 192z" />
-                <path d="M128 768l224-288 160 160 192-256L896 640v128H128z" />
-              </svg>
-              <span v-if="uploadedImages.length > 0" class="image-count">{{ uploadedImages.length }}</span>
-            </div>
+            }" :aria-label="$t('chat.imageUploadTooltip')" @click.stop="triggerImageUpload()">
+              <ImageIcon class="control-icon" />
+              <span v-if="uploadedImages.length > 0" class="control-count">{{ uploadedImages.length }}</span>
+            </Button>
             </TooltipTrigger>
-            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+            <TooltipContent side="top" class="input-field-tooltip max-w-72">
               <span>{{ $t('chat.imageUploadTooltip') }}</span>
             </TooltipContent>
           </Tooltip>
@@ -2887,19 +2882,14 @@ defineExpose({
           <!-- 附件上传按钮 -->
           <Tooltip>
             <TooltipTrigger as-child>
-            <div class="control-btn attachment-upload-btn" :class="{ 'active': uploadedAttachments.length > 0 }"
-              @click.stop="attachmentUploadRef?.triggerFileSelect()">
-              <!-- 回形针图标 -->
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round" class="control-icon">
-                <path
-                  d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-              </svg>
-              <span v-if="uploadedAttachments.length > 0" class="attachment-count">{{ uploadedAttachments.length
+            <Button variant="ghost" size="icon-sm" class="control-btn attachment-upload-btn relative" :class="{ 'active': uploadedAttachments.length > 0 }"
+              :aria-label="$t('chat.attachmentUploadTooltip')" @click.stop="attachmentUploadRef?.triggerFileSelect()">
+              <Paperclip class="control-icon" />
+              <span v-if="uploadedAttachments.length > 0" class="control-count">{{ uploadedAttachments.length
               }}</span>
-            </div>
+            </Button>
             </TooltipTrigger>
-            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
+            <TooltipContent side="top" class="input-field-tooltip max-w-72">
               <span>{{ uploadedAttachments.length > 0 ? $t('chat.attachmentWithCount', {
                 count: uploadedAttachments.length
               }) : $t('chat.attachmentUploadTooltip') }}</span>
@@ -2909,23 +2899,17 @@ defineExpose({
           <!-- @ 知识库/文件选择按钮 -->
           <Tooltip>
             <TooltipTrigger as-child>
-            <div ref="atButtonRef" class="control-btn kb-btn" data-guide="chat-kb-mention" :class="{
+            <Button :ref="(c) => setAnchor('at', c)" variant="ghost" size="icon-sm" class="control-btn kb-btn" data-guide="chat-kb-mention" :class="{
               'active': allSelectedItems.length > 0,
               'disabled': isMentionDisabled
-            }" @click.stop @mousedown.prevent="triggerMention">
-              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"
-                class="control-icon at-icon">
-                <circle cx="10" cy="10" r="3.5" stroke="currentColor" stroke-width="1.8" />
-                <path
-                  d="M13.5 10V11.5C13.5 12.163 13.7634 12.7989 14.2322 13.2678C14.7011 13.7366 15.337 14 16 14C16.663 14 17.2989 13.7366 17.7678 13.2678C18.2366 12.7989 18.5 12.163 18.5 11.5V10C18.5 7.74566 17.6045 5.58365 16.0104 3.98959C14.4163 2.39553 12.2543 1.5 10 1.5C7.74566 1.5 5.58365 2.39553 3.98959 3.98959C2.39553 5.58365 1.5 7.74566 1.5 10C1.5 12.2543 2.39553 14.4163 3.98959 16.0104C5.58365 17.6045 7.74566 18.5 10 18.5H12"
-                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </div>
+            }" :aria-label="$t('input.knowledgeBase')" @click.stop @mousedown.prevent="triggerMention">
+              <AtSign class="control-icon at-icon" />
+            </Button>
             </TooltipTrigger>
-            <TooltipContent side="top" class="input-field-tooltip bg-popover text-popover-foreground [&_svg]:bg-popover [&_svg]:fill-popover">
-              <div v-if="isMentionDisabled && isKnowledgeBaseDisabledByAgent" class="tooltip-with-link">
+            <TooltipContent side="top" class="input-field-tooltip max-w-72">
+              <div v-if="isMentionDisabled && isKnowledgeBaseDisabledByAgent" class="tooltip-with-link flex flex-col gap-1">
                 <span>{{ $t('input.kbDisabledByAgent') }}</span>
-                <a href="#" @click.prevent="handleGoToAgentSettings('knowledge')">{{ $t('input.goToAgentSettings')
+                <a href="#" class="font-medium underline underline-offset-2" @click.prevent="handleGoToAgentSettings('knowledge')">{{ $t('input.goToAgentSettings')
                 }}</a>
               </div>
               <span v-else>{{ allSelectedItems.length > 0 ? $t('input.knowledgeBaseWithCount', {
@@ -2942,51 +2926,47 @@ defineExpose({
 
           <!-- 模型显示 -->
           <GsTooltip :content="modelTriggerTooltip" :disabled="!modelTriggerTooltip">
-            <div class="model-display" :class="{ 'agent-controlled': isModelLockedByAgent }">
-              <div ref="modelButtonRef" class="model-selector-trigger" @click.stop="toggleModelSelector">
-                <span class="model-selector-name">
+            <div class="model-display ml-auto flex min-w-0 shrink-0 items-center" :class="{ 'agent-controlled': isModelLockedByAgent }">
+              <Button :ref="(c) => setAnchor('model', c)" variant="ghost" size="sm" class="model-selector-trigger h-8 max-w-full min-w-0 gap-1.5 rounded-lg px-2.5 font-medium text-muted-foreground"
+                :class="{ 'cursor-not-allowed opacity-50': isModelLockedByAgent }" :aria-expanded="showModelSelector"
+                @click.stop="toggleModelSelector">
+                <span class="min-w-0 truncate">
                   {{ selectedModelDisplayName }}
                 </span>
-                <span v-if="followsDefaultModel && composerModel" class="model-selector-default">
+                <span v-if="followsDefaultModel && composerModel" class="shrink-0 text-xs font-normal opacity-70">
                   {{ $t('input.modelAuto') }}
                 </span>
                 <span
                   v-else-if="selectedModelContextLabel"
-                  class="model-selector-ctx"
-                  :class="{ 'is-default': selectedModelContextIsDefault }"
+                  class="shrink-0 text-xs font-normal tabular-nums opacity-70"
                   :title="selectedModelContextTitle"
                 >{{ selectedModelContextLabel }}</span>
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" class="model-dropdown-arrow"
-                  :class="{ 'rotate': showModelSelector }">
-                  <path d="M2.5 4.5L6 8L9.5 4.5H2.5Z" />
-                </svg>
-              </div>
+                <ChevronDown class="size-3.5 opacity-60 transition-transform" :class="{ 'rotate-180': showModelSelector }" />
+              </Button>
             </div>
           </GsTooltip>
           <Popover v-if="!embeddedMode && reasoningLevels.length > 0" v-model:open="showReasoningSelector"
             @update:open="handleReasoningVisibleChange">
             <PopoverTrigger as-child>
-            <button type="button" class="model-selector-trigger reasoning-effort-trigger"
-              :disabled="composerLocked" :class="{ disabled: composerLocked }"
+            <Button variant="ghost" size="sm" class="model-selector-trigger reasoning-effort-trigger h-8 shrink-0 gap-1.5 rounded-lg px-2.5 font-medium text-muted-foreground"
+              :disabled="composerLocked"
               :aria-label="`${$t('modelSettings.debug.reasoningEffort')}: ${$t(levelLabelKey(displayedReasoningLevel))}`"
               :title="$t('modelSettings.debug.reasoningEffort')" aria-haspopup="menu" :aria-expanded="showReasoningSelector"
               @keydown.esc="showReasoningSelector = false">
-              <span class="model-selector-name">{{ $t(levelLabelKey(displayedReasoningLevel)) }}</span>
-              <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" class="model-dropdown-arrow"
-                :class="{ rotate: showReasoningSelector }">
-                <path d="M2.5 4.5L6 8L9.5 4.5H2.5Z" />
-              </svg>
-            </button>
+              <span>{{ $t(levelLabelKey(displayedReasoningLevel)) }}</span>
+              <ChevronDown class="size-3.5 opacity-60 transition-transform" :class="{ 'rotate-180': showReasoningSelector }" />
+            </Button>
             </PopoverTrigger>
-            <PopoverContent side="top" align="end" class="gs-ui w-auto rounded-lg p-1">
-              <div class="reasoning-effort-menu" role="menu" :aria-label="$t('modelSettings.debug.reasoningEffort')"
+            <PopoverContent side="top" align="end" class="gs-ui w-auto min-w-36 rounded-lg p-1">
+              <div class="flex flex-col gap-0.5" role="menu" :aria-label="$t('modelSettings.debug.reasoningEffort')"
                 @keydown.esc="showReasoningSelector = false">
-                <div class="reasoning-effort-title" role="presentation">{{ $t('modelSettings.debug.reasoningEffort') }}</div>
+                <div class="px-2 py-1.5 text-xs font-medium text-muted-foreground" role="presentation">{{ $t('modelSettings.debug.reasoningEffort') }}</div>
                 <button v-for="level in reasoningLevels" :key="level" type="button" role="menuitemradio"
-                  class="reasoning-effort-option" :class="{ selected: level === displayedReasoningLevel }"
+                  class="flex min-h-8 items-center justify-between gap-4 rounded-sm px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent"
+                  :class="level === displayedReasoningLevel ? 'font-medium text-primary' : 'text-foreground'"
                   :aria-checked="level === displayedReasoningLevel" @click="selectReasoningLevel(level)">
                   <span>{{ $t(levelLabelKey(level)) }}</span>
-                  <AppIcon v-if="level === displayedReasoningLevel" name="check" size="14px" />
+                  <Check v-if="level === displayedReasoningLevel" class="size-3.5" />
                 </button>
               </div>
             </PopoverContent>
@@ -2994,48 +2974,41 @@ defineExpose({
         </div>
 
         <Teleport to="body">
-          <div v-if="showModelSelector" class="model-selector-overlay gs-ui" @click="closeModelSelector">
-            <div class="model-selector-dropdown" :style="modelDropdownStyle" @click.stop>
-              <div class="model-selector-header">
+          <div v-if="showModelSelector" class="model-selector-overlay gs-ui fixed inset-0 z-[9999] touch-none" @click="closeModelSelector">
+            <div class="model-selector-dropdown fixed z-[10000] flex flex-col overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md animate-in fade-in zoom-in-95 duration-150"
+              :style="modelDropdownStyle" @click.stop>
+              <div class="flex items-center justify-between border-b py-1.5 pr-1.5 pl-3 text-xs font-medium text-muted-foreground">
                 <span>{{ $t('conversationSettings.models.chatGroupLabel') }}</span>
-                <button class="model-selector-add" type="button" @click="handleModelChange('__add_model__')">
-                  <span class="add-icon">+</span>
-                  <span class="add-text">{{ $t('input.addModel') }}</span>
-                </button>
+                <Button variant="ghost" size="xs" class="text-primary hover:text-primary" @click="handleModelChange('__add_model__')">
+                  <Plus />{{ $t('input.addModel') }}
+                </Button>
               </div>
-              <div class="model-selector-content">
+              <div class="model-selector-content max-h-[260px] min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
                 <div v-if="embeddedMode && embeddedDefaultModel" class="model-option"
                   :class="{ selected: followsDefaultModel }"
                   :title="$t('input.modelAutoHint')" @click="handleModelChange(EMBEDDED_AUTO_MODEL)">
-                  <div class="model-option-left">
-                    <div class="model-option-name-wrap">
-                      <span class="model-option-name">{{ $t('input.modelFollowDefault') }}</span>
-                      <span class="model-option-raw-name">{{ modelDisplayName(embeddedDefaultModel) }}</span>
-                    </div>
+                  <div class="flex min-w-0 flex-1 items-center gap-1">
+                    <span class="truncate">{{ $t('input.modelFollowDefault') }}</span>
+                    <span class="shrink-0 text-xs text-muted-foreground">{{ modelDisplayName(embeddedDefaultModel) }}</span>
                   </div>
-                  <span class="model-option-check">
-                    <AppIcon v-if="followsDefaultModel" name="check" size="14px" />
-                  </span>
+                  <Check v-if="followsDefaultModel" class="size-3.5 shrink-0" />
                 </div>
                 <div v-for="model in availableModels" :key="model.id" class="model-option"
                   :class="{ selected: !followsDefaultModel && model.id === composerModelId }"
                   @click="handleModelChange(model.id || '')">
-                  <div class="model-option-left">
-                    <div class="model-option-name-wrap">
-                      <span class="model-option-name">{{ modelDisplayName(model) }}</span>
-                      <span v-if="model.display_name" class="model-option-raw-name">{{ model.name }}</span>
-                    </div>
+                  <div class="flex min-w-0 flex-1 items-center gap-1">
+                    <span class="truncate">{{ modelDisplayName(model) }}</span>
+                    <span v-if="model.display_name" class="shrink-0 text-xs font-normal text-muted-foreground">{{ model.name }}</span>
                   </div>
                   <span
-                    class="model-option-ctx"
-                    :class="{ 'is-default': isDefaultContextWindow(model.parameters?.context_window) }"
+                    class="shrink-0 text-xs font-normal tabular-nums text-muted-foreground"
                     :title="contextWindowTitle(model.parameters?.context_window)"
                   >{{ formatContextWindow(model.parameters?.context_window) }}</span>
-                  <span class="model-option-check">
-                    <AppIcon v-if="model.id === composerModelId" name="check" size="14px" />
+                  <span class="flex size-3.5 shrink-0 items-center justify-center">
+                    <Check v-if="model.id === composerModelId" class="size-3.5" />
                   </span>
                 </div>
-                <div v-if="availableModels.length === 0" class="model-option empty">
+                <div v-if="availableModels.length === 0" class="px-2 py-5 text-center text-sm text-muted-foreground">
                   {{ $t('input.noModel') }}
                 </div>
               </div>
@@ -3048,16 +3021,16 @@ defineExpose({
           <DictationButton :disabled="composerLocked" @text="appendDictation" />
           <VoiceConversationButton :disabled="composerLocked" :scope="voiceScope" />
           <GsTooltip v-if="isReplying && (!canSteer || !query.trim())" :content="$t('input.stopGeneration')" side="top">
-            <button type="button" @click="handleStop" class="control-btn stop-btn" :aria-label="$t('input.stopGeneration')">
-              <AppIcon name="stop" />
-            </button>
+            <Button type="button" size="icon-sm" @click="handleStop" class="stop-btn rounded-lg" :aria-label="$t('input.stopGeneration')">
+              <Square class="size-3 fill-current" />
+            </Button>
           </GsTooltip>
           <GsTooltip v-else :content="`${isReplying && canSteer ? $t('input.steerAfter') : $t('input.send')} · Enter`">
-            <button type="button" @click="createSession(query)" class="control-btn send-btn" data-guide="chat-send"
-              :disabled="!query.trim() || composerLocked" :class="{ 'disabled': !query.trim() || composerLocked }"
+            <Button type="button" size="icon-sm" @click="createSession(query)" class="send-btn rounded-lg" data-guide="chat-send"
+              :disabled="!query.trim() || composerLocked"
               :aria-label="isReplying && canSteer ? $t('input.steerAfter') : $t('input.send')">
               <AppIcon name="arrow-up" />
-            </button>
+            </Button>
           </GsTooltip>
         </div>
       </div>
@@ -3084,1219 +3057,166 @@ const getImgSrc = (url: string) => {
   return new URL(`/src/assets/img/${url}`, import.meta.url).href;
 }
 </script>
-<style scoped lang="less">
-@import './css/chat-resource-chips.less';
-
-.answers-input {
-  position: absolute;
-  z-index: 99;
-  bottom: 60px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  &.is-embedded {
-    position: relative;
-    bottom: auto;
-    left: auto;
-    transform: none;
-    z-index: auto;
-
-    .rich-input-container,
-    .steer-queue {
-      max-width: 100%;
-    }
-  }
-}
-
+<style scoped>
+/*
+ * Zone de saisie en composants shadcn-vue (Button, Badge, Textarea, Popover).
+ * Ne reste ici que ce que les classes Tailwind ne disent pas simplement : états actifs,
+ * coins de la file d'attente, variantes compacte et intégrée. Uniquement des jetons shadcn
+ * (--primary, --border, --muted…), pour que le thème choisi par l'espace s'applique.
+ */
 .steer-queue {
   width: calc(100% - 24px);
   max-width: 936px;
-  box-sizing: border-box;
   max-height: 140px;
   overflow-y: auto;
-  background: var(--td-bg-color-secondarycontainer);
-  border: 1px solid var(--td-component-stroke);
+  background: var(--muted);
+  border: 1px solid var(--border);
   border-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: calc(var(--radius) + 4px) calc(var(--radius) + 4px) 0 0;
 }
-
 .steer-queue-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px;
+  padding: 4px 8px 4px 12px;
 }
-
 .steer-queue-item + .steer-queue-item {
-  border-top: 1px solid var(--td-component-stroke);
+  border-top: 1px solid var(--border);
 }
 
-.steer-queue-text {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--app-text-md);
-  line-height: 1.5;
-  color: var(--td-text-color-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.steer-queue-actions {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 4px;
-}
-
-.steer-queue-icon {
-  flex-shrink: 0;
-  font-size: var(--app-text-base);
-  color: var(--td-text-color-secondary);
-}
-
-.steer-queue-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xl);
-  cursor: pointer;
-  &:hover:not(:disabled) { background: var(--td-bg-color-secondarycontainer); color: var(--td-text-color-primary); }
-  &:disabled { opacity: 0.4; cursor: default; }
-}
-
-.steer-sending { animation: wk-spin 1s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .steer-sending { animation: none; } }
-
-/* 富文本输入框容器 */
 .rich-input-container {
   position: relative;
   width: 100%;
   max-width: 960px;
-  background: var(--td-bg-color-container);
-  border-radius: var(--app-radius-xl);
-  border: 1px solid var(--td-component-stroke);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 8px 16px -4px rgba(0, 0, 0, 0.06);
-
-  &:focus-within {
-    border-color: var(--td-brand-color);
-  }
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 8px);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  transition: border-color 150ms, box-shadow 150ms;
 }
-
-/* 选中的知识库/文件标签（mention list 已选项） */
-.selected-tags-inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 12px 16px 0;
-  background: var(--td-bg-color-container);
-  border-radius: 11px 11px 0 0;
-  /* 与 .rich-input-container 内缘上边圆角一致（12px - 1px 边框） */
+.rich-input-container:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 25%, transparent);
 }
-
-.rich-input-container:has(.selected-tags-inline) .composer-textarea {
-  padding-top: 8px;
-}
-
-.mention-chip {
-  .chat-resource-chip-surface();
-
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 26px;
-  padding: 3px 7px 3px 6px;
-  border-radius: var(--td-radius-medium);
-  box-sizing: border-box;
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  cursor: default;
-  transition: background var(--app-motion-fast), border-color var(--app-motion-fast);
-  line-height: 18px;
-
-  &:hover {
-    .chat-resource-chip-hover();
-  }
-}
-
-.mention-chip__icon-wrap {
-  position: relative;
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  flex: 0 1 auto;
-  min-width: 0;
-  align-items: center;
-  justify-content: center;
-}
-
-.mention-chip__icon {
-  font-size: var(--app-text-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: inherit;
-}
-
-.mention-chip__org-badge {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--td-bg-color-secondarycontainer);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-}
-
-.mention-chip__org-img {
-  width: 5px;
-  height: 5px;
-  object-fit: contain;
-}
-
-.mention-chip__name {
-  max-width: 100px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: currentColor;
-}
-
-.mention-chip__remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 14px;
-  height: 14px;
-  margin-left: 1px;
-  border-radius: 50%;
-  font-size: var(--app-text-base);
-  line-height: 1;
-  font-weight: 400;
-  cursor: pointer;
-  opacity: 0.5;
-  transition: opacity var(--app-motion-fast), background var(--app-motion-fast), color var(--app-motion-fast);
-  color: currentColor;
-  flex-shrink: 0;
-}
-
-.mention-chip:hover .mention-chip__remove {
-  opacity: 0.85;
-}
-
-.mention-chip__remove:hover {
-  opacity: 1;
-  background: var(--td-bg-color-component);
-  color: var(--td-text-color-primary);
-}
-
-/* 标签表面保持中性，仅用图标颜色表达资源类型。 */
-.mention-chip--kb {
-  color: var(--td-text-color-primary);
-}
-
-.mention-chip--kb .mention-chip__icon-wrap {
-  color: var(--td-brand-color);
-}
-
-.mention-chip--faq {
-  color: var(--td-text-color-primary);
-}
-
-.mention-chip--faq .mention-chip__icon-wrap {
-  color: var(--weknora-faq-color, #0052d9);
-}
-
-.mention-chip--file {
-  color: var(--td-text-color-primary);
-}
-
-.mention-chip--file .mention-chip__icon-wrap {
-  color: var(--td-text-color-secondary);
-}
-
-.mention-chip--tag,
-.mention-chip--mcp,
-.mention-chip--tool {
-  color: var(--td-text-color-primary);
-}
-
-.mention-chip--tag .mention-chip__icon-wrap {
-  color: #9f7aea;
-}
-
-.mention-chip--mcp .mention-chip__icon-wrap {
-  color: #0f766e;
-}
-
-.mention-chip--tool .mention-chip__icon-wrap {
-  color: #b7791f;
-}
-
-/* 智能体预配置：虚线边框区分 */
-.mention-chip--agent {
-  border-style: dashed;
-  border-color: var(--td-component-border);
+.is-embedded .rich-input-container,
+.is-embedded .steer-queue {
+  max-width: 100%;
 }
 
 .composer-textarea {
   width: 100%;
-  max-height: 152px !important;
   min-height: var(--composer-input-min-height, 72px) !important;
+  max-height: 152px !important;
   resize: none;
-  color: var(--td-text-color-primary);
-  font-size: var(--app-text-xl);
-  font-weight: 400;
-  line-height: 24px;
-  font-family: var(--app-font-family);
-  padding: 12px 16px;
-  border-radius: 0 0 12px 12px;
-  border: none;
-  box-sizing: border-box;
-  background: transparent;
-  box-shadow: none;
-
-  &:focus {
-    border: none;
-    box-shadow: none;
-  }
-
-  &::placeholder {
-    color: var(--td-text-color-placeholder);
-    font-family: var(--app-font-family);
-    font-size: var(--app-text-xl);
-    font-weight: 400;
-    line-height: 24px;
-  }
+  padding: 16px 16px 8px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.selected-tags-inline + .composer-textarea,
+.selected-tags-inline ~ .composer-textarea {
+  padding-top: 8px;
 }
 
-/* 当没有选中标签时，textarea 样式 */
-.rich-input-container:not(:has(.selected-tags-inline)) .composer-textarea {
-  border-radius: var(--app-radius-xl);
-  padding-top: 16px;
-}
-
-/* 控制栏 */
 .control-bar {
   position: relative;
-  margin: 0 12px 12px;
+  z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin: 0 10px 10px;
+}
+.control-left {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  z-index: 10;
-  pointer-events: auto;
-  padding-top: 8px;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.control-right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+.control-bar.is-embedded {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+}
+.control-bar.is-embedded .control-left {
+  flex-wrap: nowrap;
+}
 
-  &.is-embedded {
-    justify-content: flex-end;
-    flex-wrap: nowrap;
-
-    .control-left {
-      flex-wrap: nowrap;
-    }
-
-    // Let long model names shrink before the fixed controls wrap or move.
-    .model-display {
-      flex-shrink: 1;
-      min-width: 0;
-    }
-
-    .model-selector-trigger {
-      min-width: 0;
-      max-width: 100%;
-    }
-  }
+/* Boutons icônes : gris au repos, couleur principale quand l'option est active. */
+.control-btn {
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--muted-foreground);
+}
+.control-btn :deep(.control-icon),
+.control-btn > .control-icon {
+  width: 18px;
+  height: 18px;
+}
+.control-btn.active,
+.control-btn.active:hover {
+  color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+.control-btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.control-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
 }
 
 .answers-input.is-compact {
   --composer-input-min-height: 56px;
-
-  .rich-input-container .composer-textarea {
-    padding: 12px 14px;
-  }
-
-  .control-bar {
-    margin: 0 12px 8px;
-    padding-top: 4px;
-  }
-
-  .control-icon {
-    width: 16px;
-    height: 16px;
-  }
+}
+.answers-input.is-compact .composer-textarea {
+  padding: 12px 14px 6px;
+}
+.answers-input.is-compact .control-bar {
+  margin: 0 8px 8px;
 }
 
-.control-left {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.control-btn {
-  border: 0;
-  font: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 10px;
-  border-radius: var(--app-radius-sm);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: background var(--app-motion-instant), color var(--app-motion-instant);
-  user-select: none;
-  flex-shrink: 0;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer-hover);
-  }
-
-  &.disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer);
-    }
-  }
-}
-
-.agent-mode-btn {
-  height: 28px;
-  padding: 0 8px 0 10px;
-  margin-right: 4px;
-  box-sizing: border-box;
-  min-width: auto;
-  font-weight: 500;
-  position: relative;
-  border-radius: var(--app-radius-pill);
-  background: var(--td-bg-color-secondarycontainer);
-}
-
-.agent-icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
-
-.agent-btn-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  flex-shrink: 0;
-  color: var(--td-text-color-secondary);
-}
-
-.agent-mode-text {
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-  font-weight: 500;
-  white-space: nowrap;
-  margin: 0 2px;
-}
-
-.control-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.kb-btn {
-  height: 28px;
-  width: 28px;
-  padding: 0;
-  min-width: auto;
-  position: relative;
-
-  &:hover:not(.disabled):not(.active) {
-    color: var(--td-text-color-primary);
-  }
-
-  &.active {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-
-    &:hover {
-      color: var(--td-brand-color);
-      background: var(--td-bg-color-secondarycontainer);
-    }
-  }
-
-  &.agent-controlled {
-    cursor: not-allowed;
-    opacity: 0.85;
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer);
-    }
-
-    &.active:hover {
-      background: var(--td-bg-color-secondarycontainer);
-    }
-  }
-}
-
-.kb-btn-text {
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.kb-btn.active .kb-btn-text {
-  color: var(--td-brand-color);
-}
-
-/* Image upload */
-.image-upload-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  min-width: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  color: var(--td-text-color-secondary);
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer-hover);
-    color: var(--td-text-color-primary);
-  }
-
-  &.active {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-  }
-
-  .image-count {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    background: var(--td-brand-color);
-    color: var(--td-text-color-anti);
-    font-size: var(--app-text-2xs);
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-  }
-}
-
-/* Attachment upload */
-.attachment-upload-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  min-width: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  color: var(--td-text-color-secondary);
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer-hover);
-    color: var(--td-text-color-primary);
-  }
-
-  &.active {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-  }
-
-  .attachment-count {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-    background: var(--td-brand-color);
-    color: var(--td-text-color-anti);
-    font-size: var(--app-text-2xs);
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    line-height: 1;
-  }
-}
-
-.image-preview-bar {
-  display: flex;
-  gap: 8px;
-  padding: 8px 12px 4px;
-  flex-wrap: wrap;
-}
-
-.image-preview-item {
-  position: relative;
-  width: 60px;
-  height: 60px;
-  border-radius: var(--app-radius-md);
-  overflow: hidden;
-  border: 1px solid var(--td-border-level-1-color);
-
-  .image-preview-thumb {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .image-preview-remove {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 16px;
-    height: 16px;
-    background: rgba(0, 0, 0, 0.5);
-    color: #fff;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: var(--app-text-sm);
-    cursor: pointer;
-    line-height: 1;
-
-    &:hover {
-      background: rgba(0, 0, 0, 0.7);
-    }
-  }
-}
-
-.browser-source-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  background: transparent;
-
-  &:hover:not(.disabled):not(.active) {
-    color: var(--td-text-color-primary);
-  }
-
-  &.active {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-secondarycontainer);
-
-    &:hover {
-      color: var(--td-brand-color);
-      background: var(--td-bg-color-secondarycontainer);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 2px;
-  }
-}
-
-.browser-source-tooltip {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 240px;
-  line-height: 1.5;
-
-  strong {
-    font-weight: 500;
-  }
-}
-
-.websearch-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  min-width: auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-
-  &.active {
-    background: var(--td-bg-color-secondarycontainer);
-
-    .websearch-icon {
-      color: var(--td-brand-color);
-    }
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer);
-    }
-  }
-
-  &:not(.active) {
-    .websearch-icon {
-      color: var(--td-text-color-secondary);
-    }
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer-hover);
-
-      .websearch-icon {
-        color: var(--td-text-color-primary);
-      }
-    }
-  }
-
-  &.agent-controlled {
-    cursor: not-allowed;
-    opacity: 0.85;
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer);
-    }
-
-    &.active:hover {
-      background: var(--td-bg-color-secondarycontainer);
-    }
-  }
-}
-
-:global(.input-field-tooltip) {
-  box-shadow: var(--td-shadow-2);
-  border: .5px solid var(--td-component-border);
-}
-
-:global(.tooltip-with-link) {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 220px;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-primary);
-}
-
-:global(.tooltip-with-link a) {
-  color: var(--td-brand-color);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-:global(.tooltip-with-link a:hover) {
-  text-decoration: underline;
-}
-
-.websearch-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.dropdown-arrow {
-  width: 10px;
-  height: 10px;
-  margin-left: 2px;
-  transition: transform var(--app-motion-instant);
-
-  &.rotate {
-    transform: rotate(180deg);
-  }
-}
-
-.control-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.stop-btn, .send-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 50%;
-  box-sizing: border-box;
-  font-size: var(--app-text-xl);
-  line-height: 1;
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 2px;
-  }
-}
-
-.stop-btn, .send-btn {
-  background-color: var(--td-brand-color);
-  color: #fff;
-
-  &:hover:not(.disabled) {
-    background-color: var(--td-brand-color-active);
-  }
-
-  &.disabled {
-    opacity: 1;
-    background-color: var(--td-bg-color-component);
-    color: var(--td-text-color-placeholder);
-
-    &:hover {
-      background-color: var(--td-bg-color-component);
-    }
-  }
-
-  img {
-    width: 16px;
-    height: 16px;
-  }
-}
-
-/* 模型显示样式 */
-.model-selector-trigger.reasoning-effort-trigger {
-  flex-shrink: 0;
-  min-width: 0;
-  background: transparent;
-  font: inherit;
-}
-
-.reasoning-effort-menu {
-  min-width: 120px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.reasoning-effort-title {
-  padding: 6px 8px;
-  margin-bottom: 2px;
-  border-bottom: .5px solid var(--td-component-stroke);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  line-height: 20px;
-}
-
-.reasoning-effort-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 30px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover, &:focus-visible {
-    background: var(--td-bg-color-secondarycontainer-hover);
-  }
-
-  &.selected {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-  }
-}
-
-.model-display {
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-  flex-shrink: 0;
-
-  &.agent-controlled {
-    .model-selector-trigger {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-  }
-}
-
-.model-selector-trigger {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 8px;
-  height: 28px;
-  box-sizing: border-box;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  transition: background var(--app-motion-instant), border-color var(--app-motion-instant);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer-hover);
-  }
-
-  &.disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer);
-    }
-  }
-}
-
-.model-selector-name {
-  flex: 1;
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  color: var(--td-text-color-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.model-selector-ctx {
-  flex-shrink: 0;
-  font-size: var(--app-text-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--td-text-color-placeholder);
-  font-weight: 400;
-
-  &.is-default {
-    opacity: 0.85;
-  }
-}
-
-.model-selector-default {
-  flex-shrink: 0;
-  font-size: var(--app-text-xs);
-  color: var(--td-text-color-placeholder);
-  font-weight: 400;
-}
-
-.model-dropdown-arrow {
-  width: 10px;
-  height: 10px;
-  color: var(--td-text-color-placeholder);
-  flex-shrink: 0;
-  transition: transform var(--app-motion-instant);
-
-  &.rotate {
-    transform: rotate(180deg);
-  }
-}
-
-.model-selector-trigger.disabled .model-dropdown-arrow {
-  color: var(--td-text-color-placeholder);
-}
-
-.model-selector-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: transparent;
-  touch-action: none;
-}
-
-.model-selector-dropdown {
-  position: fixed !important;
-  z-index: 10000;
-  background: var(--td-bg-color-container);
-  border: .5px solid var(--td-component-border);
-  border-radius: var(--app-radius-lg);
-  box-shadow: var(--td-shadow-2);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  margin: 0 !important;
-  padding: 0 !important;
-  transform: none !important;
-  transform-origin: top left;
-  animation: modelSelectorFadeIn 0.15s ease-out;
-}
-
-@keyframes modelSelectorFadeIn {
-  from {
-    opacity: 0;
-    transform: scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.model-selector-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 8px 8px 16px;
-  border-bottom: .5px solid var(--td-component-stroke);
-  background: var(--td-bg-color-container);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  color: var(--td-text-color-secondary);
-}
-
-.model-selector-content {
-  flex: 1;
-  min-height: 0;
-  max-height: 260px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  padding: 6px 8px;
-}
-
-.model-selector-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  border-radius: var(--app-radius-sm);
-  border: .5px solid transparent;
-  background: transparent;
-  color: var(--td-brand-color);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: all var(--app-motion-instant);
-
-  .add-icon {
-    font-size: var(--app-text-base);
-    line-height: 1;
-    font-weight: 400;
-  }
-
-  &:hover {
-    color: var(--td-brand-color-hover);
-    background: var(--td-bg-color-secondarycontainer);
-  }
-}
-
+/* Liste des modèles (menu positionné par le script, au-dessus ou au-dessous du bouton). */
 .model-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 32px;
   padding: 6px 8px;
+  border-radius: calc(var(--radius) - 4px);
+  font-size: 0.875rem;
   cursor: pointer;
-  transition: background var(--app-motion-instant);
-  border-radius: var(--app-radius-sm);
-  margin-bottom: 2px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  &.selected .model-option-name,
-  &.selected .model-option-check {
-    color: var(--td-brand-color);
-    font-weight: 500;
-  }
-
-  &.empty {
-    color: var(--td-text-color-placeholder);
-    cursor: default;
-    text-align: center;
-    padding: 20px 8px;
-
-    &:hover {
-      background: transparent;
-    }
-  }
 }
-
-.model-option-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
+.model-option:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
-
-.model-option-check {
-  width: 14px;
-  height: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.model-option-name-wrap {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-
-.model-option-name {
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.4;
-}
-
-.model-option-raw-name {
-  font-size: var(--app-text-xs);
-  color: var(--td-text-color-placeholder);
-  flex-shrink: 0;
-}
-
-.model-option-ctx {
-  flex-shrink: 0;
-  font-size: var(--app-text-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--td-text-color-placeholder);
-  line-height: 18px;
-
-  &.is-default {
-    color: var(--td-text-color-placeholder);
-  }
-}
-
-/* Agent 模式选择下拉菜单 */
-.agent-mode-selector-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  background: transparent;
-  touch-action: none;
-}
-
-.agent-mode-selector-dropdown {
-  position: fixed !important;
-  z-index: 9999;
-  background: var(--td-bg-color-container);
-  border-radius: var(--app-radius-lg);
-  box-shadow: var(--td-shadow-2);
-  border: 1px solid var(--td-component-border);
-  overflow: hidden;
-  padding: 6px 8px;
-  min-width: 200px;
-  display: flex;
-  flex-direction: column;
-  margin: 0 !important;
-  padding: 0 !important;
-  transform: none !important;
-}
-
-.agent-mode-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  cursor: pointer;
-  transition: background var(--app-motion-instant);
-  border-radius: var(--app-radius-sm);
-  position: relative;
-  margin: 4px 6px;
-
-  &:hover:not(.disabled) {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-
-    &:hover {
-      background: transparent;
-    }
-  }
-
-  &.selected {
-    background: var(--td-brand-color-light);
-
-    .agent-mode-option-name {
-      color: var(--td-success-color);
-      font-weight: 700;
-    }
-  }
-}
-
-.agent-mode-option-main {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  flex: 1;
-  min-width: 0;
-}
-
-.agent-mode-option-name {
-  font-size: var(--app-text-sm);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-  line-height: 1.4;
-  transition: color var(--app-motion-instant);
-}
-
-.agent-mode-option-desc {
-  font-size: var(--app-text-xs);
-  color: var(--td-text-color-secondary);
-  line-height: 1.3;
-}
-
-.check-icon {
-  width: 14px;
-  height: 14px;
-  color: var(--td-success-color);
-  flex-shrink: 0;
-  margin-left: 6px;
-}
-
-.agent-mode-warning {
-  display: flex;
-  align-items: center;
-  margin-left: 6px;
-
-  .warning-icon {
-    color: var(--td-warning-color);
-    font-size: var(--app-text-base);
-  }
-}
-
-.agent-mode-footer {
-  padding: 6px 10px;
-  border-top: 1px solid var(--td-component-border);
-  margin-top: 2px;
-  background: var(--td-bg-color-secondarycontainer);
-}
-
-.agent-mode-link {
-  color: var(--td-success-color);
-  text-decoration: none;
-  font-size: var(--app-text-xs);
+.model-option.selected {
+  color: var(--primary);
   font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  transition: all var(--app-motion-instant);
-
-  &:hover {
-    color: var(--td-brand-color-active);
-    text-decoration: underline;
-  }
 }
 </style>
