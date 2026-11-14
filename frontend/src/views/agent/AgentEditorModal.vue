@@ -5804,8 +5804,8 @@ const handleSave = async () => {
 }
 
 .tag-rag {
-  color: #165dff;
-  background: rgba(22, 93, 255, 0.1);
+  color: var(--td-brand-color);
+  background: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
 }
 
 .tag-wiki {

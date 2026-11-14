@@ -247,7 +247,13 @@
 
           <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.primaryColor') }}</label>
-            <div class="flex items-center gap-2">
+            <!-- Empty colour = the bubble follows the workspace colour theme. -->
+            <label class="flex items-center gap-2 text-sm">
+              <Switch :model-value="!form.primary_color" :disabled="!isAdmin" @update:model-value="setFollowTheme" />
+              {{ $t('embedPublish.followTheme') }}
+            </label>
+            <p class="form-desc">{{ $t('embedPublish.followThemeDesc') }}</p>
+            <div v-if="form.primary_color" class="flex items-center gap-2">
               <input v-model="form.primary_color" type="color" :disabled="!isAdmin"
                 class="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-1 disabled:cursor-not-allowed"
                 :aria-label="$t('embedPublish.primaryColor')" />
@@ -527,7 +533,8 @@ const agentImageUploadEnabledEffective = computed(() =>
   drawerAgent.value?.config?.image_upload_enabled === true,
 )
 
-const WEKNORA_BRAND_COLOR = '#07C05F'
+// Primary colour of the default theme (« claude »), used before the theme is applied.
+const WEKNORA_BRAND_COLOR = '#c96442'
 
 function getDefaultEmbedPrimaryColor(): string {
   if (typeof window === 'undefined') return WEKNORA_BRAND_COLOR
@@ -537,12 +544,17 @@ function getDefaultEmbedPrimaryColor(): string {
 
 const defaultPrimaryColor = getDefaultEmbedPrimaryColor()
 
+// Switching "follow the theme" off starts from the theme's current colour.
+function setFollowTheme(follow: boolean | 'indeterminate') {
+  form.value.primary_color = follow === true ? '' : getDefaultEmbedPrimaryColor()
+}
+
 const defaultForm = () => ({
   name: '',
   welcome_message: '',
   rate_limit_per_minute: 30,
   rate_limit_per_day: 10000,
-  primary_color: getDefaultEmbedPrimaryColor(),
+  primary_color: '',
   page_title: '',
   header_title_mode: 'channel' as HeaderTitleMode,
   show_suggested_questions: true,
@@ -803,7 +815,7 @@ const widgetSnippet = (ch: EmbedChannel) => {
   if (!token) return `<!-- ${t('embedPublish.tokenHint')} -->`
   const position = (ch.widget_position as WidgetPosition) || 'bottom-right'
   return buildWidgetSnippet(ch.id, token, {
-    primaryColor: ch.primary_color,
+    primaryColor: ch.primary_color || getDefaultEmbedPrimaryColor(),
     title: ch.page_title || ch.name,
     position,
   })
@@ -812,7 +824,7 @@ const widgetSnippet = (ch: EmbedChannel) => {
 const secureSnippet = (ch: EmbedChannel) => {
   const position = (ch.widget_position as WidgetPosition) || 'bottom-right'
   return buildSecureWidgetSnippet(ch.id, {
-    primaryColor: ch.primary_color,
+    primaryColor: ch.primary_color || getDefaultEmbedPrimaryColor(),
     title: ch.page_title || ch.name,
     position,
   })
@@ -855,7 +867,7 @@ const fillFormFromChannel = (ch: EmbedChannel) => {
     welcome_message: ch.welcome_message,
     rate_limit_per_minute: ch.rate_limit_per_minute || 30,
     rate_limit_per_day: ch.rate_limit_per_day || 10000,
-    primary_color: ch.primary_color || getDefaultEmbedPrimaryColor(),
+    primary_color: ch.primary_color || '',
     page_title: ch.page_title || '',
     header_title_mode: (ch.header_title_mode as HeaderTitleMode) || 'channel',
     show_suggested_questions: ch.show_suggested_questions !== false,

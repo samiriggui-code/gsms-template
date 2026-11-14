@@ -45,6 +45,40 @@ var UIThemePresetIDs = []string{
 	"caffeine",
 }
 
+// UIThemeDefaultPresetID is the theme of a workspace that never chose one.
+// Keep in sync with DEFAULT_COLOR_THEME_ID in frontend/src/theme/presets.ts.
+const UIThemeDefaultPresetID = "claude"
+
+// uiThemePresetPrimary is the light-mode primary colour of each built-in theme,
+// copied from frontend/src/theme/presets.ts. It colours what is drawn outside
+// the app, such as the chat launcher on a client's site.
+var uiThemePresetPrimary = map[string]string{
+	"claude":         "#c96442",
+	"gsknora":        "#0051ff",
+	"modern-minimal": "oklch(0.6231 0.1880 259.8145)",
+	"vercel":         "oklch(0 0 0)",
+	"ocean-breeze":   "oklch(0.7227 0.1920 149.5793)",
+	"nature":         "oklch(0.5234 0.1347 144.1672)",
+	"amethyst-haze":  "oklch(0.6104 0.0767 299.7335)",
+	"caffeine":       "oklch(0.4341 0.0392 41.9938)",
+}
+
+// UIThemePrimaryColor is the light-mode primary colour of a workspace theme;
+// nil means the default theme.
+func UIThemePrimaryColor(c *UIThemeConfig) string {
+	if c != nil && c.PresetID == UIThemeCustomPresetID && c.Custom != nil {
+		if v := strings.TrimSpace(c.Custom.Light["primary"]); v != "" {
+			return v
+		}
+	}
+	if c != nil {
+		if v, ok := uiThemePresetPrimary[c.PresetID]; ok {
+			return v
+		}
+	}
+	return uiThemePresetPrimary[UIThemeDefaultPresetID]
+}
+
 // IsUIThemePreset reports whether id names a built-in theme.
 func IsUIThemePreset(id string) bool {
 	for _, p := range UIThemePresetIDs {

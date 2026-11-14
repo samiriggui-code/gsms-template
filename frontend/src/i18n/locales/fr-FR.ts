@@ -3863,6 +3863,8 @@ export default {
     }
   },
   embedPublish: {
+    followTheme: 'Suivre le thème de l\'espace',
+    followThemeDesc: 'La bulle prend la couleur principale du thème choisi dans Paramètres généraux. Désactivez pour choisir une couleur fixe.',
     create: 'Nouveau canal d\'intégration',
     channelsTitle: 'Canaux d\'intégration',
     disabled: 'Désactivé',
