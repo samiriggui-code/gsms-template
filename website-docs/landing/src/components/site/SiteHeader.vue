@@ -36,7 +36,7 @@ function onKeydown(event: KeyboardEvent) {
   <header class="wk-header" @keydown="onKeydown">
     <div class="wk-header-inner">
       <a class="wk-brand" href="/" target="_self" aria-label="Accueil Global-IT-SS">
-        <img src="/docs/_home/brand-gis/symbol.png" alt="" width="36" height="36" class="size-9" />
+        <img src="/docs/_home/brand-gis/symbol-claude.svg" alt="" width="36" height="36" class="size-9" />
         <span class="wk-brand-lockup">
           <span class="wk-brand-name">{{ company.brandName }}</span>
           <span class="wk-brand-tagline">{{ company.brandTagline }}</span>

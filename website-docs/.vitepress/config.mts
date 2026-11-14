@@ -159,6 +159,7 @@ export default withMermaid(
     },
 
     head: [
+      ['link', { rel: 'icon', href: '/docs/_home/brand-gis/icon-claude.svg', type: 'image/svg+xml' }],
       ['link', { rel: 'icon', href: '/docs/_home/brand-gis/icon.png', type: 'image/png' }],
       ['meta', { name: 'theme-color', content: '#0051ff' }],
       // Titres en Montserrat, comme la landing (le corps reste en Inter, fourni par VitePress).
