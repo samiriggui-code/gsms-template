@@ -62,18 +62,20 @@ updates:
 
   - package-ecosystem: gomod
     directory: "/cli"
+    # GSMS (14 nov. 2026) : plus de PR de mise à jour de version, comme les autres
+    # écosystèmes ; seules les alertes de sécurité ouvrent encore une PR.
     schedule:
       interval: monthly
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 0
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
     groups:
-      cli-deps:
+      cli-security:
+        applies-to: security-updates
         patterns: ["*"]
-        update-types: ["minor", "patch"]
-      cli-deps-major:
-        patterns: ["*"]
-        update-types: ["major"]
 
   - package-ecosystem: gomod
     directory: "/client"
