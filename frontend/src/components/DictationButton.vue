@@ -25,14 +25,19 @@
     <Button type="button" variant="ghost" size="icon-sm" class="shrink-0 rounded-full text-muted-foreground" :aria-label="t('common.cancel')" :title="t('common.cancel')" @click="cancel">
       <X />
     </Button>
-    <div class="flex h-8 min-w-0 flex-1 items-center justify-center gap-[3px] overflow-hidden" aria-hidden="true">
-      <span
-        v-for="(bar, i) in bars"
-        :key="i"
-        class="w-[3px] shrink-0 rounded-full bg-foreground/70 transition-[height] duration-100 motion-reduce:transition-none"
-        :style="{ height: `${bar}px` }"
-      />
-    </div>
+    <!-- Onde ElevenLabs UI (canvas) nourrie par le niveau du micro de la dictée : pas de second flux micro. -->
+    <Waveform
+      class="dictation-wave min-w-0 flex-1"
+      :data="waveData"
+      :height="32"
+      :bar-width="3"
+      :bar-gap="2"
+      :bar-height="3"
+      :bar-radius="1.5"
+      :fade-width="20"
+      :bar-color="waveColor[0]"
+      aria-hidden="true"
+    />
     <span class="shrink-0 text-xs tabular-nums text-muted-foreground">{{ clock }}</span>
     <Button type="button" size="icon-sm" class="shrink-0 rounded-full" :aria-label="t('voice.stopDictation')" :title="t('voice.stopDictation')" @click="stop">
       <Check />
@@ -45,6 +50,8 @@ import { Check, Mic, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
+import Waveform from '@/components/elevenlabs/waveform/Waveform.vue'
+import { useThemeColors } from '@/lib/useThemeColors'
 import { toast } from 'vue-sonner'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -61,13 +68,13 @@ const onError = (code: DictationError, message?: string) => {
 }
 const { recording, transcribing, levels, elapsed, start, stop, cancel } = useDictation((text) => emit('text', text), onError)
 
-// 48 barres, les plus récentes à droite ; hauteur 3 à 28 px selon le niveau du micro.
-const BAR_COUNT = 48
-const bars = computed(() => {
-  const recent = levels.value.slice(-BAR_COUNT)
-  const padded = [...Array(BAR_COUNT - recent.length).fill(0), ...recent]
-  return padded.map((level) => Math.round(3 + level * 25))
+// 48 derniers niveaux du micro (0..1), les plus récents à droite.
+const SAMPLE_COUNT = 48
+const waveData = computed(() => {
+  const recent = levels.value.slice(-SAMPLE_COUNT)
+  return [...Array(SAMPLE_COUNT - recent.length).fill(0), ...recent]
 })
+const waveColor = useThemeColors(['var(--foreground)'])
 const clock = computed(() => {
   const s = elapsed.value
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`

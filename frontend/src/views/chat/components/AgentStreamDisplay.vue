@@ -3533,16 +3533,16 @@ const handleAddToKnowledge = (answerEvent: any) => {
   margin-bottom: 10px;
   position: relative;
   .chat-timeline-theme();
-  --stream-brand-2: color-mix(in srgb, var(--td-brand-color) 2%, transparent);
-  --stream-brand-3: color-mix(in srgb, var(--td-brand-color) 3%, transparent);
-  --stream-brand-4: color-mix(in srgb, var(--td-brand-color) 4%, transparent);
-  --stream-brand-5: color-mix(in srgb, var(--td-brand-color) 5%, transparent);
-  --stream-brand-6: color-mix(in srgb, var(--td-brand-color) 6%, transparent);
-  --stream-brand-8: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
-  --stream-brand-10: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-  --stream-brand-12: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-  --stream-brand-15: color-mix(in srgb, var(--td-brand-color) 15%, transparent);
-  --stream-brand-20: color-mix(in srgb, var(--td-brand-color) 20%, transparent);
+  --stream-brand-2: color-mix(in srgb, var(--primary) 2%, transparent);
+  --stream-brand-3: color-mix(in srgb, var(--primary) 3%, transparent);
+  --stream-brand-4: color-mix(in srgb, var(--primary) 4%, transparent);
+  --stream-brand-5: color-mix(in srgb, var(--primary) 5%, transparent);
+  --stream-brand-6: color-mix(in srgb, var(--primary) 6%, transparent);
+  --stream-brand-8: color-mix(in srgb, var(--primary) 8%, transparent);
+  --stream-brand-10: color-mix(in srgb, var(--primary) 10%, transparent);
+  --stream-brand-12: color-mix(in srgb, var(--primary) 12%, transparent);
+  --stream-brand-15: color-mix(in srgb, var(--primary) 15%, transparent);
+  --stream-brand-20: color-mix(in srgb, var(--primary) 20%, transparent);
 
   &.is-steer-prefix {
     margin-bottom: 0;
@@ -3593,14 +3593,14 @@ const handleAddToKnowledge = (answerEvent: any) => {
 
 .tree-root {
   cursor: pointer;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   margin-bottom: 0;
 }
 
 .tree-root-summary {
   :deep(strong) {
     font-weight: 600;
-    color: var(--td-text-color-primary);
+    color: var(--foreground);
   }
 }
 
@@ -3659,7 +3659,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
 .thinking-detail-content {
   padding: 7px 0 0 30px;
   font-size: var(--agent-step-summary-size);
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   line-height: 1.6;
   max-height: none;
   overflow-y: visible;
@@ -3677,12 +3677,12 @@ const handleAddToKnowledge = (answerEvent: any) => {
   min-height: 20px;
 
   .fallback-icon-btn {
-    color: var(--td-text-color-disabled) !important;
-    border-color: var(--td-component-stroke) !important;
+    color: color-mix(in oklab, var(--muted-foreground) 55%, transparent) !important;
+    border-color: var(--border) !important;
 
     &:hover {
-      color: var(--td-text-color-placeholder) !important;
-      border-color: var(--td-component-border) !important;
+      color: color-mix(in oklab, var(--muted-foreground) 75%, transparent) !important;
+      border-color: var(--border) !important;
     }
   }
 
@@ -3694,7 +3694,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
       .chat-citation-pills();
 
       :deep(img) {
-        background-color: var(--td-bg-color-secondarycontainer);
+        background-color: var(--muted);
         /* 加载时的占位背景色 */
       }
     }
@@ -3745,13 +3745,13 @@ const handleAddToKnowledge = (answerEvent: any) => {
       &:hover {
         .action-name,
         .results-summary-text {
-          color: var(--td-text-color-primary);
+          color: var(--foreground);
         }
       }
     }
 
     &.action-error {
-      color: var(--td-error-color);
+      color: var(--destructive);
     }
 
     &.action-pending {
@@ -3764,9 +3764,9 @@ const handleAddToKnowledge = (answerEvent: any) => {
   .tool-summary {
     padding: 6px 12px;
     font-size: var(--app-text-sm);
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container);
-    border-top: 1px solid var(--td-component-stroke);
+    color: var(--foreground);
+    background: var(--card);
+    border-top: 1px solid var(--border);
     line-height: 1.6;
     font-weight: 500;
     animation: slideIn 0.2s ease-out;
@@ -3776,11 +3776,11 @@ const handleAddToKnowledge = (answerEvent: any) => {
       // Markdown typography belongs to chat-markdown.less.
       font-weight: 400;
       line-height: 1.6;
-      color: var(--td-text-color-primary);
+      color: var(--foreground);
 
       :deep(p) {
         margin: 3px 0;
-        color: var(--td-text-color-primary);
+        color: var(--foreground);
       }
 
       :deep(ul),
@@ -3790,17 +3790,17 @@ const handleAddToKnowledge = (answerEvent: any) => {
       }
 
       :deep(code) {
-        background: var(--td-bg-color-secondarycontainer);
+        background: var(--muted);
         padding: 2px 5px;
         border-radius: 3px;
         font-size: var(--app-text-xs);
-        color: var(--td-brand-color);
+        color: var(--primary);
         font-weight: 500;
       }
 
       :deep(strong) {
         font-weight: 600;
-        color: var(--td-text-color-primary);
+        color: var(--foreground);
       }
     }
   }
@@ -3810,7 +3810,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
   display: flex;
   align-items: center;
   padding: 0;
-  color: var(--td-text-color-primary);
+  color: var(--foreground);
   font-weight: 400;
   min-height: 24px;
   cursor: pointer;
@@ -3853,7 +3853,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
     font-size: var(--agent-step-text-size);
     line-height: 1.55;
     font-weight: 400;
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
   }
 
   // Retracted preamble used as the card title: allow it to wrap to its full
@@ -3864,7 +3864,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
     word-break: break-word;
     font-size: var(--agent-step-text-size);
     line-height: 1.55;
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
   }
 
   .action-badge {
@@ -3874,7 +3874,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
     height: 18px;
     border-radius: 9px;
     background: var(--stream-brand-10);
-    color: color-mix(in srgb, var(--td-brand-color) 80%, var(--td-text-color-secondary));
+    color: color-mix(in srgb, var(--primary) 80%, var(--muted-foreground));
     font-size: var(--app-text-xs);
     font-weight: 500;
     white-space: nowrap;
@@ -3882,7 +3882,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
   }
 
   .action-summary {
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
     font-size: var(--agent-step-summary-size);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -3919,7 +3919,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
 .action-name {
   font-size: var(--agent-step-text-size);
   font-weight: 400;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3940,11 +3940,11 @@ const handleAddToKnowledge = (answerEvent: any) => {
   letter-spacing: 0.02em;
 
   .diff-add {
-    color: var(--td-success-color);
+    color: var(--success, var(--chart-2));
   }
 
   .diff-del {
-    color: var(--td-error-color);
+    color: var(--destructive);
   }
 }
 
@@ -3969,7 +3969,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
   &:focus-visible,
   &.is-open {
     opacity: 1;
-    background: var(--td-bg-color-container-hover);
+    background: var(--accent);
   }
 }
 
@@ -3983,7 +3983,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
   cursor: pointer;
 
   &:hover .action-name {
-    color: var(--td-text-color-primary);
+    color: var(--foreground);
   }
 }
 
@@ -3993,8 +3993,8 @@ const handleAddToKnowledge = (answerEvent: any) => {
   font-family: var(--app-font-family-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: var(--app-text-sm);
   line-height: 1.5;
-  color: var(--td-text-color-secondary);
-  background: var(--td-bg-color-secondarycontainer);
+  color: var(--muted-foreground);
+  background: var(--muted);
   border-radius: var(--app-radius-sm);
 
   pre {
@@ -4009,13 +4009,13 @@ const handleAddToKnowledge = (answerEvent: any) => {
 .sandbox-file-preview-more {
   margin-top: 4px;
   font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
+  color: color-mix(in oklab, var(--muted-foreground) 75%, transparent);
 }
 
 .action-show-icon {
   font-size: var(--app-text-sm);
   padding: 0 2px;
-  color: var(--td-text-color-placeholder);
+  color: color-mix(in oklab, var(--muted-foreground) 75%, transparent);
   flex-shrink: 0;
 }
 
@@ -4043,11 +4043,11 @@ const handleAddToKnowledge = (answerEvent: any) => {
   .results-summary-text {
     font-size: var(--agent-step-summary-size);
     font-weight: 400;
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
     line-height: 1.5;
 
     :deep(strong) {
-      color: var(--td-text-color-secondary);
+      color: var(--muted-foreground);
       font-weight: 500;
     }
   }
@@ -4061,7 +4061,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
   .plan-status-text {
     font-size: var(--agent-step-summary-size);
     font-weight: 400;
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
     line-height: 1.5;
     display: flex;
     align-items: center;
@@ -4073,20 +4073,20 @@ const handleAddToKnowledge = (answerEvent: any) => {
       flex-shrink: 0;
 
       &.in-progress {
-        color: var(--td-brand-color);
+        color: var(--primary);
       }
 
       &.pending {
-        color: var(--td-warning-color);
+        color: var(--warning, var(--chart-4));
       }
 
       &.completed {
-        color: var(--td-brand-color);
+        color: var(--primary);
       }
     }
 
     .separator {
-      color: var(--td-text-color-placeholder);
+      color: color-mix(in oklab, var(--muted-foreground) 75%, transparent);
       margin: 0 4px;
     }
 
@@ -4107,12 +4107,12 @@ const handleAddToKnowledge = (answerEvent: any) => {
     border-radius: 0;
     border: 0;
     font-size: var(--agent-step-text-size);
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
     line-height: 1.55;
 
     .plan-task-change-content {
       strong {
-        color: var(--td-text-color-secondary);
+        color: var(--muted-foreground);
         font-weight: 400;
         margin-right: 6px;
       }
@@ -4132,7 +4132,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
 
     .fallback-label {
       font-size: var(--app-text-xs);
-      color: var(--td-text-color-secondary);
+      color: var(--muted-foreground);
       font-weight: 500;
       line-height: 1.5;
     }
@@ -4140,8 +4140,8 @@ const handleAddToKnowledge = (answerEvent: any) => {
 
   .detail-output-wrapper {
     position: relative;
-    background: var(--td-bg-color-secondarycontainer);
-    border: 1px solid var(--td-component-stroke);
+    background: var(--muted);
+    border: 1px solid var(--border);
     border-radius: var(--app-radius-sm);
     overflow: hidden;
     margin: 0;
@@ -4150,7 +4150,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
     .detail-output {
       font-family: var(--app-font-family-mono);
       font-size: var(--app-text-xs);
-      color: var(--td-text-color-primary);
+      color: var(--foreground);
       padding: 12px;
       margin: 0;
       white-space: pre-wrap;
@@ -4159,7 +4159,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
       max-height: 400px;
       overflow-y: auto;
       overflow-x: auto;
-      background: var(--td-bg-color-container);
+      background: var(--card);
       display: block;
 
       &::-webkit-scrollbar {
@@ -4168,16 +4168,16 @@ const handleAddToKnowledge = (answerEvent: any) => {
       }
 
       &::-webkit-scrollbar-track {
-        background: var(--td-bg-color-secondarycontainer);
+        background: var(--muted);
         border-radius: 3px;
       }
 
       &::-webkit-scrollbar-thumb {
-        background: var(--td-bg-color-component-disabled);
+        background: var(--muted);
         border-radius: 3px;
 
         &:hover {
-          background: var(--td-bg-color-component-disabled);
+          background: var(--muted);
         }
       }
     }
@@ -4195,7 +4195,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
     .arguments-label {
       font-size: var(--app-text-sm);
       font-weight: 600;
-      color: var(--td-text-color-secondary);
+      color: var(--muted-foreground);
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
@@ -4203,14 +4203,14 @@ const handleAddToKnowledge = (answerEvent: any) => {
 
   .detail-code {
     font-size: var(--app-text-sm);
-    background: var(--td-bg-color-container);
+    background: var(--card);
     padding: 10px;
     border-radius: var(--app-radius-sm);
     font-family: var(--app-font-family-mono);
-    color: var(--td-text-color-primary);
+    color: var(--foreground);
     margin: 0;
     overflow-x: auto;
-    border: 1px solid var(--td-component-stroke);
+    border: 1px solid var(--border);
     line-height: 1.5;
   }
 }
@@ -4232,7 +4232,7 @@ const handleAddToKnowledge = (answerEvent: any) => {
       }
 
       &.action-error {
-        color: var(--td-error-color);
+        color: var(--destructive);
       }
 
       &.action-pending {
