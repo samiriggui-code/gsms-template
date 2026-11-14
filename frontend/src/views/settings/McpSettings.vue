@@ -37,26 +37,26 @@
                 <h3 class="service-card__title" :title="service.name">{{ service.name }}</h3>
                 <span v-if="service.is_builtin" class="service-card__builtin">{{ $t('mcpSettings.builtin') }}</span>
                 <div v-if="authStore.hasRole('admin')" class="service-card__actions">
-                  <button type="button" class="service-card__icon-btn" :title="$t('common.edit')"
+                  <Button type="button" variant="ghost" size="icon-xs" class="text-muted-foreground hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :title="$t('common.edit')"
                     :aria-label="`${service.name} · ${$t('common.edit')}`" @click="handleEdit(service)">
                     <AppIcon name="edit" :size="14" />
-                  </button>
-                  <button v-if="!service.is_builtin" type="button" class="service-card__icon-btn service-card__icon-btn--danger"
+                  </Button>
+                  <Button v-if="!service.is_builtin" type="button" variant="ghost" size="icon-xs" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40 [&_svg:not([class*='size-'])]:size-3.5"
                     :disabled="togglingIds.has(service.id)" :title="$t('common.delete')"
                     :aria-label="`${service.name} · ${$t('common.delete')}`" @click="handleDelete(service)">
                     <AppIcon name="delete" :size="14" />
-                  </button>
+                  </Button>
                 </div>
               </div>
               <p v-if="serviceUsage(service)" class="service-card__desc" :title="serviceUsage(service)">
                 {{ serviceUsage(service).replace(/\s+/g, ' ') }}
               </p>
               <div v-else class="service-card__empty-usage">
-                <button v-if="authStore.hasRole('admin') && !service.is_builtin" type="button"
-                  class="service-card__add-usage" @click="handleEdit(service, 1)">
+                <Button v-if="authStore.hasRole('admin') && !service.is_builtin" type="button" variant="link" size="xs"
+                  class="h-auto gap-1 px-0 py-0.5 text-xs font-normal text-inherit no-underline hover:text-primary hover:no-underline [&_svg:not([class*='size-'])]:size-3.5" @click="handleEdit(service, 1)">
                   <AppIcon name="add" :size="14" />
                   {{ $t('mcpSettings.addUsageInstructions') }}
-                </button>
+                </Button>
                 <span v-else>{{ $t('mcpSettings.noUsageInstructions') }}</span>
               </div>
               <div class="service-card__footer">
@@ -482,40 +482,6 @@ defineExpose({ openAdd: handleAdd })
   gap: 2px;
 }
 
-.service-card__icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: none;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-
-  :deep(svg) {
-    display: block;
-    line-height: 1;
-  }
-
-  &:hover:not(:disabled) {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &--danger:hover:not(:disabled) {
-    color: var(--td-error-color);
-    background: color-mix(in srgb, var(--td-error-color) 8%, transparent);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-  }
-}
-
 .service-card__desc {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -545,21 +511,6 @@ defineExpose({ openAdd: handleAdd })
   color: var(--td-text-color-placeholder);
   font-size: var(--app-text-sm);
   line-height: 1.5;
-}
-
-.service-card__add-usage {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 0;
-  border: 0;
-  border-radius: var(--app-radius-xs);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover { color: var(--td-brand-color); }
 }
 
 .service-card__metadata {

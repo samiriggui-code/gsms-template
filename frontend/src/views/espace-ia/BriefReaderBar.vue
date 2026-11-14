@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="brief-bar">
-      <section v-if="state !== 'idle'" class="brief-bar" role="region" :aria-label="t('espaceIa.briefs.barLabel')">
+      <section v-if="state !== 'idle'" class="brief-bar gs-ui" role="region" :aria-label="t('espaceIa.briefs.barLabel')">
         <span class="brief-bar__icon" :class="`is-${state}`" aria-hidden="true">
           <AppIcon :name="state === 'loading' ? 'loading' : state === 'error' ? 'error-circle' : 'sound'" :size="18" />
         </span>
@@ -10,21 +10,21 @@
           <span class="brief-bar__title">{{ title }}</span>
         </span>
         <span class="brief-bar__actions">
-          <button v-if="state === 'blocked'" type="button" class="brief-bar__primary" @click="resumeBrief">
+          <Button v-if="state === 'blocked'" type="button" class="h-10 rounded-full px-3 font-semibold" @click="resumeBrief">
             <AppIcon name="play-circle" :size="16" aria-hidden="true" />{{ t('espaceIa.briefs.listenNow') }}
-          </button>
-          <button v-else-if="state === 'playing'" type="button" class="brief-bar__btn"
+          </Button>
+          <Button v-else-if="state === 'playing'" type="button" variant="ghost" size="icon-lg" class="rounded-full"
             :aria-label="t('espaceIa.briefs.pause')" :title="t('espaceIa.briefs.pause')" @click="pauseBrief">
-            <AppIcon name="pause-circle" :size="20" />
-          </button>
-          <button v-else-if="state === 'paused'" type="button" class="brief-bar__btn"
+            <AppIcon name="pause-circle" :size="20" class="size-5" />
+          </Button>
+          <Button v-else-if="state === 'paused'" type="button" variant="ghost" size="icon-lg" class="rounded-full"
             :aria-label="t('espaceIa.briefs.resume')" :title="t('espaceIa.briefs.resume')" @click="resumeBrief">
-            <AppIcon name="play-circle" :size="20" />
-          </button>
-          <button type="button" class="brief-bar__btn"
+            <AppIcon name="play-circle" :size="20" class="size-5" />
+          </Button>
+          <Button type="button" variant="ghost" size="icon-lg" class="rounded-full"
             :aria-label="t('espaceIa.briefs.stop')" :title="t('espaceIa.briefs.stop')" @click="stopBrief">
-            <AppIcon :name="state === 'error' ? 'close' : 'stop-circle'" :size="20" />
-          </button>
+            <AppIcon :name="state === 'error' ? 'close' : 'stop-circle'" :size="20" class="size-5" />
+          </Button>
         </span>
       </section>
     </Transition>
@@ -33,6 +33,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'
@@ -101,36 +102,6 @@ onBeforeUnmount(stopBrief)
   line-height: 1.4;
 }
 .brief-bar__actions { display: flex; flex-shrink: 0; align-items: center; gap: 4px; }
-.brief-bar__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--td-text-color-primary);
-  cursor: pointer;
-  &:hover { background: var(--td-bg-color-container-hover); }
-}
-.brief-bar__primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--app-radius-pill);
-  background: var(--td-brand-color);
-  color: var(--td-text-color-anti);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.brief-bar button:focus-visible { outline: 2px solid var(--td-brand-color-focus); outline-offset: 2px; }
 .brief-bar-enter-active, .brief-bar-leave-active { transition: opacity var(--app-motion-base) ease, transform var(--app-motion-base) ease; }
 .brief-bar-enter-from, .brief-bar-leave-to { opacity: 0; transform: translate(-50%, -8px); }
 // Sous l'en-tête mobile (menu et marque).

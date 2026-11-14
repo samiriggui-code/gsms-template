@@ -2,14 +2,16 @@
   <Popover v-if="kbInfo">
     <PopoverTrigger as-child>
       <GsTooltip :content="t('knowledgeBase.infoCard.tooltip')" side="top">
-        <button
+        <Button
           type="button"
-          class="kb-info-button"
+          variant="ghost"
+          size="icon-sm"
+          class="kb-info-button relative size-[26px] rounded-full text-muted-foreground"
           :class="{ 'has-warning': kbInfo?.vector_store_status === 'unavailable' }"
           :aria-label="t('knowledgeBase.infoCard.tooltip')"
         >
           <InfoIcon class="size-4" />
-        </button>
+        </Button>
       </GsTooltip>
     </PopoverTrigger>
     <PopoverContent align="end" class="gs-ui w-auto p-0">
@@ -164,6 +166,7 @@ import { computed } from 'vue'
 import { InfoIcon } from '@lucide/vue'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { tagVariant } from '@/lib/tagVariant'
 import { useI18n } from 'vue-i18n'
@@ -378,33 +381,10 @@ const statRows = computed<Array<{ key: string; label: string; value: number | st
    so the info trigger sits closer to a typical "auxiliary glyph
    next to a title" and yields visual hierarchy to the settings
    gear (the primary action). */
+// Bouton d'info (Button ghost) : point rouge quand le magasin de vecteurs est indisponible.
 .kb-info-button {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-  padding: 0;
-
-  &:hover:not(:disabled) {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-primary);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-  }
-
   &.has-warning {
-    color: var(--td-error-color);
+    color: var(--destructive);
   }
 
   &.has-warning::after {
@@ -414,9 +394,9 @@ const statRows = computed<Array<{ key: string; label: string; value: number | st
     right: 2px;
     width: 7px;
     height: 7px;
-    background: var(--td-error-color);
+    background: var(--destructive);
     border-radius: 50%;
-    border: 1.5px solid var(--td-bg-color-container);
+    border: 1.5px solid var(--popover);
   }
 }
 

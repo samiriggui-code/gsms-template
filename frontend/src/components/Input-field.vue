@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -2726,7 +2733,7 @@ defineExpose({
 <template>
   <div class="answers-input gs-ui relative flex w-full flex-col items-center"
     :class="{ 'is-embedded': embeddedMode, 'is-compact': compact }" @drop="onDrop" @dragover="onDragOver">
-    <!-- Hidden file input for image upload -->
+    <!-- Champ fichier natif gardé (invisible) : ouvert par le bouton image. -->
     <input ref="imageInputRef" type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple
       style="display:none" @change="handleImageSelect" />
     <!-- 队列紧贴输入框上方，不参与输入区的焦点高亮 -->
@@ -2759,8 +2766,8 @@ defineExpose({
       <div v-if="uploadedImages.length > 0" class="flex flex-wrap gap-2 px-4 pt-3">
         <div v-for="(img, idx) in uploadedImages" :key="idx" class="group relative size-16 overflow-hidden rounded-md border bg-muted">
           <img :src="img.preview" class="size-full object-cover" alt="" />
-          <button type="button" class="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-foreground/70 text-background opacity-90 transition-opacity hover:opacity-100"
-            :aria-label="$t('common.remove')" @click="removeImage(idx)"><X class="size-3" /></button>
+          <Button variant="ghost" size="icon-xs" class="absolute top-1 right-1 size-5 rounded-full bg-foreground/70 text-background opacity-90 transition-opacity hover:bg-foreground/70 hover:text-background hover:opacity-100"
+            :aria-label="$t('common.remove')" @click="removeImage(idx)"><X class="size-3" /></Button>
         </div>
       </div>
 
@@ -2785,8 +2792,8 @@ defineExpose({
             </span>
           </span>
           <span class="truncate" :title="item.name">{{ item.name }}</span>
-          <button type="button" class="-mr-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground opacity-60 transition-opacity hover:bg-accent hover:text-foreground hover:opacity-100 group-hover/chip:opacity-90"
-            :aria-label="$t('common.remove')" @click.stop="removeSelectedItem(item)"><X class="size-3" /></button>
+          <Button variant="ghost" size="icon-xs" class="-mr-0.5 size-4 shrink-0 rounded-sm text-muted-foreground opacity-60 transition-opacity hover:text-foreground hover:opacity-100 group-hover/chip:opacity-90"
+            :aria-label="$t('common.remove')" @click.stop="removeSelectedItem(item)"><X class="size-3" /></Button>
         </Badge>
       </div>
 
@@ -2945,32 +2952,30 @@ defineExpose({
               </Button>
             </div>
           </GsTooltip>
-          <Popover v-if="!embeddedMode && reasoningLevels.length > 0" v-model:open="showReasoningSelector"
+          <DropdownMenu v-if="!embeddedMode && reasoningLevels.length > 0" v-model:open="showReasoningSelector"
             @update:open="handleReasoningVisibleChange">
-            <PopoverTrigger as-child>
+            <DropdownMenuTrigger as-child>
             <Button variant="ghost" size="sm" class="model-selector-trigger reasoning-effort-trigger h-8 shrink-0 gap-1.5 rounded-lg px-2.5 font-medium text-muted-foreground"
               :disabled="composerLocked"
               :aria-label="`${$t('modelSettings.debug.reasoningEffort')}: ${$t(levelLabelKey(displayedReasoningLevel))}`"
-              :title="$t('modelSettings.debug.reasoningEffort')" aria-haspopup="menu" :aria-expanded="showReasoningSelector"
-              @keydown.esc="showReasoningSelector = false">
+              :title="$t('modelSettings.debug.reasoningEffort')">
               <span>{{ $t(levelLabelKey(displayedReasoningLevel)) }}</span>
               <ChevronDown class="size-3.5 opacity-60 transition-transform" :class="{ 'rotate-180': showReasoningSelector }" />
             </Button>
-            </PopoverTrigger>
-            <PopoverContent side="top" align="end" class="gs-ui w-auto min-w-36 rounded-lg p-1">
-              <div class="flex flex-col gap-0.5" role="menu" :aria-label="$t('modelSettings.debug.reasoningEffort')"
-                @keydown.esc="showReasoningSelector = false">
-                <div class="px-2 py-1.5 text-xs font-medium text-muted-foreground" role="presentation">{{ $t('modelSettings.debug.reasoningEffort') }}</div>
-                <button v-for="level in reasoningLevels" :key="level" type="button" role="menuitemradio"
-                  class="flex min-h-8 items-center justify-between gap-4 rounded-sm px-2 text-left text-sm outline-none hover:bg-accent focus-visible:bg-accent"
-                  :class="level === displayedReasoningLevel ? 'font-medium text-primary' : 'text-foreground'"
-                  :aria-checked="level === displayedReasoningLevel" @click="selectReasoningLevel(level)">
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end" class="gs-ui w-auto min-w-36 rounded-lg p-1">
+              <DropdownMenuLabel class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ $t('modelSettings.debug.reasoningEffort') }}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup :model-value="displayedReasoningLevel"
+                @update:model-value="(level) => selectReasoningLevel(level as ReasoningLevel)">
+                <DropdownMenuRadioItem v-for="level in reasoningLevels" :key="level" :value="level"
+                  class="min-h-8 justify-between gap-4 pl-2 pr-2 data-[state=checked]:font-medium data-[state=checked]:text-primary">
+                  <template #indicator-icon><span class="hidden" /></template>
                   <span>{{ $t(levelLabelKey(level)) }}</span>
                   <Check v-if="level === displayedReasoningLevel" class="size-3.5" />
-                </button>
-              </div>
-            </PopoverContent>
-          </Popover>
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <Teleport to="body">

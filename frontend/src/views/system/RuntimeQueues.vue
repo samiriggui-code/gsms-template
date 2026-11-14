@@ -11,9 +11,11 @@
           <span>{{ t('system.globalSettings.runtime.autoRefresh') }}</span>
           <Switch v-model="autoRefresh" :aria-label="t('system.globalSettings.runtime.autoRefresh')" />
         </label>
-        <button
+        <Button
           type="button"
-          class="rq-refresh"
+          variant="ghost"
+          size="icon-xs"
+          class="size-5 text-muted-foreground hover:bg-secondary hover:text-primary disabled:opacity-70"
           :disabled="loading"
           :title="t('system.globalSettings.runtime.refresh')"
           :aria-label="t('system.globalSettings.runtime.refresh')"
@@ -22,7 +24,7 @@
           <AppIcon
             :name="loading ? 'loading' : 'refresh'"
             :class="{ 'rq-refresh-spin': loading }" />
-        </button>
+        </Button>
       </div>
     </header>
 
@@ -250,30 +252,31 @@
       hide-footer
     >
       <section class="setting-drawer__section">
-        <div
-          class="rq-task-state-filter"
-          role="tablist"
-          :aria-label="t('system.globalSettings.runtime.tasks.stateFilter')"
+        <Tabs
+          :model-value="taskState"
+          activation-mode="manual"
+          @update:model-value="(v) => selectTaskState(v as RuntimeTaskState)"
         >
-          <button
-            v-for="state in taskStates"
-            :key="state"
-            type="button"
-            role="tab"
-            class="rq-task-state-option"
-            :class="{ 'is-active': taskState === state }"
-            :aria-selected="taskState === state"
-            @click="selectTaskState(state)"
+          <TabsList
+            class="rq-task-state-filter h-auto w-full justify-start rounded-none border-b border-border bg-transparent p-0"
+            :aria-label="t('system.globalSettings.runtime.tasks.stateFilter')"
           >
-            <span class="rq-task-state-option__label">{{ taskStateLabel(state) }}</span>
-            <span
-              class="rq-task-state-option__count"
-              :class="{ 'has-value': taskStateCount(taskQueue, state) > 0 }"
+            <TabsTrigger
+              v-for="state in taskStates"
+              :key="state"
+              :value="state"
+              class="rq-task-state-option group/state relative h-auto min-w-0 flex-1 gap-1 rounded-none border-0 px-1.5 py-2.5 font-normal text-muted-foreground hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-primary after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-primary after:opacity-0 data-[state=active]:after:opacity-100"
             >
-              {{ taskStateCount(taskQueue, state) }}
-            </span>
-          </button>
-        </div>
+              <span class="truncate">{{ taskStateLabel(state) }}</span>
+              <span
+                class="shrink-0 text-xs font-medium tabular-nums group-data-[state=active]/state:font-semibold group-data-[state=active]/state:text-primary"
+                :class="taskStateCount(taskQueue, state) > 0 ? 'text-muted-foreground' : 'text-muted-foreground/60'"
+              >
+                {{ taskStateCount(taskQueue, state) }}
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
         <p class="rq-failed-guide-desc">{{ taskStateGuide }}</p>
       </section>
 
@@ -389,6 +392,7 @@ import GsConfirm from '@/components/gs/GsConfirm.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
@@ -907,41 +911,6 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-.rq-refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: color var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1), background var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1);
-
-  :deep(svg) {
-    width: var(--app-text-sm);
-    height: var(--app-text-sm);
-  }
-
-  &:hover:not(:disabled) {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  &:active:not(:disabled) {
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.7;
-  }
-}
-
 .rq-refresh-spin {
   animation: wk-spin 0.8s linear infinite;
 }
@@ -1302,78 +1271,7 @@ onUnmounted(() => {
 }
 
 .rq-task-state-filter {
-  display: flex;
   margin-bottom: 12px;
-  border-bottom: 1px solid var(--td-component-stroke);
-}
-
-.rq-task-state-option {
-  position: relative;
-  display: inline-flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px 6px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--app-text-md);
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: color var(--app-motion-fast) ease;
-
-  &:hover:not(.is-active) {
-    color: var(--td-text-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: -2px;
-  }
-
-  &.is-active {
-    color: var(--td-brand-color);
-    font-weight: 600;
-
-    &::after {
-      content: '';
-      position: absolute;
-      left: 8px;
-      right: 8px;
-      bottom: -1px;
-      height: 2px;
-      border-radius: 2px 2px 0 0;
-      background: var(--td-brand-color);
-    }
-  }
-}
-
-.rq-task-state-option__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.rq-task-state-option__count {
-  flex-shrink: 0;
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-xs);
-  font-weight: 500;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-
-  &.has-value {
-    color: var(--td-text-color-secondary);
-  }
-
-  .rq-task-state-option.is-active & {
-    color: var(--td-brand-color);
-    font-weight: 600;
-  }
 }
 
 .rq-failed-section-head {

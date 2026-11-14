@@ -1,14 +1,15 @@
 <template>
   <Teleport to="body">
-    <div v-if="position" ref="bubble" class="assistant-selection-bubble" data-assistant-ignore role="toolbar"
+    <div v-if="position" ref="bubble" class="assistant-selection-bubble gs-ui" data-assistant-ignore role="toolbar"
       :aria-label="t('assistant.bubble.label')" :style="{ left: `${position.left}px`, top: `${position.top}px` }"
       @mousedown.prevent>
       <AssistantButton :label="t('assistant.bubble.ask')" @click="run('ask')" />
       <span class="assistant-selection-bubble__divider" aria-hidden="true" />
-      <button v-for="action in QUICK_ACTIONS" :key="action" type="button" class="assistant-selection-bubble__btn"
+      <Button v-for="action in QUICK_ACTIONS" :key="action" variant="ghost" size="xs"
+        class="h-[26px] rounded-sm px-2 text-[13px] font-normal text-muted-foreground hover:text-primary active:text-primary"
         @click="run(action)">
         {{ t(`assistant.bubble.${action}`) }}
-      </button>
+      </Button>
     </div>
   </Teleport>
 </template>
@@ -18,6 +19,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'
 import AssistantButton from './AssistantButton.vue'
+import { Button } from '@/components/ui/button'
 import { selectedTextControl } from '@/utils/pageAwareness'
 
 const QUICK_ACTIONS = ['polish', 'rewrite', 'translate', 'continue'] as const
@@ -115,38 +117,6 @@ onUnmounted(() => {
   from {
     opacity: 0;
     transform: translateY(4px);
-  }
-}
-
-.assistant-selection-bubble__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-brand-color);
-  }
-
-  &:active {
-    background: var(--td-bg-color-container-active);
-    color: var(--td-brand-color);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 2px;
   }
 }
 

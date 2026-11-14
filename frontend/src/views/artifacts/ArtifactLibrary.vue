@@ -11,19 +11,14 @@
     </header>
 
     <div class="toolbar flex shrink-0 flex-wrap items-center justify-between gap-3 border-b pb-3">
-      <div class="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] [scrollbar-width:none]" role="tablist" :aria-label="$t('artifactLibrary.typeFilter')">
-        <button
-          v-for="c in ARTIFACT_CATEGORIES"
-          :key="c"
-          type="button"
-          role="tab"
-          class="inline-flex h-[26px] shrink-0 cursor-pointer items-center rounded-md border-0 bg-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-background aria-selected:text-foreground aria-selected:shadow-xs"
-          :aria-selected="category === c"
-          @click="setCategory(c)"
-        >
-          {{ $t(`artifactLibrary.categories.${c}`) }}
-        </button>
-      </div>
+      <Tabs :model-value="category" class="max-w-full" @update:model-value="(value) => setCategory(value as ArtifactCategory)">
+        <TabsList class="h-auto max-w-full justify-start gap-0.5 overflow-x-auto p-[3px] [scrollbar-width:none]" :aria-label="$t('artifactLibrary.typeFilter')">
+          <TabsTrigger v-for="c in ARTIFACT_CATEGORIES" :key="c" :value="c"
+            class="h-[26px] flex-none px-3 text-muted-foreground hover:text-foreground data-[state=active]:text-foreground data-[state=active]:shadow-xs">
+            {{ $t(`artifactLibrary.categories.${c}`) }}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
       <GsSearchInput v-model="keyword" class="search-input w-64 max-w-full max-[720px]:w-full" :placeholder="$t('artifactLibrary.searchPlaceholder')" />
     </div>
 
@@ -66,10 +61,12 @@
           <h3 class="m-0 px-1 pt-2 pb-1.5 text-xs font-medium text-muted-foreground">{{ $t(`artifactLibrary.groups.${section.group}`) }}</h3>
           <Card class="gap-0 overflow-hidden py-0 shadow-xs">
             <ul class="artifact-rows m-0 list-none divide-y p-0">
-              <li
+              <Item
                 v-for="item in section.items"
                 :key="`${item.message_id}:${item.index}`"
-                class="artifact-row group/row flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/50"
+                as="li"
+                size="sm"
+                class="artifact-row group/row cursor-pointer flex-nowrap gap-3 rounded-none border-0 hover:bg-accent/50"
                 @click="openPreview(item)"
               >
                 <button type="button" class="artifact-open flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" :title="$t('artifactLibrary.preview')">
@@ -81,9 +78,9 @@
                       <span class="opacity-60">·</span>
                       <span>{{ formatArtifactDateTime(item.created_at) }}</span>
                       <span class="opacity-60">·</span>
-                      <span class="review-tag rounded-full bg-primary/10 px-1.5 text-foreground" :title="$t('espaceIa.productions.reviewTagTitle')">
+                      <Badge variant="info" class="review-tag px-1.5 py-0 font-normal text-foreground" :title="$t('espaceIa.productions.reviewTagTitle')">
                         {{ $t('espaceIa.productions.reviewTag') }}
-                      </span>
+                      </Badge>
                       <template v-if="item.version_count > 1">
                         <span class="opacity-60">·</span>
                         <span>{{ $t('artifactLibrary.versions', { count: item.version_count }) }}</span>
@@ -91,18 +88,20 @@
                     </span>
                   </span>
                 </button>
-                <button
+                <Button
                   type="button"
-                  class="session-link inline-flex max-w-60 min-w-0 shrink cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-[720px]:hidden"
+                  variant="ghost"
+                  size="xs"
+                  class="session-link h-auto max-w-60 min-w-0 shrink gap-1 px-2 py-1 font-normal text-muted-foreground max-[720px]:hidden"
                   :title="$t('artifactLibrary.openSession')"
                   @click.stop="openSession(item)"
                 >
                   <MessageSquare class="size-3.5 shrink-0" />
                   <span class="truncate">{{ item.session_title || $t('artifactLibrary.untitledSession') }}</span>
-                </button>
+                </Button>
                 <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click.stop="handleDownload(item)" class="row-action shrink-0 text-muted-foreground"><Spinner v-if="isDownloading(item)" /><Download v-else /></Button>
                 <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click.stop="handleDelete(item)" class="row-action shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Spinner v-if="isDeleting(item)" /><Trash2 v-else /></Button>
-              </li>
+              </Item>
             </ul>
           </Card>
         </section>
@@ -126,11 +125,11 @@
           <ArtifactFileIcon class="h-8 w-[26px]" :file-name="previewItem.file_name" />
           <div class="min-w-0 flex-1">
             <div class="truncate text-sm font-semibold leading-snug text-foreground" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
-            <span class="my-0.5 inline-block rounded-full bg-primary/10 px-1.5 text-xs leading-[18px] text-foreground">{{ $t('espaceIa.productions.reviewTagTitle') }}</span>
-            <button type="button" class="mt-0.5 flex max-w-full cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs text-muted-foreground hover:text-foreground" @click="openSession(previewItem)">
+            <Badge variant="info" class="my-0.5 px-1.5 py-0 leading-[18px] font-normal text-foreground">{{ $t('espaceIa.productions.reviewTagTitle') }}</Badge>
+            <Button type="button" variant="link" size="xs" class="mt-0.5 flex h-auto max-w-full justify-start gap-1 p-0 font-normal text-muted-foreground no-underline hover:text-foreground hover:no-underline" @click="openSession(previewItem)">
               <MessageSquare class="size-3 shrink-0" />
               <span class="truncate">{{ previewItem.session_title || $t('artifactLibrary.untitledSession') }}</span>
-            </button>
+            </Button>
           </div>
           <div ref="previewActions" class="shrink-0" />
           <Button variant="ghost" size="icon-sm" :disabled="isDownloading(previewItem)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click="handleDownload(previewItem)" class="text-muted-foreground"><Spinner v-if="isDownloading(previewItem)" /><Download v-else /></Button>
@@ -162,6 +161,9 @@ import { Download, MessageSquare, Trash2, X } from '@lucide/vue'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Item } from '@/components/ui/item'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from 'vue-sonner'

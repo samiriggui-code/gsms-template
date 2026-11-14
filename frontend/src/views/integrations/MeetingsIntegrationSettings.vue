@@ -99,22 +99,28 @@
       <section v-if="step === 0" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('integrations.meetings.choosePlatform') }}</h4>
         <div class="platform-choices">
-          <button
+          <Item
             v-for="p in editing ? [form.provider] : availableProviders.map((x) => x.provider)"
             :key="p"
+            as="button"
             type="button"
-            :class="['platform-choice', { selected: form.provider === p }]"
+            variant="outline"
+            class="w-full flex-nowrap gap-3 rounded-lg bg-card p-3 text-left hover:bg-accent/50 disabled:cursor-default disabled:hover:bg-card"
+            :class="{ 'border-primary ring-1 ring-primary': form.provider === p }"
+            :aria-pressed="form.provider === p"
             :disabled="editing"
             @click="form.provider = p"
           >
-            <span class="channel-card__badge" :class="`meeting-badge--${p}`">
-              <span class="meeting-badge__text">{{ providerInitials[p] }}</span>
-            </span>
-            <span class="platform-choice__body">
-              <strong>{{ providerName(p) }}</strong>
-              <span class="form-desc">{{ $t(`integrations.meetings.requirements.${p}`) }}</span>
-            </span>
-          </button>
+            <ItemMedia>
+              <span class="channel-card__badge" :class="`meeting-badge--${p}`">
+                <span class="meeting-badge__text">{{ providerInitials[p] }}</span>
+              </span>
+            </ItemMedia>
+            <ItemContent class="gap-0.5">
+              <ItemTitle class="font-semibold">{{ providerName(p) }}</ItemTitle>
+              <ItemDescription class="line-clamp-none text-xs">{{ $t(`integrations.meetings.requirements.${p}`) }}</ItemDescription>
+            </ItemContent>
+          </Item>
         </div>
       </section>
 
@@ -241,6 +247,7 @@ import { Empty, EmptyDescription } from '@/components/ui/empty'
 import GsConfirm from '@/components/gs/GsConfirm.vue'
 import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
 import { Input } from '@/components/ui/input'
+import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'vue-sonner'
@@ -629,35 +636,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.platform-choice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-lg);
-  background: var(--td-bg-color-container);
-  text-align: left;
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-
-  &.selected {
-    border-color: var(--td-brand-color);
-    box-shadow: 0 0 0 1px var(--td-brand-color);
-  }
-
-  &:disabled {
-    cursor: default;
-  }
-}
-
-.platform-choice__body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
 .guide-steps {

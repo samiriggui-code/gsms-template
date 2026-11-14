@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { fixture } from '../../../test-utils/vueFixture.ts'
+import { shadcnStubs } from '../../../test-utils/shadcnStubs.ts'
 
 test('activity summaries preserve the exact loaded IDs and server-side filters', t => {
   const { vm } = fixture(t).component(new URL('./KnowledgeBaseActivitySettings.vue', import.meta.url), {
@@ -9,15 +10,8 @@ test('activity summaries preserve the exact loaded IDs and server-side filters',
     '@/i18n/auditActionRegistry': { AUDIT_ACTION_I18N_ROOTS: { kbActivity: 'activity' } },
     '@/i18n/auditActionLabel': { auditActionLabel: () => '' },
     '@/api/knowledge-base': {},
-    // Rendu désactivé : les composants d'interface ne sont pas utilisés.
-    '@lucide/vue': {},
-    '@/components/ui/alert': {},
-    '@/components/ui/badge': {},
-    '@/components/ui/button': {},
-    '@/components/ui/popover': {},
-    '@/components/ui/spinner': {},
-    '@/components/ui/table': {},
-    '@/lib/tagVariant': { tagVariant: () => 'secondary' },
+    // Rendu désactivé : tous les modules shadcn-vue (components/ui/*, icônes Lucide) sont remplacés par des stubs.
+    ...shadcnStubs,
   }, { kbId: 'kb-1', active: false })
   vm.action = 'knowledge.update'
   vm.outcome = 'success'

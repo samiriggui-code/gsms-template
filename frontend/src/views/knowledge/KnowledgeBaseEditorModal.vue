@@ -49,43 +49,39 @@
               <p class="form-tip">{{ $t('knowledgeEditor.indexing.description') }}</p>
               <div class="indexing-checks" :class="{ 'is-locked': isIndexingLocked }"
                 data-guide="kb-create-indexing">
-                <div
+                <!-- La carte entière est l'étiquette de la case : un clic n'importe où la coche (une seule fois). -->
+                <label
                   class="indexing-check-item"
                   :class="{ 'is-checked': formData.indexingStrategy.vectorEnabled, 'is-disabled': isIndexingLocked }"
-                  @click="toggleVectorIndexing"
                 >
                   <span class="indexing-check-box flex items-center gap-2">
                     <Checkbox
                       :model-value="formData.indexingStrategy.vectorEnabled"
                       :disabled="isIndexingLocked"
-                      class="pointer-events-none"
-                      tabindex="-1"
-                      aria-hidden="true"
+                      @update:model-value="toggleVectorIndexing"
                     />
                     <span class="indexing-check-label">{{ $t('knowledgeEditor.indexing.searchTitle') }}</span>
                   </span>
-                  <p class="indexing-check-desc">{{ $t('knowledgeEditor.indexing.searchDesc') }}</p>
-                </div>
-                <div
+                  <span class="indexing-check-desc block">{{ $t('knowledgeEditor.indexing.searchDesc') }}</span>
+                </label>
+                <!-- La carte entière est l'étiquette de la case : un clic n'importe où la coche (une seule fois). -->
+                <label
                   class="indexing-check-item"
                   :class="{ 'is-checked': formData.indexingStrategy.wikiEnabled, 'is-disabled': isIndexingLocked }"
-                  @click="toggleWikiIndexing"
                 >
                   <span class="indexing-check-box flex items-center gap-2">
                     <Checkbox
                       :model-value="formData.indexingStrategy.wikiEnabled"
                       :disabled="isIndexingLocked"
-                      class="pointer-events-none"
-                      tabindex="-1"
-                      aria-hidden="true"
+                      @update:model-value="toggleWikiIndexing"
                     />
                     <span class="indexing-check-title indexing-check-label">
                       {{ $t('knowledgeEditor.indexing.wikiTitle') }}
                       <span class="indexing-new-badge">NEW</span>
                     </span>
                   </span>
-                  <p class="indexing-check-desc">{{ $t('knowledgeEditor.indexing.wikiDesc') }}</p>
-                </div>
+                  <span class="indexing-check-desc block">{{ $t('knowledgeEditor.indexing.wikiDesc') }}</span>
+                </label>
               </div>
               <p v-if="isIndexingLocked" class="locked-tip">
                 <AppIcon name="lock-on" class="locked-tip-icon" />
@@ -2364,7 +2360,7 @@ watch(() => chatResources.allModels, (list) => {
   }
 }
 
-// 禁用内部 checkbox 自身的点击事件，统一由卡片处理
+// Le clic sur la case passe à l'étiquette (la carte), qui la coche : un seul basculement.
 .indexing-check-box {
   pointer-events: none;
 }

@@ -31,10 +31,10 @@
           </CarouselContent>
         </Carousel>
         <div class="flex gap-2" role="tablist">
-          <button v-for="(slide, index) in slides" :key="index" type="button" role="tab"
+          <Button v-for="(slide, index) in slides" :key="index" type="button" variant="ghost" size="xs" role="tab"
             :aria-selected="activeSlide === index" :aria-label="slide.title"
-            class="h-1.5 rounded-full bg-white/40 transition-all"
-            :class="activeSlide === index ? 'w-6 bg-white' : 'w-1.5'"
+            class="h-1.5 min-w-0 rounded-full p-0 transition-all"
+            :class="activeSlide === index ? 'w-6 bg-white hover:bg-white' : 'w-1.5 bg-white/40 hover:bg-white/70'"
             @click="carouselApi?.scrollTo(index)" />
         </div>
       </div>

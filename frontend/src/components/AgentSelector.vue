@@ -14,7 +14,7 @@
           <!-- 内置智能体 -->
           <div class="agent-group">
             <div class="agent-group-title">{{ $t('agent.builtinAgents') }}</div>
-            <div v-for="agent in builtinAgents" :key="agent.id" class="agent-option"
+            <Item v-for="agent in builtinAgents" :key="agent.id" as="button" type="button" size="sm" class="agent-option"
               :class="{ selected: isMyAgentSelected(agent) }" @mouseenter="onOptionEnter(agent, $event)"
               @mouseleave="onOptionLeave" @click="selectAgent(agent)">
               <div v-if="agent.id === BUILTIN_QUICK_ANSWER_ID || agent.id === BUILTIN_SMART_REASONING_ID"
@@ -32,13 +32,13 @@
                   <AppIcon name="error-circle" :size="14" class="not-ready-icon" @click.stop />
                 </GsTooltip>
               </div>
-            </div>
+            </Item>
           </div>
 
           <!-- 自定义智能体 -->
           <div v-if="customAgents.length > 0" class="agent-group">
             <div class="agent-group-title">{{ $t('agent.customAgents') }}</div>
-            <div v-for="agent in customAgents" :key="agent.id" class="agent-option"
+            <Item v-for="agent in customAgents" :key="agent.id" as="button" type="button" size="sm" class="agent-option"
               :class="{ selected: isMyAgentSelected(agent) }" @mouseenter="onOptionEnter(agent, $event)"
               @mouseleave="onOptionLeave" @click="selectAgent(agent)">
               <AgentAvatar :name="agent.name" size="small" />
@@ -48,26 +48,26 @@
                   <AppIcon name="error-circle" :size="14" class="not-ready-icon" @click.stop />
                 </GsTooltip>
               </div>
-            </div>
+            </Item>
           </div>
 
           <!-- 共享给我 -->
           <div v-if="sharedAgentsList.length > 0" class="agent-group">
             <div class="agent-group-title">{{ $t('agent.tabs.sharedToMe') }}</div>
-            <div v-for="shared in sharedAgentsList" :key="`${shared.agent.id}-${shared.source_tenant_id}`"
-              class="agent-option" :class="{ selected: isSharedAgentSelected(shared) }"
+            <Item v-for="shared in sharedAgentsList" :key="`${shared.agent.id}-${shared.source_tenant_id}`"
+              as="button" type="button" size="sm" class="agent-option" :class="{ selected: isSharedAgentSelected(shared) }"
               @mouseenter="onSharedOptionEnter(shared, $event)" @mouseleave="onOptionLeave"
               @click="selectSharedAgent(shared)">
               <AgentAvatar :name="shared.agent.name" size="small" />
               <span class="agent-option-name">{{ shared.agent.name }}</span>
-              <span class="shared-tag">{{ $t('agent.selector.sharedLabel') }}</span>
+              <Badge variant="outline" class="shared-tag">{{ $t('agent.selector.sharedLabel') }}</Badge>
               <div v-if="getAgentNotReadyLabels(shared.agent, String(shared.source_tenant_id)).length"
                 class="agent-option-actions">
                 <GsTooltip :content="$t('agent.selector.notReadyHint', { items: formatNotReadyHint(shared.agent, String(shared.source_tenant_id)) })" side="top">
                   <AppIcon name="error-circle" :size="14" class="not-ready-icon" @click.stop />
                 </GsTooltip>
               </div>
-            </div>
+            </Item>
           </div>
 
           <div v-if="builtinAgents.length === 0 && customAgents.length === 0 && sharedAgentsList.length === 0"
@@ -98,13 +98,13 @@
             <div class="detail-title-wrap">
               <div class="detail-title-row">
                 <span class="detail-name">{{ activeDetail.agent.name }}</span>
-                <button v-if="canShowDetailHeaderAction" type="button" class="detail-header-action"
+                <Button v-if="canShowDetailHeaderAction" type="button" variant="ghost" size="icon-xs" class="detail-header-action"
                   :class="{ 'detail-header-action--warn': activeDetailNotReadyLabels.length }" :title="activeDetailNotReadyLabels.length
                     ? $t('agent.selector.configureAction')
                     : $t('agent.selector.goToSettings')"
                   @click="goToSettings(activeDetail.agent, activeDetail.sourceTenantId)">
                   <AppIcon :name="activeDetailNotReadyLabels.length ? 'jump' : 'setting'" :size="14" />
-                </button>
+                </Button>
               </div>
               <span v-if="isDetailCurrent" class="detail-current">{{ $t('agent.selector.current') }}</span>
               <div v-else-if="activeDetailNotReadyLabels.length" class="detail-not-ready">
@@ -178,6 +178,9 @@
 <script setup lang="ts">
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Item } from '@/components/ui/item'
 import { ref, computed, watch, nextTick } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -705,20 +708,28 @@ watch(activeDetail, (detail) => {
   line-height: 16px;
 }
 
+// Ligne d'agent : Item shadcn rendu en bouton (navigable au clavier), mise en page conservée.
 .agent-option {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
+  width: calc(100% - 8px);
   min-height: 34px;
   margin: 0 4px;
   padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: background var(--app-motion-instant);
   border-radius: 5px;
 
   &:hover,
   &.selected {
-    background: var(--td-bg-color-secondarycontainer);
+    background: var(--accent);
   }
 
   &.empty {
@@ -752,10 +763,10 @@ watch(activeDetail, (detail) => {
 }
 
 .shared-tag {
+  padding: 0 6px;
   font-size: var(--app-text-2xs);
-  color: var(--td-text-color-placeholder);
-  flex-shrink: 0;
-  line-height: 22px;
+  font-weight: 400;
+  color: var(--muted-foreground);
 }
 
 .agent-option-actions {
@@ -884,32 +895,18 @@ watch(activeDetail, (detail) => {
   flex: 1;
 }
 
-.detail-settings-icon,
+// Bouton d'accès aux réglages (Button ghost icon-xs) : seules les couleurs restent ici.
 .detail-header-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
   width: 22px;
   height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--td-bg-color-component-hover);
-    color: var(--td-text-color-secondary);
-  }
+  color: var(--muted-foreground);
 
   &--warn {
-    color: var(--td-warning-color);
+    color: var(--warning);
 
     &:hover {
-      background: rgba(237, 123, 47, 0.1);
-      color: var(--td-warning-color);
+      background: color-mix(in srgb, var(--warning) 10%, transparent);
+      color: var(--warning);
     }
   }
 }

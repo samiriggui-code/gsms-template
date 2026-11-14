@@ -4,16 +4,27 @@
  * dégradé de la couleur principale (--primary), le texte la couleur du texte (--foreground).
  * tone="inverse" pour un fond de couleur principale (texte et dégradé clairs).
  * Mêmes tracés que assets/brand/logo-transparent.svg.
+ * Si l'admin a téléversé un logo ou une icône (Paramètres généraux → Logo et icône de l'espace),
+ * c'est cette image qui s'affiche ; mark demande de préférence l'icône.
  */
 import { computed, useId } from 'vue'
 import rawLogo from '@/assets/brand/logo-transparent.svg?raw'
+import { workspaceTheme } from '@/theme/useWorkspaceTheme'
 
-const props = withDefaults(defineProps<{ tone?: 'default' | 'inverse'; alt?: string }>(), {
+const props = withDefaults(defineProps<{ tone?: 'default' | 'inverse'; alt?: string; mark?: boolean }>(), {
   tone: 'default',
   alt: 'Global-IT-SS',
+  mark: false,
 })
 
 const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
+
+/** Logo ou icône téléversé par l'admin de l'espace, sinon null. */
+const customImage = computed(() => {
+  const brand = workspaceTheme.value?.brand
+  if (!brand) return null
+  return props.mark ? brand.icon || brand.logo || null : brand.logo || brand.icon || null
+})
 
 const svg = computed(() => {
   const inverse = props.tone === 'inverse'
@@ -33,13 +44,16 @@ const svg = computed(() => {
 </script>
 
 <template>
+  <span v-if="customImage" class="gs-brand-logo gs-brand-logo--custom">
+    <img :src="customImage" :alt="alt" />
+  </span>
   <span
+    v-else
     class="gs-brand-logo"
     :class="tone === 'inverse' ? 'gs-brand-logo--inverse' : ''"
     v-html="svg"
   />
 </template>
-
 <style scoped>
 .gs-brand-logo {
   display: inline-block;
@@ -53,6 +67,16 @@ const svg = computed(() => {
 .gs-brand-logo :deep(> svg) {
   width: 100%;
   height: 100%;
+  display: block;
+}
+.gs-brand-logo--custom {
+  aspect-ratio: auto;
+}
+.gs-brand-logo--custom img {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
   display: block;
 }
 </style>

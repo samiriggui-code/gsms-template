@@ -1,5 +1,5 @@
 <template>
-  <section class="setting-drawer__section mcp-settings-group mcp-metadata">
+  <section class="gs-ui setting-drawer__section mcp-settings-group mcp-metadata">
     <div class="section-title-block">
       <div class="metadata-heading">
         <h4 class="setting-drawer__section-title">{{ t('mcpMetadata.tools') }}</h4>
@@ -17,20 +17,22 @@
         <span v-if="snapshot.server_name" class="snapshot-meta__item">{{ snapshot.server_name }} {{ snapshot.server_version }}</span>
         <span class="snapshot-meta__item">{{ t('mcpMetadata.syncedAt') }}{{ formatTime(snapshot.synced_at) }}</span>
         <GsTooltip v-if="!hasServerDocumentation" :content="t('mcpMetadata.noServerDocumentation')" side="top">
-          <button type="button" class="snapshot-meta__help" :aria-label="t('mcpMetadata.noServerDocumentation')">
+          <Button type="button" variant="ghost" size="icon-xs" class="size-auto cursor-help p-0 text-muted-foreground hover:bg-transparent hover:text-primary focus-visible:text-primary dark:hover:bg-transparent [&_svg:not([class*='size-'])]:size-4" :aria-label="t('mcpMetadata.noServerDocumentation')">
             <AppIcon name="help-circle" :size="16" />
-          </button>
+          </Button>
         </GsTooltip>
         <Popover v-else v-model:open="docsOpen">
-<PopoverTrigger as-child><button
+<PopoverTrigger as-child><Button
             type="button"
-            class="snapshot-meta__docs"
+            variant="link"
+            size="xs"
+            class="h-auto gap-0.5 p-0 text-xs font-normal leading-normal text-muted-foreground no-underline hover:text-primary hover:no-underline focus-visible:text-primary aria-expanded:text-primary [&_svg:not([class*='size-'])]:size-3.5"
             :aria-expanded="docsOpen"
             :aria-label="t('mcpMetadata.serverDocumentation')"
           >
             <span>{{ t('mcpMetadata.serverDocumentation') }}</span>
             <AppIcon name="chevron-down" :size="14" />
-          </button></PopoverTrigger>
+          </Button></PopoverTrigger>
 <PopoverContent align="start" class="gs-ui w-[400px] max-w-[calc(100vw-24px)] overflow-hidden p-0 mcp-server-docs-popup-overlay">
             <div class="server-docs-popup" @click.stop>
               <div class="server-docs-popup__title">{{ t('mcpMetadata.serverDocumentation') }}</div>
@@ -239,36 +241,6 @@ onBeforeUnmount(() => { generation++; emit('busy', false); emit('synced', false)
 
 .snapshot-meta > :not(.snapshot-meta__item) {
   margin-left: 8px;
-}
-
-.snapshot-meta__help,
-.snapshot-meta__docs {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-}
-
-.snapshot-meta__docs {
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 1.5;
-}
-
-.snapshot-meta__help {
-  cursor: help;
-}
-
-.snapshot-meta__help:hover,
-.snapshot-meta__help:focus-visible,
-.snapshot-meta__docs:hover,
-.snapshot-meta__docs:focus-visible,
-.snapshot-meta__docs[aria-expanded='true'] {
-  color: var(--td-brand-color);
 }
 </style>
 

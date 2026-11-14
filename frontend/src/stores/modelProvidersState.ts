@@ -67,7 +67,7 @@ export function credentialLabelForModelType(
 /**
  * Pick a localized string from a `labels`-style map.
  *
- * Order: exact locale (`zh-CN`) → same language with any region (`zh-*`) →
+ * Order: exact locale (`fr-FR`) → same language with any region (`fr-*`) →
  * the plain fallback. Empty strings never win.
  */
 export function pickLocalized(

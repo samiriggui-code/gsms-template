@@ -93,28 +93,25 @@
                   </span>
                 </div>
               </div>
-              <Popover :open="organizationMenuVisibility[org.id]" @update:open="(visible: boolean) => onVisibleChange(visible, org)">
-<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap absolute top-3 right-3 size-7 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" @click.stop :class="{ 'active-more': organizationMenuVisibility[org.id] }" :aria-expanded="!!organizationMenuVisibility[org.id]" aria-haspopup="true">
+              <DropdownMenu :open="organizationMenuVisibility[org.id]" @update:open="(visible: boolean) => onVisibleChange(visible, org)">
+                <DropdownMenuTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap absolute top-3 right-3 size-7 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" @click.stop :class="{ 'active-more': organizationMenuVisibility[org.id] }" :aria-expanded="!!organizationMenuVisibility[org.id]" aria-haspopup="true">
                   <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
-                </Button></PopoverTrigger>
-<PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
-                  <div class="popup-menu flex min-w-40 flex-col" @click.stop>
-                    <div class="popup-menu-item flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground" @click.stop="handleSettings(org)">
-                      <AppIcon class="menu-icon size-4 text-muted-foreground" name="setting" />
-                      <span>{{ $t('organization.settings.editTitle') }}</span>
-                    </div>
-                    <div v-if="!org.is_owner" class="popup-menu-item delete flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground text-destructive hover:text-destructive" @click.stop="handleLeave(org)">
-                      <AppIcon class="menu-icon size-4 text-muted-foreground" name="logout" />
-                      <span>{{ $t('organization.leave') }}</span>
-                    </div>
-                    <div v-if="org.is_owner && canManageOrg" class="popup-menu-item delete flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-popover-foreground outline-none hover:bg-accent hover:text-accent-foreground text-destructive hover:text-destructive"
-                      @click.stop="handleDelete(org)">
-                      <AppIcon class="menu-icon size-4 text-muted-foreground" name="delete" />
-                      <span>{{ $t('common.delete') }}</span>
-                    </div>
-                  </div>
-                </PopoverContent>
-</Popover>
+                </Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="gs-ui min-w-40">
+                  <DropdownMenuItem @select="handleSettings(org)">
+                    <AppIcon name="setting" class="size-4" />
+                    <span>{{ $t('organization.settings.editTitle') }}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem v-if="!org.is_owner" variant="destructive" @select="handleLeave(org)">
+                    <AppIcon name="logout" class="size-4" />
+                    <span>{{ $t('organization.leave') }}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem v-if="org.is_owner && canManageOrg" variant="destructive" @select="handleDelete(org)">
+                    <AppIcon name="delete" class="size-4" />
+                    <span>{{ $t('common.delete') }}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             <!-- 卡片内容 -->
@@ -187,17 +184,18 @@
           }">
             <div class="invite-preview-header">
               <!-- 预览详情且来自搜索时显示返回按钮 -->
-              <button v-if="invitePreviewData && !inviteCode" class="invite-preview-back" @click="backFromPreview"
+              <Button v-if="invitePreviewData && !inviteCode" type="button" variant="ghost" size="icon-sm"
+                class="text-muted-foreground hover:bg-secondary hover:text-primary" @click="backFromPreview"
                 :aria-label="$t('organization.join.backToSearch')">
                 <AppIcon name="chevron-left" />
-              </button>
+              </Button>
               <h2 class="invite-preview-title">{{ invitePreviewData ? $t('organization.invite.previewTitle') :
                 $t('organization.joinOrg') }}</h2>
-              <button class="invite-preview-close" @click="closeInvitePreview" :aria-label="$t('common.close')">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                  <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                </svg>
-              </button>
+              <Button type="button" variant="ghost" size="icon-sm"
+                class="absolute top-4 right-4 z-10 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                @click="closeInvitePreview" :aria-label="$t('common.close')">
+                <XIcon class="size-5" />
+              </Button>
             </div>
 
             <!-- 步骤1/2/Loading 共用高度过渡容器 -->
@@ -207,14 +205,18 @@
                 <div v-if="!invitePreviewLoading && !invitePreviewData"
                   class="invite-preview-body invite-preview-input">
                   <div class="join-mode-pills">
-                    <button type="button" :class="['join-mode-pill', { active: joinStep === 'invite' }]"
+                    <Button type="button" size="sm" :variant="joinStep === 'invite' ? 'outline' : 'secondary'"
+                      :class="joinStep === 'invite' ? 'border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary' : 'text-muted-foreground hover:text-primary'"
+                      :aria-pressed="joinStep === 'invite'"
                       @click="joinStep = 'invite'">
                       {{ $t('organization.join.byInviteCode') }}
-                    </button>
-                    <button type="button" :class="['join-mode-pill', { active: joinStep === 'search' }]"
+                    </Button>
+                    <Button type="button" size="sm" :variant="joinStep === 'search' ? 'outline' : 'secondary'"
+                      :class="joinStep === 'search' ? 'border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary' : 'text-muted-foreground hover:text-primary'"
+                      :aria-pressed="joinStep === 'search'"
                       @click="handleSearchTabClick">
                       {{ $t('organization.join.searchSpaces') }}
-                    </button>
+                    </Button>
                   </div>
 
                   <!-- Tab 内容容器 - 平滑高度过渡 -->
@@ -340,11 +342,13 @@
                         </div>
                       </GsTooltip>
                     </div>
-                    <button type="button" class="preview-space-id-chip" @click="copyPreviewSpaceId">
+                    <Button type="button" variant="secondary" size="xs"
+                      class="group/chip h-auto max-w-full rounded-full px-2.5 py-1 font-normal text-muted-foreground"
+                      @click="copyPreviewSpaceId">
                       <span class="preview-space-id-label">{{ $t('organization.join.spaceId') }}</span>
-                      <code>{{ shortPreviewSpaceId }}</code>
-                      <AppIcon name="file-copy" :size="14" />
-                    </button>
+                      <code class="border-0 bg-transparent p-0 font-mono text-xs text-muted-foreground group-hover/chip:text-primary">{{ shortPreviewSpaceId }}</code>
+                      <AppIcon name="file-copy" :size="14" class="text-muted-foreground group-hover/chip:text-primary" />
+                    </Button>
                   </div>
 
                   <div v-if="invitePreviewData.is_already_member" class="preview-member-status">
@@ -404,7 +408,7 @@
 
 <script setup lang="ts">
 import { Card } from '@/components/ui/card'
-import { LogIn, Plus } from '@lucide/vue'
+import { LogIn, Plus, XIcon } from '@lucide/vue'
 import { Input } from '@/components/ui/input'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Badge } from '@/components/ui/badge'
@@ -412,7 +416,7 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription } from '@/components/ui/empty'
 import GsSelect from '@/components/gs/GsSelect.vue'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
@@ -1113,26 +1117,6 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   gap: 12px;
 }
 
-.invite-preview-back {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: transparent;
-  border-radius: var(--app-radius-md);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--td-text-color-secondary);
-  transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-  }
-}
-
 .invite-preview-title {
   margin: 0;
   font-size: var(--app-text-xl);
@@ -1140,33 +1124,6 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   color: var(--td-text-color-primary);
   flex: 1;
   min-width: 0;
-}
-
-.invite-preview-close {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: transparent;
-  border-radius: var(--app-radius-md);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--td-text-color-secondary);
-  transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-  z-index: 10;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-primary);
-  }
-
-  &:active {
-    background: var(--td-bg-color-secondarycontainer);
-  }
 }
 
 // 加入弹框 body 外层：高度过渡动画（输入邀请码 ↔ 搜索空间 ↔ 查看详情）
@@ -1216,34 +1173,6 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 20px;
-}
-
-.join-mode-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 14px;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-  font: inherit;
-  font-size: var(--app-text-md);
-  line-height: 1.4;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--td-brand-color);
-    background: color-mix(in srgb, var(--td-brand-color) 8%, var(--td-bg-color-secondarycontainer));
-    outline: none;
-  }
-
-  &.active {
-    background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-    color: var(--td-brand-color);
-    font-weight: 500;
-  }
 }
 
 .join-form-item {
@@ -1508,46 +1437,6 @@ watch(keyword, () => { collapsedOrgSections.value = new Set() })
 .preview-space-badges {
   justify-content: center;
   margin-bottom: 12px;
-}
-
-.preview-space-id-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 4px 10px;
-  border: none;
-  border-radius: var(--app-radius-pill);
-  background: var(--td-bg-color-secondarycontainer);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  code {
-    font-family: var(--app-font-family-mono);
-    font-size: var(--app-text-xs);
-    color: var(--td-text-color-secondary);
-    background: transparent;
-    border: none;
-    padding: 0;
-  }
-
-  svg {
-    flex-shrink: 0;
-    color: var(--td-text-color-placeholder);
-  }
-
-  &:hover {
-    background: color-mix(in srgb, var(--td-brand-color) 8%, var(--td-bg-color-secondarycontainer));
-    color: var(--td-text-color-secondary);
-
-    code,
-    svg {
-      color: var(--td-brand-color);
-    }
-  }
 }
 
 .preview-member-status {

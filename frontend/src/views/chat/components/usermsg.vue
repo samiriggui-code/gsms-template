@@ -39,26 +39,26 @@
             </time>
             <div v-if="content || canFork || canRewind" class="user_msg_actions">
                 <GsTooltip v-if="content" :content="t('agent.copy')">
-                    <button type="button" class="user_msg_action" :aria-label="t('agent.copy')" @click="handleCopy">
+                    <Button variant="ghost" size="icon-sm" class="user_msg_action size-7 rounded-sm text-inherit hover:text-foreground" :aria-label="t('agent.copy')" @click="handleCopy">
                         <ChatActionIcon name="copy" />
-                    </button>
+                    </Button>
                 </GsTooltip>
                 <GsTooltip v-if="canFork" :content="forkTooltip">
-                    <button type="button" class="user_msg_action" :aria-label="forkTooltip" @click="emit('fork', messageId)">
+                    <Button variant="ghost" size="icon-sm" class="user_msg_action size-7 rounded-sm text-inherit hover:text-foreground" :aria-label="forkTooltip" @click="emit('fork', messageId)">
                         <ChatActionIcon name="git-branch" />
-                    </button>
+                    </Button>
                 </GsTooltip>
                 <GsTooltip v-if="canRewind" :content="rewindTooltip">
-                    <button type="button" class="user_msg_action" :class="{ 'is-active': rewindConfirmOpen }" :aria-label="rewindTooltip" @click.stop="confirmRewind">
+                    <Button variant="ghost" size="icon-sm" class="user_msg_action size-7 rounded-sm text-inherit hover:text-foreground" :class="{ 'bg-accent text-foreground': rewindConfirmOpen }" :aria-label="rewindTooltip" @click.stop="confirmRewind">
                         <ChatActionIcon name="rollback" />
-                    </button>
+                    </Button>
                 </GsTooltip>
             </div>
         </div>
         <div v-if="steerFailed" class="steer-failure" role="status">
             <span>{{ t('input.messages.steerFailed') }}</span>
-            <GsTooltip :content="t('input.steerRetry')"><button type="button" :aria-label="t('input.steerRetry')" @click="emit('retry-steer')"><AppIcon name="refresh" /></button></GsTooltip>
-            <GsTooltip :content="t('common.remove')"><button type="button" :aria-label="t('common.remove')" @click="emit('remove-steer')"><AppIcon name="close" /></button></GsTooltip>
+            <GsTooltip :content="t('input.steerRetry')"><Button variant="ghost" size="icon-sm" class="size-[26px] rounded-sm text-inherit" :aria-label="t('input.steerRetry')" @click="emit('retry-steer')"><AppIcon name="refresh" /></Button></GsTooltip>
+            <GsTooltip :content="t('common.remove')"><Button variant="ghost" size="icon-sm" class="size-[26px] rounded-sm text-inherit" :aria-label="t('common.remove')" @click="emit('remove-steer')"><AppIcon name="close" /></Button></GsTooltip>
         </div>
         <picturePreview :reviewImg="reviewImg" :reviewUrl="reviewUrl" @closePreImg="closePreImg" />
     </div>
@@ -66,6 +66,7 @@
 <script setup>
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { confirmDialog } from '@/lib/confirm'
 import { computed, ref, watch, onMounted, nextTick } from "vue";
 import { hydrateProtectedFileImages } from '@/utils/security';
@@ -336,8 +337,6 @@ const closePreImg = () => {
 
 .steer-failure { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--app-text-sm); color: var(--muted-foreground); margin-bottom: 4px; }
 .steer-failure { margin-top: 6px; color: var(--destructive); }
-.steer-failure button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: calc(var(--radius) - 2px); background: transparent; color: inherit; cursor: pointer; }
-.steer-failure button:hover { background: var(--accent); }
 
 .user_msg_meta {
     display: flex;
@@ -372,21 +371,7 @@ const closePreImg = () => {
     pointer-events: auto;
 }
 
-.user_msg_action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: calc(var(--radius) - 2px);
-    background: transparent;
-    color: inherit;
-    font-size: var(--app-text-xl);
-    cursor: pointer;
-}
-
+/* Les boutons sont des Button shadcn ; ce repère ne sert plus qu'à dimensionner l'icône. */
 .user_msg_action :deep(.chat-action-icon) {
     display: block;
     width: 16px;
@@ -394,16 +379,6 @@ const closePreImg = () => {
     flex-shrink: 0;
 }
 
-.user_msg_action:hover,
-.user_msg_action.is-active {
-    color: var(--foreground);
-    background: var(--accent);
-}
-
-.user_msg_action:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 2px;
-}
 
 @media (hover: none) {
     .user_msg_meta {

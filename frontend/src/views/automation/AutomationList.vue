@@ -68,22 +68,21 @@
             <span v-if="hasEndedOnceSchedule(item)" class="pointer-events-auto shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground" :title="t('automation.scheduleEndedHint')">
               {{ t('automation.scheduleEnded') }}
             </span>
-            <button v-else type="button" role="switch"
-              class="automation-card__status pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-background px-2 py-0.5 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-wait"
-              :class="item.enabled ? 'is-enabled text-success' : 'text-muted-foreground'"
-              :aria-checked="item.enabled" :aria-label="`${item.name} · ${t('automation.fields.enabled')}`"
-              :disabled="busy.has(item.id)" @click="toggle(item)">
+            <span v-else class="automation-card__status pointer-events-auto inline-flex shrink-0 items-center gap-1.5 text-xs font-medium"
+              :class="item.enabled ? 'is-enabled text-success' : 'text-muted-foreground'">
               <Spinner v-if="busy.has(item.id)" class="size-3" />
-              <span v-else class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-              {{ item.enabled ? t('common.on') : t('automation.paused') }}
-            </button>
+              <span aria-hidden="true">{{ item.enabled ? t('common.on') : t('automation.paused') }}</span>
+              <Switch :model-value="item.enabled" :aria-label="`${item.name} · ${t('automation.fields.enabled')}`"
+                :disabled="busy.has(item.id)" class="data-[state=checked]:bg-success disabled:cursor-wait"
+                @update:model-value="toggle(item)" />
+            </span>
           </div>
         </Card>
-        <button type="button" class="automation-card automation-card--add flex min-h-[148px] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed bg-transparent p-4 text-center text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" @click="startCreate">
+        <Button type="button" variant="outline" class="automation-card automation-card--add h-auto min-h-[148px] flex-col gap-1 whitespace-normal rounded-xl border-dashed bg-transparent p-4 text-center font-normal text-muted-foreground shadow-none hover:bg-accent/50 hover:text-foreground dark:bg-transparent" @click="startCreate">
           <span class="mb-1 inline-flex size-8 items-center justify-center rounded-lg bg-muted" aria-hidden="true"><Plus class="size-4" /></span>
           <span class="text-sm font-medium">{{ t('automation.add') }}</span>
           <span class="text-xs">{{ t('automation.addHint') }}</span>
-        </button>
+        </Button>
       </div>
     </section>
 
@@ -102,6 +101,7 @@ import { Clock, Pencil, Play, Plus, Trash2 } from '@lucide/vue'
 import { Empty, EmptyDescription } from '@/components/ui/empty'
 import GsConfirm from '@/components/gs/GsConfirm.vue'
 import { Spinner } from '@/components/ui/spinner'
+import { Switch } from '@/components/ui/switch'
 import { toast } from 'vue-sonner'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'

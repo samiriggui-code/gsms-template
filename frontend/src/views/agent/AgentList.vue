@@ -58,86 +58,71 @@
             :key="agent.isMine ? agent.id : `shared-${agent.share_id}`">
             <!-- 内置：始终置顶。filteredAgents 在 all 视图里已经把
                  builtin 排到最前；这里只在第一张 builtin 之前打一次标题。 -->
-            <div v-if="agent.isMine
+            <Button v-if="agent.isMine
               && agent.is_builtin
               && (index === 0
                 || !filteredAgents[index - 1].isMine
-                || !(filteredAgents[index - 1] as AgentWithUI).is_builtin)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('builtin')" @click="toggleAgentSection('builtin')"
-              @keydown.enter.prevent="toggleAgentSection('builtin')"
-              @keydown.space.prevent="toggleAgentSection('builtin')">
-              <AppIcon name="app" :size="14" />
+                || !(filteredAgents[index - 1] as AgentWithUI).is_builtin)" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('builtin')" @click="toggleAgentSection('builtin')">
+              <AppIcon class="size-3.5" name="app" :size="14" />
               <span>{{ $t('agent.sections.builtin') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.builtin }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('builtin') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 我创建的：当前 agent 是本空间 + 非内置 + 我亲手创建，且前一张
                  要么不存在、要么不是本空间、要么是内置（builtin → mine 过渡）、
                  要么是同事创建。与 KB 列表对齐，Lite 隐藏该分组标题。 -->
-            <div v-if="!authStore.isLiteMode && agent.isMine
+            <Button v-if="!authStore.isLiteMode && agent.isMine
               && !agent.is_builtin
               && isMyAgent(agent)
               && (index === 0
                 || !filteredAgents[index - 1].isMine
                 || (filteredAgents[index - 1] as AgentWithUI).is_builtin
-                || !isMyAgent(filteredAgents[index - 1] as AgentWithUI))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('mine')" @click="toggleAgentSection('mine')"
-              @keydown.enter.prevent="toggleAgentSection('mine')"
-              @keydown.space.prevent="toggleAgentSection('mine')">
-              <AppIcon name="user" :size="14" />
+                || !isMyAgent(filteredAgents[index - 1] as AgentWithUI))" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('mine')" @click="toggleAgentSection('mine')">
+              <AppIcon class="size-3.5" name="user" :size="14" />
               <span>{{ $t('agent.sections.mine') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.mine }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 本空间 · 仅查看 / 其他成员：本空间里非内置且非我创建的同事 agent。 -->
-            <div v-if="agent.isMine
+            <Button v-if="agent.isMine
               && !agent.is_builtin
               && !isMyAgent(agent)
               && (index === 0
                 || !filteredAgents[index - 1].isMine
                 || (filteredAgents[index - 1] as AgentWithUI).is_builtin
-                || isMyAgent(filteredAgents[index - 1] as AgentWithUI))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('tenantOthers')" @click="toggleAgentSection('tenantOthers')"
-              @keydown.enter.prevent="toggleAgentSection('tenantOthers')"
-              @keydown.space.prevent="toggleAgentSection('tenantOthers')">
-              <AppIcon :name="tenantSectionIconName" :size="14" />
+                || isMyAgent(filteredAgents[index - 1] as AgentWithUI))" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('tenantOthers')" @click="toggleAgentSection('tenantOthers')">
+              <AppIcon class="size-3.5" :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.tenantOthers }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 可编辑：仅在「全部」视图过渡处显示分组标题 -->
-            <div v-if="!agent.isMine
+            <Button v-if="!agent.isMine
               && isSharedAgentEditable((agent as any).permission)
-              && (index === 0 || filteredAgents[index - 1].isMine)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedEditable')" @click="toggleAgentSection('sharedEditable')"
-              @keydown.enter.prevent="toggleAgentSection('sharedEditable')"
-              @keydown.space.prevent="toggleAgentSection('sharedEditable')">
-              <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="edit-1" :size="12" class="agent-section-subicon -ml-1" />
+              && (index === 0 || filteredAgents[index - 1].isMine)" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('sharedEditable')" @click="toggleAgentSection('sharedEditable')">
+              <AppIcon class="size-3.5" name="usergroup-add" :size="14" />
+              <AppIcon name="edit-1" :size="12" class="size-3 agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedEditable') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.sharedEditable }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 仅查看 -->
-            <div v-if="!agent.isMine
+            <Button v-if="!agent.isMine
               && !isSharedAgentEditable((agent as any).permission)
               && (index === 0
                 || filteredAgents[index - 1].isMine
-                || isSharedAgentEditable((filteredAgents[index - 1] as any).permission))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              role="button" tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedReadonly')" @click="toggleAgentSection('sharedReadonly')"
-              @keydown.enter.prevent="toggleAgentSection('sharedReadonly')"
-              @keydown.space.prevent="toggleAgentSection('sharedReadonly')">
-              <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="browse" :size="12" class="agent-section-subicon -ml-1" />
+                || isSharedAgentEditable((filteredAgents[index - 1] as any).permission))" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('sharedReadonly')" @click="toggleAgentSection('sharedReadonly')">
+              <AppIcon class="size-3.5" name="usergroup-add" :size="14" />
+              <AppIcon name="browse" :size="12" class="size-3 agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedReadonly') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredAgentSectionCounts.sharedReadonly }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <Card v-show="!isAgentRowHidden(agent)" class="agent-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'is-builtin': agent.is_builtin,
               'agent-mode-normal': agent.config?.agent_mode === 'quick-answer',
@@ -145,11 +130,11 @@
               'shared-agent-card': !agent.isMine
             }" role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(agent)" @keydown.space.self.prevent="handleCardClick(agent)" @click="handleCardClick(agent)">
               <!-- 行尾收藏操作，与更多菜单分开。 -->
-              <button type="button" class="agent-favorite-star absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100"
+              <Button type="button" variant="ghost" size="icon-sm" class="agent-favorite-star absolute top-3 right-3 size-7 text-muted-foreground hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100"
                 :class="{ 'is-favorited !opacity-100 text-warning': isAgentFavorited(agent.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isAgentFavorited(agent.id)" @click.stop="toggleFavoriteAgent(agent.id, $event)">
-                <AppIcon :name="isAgentFavorited(agent.id) ? 'star-filled' : 'star'" :size="14" />
-              </button>
+                <AppIcon :name="isAgentFavorited(agent.id) ? 'star-filled' : 'star'" :size="14" class="size-3.5" />
+              </Button>
               <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
                 <div class="card-header-left flex min-w-0 flex-1 items-center gap-2.5">
                   <ResourceCardAvatar kind="agent" :emoji="agent.is_builtin ? undefined : agent.avatar" />
@@ -253,58 +238,49 @@
         <div v-if="spaceSelection === 'mine' && sortedMineAgents.length > 0" class="agent-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <template v-for="(agent, index) in sortedMineAgents" :key="agent.id">
             <!-- 内置：始终置顶。sortedMineAgents 已按 内置→我→同事 排序。 -->
-            <div v-if="agent.is_builtin
-              && (index === 0 || !sortedMineAgents[index - 1].is_builtin)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('builtin')" @click="toggleAgentSection('builtin')"
-              @keydown.enter.prevent="toggleAgentSection('builtin')"
-              @keydown.space.prevent="toggleAgentSection('builtin')">
-              <AppIcon name="app" :size="14" />
+            <Button v-if="agent.is_builtin
+              && (index === 0 || !sortedMineAgents[index - 1].is_builtin)" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('builtin')" @click="toggleAgentSection('builtin')">
+              <AppIcon class="size-3.5" name="app" :size="14" />
               <span>{{ $t('agent.sections.builtin') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineAgentSectionCounts.builtin }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('builtin') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 我创建的：非 Lite 在第一张非内置且我亲手创建的卡片前打标题 -->
-            <div v-if="!authStore.isLiteMode && !agent.is_builtin
+            <Button v-if="!authStore.isLiteMode && !agent.is_builtin
               && isMyAgent(agent)
               && (index === 0
                 || sortedMineAgents[index - 1].is_builtin
-                || !isMyAgent(sortedMineAgents[index - 1]))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('mine')" @click="toggleAgentSection('mine')"
-              @keydown.enter.prevent="toggleAgentSection('mine')"
-              @keydown.space.prevent="toggleAgentSection('mine')">
-              <AppIcon name="user" :size="14" />
+                || !isMyAgent(sortedMineAgents[index - 1]))" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('mine')" @click="toggleAgentSection('mine')">
+              <AppIcon class="size-3.5" name="user" :size="14" />
               <span>{{ $t('agent.sections.mine') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineAgentSectionCounts.mine }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 本空间 · 仅查看 / 其他成员：非内置且非我创建的同事 agent -->
-            <div v-if="!agent.is_builtin
+            <Button v-if="!agent.is_builtin
               && !isMyAgent(agent)
               && (index === 0
                 || sortedMineAgents[index - 1].is_builtin
-                || isMyAgent(sortedMineAgents[index - 1]))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('tenantOthers')" @click="toggleAgentSection('tenantOthers')"
-              @keydown.enter.prevent="toggleAgentSection('tenantOthers')"
-              @keydown.space.prevent="toggleAgentSection('tenantOthers')">
-              <AppIcon :name="tenantSectionIconName" :size="14" />
+                || isMyAgent(sortedMineAgents[index - 1]))" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('tenantOthers')" @click="toggleAgentSection('tenantOthers')">
+              <AppIcon class="size-3.5" :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineAgentSectionCounts.tenantOthers }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <Card v-show="!isAgentRowHidden(agent)" class="agent-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'is-builtin': agent.is_builtin,
               'agent-mode-normal': agent.config?.agent_mode === 'quick-answer',
               'agent-mode-agent': agent.config?.agent_mode === 'smart-reasoning'
             }" role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(agent)" @keydown.space.self.prevent="handleCardClick(agent)" @click="handleCardClick(agent)">
 
-              <button type="button" class="agent-favorite-star absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md border-0 bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100"
+              <Button type="button" variant="ghost" size="icon-sm" class="agent-favorite-star absolute top-3 right-3 size-7 text-muted-foreground hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100"
                 :class="{ 'is-favorited !opacity-100 text-warning': isAgentFavorited(agent.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isAgentFavorited(agent.id)" @click.stop="toggleFavoriteAgent(agent.id, $event)">
-                <AppIcon :name="isAgentFavorited(agent.id) ? 'star-filled' : 'star'" :size="14" />
-              </button>
+                <AppIcon :name="isAgentFavorited(agent.id) ? 'star-filled' : 'star'" :size="14" class="size-3.5" />
+              </Button>
               <!-- 卡片头部 -->
               <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
                 <div class="card-header-left flex min-w-0 flex-1 items-center gap-2.5">
@@ -403,46 +379,37 @@
         <div v-else-if="spaceSelectionOrgId && sortedSpaceAgentsList.length > 0" class="agent-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <template v-for="(shared, index) in sortedSpaceAgentsList" :key="'shared-' + shared.share_id">
             <!-- 我共享的：当前用户共享进本空间的智能体，只在首条 is_mine 上挂标题 -->
-            <div v-if="shared.is_mine && index === 0" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              role="button" tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedByMe')" @click="toggleAgentSection('sharedByMe')"
-              @keydown.enter.prevent="toggleAgentSection('sharedByMe')"
-              @keydown.space.prevent="toggleAgentSection('sharedByMe')">
-              <AppIcon name="share" :size="14" />
+            <Button v-if="shared.is_mine && index === 0" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('sharedByMe')" @click="toggleAgentSection('sharedByMe')">
+              <AppIcon class="size-3.5" name="share" :size="14" />
               <span>{{ $t('agent.sections.sharedByMe') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceAgentSectionCounts.sharedByMe }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedByMe') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 可编辑：首次从 is_mine 进入共享 + editable -->
-            <div v-if="!shared.is_mine
+            <Button v-if="!shared.is_mine
               && isSharedAgentEditable(shared.permission)
-              && (index === 0 || sortedSpaceAgentsList[index - 1].is_mine)" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedEditable')" @click="toggleAgentSection('sharedEditable')"
-              @keydown.enter.prevent="toggleAgentSection('sharedEditable')"
-              @keydown.space.prevent="toggleAgentSection('sharedEditable')">
-              <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="edit-1" :size="12" class="agent-section-subicon -ml-1" />
+              && (index === 0 || sortedSpaceAgentsList[index - 1].is_mine)" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('sharedEditable')" @click="toggleAgentSection('sharedEditable')">
+              <AppIcon class="size-3.5" name="usergroup-add" :size="14" />
+              <AppIcon name="edit-1" :size="12" class="size-3 agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedEditable') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceAgentSectionCounts.sharedEditable }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 仅查看：首次从可编辑 / is_mine 进入 viewer -->
-            <div v-if="!shared.is_mine
+            <Button v-if="!shared.is_mine
               && !isSharedAgentEditable(shared.permission)
               && (index === 0
                 || sortedSpaceAgentsList[index - 1].is_mine
-                || isSharedAgentEditable(sortedSpaceAgentsList[index - 1].permission))" class="agent-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              role="button" tabindex="0" :aria-expanded="!isAgentSectionCollapsed('sharedReadonly')" @click="toggleAgentSection('sharedReadonly')"
-              @keydown.enter.prevent="toggleAgentSection('sharedReadonly')"
-              @keydown.space.prevent="toggleAgentSection('sharedReadonly')">
-              <AppIcon name="usergroup-add" :size="14" />
-              <AppIcon name="browse" :size="12" class="agent-section-subicon -ml-1" />
+                || isSharedAgentEditable(sortedSpaceAgentsList[index - 1].permission))" type="button" variant="ghost" class="agent-section-header col-span-full mt-2 h-auto justify-start gap-1.5 rounded-md px-0 py-1 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground dark:hover:bg-transparent" :aria-expanded="!isAgentSectionCollapsed('sharedReadonly')" @click="toggleAgentSection('sharedReadonly')">
+              <AppIcon class="size-3.5" name="usergroup-add" :size="14" />
+              <AppIcon name="browse" :size="12" class="size-3 agent-section-subicon -ml-1" />
               <span>{{ $t('agent.sections.sharedReadonly') }}</span>
               <span class="agent-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceAgentSectionCounts.sharedReadonly }}</span>
-              <AppIcon class="agent-section-toggle ml-0.5 opacity-60"
+              <AppIcon class="size-3.5 agent-section-toggle ml-0.5 opacity-60"
                 :name="isAgentSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <Card v-show="!isSpaceAgentCollapsed(shared)" class="agent-card shared-agent-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'agent-mode-normal': shared.agent?.config?.agent_mode === 'quick-answer',
               'agent-mode-agent': shared.agent?.config?.agent_mode === 'smart-reasoning'

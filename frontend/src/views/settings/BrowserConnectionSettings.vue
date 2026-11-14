@@ -1,5 +1,5 @@
 <template>
-  <div class="browser-settings">
+  <div class="gs-ui browser-settings">
     <div class="section-header">
       <h2>{{ t('localBrowser.settingsTitle') }}</h2>
       <p class="section-description">{{ t('localBrowser.settingsDescription') }}</p>
@@ -104,17 +104,17 @@
                 <div class="setup-help"><p>{{ t('localBrowser.pairHint') }}</p></div>
               </details>
             </div>
-            <button type="button" class="setup-action setup-main-action" :disabled="busy" @click="pair">
+            <Button type="button" variant="outline" size="sm" class="setup-action setup-main-action" :disabled="busy" @click="pair">
               {{ t(copied ? 'localBrowser.copyAgain' : 'localBrowser.copyPairing') }}
               <AppIcon name="file-copy" :size="13" />
-            </button>
+            </Button>
           </li>
         </ol>
 
         <div v-if="pairing" class="pairing-feedback" role="status">
           <AppIcon name="check-circle-filled" :size="16" />
           <span>{{ t(copyFallback ? 'localBrowser.manualCopy' : 'localBrowser.pairingReady') }}</span>
-          <input v-if="copyFallback" type="password" readonly :value="pairing"
+          <Input v-if="copyFallback" type="password" readonly :model-value="pairing" class="bg-background"
             :aria-label="t('localBrowser.copyPairing')" @focus="($event.target as HTMLInputElement).select()" />
         </div>
       </article>
@@ -161,6 +161,7 @@
 </template>
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import GsConfirm from '@/components/gs/GsConfirm.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
@@ -711,14 +712,6 @@ onBeforeUnmount(() => { alive = false; controller.abort(); clearTimeout(timer); 
 
   :deep(svg) {
     color: var(--td-success-color);
-  }
-
-  input {
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--td-component-border);
-    border-radius: var(--app-radius-sm);
-    background: var(--td-bg-color-container);
   }
 }
 

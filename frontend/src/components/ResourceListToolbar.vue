@@ -1,13 +1,14 @@
 <template>
   <div class="resource-toolbar gs-ui" :class="{ 'resource-toolbar-compact': hideScopes }">
     <div v-if="!hideScopes" class="scope-filters">
-      <div class="category-tabs" role="group" :aria-label="$t('listSpaceSidebar.all')">
-        <button v-for="item in scopes" :key="item.value" type="button"
-          :aria-pressed="modelValue === item.value" @click="$emit('update:modelValue', item.value)">
+      <ToggleGroup type="single" :model-value="modelValue" :aria-label="$t('listSpaceSidebar.all')" :spacing="0.5"
+        class="max-w-full flex-wrap rounded-lg bg-muted p-0.75" @update:model-value="onScopeChange">
+        <ToggleGroupItem v-for="item in scopes" :key="item.value" :value="item.value"
+          class="h-[26px] rounded-md px-3 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm">
           {{ item.label }}
-          <span v-if="item.count !== undefined" class="scope-count">{{ item.count }}</span>
-        </button>
-      </div>
+          <span v-if="item.count !== undefined" class="text-xs tabular-nums">{{ item.count }}</span>
+        </ToggleGroupItem>
+      </ToggleGroup>
       <div v-if="mode === 'resource' && spaceOptions.length" class="space-filter flex items-center gap-1">
         <GsSearchSelect :model-value="selectedSpace" :options="spaceOptions" class="h-8 min-w-0 flex-1"
           :placeholder="$t('listSpaceSidebar.spaces')" :aria-label="$t('listSpaceSidebar.spaces')"
@@ -36,6 +37,7 @@ import { XIcon } from '@lucide/vue'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import GsSearchSelect from '@/components/gs/GsSearchSelect.vue'
 import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const props = withDefaults(defineProps<{
   modelValue: string
@@ -50,7 +52,7 @@ const props = withDefaults(defineProps<{
   countJoined?: number
   countByOrg?: Record<string, number>
 }>(), { mode: 'resource', hideScopes: false, countByOrg: () => ({}) })
-defineEmits<{
+const emit = defineEmits<{
   'update:modelValue': [value: string]
   'update:query': [value: string]
 }>()
@@ -70,11 +72,14 @@ const selectedSpace = computed(() => scopes.value.some(s => s.value === props.mo
 const spaceOptions = computed(() => (orgStore.organizations || [])
   .filter(org => (props.countByOrg[org.id] ?? 0) > 0 || org.id === selectedSpace.value)
   .map(org => ({ label: org.name, value: org.id })))
+// Le ToggleGroup peut être vidé (clic sur le filtre actif) : on ignore la valeur vide.
+function onScopeChange(value: unknown) {
+  if (typeof value === 'string' && value) emit('update:modelValue', value)
+}
 onMounted(() => { if (!props.hideScopes) orgStore.fetchOrganizations() })
 </script>
 
 <style scoped lang="less">
-@import (reference) '@/components/css/artifact-filter-tabs.less';
 .resource-toolbar {
   flex-shrink: 0;
   display: flex;
@@ -92,12 +97,6 @@ onMounted(() => { if (!props.hideScopes) orgStore.fetchOrganizations() })
   gap: var(--app-space-3);
   min-width: 0;
 }
-// 与右侧 32px 的下拉框、搜索框同高：3px 内边距 × 2 + 26px 按钮
-.category-tabs {
-  .artifact-filter-tabs();
-  button { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; }
-}
-.scope-count { margin-left: 5px; font-size: var(--app-text-xs); font-variant-numeric: tabular-nums; }
 .space-filter { width: 180px; }
 .space-filter-icon-active { color: var(--td-brand-color); }
 .search-input { width: 260px; max-width: 100%; margin-left: auto; }

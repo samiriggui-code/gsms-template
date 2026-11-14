@@ -1,5 +1,5 @@
 <template>
-  <div class="tools-directory">
+  <div class="gs-ui tools-directory">
     <GsSearchInput v-if="tools.length > pageSize" v-model="query" :placeholder="t('mcpMetadata.searchTools')" />
     <Alert v-if="policyError" variant="destructive">
       <AlertDescription class="flex flex-wrap items-center justify-between gap-2">
@@ -25,28 +25,28 @@
           <div class="tool-heading">
             <span class="tool-name">{{ tool.name }}</span>
             <Popover :open="openTool === tool.name" @update:open="(visible: boolean) => setOpenTool(tool.name, visible)">
-<PopoverTrigger as-child><button
+<PopoverTrigger as-child><Button
                 type="button"
-                class="tool-details"
-                :class="{ 'is-open': openTool === tool.name }"
+                variant="link"
+                size="sm"
+                class="h-auto shrink-0 p-0 text-xs font-normal leading-relaxed text-muted-foreground no-underline hover:text-primary hover:no-underline focus-visible:text-primary"
+                :class="{ 'text-primary': openTool === tool.name }"
                 :aria-expanded="openTool === tool.name"
               >
                 {{ t('mcpMetadata.details') }}
-              </button></PopoverTrigger>
+              </Button></PopoverTrigger>
 <PopoverContent align="start" class="gs-ui w-[380px] max-w-[calc(100vw-24px)] overflow-hidden p-0 mcp-tool-detail-popup">
                 <div class="tool-detail" @click.stop>
-                  <div class="tool-detail__tabs" role="tablist">
-                    <button
-                      v-for="tab in detailTabs"
-                      :key="tab"
-                      type="button"
-                      class="tool-detail__tab"
-                      :class="{ 'is-active': schemaView === tab }"
-                      role="tab"
-                      :aria-selected="schemaView === tab"
-                      @click="schemaView = tab"
-                    >{{ t(detailTabLabel[tab]) }}</button>
-                  </div>
+                  <Tabs :model-value="schemaView" @update:model-value="(v) => { schemaView = v as typeof schemaView }">
+                    <TabsList class="mx-3 mt-2.5 h-auto gap-0.5 rounded-md bg-secondary p-0.5">
+                      <TabsTrigger
+                        v-for="tab in detailTabs"
+                        :key="tab"
+                        :value="tab"
+                        class="h-6 flex-none px-2.5 text-xs font-normal text-muted-foreground hover:text-foreground data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+                      >{{ t(detailTabLabel[tab]) }}</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
                   <div class="tool-detail__body">
                     <p v-if="schemaView === 'description' && tool.description" class="tool-detail__desc">{{ tool.description }}</p>
                     <p v-else-if="schemaView === 'description'" class="tool-detail__empty">{{ t('mcpMetadata.noDescription') }}</p>
@@ -99,6 +99,7 @@ import { Empty, EmptyDescription } from '@/components/ui/empty'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -211,20 +212,6 @@ onBeforeUnmount(() => { generation++; emit('busy', false) })
 .tool-cell { display: flex; justify-content: center; align-items: flex-start; padding-top: 2px; }
 .tool-heading { display: flex; min-width: 0; align-items: baseline; gap: 8px; }
 .tool-name { min-width: 0; font-size: var(--app-text-md); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
-.tool-details {
-  flex-shrink: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 1.7;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-}
-.tool-details:hover,
-.tool-details.is-open,
-.tool-details:focus-visible { color: var(--td-brand-color); }
 .tool-description {
   margin: 2px 0 0;
   font-size: var(--app-text-sm);
@@ -246,40 +233,6 @@ onBeforeUnmount(() => { generation++; emit('busy', false) })
   z-index: 3100 !important;
 }
 
-
-.tool-detail__tabs {
-  display: inline-flex;
-  gap: 2px;
-  margin: 10px 12px 0;
-  padding: 2px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-}
-
-.tool-detail__tab {
-  height: 24px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 24px;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-}
-
-.tool-detail__tab:hover {
-  color: var(--td-text-color-primary);
-}
-
-.tool-detail__tab.is-active {
-  color: var(--td-text-color-primary);
-  font-weight: 500;
-  background: var(--td-bg-color-container);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-}
 
 .tool-detail__body {
   padding: 10px 14px 14px;

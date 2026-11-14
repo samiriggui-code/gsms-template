@@ -35,10 +35,12 @@
                         <img class="header-icon-img" :src="getImgSrc('search.svg')" alt="">
                     </div>
                 </GsTooltip>
-                <button
+                <Button
                     ref="mobileDrawerCloseBtn"
                     type="button"
-                    class="sidebar-toggle"
+                    variant="ghost"
+                    size="icon-sm"
+                    class="sidebar-toggle text-muted-foreground"
                     :title="uiStore.platformMobile ? t('common.close') : t('menu.collapseSidebar')"
                     :aria-label="uiStore.platformMobile ? t('common.close') : t('menu.collapseSidebar')"
                     @click="uiStore.platformMobile ? uiStore.closeMobileSidebar() : uiStore.toggleSidebar()"
@@ -49,7 +51,7 @@
                         <line x1="4" y1="7.5" x2="4" y2="12.5" stroke="currentColor" stroke-width="1.5"
                             stroke-linecap="round" />
                     </svg>
-                </button>
+                </Button>
             </div>
         </div>
         <!-- 折叠时：展开按钮 -->
@@ -113,41 +115,22 @@
                         :label="assistantName" :active="assistantStore.visible" @click="assistantStore.toggle()" />
                 </GsTooltip>
             </div>
-            <div class="menu_box" :class="{ 'menu_box--sticky': item.children && !uiStore.sidebarCollapsed }"
-                v-for="(item, index) in topMenuItems" :key="index">
-                <GsTooltip :content="item.title" side="right" :disabled="!uiStore.sidebarCollapsed">
-                    <div @click="handleMenuClick(item.path)" @mouseenter="mouseenteMenu(item.path)"
-                        @mouseleave="mouseleaveMenu(item.path)" :data-guide="`nav-${item.path}`"
-                        :class="['menu_item', item.childrenPath && item.childrenPath == currentpath ? 'menu_item_c_active' : isMenuItemActive(item.path) ? 'menu_item_active' : '']">
-                        <div class="menu_item-box">
-                            <div class="menu_icon" :class="`menu_icon--${item.icon}`">
-                                <!-- Icône en masque CSS : elle prend la couleur du texte, donc celle du thème. -->
-                                <span class="icon icon--mask" aria-hidden="true"
-                                    :style="menuIconStyle(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'pilotage' ? pilotageIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"></span>
+            <!-- Pages métier de l'application bâtie sur GsKnora (config/appMenu.ts) : en haut. -->
+            <nav v-if="appMenuItems.length" class="menu_app" :aria-label="t('menu.appPages')">
+                <div class="menu_box" v-for="item in appMenuItems" :key="item.key">
+                    <GsTooltip :content="appMenuTitle(item)" side="right" :disabled="!uiStore.sidebarCollapsed">
+                        <router-link :to="item.to" :data-guide="`nav-app-${item.key}`"
+                            :class="['menu_item', isAppMenuActive(item) ? 'menu_item_active' : '']">
+                            <div class="menu_item-box">
+                                <div class="menu_icon">
+                                    <AppIcon :name="item.icon || 'layout-grid'" :size="16" />
+                                </div>
+                                <span v-if="!uiStore.sidebarCollapsed" class="menu_title" :title="appMenuTitle(item)">{{ appMenuTitle(item) }}</span>
                             </div>
-                            <template v-if="!uiStore.sidebarCollapsed">
-                                <span class="menu_title" :title="item.title">{{ item.title }}</span>
-                                <span v-if="item.path === 'organizations' && orgStore.totalPendingJoinRequestCount > 0"
-                                    class="menu-pending-badge"
-                                    :title="t('organization.settings.pendingJoinRequestsBadge')">{{
-                                        orgStore.totalPendingJoinRequestCount }}</span>
-                                <span v-if="item.path === 'toolbox' && toolboxPreview.length" class="menu-toolbox-stack"
-                                    :title="toolboxPreview.map((tool) => tool.key === 'browserconnection' && browserStackStatus
-                                        ? `${t(tool.title)} (${t(`localBrowser.${browserStackStatus}`)})` : t(tool.title)).join(' · ')">
-                                    <span v-for="tool in toolboxPreview" :key="tool.key" class="menu-toolbox-stack__item">
-                                        <template v-if="tool.key === 'browserconnection'">
-                                            <BrowserIcon width="12" height="12" />
-                                            <i v-if="browserStackStatus" class="menu-toolbox-stack__status"
-                                                :class="`is-${browserStackStatus}`" aria-hidden="true" />
-                                        </template>
-                                        <AppIcon v-else :name="tool.icon" :size="12" />
-                                    </span>
-                                </span>
-                            </template>
-                        </div>
-                    </div>
-                </GsTooltip>
-            </div>
+                        </router-link>
+                    </GsTooltip>
+                </div>
+            </nav>
 
             <!-- 历史会话：按来源筛选后统一按日期分组展示 -->
             <div class="submenu" v-if="!uiStore.sidebarCollapsed">
@@ -243,6 +226,44 @@
 
         <!-- 下半部分：用户菜单 -->
         <div class="menu_bottom">
+            <!-- Pages du moteur GsKnora : en bas, au-dessus du menu utilisateur ; le haut est laissé aux
+                 pages métier de l'application (config/appMenu.ts). -->
+            <nav class="menu_gsknora" :aria-label="t('menu.gsknoraPages')">
+                <div class="menu_box" v-for="(item, index) in topMenuItems" :key="index">
+                    <GsTooltip :content="item.title" side="right" :disabled="!uiStore.sidebarCollapsed">
+                        <div @click="handleMenuClick(item.path)" @mouseenter="mouseenteMenu(item.path)"
+                            @mouseleave="mouseleaveMenu(item.path)" :data-guide="`nav-${item.path}`"
+                            :class="['menu_item', item.childrenPath && item.childrenPath == currentpath ? 'menu_item_c_active' : isMenuItemActive(item.path) ? 'menu_item_active' : '']">
+                            <div class="menu_item-box">
+                                <div class="menu_icon" :class="`menu_icon--${item.icon}`">
+                                    <!-- Icône en masque CSS : elle prend la couleur du texte, donc celle du thème. -->
+                                    <span class="icon icon--mask" aria-hidden="true"
+                                        :style="menuIconStyle(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'pilotage' ? pilotageIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"></span>
+                                </div>
+                                <template v-if="!uiStore.sidebarCollapsed">
+                                    <span class="menu_title" :title="item.title">{{ item.title }}</span>
+                                    <span v-if="item.path === 'organizations' && orgStore.totalPendingJoinRequestCount > 0"
+                                        class="menu-pending-badge"
+                                        :title="t('organization.settings.pendingJoinRequestsBadge')">{{
+                                            orgStore.totalPendingJoinRequestCount }}</span>
+                                    <span v-if="item.path === 'toolbox' && toolboxPreview.length" class="menu-toolbox-stack"
+                                        :title="toolboxPreview.map((tool) => tool.key === 'browserconnection' && browserStackStatus
+                                            ? `${t(tool.title)} (${t(`localBrowser.${browserStackStatus}`)})` : t(tool.title)).join(' · ')">
+                                        <span v-for="tool in toolboxPreview" :key="tool.key" class="menu-toolbox-stack__item">
+                                            <template v-if="tool.key === 'browserconnection'">
+                                                <BrowserIcon width="12" height="12" />
+                                                <i v-if="browserStackStatus" class="menu-toolbox-stack__status"
+                                                    :class="`is-${browserStackStatus}`" aria-hidden="true" />
+                                            </template>
+                                            <AppIcon v-else :name="tool.icon" :size="12" />
+                                        </span>
+                                    </span>
+                                </template>
+                            </div>
+                        </div>
+                    </GsTooltip>
+                </div>
+            </nav>
             <UserMenu />
         </div>
 
@@ -306,6 +327,7 @@ import { useSessionActivityStore } from '@/stores/sessionActivity';
 import { useAuthStore } from '@/stores/auth';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
 import { TOOLBOX_ITEMS, canAccessToolboxSection } from '@/config/toolbox';
+import { APP_MENU_ITEMS, type AppMenuItem } from '@/config/appMenu';
 import { UNKNOWN_READINESS, toolboxSectionWorks } from '@/views/espace-ia/workspaceReadiness';
 import BrowserIcon from '@/components/icons/BrowserIcon.vue';
 import { useBrowserConnectionStore } from '@/stores/browserConnection';
@@ -364,7 +386,7 @@ const PLATFORM_LOGO: Record<string, string> = {
 
 const platformLogo = (p: string): string => (p ? PLATFORM_LOGO[p] || '' : '');
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const usemenuStore = useMenuStore();
 const sessionActivity = useSessionActivityStore();
 const { entries: sessionActivityEntries, unread: sessionUnread } = storeToRefs(sessionActivity);
@@ -384,7 +406,7 @@ const toolboxPreview = computed(() => TOOLBOX_ITEMS.filter((item) => canAccessTo
 const orgStore = useOrganizationStore();
 const uiStore = useUIStore();
 const mobileDrawerRoot = ref<HTMLElement | null>(null)
-const mobileDrawerCloseBtn = ref<HTMLButtonElement | null>(null)
+const mobileDrawerCloseBtn = ref<{ $el?: HTMLElement } | null>(null)
 const mobileDrawerOpen = computed(() => uiStore.platformMobile && !uiStore.sidebarCollapsed)
 
 const focusableDrawerSelector =
@@ -417,7 +439,7 @@ const handleMobileDrawerKeyDown = (event: KeyboardEvent) => {
 
 watch(mobileDrawerOpen, (open) => {
   if (open) {
-    nextTick(() => mobileDrawerCloseBtn.value?.focus())
+    nextTick(() => (mobileDrawerCloseBtn.value?.$el as HTMLElement | undefined)?.focus())
     document.addEventListener('keydown', handleMobileDrawerKeyDown)
     return
   }
@@ -587,6 +609,11 @@ const getIconActiveState = (itemPath: string) => {
 };
 
 // 分离上下两部分菜单（使用 visibleMenuArr 以便 lite 模式过滤 logout）
+// Pages métier de l'application bâtie sur GsKnora, en haut de la barre (vide dans GsKnora seul).
+const appMenuItems = APP_MENU_ITEMS
+const appMenuTitle = (item: AppMenuItem) => (te(item.title) ? t(item.title) : item.title)
+const isAppMenuActive = (item: AppMenuItem) => route.path === item.to || route.path.startsWith(`${item.to}/`)
+
 const TOP_MENU_PATHS = new Set(['creatChat', 'knowledge-bases', 'artifacts', 'agents', 'automations', 'pilotage', 'toolbox', 'organizations']);
 
 const topMenuItems = computed<MenuItem[]>(() => {

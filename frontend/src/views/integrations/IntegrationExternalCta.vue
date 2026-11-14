@@ -1,23 +1,26 @@
 <template>
-  <button
+  <Button
     type="button"
-    class="ext-cta gs-ui"
+    variant="outline"
+    size="sm"
+    class="gs-ui h-auto min-h-8 max-w-full whitespace-normal"
     :class="`ext-cta--${variant}`"
     :title="hint"
     @click="emit('click')"
   >
-    <span class="ext-cta__badge" aria-hidden="true">
+    <span class="inline-flex size-4 shrink-0 items-center justify-center text-[var(--integration-accent,var(--primary))]" aria-hidden="true">
       <slot name="icon" />
     </span>
-    <span class="ext-cta__label">{{ label }}</span>
-    <span class="ext-cta__arrow-wrap" aria-hidden="true">
-      <AppIcon name="jump" class="ext-cta__arrow" />
+    <span class="leading-normal [overflow-wrap:anywhere]">{{ label }}</span>
+    <span class="inline-flex size-4 shrink-0 items-center justify-center text-muted-foreground" aria-hidden="true">
+      <AppIcon name="jump" />
     </span>
-  </button>
+  </Button>
 </template>
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 withDefaults(
   defineProps<{
     label: string

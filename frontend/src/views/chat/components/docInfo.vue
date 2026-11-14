@@ -46,10 +46,10 @@
                     <div v-for="(chunk, cIdx) in group.chunks" :key="'chunk-' + cIdx" class="doc-chunk-item px-3 py-1.5">
                         <Popover>
                             <PopoverTrigger as-child>
-                                <button type="button" class="doc-chunk-text w-full cursor-pointer truncate rounded-md px-1 py-0.5 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+                                <Button variant="ghost" size="xs" class="doc-chunk-text block h-auto w-full truncate rounded-md px-1 py-0.5 text-left text-[13px] font-normal text-muted-foreground hover:bg-muted hover:text-foreground">
                                     <span class="doc-chunk-index mr-1 font-medium text-foreground">{{ $t('chat.chunkLabel', { index: cIdx + 1 }) }}</span>
                                     {{ truncateContent(chunk.content, 80) }}
-                                </button>
+                                </Button>
                             </PopoverTrigger>
                             <PopoverContent side="bottom" align="start" class="gs-ui refer-to-layer p-0">
                                 <ContentPopup :content="safeProcessContent(chunk.content)" :is-html="true" />
@@ -65,6 +65,7 @@
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { ChevronDown, ChevronRight, ExternalLink, FileText, Globe } from '@lucide/vue'
 import { Source, Sources, SourcesContent, SourcesTrigger } from '@/components/ai-elements/sources'
+import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, ref, reactive } from "vue";
 import { useRouter } from 'vue-router';

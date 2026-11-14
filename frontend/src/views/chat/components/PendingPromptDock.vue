@@ -7,23 +7,23 @@
         <span class="prompt-dock__title">{{ title }}</span>
         <div class="prompt-dock__tools" @click.stop>
           <div v-if="prompts.length > 1" class="prompt-dock__pager">
-            <button type="button" class="prompt-dock__btn" :disabled="index === 0"
+            <Button variant="ghost" size="icon-xs" class="text-muted-foreground hover:text-foreground disabled:opacity-35 [&_svg:not([class*='size-'])]:size-3.5" :disabled="index === 0"
               :aria-label="$t('agentStream.promptDock.previous')" @click="step(-1)">
               <AppIcon name="chevron-left" />
-            </button>
+            </Button>
             <span class="prompt-dock__count">
               {{ $t('agentStream.promptDock.pager', { current: index + 1, total: prompts.length }) }}
             </span>
-            <button type="button" class="prompt-dock__btn" :disabled="index === prompts.length - 1"
+            <Button variant="ghost" size="icon-xs" class="text-muted-foreground hover:text-foreground disabled:opacity-35 [&_svg:not([class*='size-'])]:size-3.5" :disabled="index === prompts.length - 1"
               :aria-label="$t('agentStream.promptDock.next')" @click="step(1)">
               <AppIcon name="chevron-right" />
-            </button>
+            </Button>
           </div>
-          <button type="button" class="prompt-dock__btn"
+          <Button variant="ghost" size="icon-xs" class="text-muted-foreground hover:text-foreground disabled:opacity-35 [&_svg:not([class*='size-'])]:size-3.5"
             :aria-label="collapsed ? $t('agentStream.promptDock.expand') : $t('agentStream.promptDock.collapse')"
             @click="collapsed ? expand() : (dock.collapsed.value = true)">
             <AppIcon :name="collapsed ? 'chevron-up' : 'remove'" />
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -48,6 +48,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePromptDock } from '@/composables/usePromptDock'
@@ -233,33 +234,6 @@ watch(() => prompts.value.map((p) => p.pending_id), (ids, previous = []) => {
   font-variant-numeric: tabular-nums;
   text-align: center;
   color: var(--td-text-color-secondary);
-}
-
-.prompt-dock__btn {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  font-size: var(--app-text-base, 14px);
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover:not(:disabled) {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-primary);
-  }
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
 }
 
 .prompt-dock__body {

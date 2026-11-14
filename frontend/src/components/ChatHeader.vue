@@ -6,10 +6,10 @@
       @submit.prevent="submitTitleEdit"
       @click.stop
     >
-      <input
+      <Input
         ref="titleInputRef"
         v-model="titleDraft"
-        class="chat-header__edit-input"
+        class="h-7 rounded-[5px] border-primary bg-background px-2 text-sm shadow-none ring-2 ring-primary/20 focus-visible:ring-2 focus-visible:ring-primary/20 disabled:opacity-70 md:text-sm"
         :maxlength="SESSION_TITLE_MAX_LENGTH"
         :disabled="busyAction === 'rename'"
         :placeholder="t('chatHeader.renamePlaceholder')"
@@ -44,37 +44,38 @@
     </span>
     <Popover v-if="!titleEditing" v-model:open="menuVisible" @update:open="onMenuVisibleChange">
       <PopoverTrigger as-child>
-        <button
-          type="button"
-          class="chat-header__menu-btn"
-          :class="{ 'is-loading': Boolean(busyAction) }"
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          class="size-6 flex-none rounded-[5px] text-muted-foreground hover:text-foreground disabled:opacity-45"
+          :class="{ 'cursor-wait': Boolean(busyAction) }"
           :disabled="!session || Boolean(busyAction)"
           :aria-label="t('chatHeader.moreActions')"
           @click.stop
         >
           <AppIcon v-if="busyAction" name="loading" size="14px" class="chat-header__menu-loading" />
           <AppIcon v-else name="ellipsis" size="16px" />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent side="bottom" align="start" :class="menuOverlayClass">
         <div class="card-menu" @click.stop>
           <template v-if="menuMode === 'menu'">
-            <button type="button" class="card-menu-item" @click="onMenuAction('rename')">
+            <Button variant="ghost" size="sm" class="h-8 w-full justify-start gap-2 rounded-sm px-2.5 text-sm font-normal" @click="onMenuAction('rename')">
               <AppIcon class="icon" name="edit-1" />
               <span>{{ t('menu.renameSession') }}</span>
-            </button>
-            <button type="button" class="card-menu-item" @click="enterGrantsMode">
+            </Button>
+            <Button variant="ghost" size="sm" class="h-8 w-full justify-start gap-2 rounded-sm px-2.5 text-sm font-normal" @click="enterGrantsMode">
               <AppIcon class="icon" name="lock-on" />
               <span>{{ t('chatHeader.grants.menu') }}</span>
-            </button>
-            <button type="button" class="card-menu-item" @click="onMenuAction('copyMarkdown')">
+            </Button>
+            <Button variant="ghost" size="sm" class="h-8 w-full justify-start gap-2 rounded-sm px-2.5 text-sm font-normal" @click="onMenuAction('copyMarkdown')">
               <AppIcon class="icon" name="file-copy" />
               <span>{{ t('chatHeader.copyMarkdown') }}</span>
-            </button>
-            <button type="button" class="card-menu-item danger" @click="enterConfirmMode('delete')">
+            </Button>
+            <Button variant="ghost" size="sm" class="h-8 w-full justify-start gap-2 rounded-sm px-2.5 text-sm font-normal text-destructive hover:text-destructive" @click="enterConfirmMode('delete')">
               <AppIcon class="icon" name="delete" />
               <span>{{ t('chatHeader.deleteSession') }}</span>
-            </button>
+            </Button>
           </template>
 
           <div v-else-if="menuMode === 'grants'" class="chat-header-confirm">
@@ -85,16 +86,16 @@
             <ul v-else class="chat-header-grants">
               <li v-for="grant in grants" :key="grant.id" class="chat-header-grants__item">
                 <span class="chat-header-grants__label" :title="grant.label">{{ grant.label }}</span>
-                <button type="button" class="chat-header-confirm__btn" :disabled="revokingId === grant.id"
+                <Button variant="outline" size="sm" class="min-w-[60px]" :disabled="revokingId === grant.id"
                   @click="revokeGrant(grant)">
                   {{ t('chatHeader.grants.revoke') }}
-                </button>
+                </Button>
               </li>
             </ul>
             <div class="chat-header-confirm__footer">
-              <button type="button" class="chat-header-confirm__btn" @click="backToMenu">
+              <Button variant="outline" size="sm" class="min-w-[60px]" @click="backToMenu">
                 {{ t('common.back') }}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -106,17 +107,18 @@
               {{ t('chatHeader.deleteConfirmBody') }}
             </div>
             <div class="chat-header-confirm__footer">
-              <button type="button" class="chat-header-confirm__btn" :disabled="Boolean(busyAction)" @click="backToMenu">
+              <Button variant="outline" size="sm" class="min-w-[60px]" :disabled="Boolean(busyAction)" @click="backToMenu">
                 {{ t('common.cancel') }}
-              </button>
-              <button
-                type="button"
-                class="chat-header-confirm__btn is-danger"
+              </Button>
+              <Button
+                variant="destructive"
+                size="sm"
+                class="min-w-[60px]"
                 :disabled="Boolean(busyAction)"
                 @click="submitDeleteSession()"
               >
                 {{ t('common.delete') }}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -127,6 +129,8 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from 'vue-sonner'
@@ -165,7 +169,7 @@ const menuVisible = ref(false)
 const menuMode = ref<MenuMode>('menu')
 const titleEditing = ref(false)
 const titleDraft = ref('')
-const titleInputRef = ref<HTMLInputElement | null>(null)
+const titleInputRef = ref<InstanceType<typeof Input> | null>(null)
 
 const displayTitle = computed(() => props.session?.title?.trim() || t('menu.newSession'))
 const automation = ref<{ id: string; name: string } | null>(null)
@@ -257,8 +261,10 @@ function startTitleEdit(): void {
   titleDraft.value = props.session.title || ''
   titleEditing.value = true
   nextTick(() => {
-    titleInputRef.value?.focus()
-    titleInputRef.value?.select()
+    // Input shadcn : l'élément <input> est la racine du composant.
+    const input = titleInputRef.value?.$el as HTMLInputElement | undefined
+    input?.focus()
+    input?.select()
   })
 }
 
@@ -366,25 +372,6 @@ async function submitDeleteSession(): Promise<void> {
   max-width: 100%;
 }
 
-.chat-header__edit-input {
-  width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid var(--td-brand-color);
-  border-radius: 5px;
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container);
-  font-size: var(--app-text-base);
-  line-height: 26px;
-  outline: none;
-  box-sizing: border-box;
-  box-shadow: 0 0 0 2px var(--td-brand-color-light);
-
-  &:disabled {
-    opacity: 0.7;
-  }
-}
-
 .chat-header__title {
   display: inline-flex;
   align-items: center;
@@ -439,40 +426,6 @@ async function submitDeleteSession(): Promise<void> {
 .chat-header__pin {
   flex: 0 0 auto;
   color: var(--td-text-color-placeholder);
-}
-
-.chat-header__menu-btn {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  color: var(--td-text-color-placeholder);
-  background: transparent;
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover:not(:disabled) {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &:active:not(:disabled) {
-    background: var(--td-bg-color-container-active);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-
-  &.is-loading {
-    cursor: wait;
-  }
 }
 
 .chat-header__menu-loading {
@@ -542,38 +495,4 @@ async function submitDeleteSession(): Promise<void> {
   gap: 8px;
   margin-top: 2px;
 }
-
-.chat-header-confirm__btn {
-  min-width: 60px;
-  height: 30px;
-  padding: 0 12px;
-  border: 0.5px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container);
-  font-size: var(--app-text-base);
-  line-height: 28px;
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
-
-  &:hover:not(:disabled) {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
-
-  &.is-danger {
-    border-color: transparent;
-    color: #fff;
-    background: var(--td-error-color-6);
-
-    &:hover:not(:disabled) {
-      background: var(--td-error-color-5);
-    }
-  }
-}
-
 </style>

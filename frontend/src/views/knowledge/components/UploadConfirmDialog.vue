@@ -1,13 +1,18 @@
 <template>
-  <Teleport to="body">
-    <Transition name="modal">
-      <div v-if="dialogVisible" class="gs-ui upload-confirm-overlay">
-        <div class="upload-confirm-modal" role="dialog" :aria-label="dialogTitle">
-          <button class="close-btn" type="button" :aria-label="t('general.close')" @click="handleCancel">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </button>
+  <!-- Fenêtre shadcn : un clic hors de la fenêtre ne la ferme pas (comme avant) ; Échap et la croix annulent. -->
+  <Dialog :open="dialogVisible" @update:open="(open: boolean) => { if (!open) handleCancel() }">
+    <DialogContent
+      class="gs-ui upload-confirm-modal gap-0 p-0"
+      :show-close-button="false"
+      :mobile-sheet="false"
+      :aria-describedby="undefined"
+      @interact-outside="(event: Event) => event.preventDefault()"
+    >
+          <DialogTitle class="sr-only">{{ dialogTitle }}</DialogTitle>
+          <Button variant="secondary" size="icon" class="absolute top-5 right-5 z-10 text-muted-foreground hover:text-foreground"
+            type="button" :aria-label="t('general.close')" @click="handleCancel">
+            <XIcon class="size-5" />
+          </Button>
 
           <div class="upload-confirm-container">
             <aside class="files-panel">
@@ -30,17 +35,18 @@
                 <div v-if="mode === 'file'" class="destination-row">
                   <Popover v-model:open="destinationPickerVisible">
                     <PopoverTrigger as-child>
-                      <button
+                      <Button
                         type="button"
-                        class="destination-crumb"
+                        variant="link"
+                        class="destination-crumb group h-auto max-w-full min-w-0 gap-1 p-0 has-[>svg]:p-0 text-xs leading-[18px] font-normal text-muted-foreground hover:text-primary hover:no-underline"
                         :title="destinationFullLabel"
                         :aria-label="t('uploadConfirm.destinationChange')"
                         :aria-expanded="destinationPickerVisible"
                       >
-                        <span class="destination-crumb__label">{{ t('uploadConfirm.destinationLabel') }}</span>
-                        <span class="destination-crumb__path">{{ destinationBreadcrumb }}</span>
-                        <AppIcon name="chevron-down" class="destination-crumb__caret" />
-                      </button>
+                        <span class="shrink-0">{{ t('uploadConfirm.destinationLabel') }}</span>
+                        <span class="min-w-0 truncate font-medium text-foreground group-hover:text-primary">{{ destinationBreadcrumb }}</span>
+                        <AppIcon name="chevron-down" class="size-3 shrink-0 text-muted-foreground group-hover:text-primary" />
+                      </Button>
                     </PopoverTrigger>
                     <PopoverContent align="start" class="upload-destination-popup w-auto">
                       <div class="card-menu" @click.stop>
@@ -79,14 +85,16 @@
                       <span class="file-name" :title="url">{{ url }}</span>
                       <span class="file-size">{{ t('uploadConfirm.urlItemLabel') }}</span>
                     </div>
-                    <button
+                    <Button
                       type="button"
-                      class="file-remove"
+                      variant="ghost"
+                      size="icon-xs"
+                      class="file-remove size-[22px] rounded-sm text-muted-foreground hover:text-foreground"
                       :aria-label="t('common.remove')"
                       @click="removeUrl(index)"
                     >
                       <AppIcon name="close" />
-                    </button>
+                    </Button>
                   </li>
                   <li v-for="(file, index) in localFiles" :key="`${file.name}-${index}`" class="file-item">
                     <span class="file-icon-wrap">
@@ -102,14 +110,16 @@
                         {{ formatFileSize(file.size) }}
                       </span>
                     </div>
-                    <button
+                    <Button
                       type="button"
-                      class="file-remove"
+                      variant="ghost"
+                      size="icon-xs"
+                      class="file-remove size-[22px] rounded-sm text-muted-foreground hover:text-foreground"
                       :aria-label="t('common.remove')"
                       @click="removeFile(index)"
                     >
                       <AppIcon name="close" />
-                    </button>
+                    </Button>
                   </li>
                 </ul>
                 <div v-else-if="mode === 'file'" class="files-empty">{{ t('uploadConfirm.noItems') }}</div>
@@ -121,15 +131,17 @@
                 <h2 class="settings-sidebar-title">{{ t('uploadConfirm.parseConfig') }}</h2>
               </div>
               <nav class="settings-nav" :aria-label="t('uploadConfirm.configNav')">
-                <button
+                <Button
                   v-for="item in navItems"
                   :key="item.key"
                   type="button"
-                  class="nav-item"
+                  variant="ghost"
+                  class="nav-item h-auto justify-start gap-0 px-2.5 py-[9px] has-[>svg]:px-2.5 text-left text-sm font-normal whitespace-normal"
                   :class="{
-                    active: activeSection === item.key,
+                    'active bg-secondary text-primary hover:bg-secondary hover:text-primary': activeSection === item.key,
                     'nav-item--issue': item.issue,
                   }"
+                  :aria-current="activeSection === item.key ? 'true' : undefined"
                   @click="activeSection = item.key"
                 >
                   <AppIcon :name="item.icon" class="nav-icon" />
@@ -146,7 +158,7 @@
                     >{{ item.status }}</span>
                   </span>
                   <span v-if="item.issue" class="nav-dot" aria-hidden="true" />
-                </button>
+                </Button>
               </nav>
             </aside>
 
@@ -239,15 +251,16 @@
                         </div>
                       </div>
 
-                      <button
+                      <Button
                         type="button"
-                        class="more-options-toggle"
+                        variant="link"
+                        class="more-options-toggle mt-1 h-auto gap-1.5 px-0 py-1.5 has-[>svg]:px-0 text-[13px] font-normal hover:no-underline"
                         :aria-expanded="chunkingMoreOpen"
                         @click="chunkingMoreOpen = !chunkingMoreOpen"
                       >
                         <AppIcon name="chevron-down" :class="{ 'is-open': chunkingMoreOpen }" />
                         <span>{{ t('uploadConfirm.moreOptions') }}</span>
-                      </button>
+                      </Button>
 
                       <div v-if="chunkingMoreOpen" class="settings-group settings-group--more">
                         <div class="setting-row setting-row--separators">
@@ -587,10 +600,8 @@
               </footer>
             </div>
           </div>
-        </div>
-      </div>
-    </Transition>
-  </Teleport>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <script setup lang="ts">
@@ -627,6 +638,7 @@ import type {
 } from '@/stores/uploadConfirm'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import GsMultiSelect from '@/components/gs/GsMultiSelect.vue'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -1744,19 +1756,7 @@ const handleConfirm = () => {
   color: var(--td-text-color-placeholder);
 }
 
-.upload-confirm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px);
-}
-
 .upload-confirm-modal {
-  position: relative;
   display: flex;
   flex-direction: column;
   width: 92vw;
@@ -1765,29 +1765,6 @@ const handleConfirm = () => {
   max-height: 750px;
   overflow: hidden;
   border-radius: var(--app-radius-xl);
-  background: var(--td-bg-color-container);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
-}
-
-.close-btn {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-  }
 }
 
 .upload-confirm-container {
@@ -1868,51 +1845,6 @@ const handleConfirm = () => {
 .destination-row {
   flex-shrink: 0;
   padding: 0;
-}
-
-.destination-crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-sm);
-  line-height: 18px;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-brand-color);
-
-    .destination-crumb__path,
-    .destination-crumb__caret {
-      color: var(--td-brand-color);
-    }
-  }
-}
-
-.destination-crumb__label {
-  flex-shrink: 0;
-}
-
-.destination-crumb__path {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--td-text-color-primary);
-  font-weight: 500;
-}
-
-.destination-crumb__caret {
-  flex-shrink: 0;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
 }
 
 .files-list-wrap {
@@ -2005,29 +1937,12 @@ const handleConfirm = () => {
 }
 
 .file-remove {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: opacity var(--app-motion-fast) ease, color var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease;
   opacity: 0.45;
+  transition: opacity var(--app-motion-fast) ease, color var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease;
 
   .file-item:hover &,
   &:focus-visible {
     opacity: 1;
-  }
-
-  &:hover {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-component);
   }
 }
 
@@ -2118,42 +2033,21 @@ const handleConfirm = () => {
 }
 
 .nav-item {
-  display: flex;
   align-items: flex-start;
   width: 100%;
   margin-bottom: 2px;
-  padding: 9px 10px;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  font-size: var(--app-text-base);
-  color: var(--td-text-color-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: all var(--app-motion-base) ease;
   user-select: none;
 
-  &:hover {
-    background-color: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-primary);
+  &.active .nav-label {
+    color: var(--primary);
   }
 
-  &.active {
-    background-color: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-    font-weight: 500;
-
-    .nav-label {
-      color: var(--td-brand-color);
-    }
-
-    .nav-status {
-      color: var(--td-text-color-secondary);
-    }
+  &.active .nav-status {
+    color: var(--muted-foreground);
   }
 
   &--issue .nav-label {
-    color: var(--td-error-color);
+    color: var(--destructive);
   }
 }
 
@@ -2415,24 +2309,11 @@ const handleConfirm = () => {
   }
 }
 
-.more-options-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 6px 0;
-  border: none;
-  background: transparent;
-  color: var(--td-brand-color);
-  font-size: var(--app-text-md);
-  cursor: pointer;
+.more-options-toggle svg {
+  transition: transform 0.18s ease;
 
-  svg {
-    transition: transform 0.18s ease;
-
-    &.is-open {
-      transform: rotate(180deg);
-    }
+  &.is-open {
+    transform: rotate(180deg);
   }
 }
 
@@ -2500,15 +2381,6 @@ const handleConfirm = () => {
   }
 }
 
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity var(--app-motion-base) ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
 </style>
 
 <style lang="less">

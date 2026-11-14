@@ -8,7 +8,7 @@ import vue from '@vitejs/plugin-vue'
 import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createI18n } from 'vue-i18n'
-import zh from '../../../i18n/locales/zh-CN'
+import fr from '../../../i18n/locales/fr-FR'
 let server: ViteDevServer
 let Card: Component
 before(async () => {
@@ -24,26 +24,26 @@ before(async () => {
 })
 after(async () => { await server?.close() })
 async function render(props: Record<string, unknown>) {
-  const app = createSSRApp({ render: () => h(Card, { toolLabel: () => '搜索网页', ...props }) })
-  app.use(createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zh } }))
+  const app = createSSRApp({ render: () => h(Card, { toolLabel: () => 'Recherche web', ...props }) })
+  app.use(createI18n({ legacy: false, locale: 'fr-FR', messages: { 'fr-FR': fr } }))
   return renderToString(app)
 }
 test('child rows expose a readable task name and current tool without a top summary', async () => {
-  const html = await render({ task: { id: 'private-id', name: 'review', displayName: '审核任务',
+  const html = await render({ task: { id: 'private-id', name: 'review', displayName: 'Tâche de relecture',
     sessionId: 's', runId: 'r', status: 'running', progress: { tool_name: 'web_search' } } })
-  assert.match(html, /审核任务/)
-  assert.match(html, /正在使用工具 · 搜索网页/)
+  assert.match(html, /Tâche de relecture/)
+  assert.match(html, /Utilisation d(?:'|&#39;)un outil · Recherche web/)
   assert.doesNotMatch(html, /collaboration-summary|private-id|<details/)
 })
 test('completed child rows hide obsolete running tool progress', async () => {
-  const html = await render({ task: { id: 'a', displayName: '检索', sessionId: 's', status: 'succeeded', progress: { tool_name: 'web_search' } } })
-  assert.match(html, /已完成/)
-  assert.doesNotMatch(html, /正在使用工具/)
+  const html = await render({ task: { id: 'a', displayName: 'Recherche', sessionId: 's', status: 'succeeded', progress: { tool_name: 'web_search' } } })
+  assert.match(html, /Terminé/)
+  assert.doesNotMatch(html, /Utilisation d(?:'|&#39;)un outil/)
 })
 
 test('only a running child animates its icon, and a sealed parent pauses it', async () => {
   for (const status of ['running', 'queued', 'waiting', 'succeeded', 'failed', 'cancelled', 'interrupted']) {
-    const html = await render({ task: { id: 'a', displayName: '检索', sessionId: 's', status } })
+    const html = await render({ task: { id: 'a', displayName: 'Recherche', sessionId: 's', status } })
     const icon = html.match(/<svg[^>]*data-icon="agent"[^>]*>/)?.[0]
     assert.ok(icon)
     assert.equal(icon.includes('is-active'), status === 'running')
@@ -52,7 +52,7 @@ test('only a running child animates its icon, and a sealed parent pauses it', as
     assert.doesNotMatch(disclosure, /is-active/)
   }
   const sealed = await render({
-    task: { id: 'a', displayName: '检索', sessionId: 's', status: 'running' }, motionPaused: true,
+    task: { id: 'a', displayName: 'Recherche', sessionId: 's', status: 'running' }, motionPaused: true,
   })
   assert.doesNotMatch(sealed, /is-active/)
 })

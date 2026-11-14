@@ -8,10 +8,10 @@
           <div class="eia-template__titles">
             <h4 class="eia-template__name">{{ item.draft.name }}</h4>
             <span class="eia-template__tags">
-              <span class="eia-tag">{{ t(`espaceIa.automations.templates.${item.template.id}.tag`) }}</span>
-              <span class="eia-tag eia-tag--ro">
+              <Badge variant="secondary" class="font-normal">{{ t(`espaceIa.automations.templates.${item.template.id}.tag`) }}</Badge>
+              <Badge variant="info" class="font-normal">
                 <AppIcon name="lock-on" :size="12" aria-hidden="true" />{{ t('espaceIa.automations.readOnly') }}
-              </span>
+              </Badge>
             </span>
           </div>
         </div>
@@ -21,10 +21,10 @@
           <AppIcon name="error-circle" :size="14" aria-hidden="true" />
           <span>
             {{ t('espaceIa.automations.missingNeeds', { needs: item.missing }) }}
-            <button v-for="need in item.availability.missing.filter(canSetup)" :key="need" type="button" class="eia-template__setup"
-              @click="openSetup(need)">
+            <Button v-for="need in item.availability.missing.filter(canSetup)" :key="need" type="button" variant="link"
+              class="ml-1 inline h-auto p-0 align-baseline text-[length:inherit] font-normal underline" @click="openSetup(need)">
               {{ t(`espaceIa.setupLinks.${SETUP_BY_NEED[need]}`) }}
-            </button>
+            </Button>
           </span>
         </div>
         <p v-else-if="item.limited" class="eia-template__hint" role="note">
@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
 import AppIcon from '@/components/gs/AppIcon.vue'
 /** Modèles d'automatisations (automationTemplates.ts) : préremplissent l'éditeur. */
 import { computed } from 'vue'
@@ -134,20 +135,6 @@ const cards = computed(() => AUTOMATION_TEMPLATES.map((template) => {
 
 .eia-template__tags { display: flex; flex-wrap: wrap; gap: 4px; }
 
-.eia-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border-radius: var(--app-radius-pill);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xs);
-  line-height: 16px;
-
-  &--ro { background: color-mix(in srgb, var(--td-brand-color) 12%, transparent); color: var(--td-text-color-primary); }
-}
-
 .eia-template__desc,
 .eia-template__meta,
 .eia-template__warn,
@@ -172,19 +159,6 @@ const cards = computed(() => AUTOMATION_TEMPLATES.map((template) => {
 
 .eia-template__warn { color: var(--td-warning-color); }
 
-.eia-template__setup {
-  display: inline;
-  margin-left: 4px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--td-brand-color);
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; }
-}
 .eia-template__hint { color: var(--td-text-color-secondary); }
 
 .eia-template__use { align-self: flex-start; min-height: 32px; margin-top: 4px; }

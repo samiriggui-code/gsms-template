@@ -201,13 +201,13 @@
                         <span v-if="getSandboxDiffStat(event)?.added" class="diff-add">+{{ getSandboxDiffStat(event)?.added }}</span>
                         <span v-if="getSandboxDiffStat(event)?.removed" class="diff-del">-{{ getSandboxDiffStat(event)?.removed }}</span>
                       </span>
-                      <button v-if="event.reasoning" type="button" class="action-reasoning-toggle"
-                        :class="{ 'is-open': isEventExpanded(event.reasoning.id) }"
+                      <Button v-if="event.reasoning" variant="ghost" size="icon-xs" class="-ml-1.5 size-5 shrink-0 rounded-sm text-[var(--agent-step-icon-color)] opacity-60 [&_svg:not([class*='size-'])]:size-3.5 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+                        :class="{ 'bg-accent opacity-100': isEventExpanded(event.reasoning.id) }"
                         :title="t('agent.viewReasoning')" :aria-label="t('agent.viewReasoning')"
                         :aria-expanded="isEventExpanded(event.reasoning.id)"
                         @click.stop="toggleEvent(event.reasoning.id)" @keydown.enter.stop @keydown.space.stop>
                         <ChatTimelineIcon name="lightbulb" width="14" height="14" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
 
@@ -594,13 +594,13 @@
                       <span v-if="getSandboxDiffStat(event)?.added" class="diff-add">+{{ getSandboxDiffStat(event)?.added }}</span>
                       <span v-if="getSandboxDiffStat(event)?.removed" class="diff-del">-{{ getSandboxDiffStat(event)?.removed }}</span>
                     </span>
-                    <button v-if="event.reasoning" type="button" class="action-reasoning-toggle"
-                      :class="{ 'is-open': isEventExpanded(event.reasoning.id) }"
+                    <Button v-if="event.reasoning" variant="ghost" size="icon-xs" class="-ml-1.5 size-5 shrink-0 rounded-sm text-[var(--agent-step-icon-color)] opacity-60 [&_svg:not([class*='size-'])]:size-3.5 transition-opacity hover:opacity-100 focus-visible:opacity-100"
+                      :class="{ 'bg-accent opacity-100': isEventExpanded(event.reasoning.id) }"
                       :title="t('agent.viewReasoning')" :aria-label="t('agent.viewReasoning')"
                       :aria-expanded="isEventExpanded(event.reasoning.id)"
                       @click.stop="toggleEvent(event.reasoning.id)" @keydown.enter.stop @keydown.space.stop>
                       <ChatTimelineIcon name="lightbulb" width="14" height="14" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
@@ -3945,31 +3945,6 @@ const handleAddToKnowledge = (answerEvent: any) => {
 
   .diff-del {
     color: var(--destructive);
-  }
-}
-
-.action-reasoning-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-left: -6px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--agent-step-icon-color);
-  cursor: pointer;
-  opacity: 0.6;
-  transition: opacity var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease;
-
-  &:hover,
-  &:focus-visible,
-  &.is-open {
-    opacity: 1;
-    background: var(--accent);
   }
 }
 

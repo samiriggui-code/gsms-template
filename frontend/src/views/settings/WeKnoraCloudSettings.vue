@@ -1,5 +1,5 @@
 <template>
-  <div class="weknoracloud-settings">
+  <div class="gs-ui weknoracloud-settings">
     <div class="section-header">
       <h2>{{ $t('settings.weknoraCloud.title') }}</h2>
       <p class="section-description">

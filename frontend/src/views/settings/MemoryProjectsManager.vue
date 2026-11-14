@@ -1,5 +1,5 @@
 <template>
-  <div class="projects-manager">
+  <div class="gs-ui projects-manager">
     <div class="channels-header">
       <span class="channels-title">{{ t('memoryLayer2.projectsTitle') }}</span>
       <span class="channels-count">{{ projects.length }}</span>

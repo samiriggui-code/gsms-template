@@ -7,7 +7,7 @@ import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createI18n } from 'vue-i18n'
 import en from '../../../i18n/locales/en-US'
-import zh from '../../../i18n/locales/zh-CN'
+import fr from '../../../i18n/locales/fr-FR'
 
 const REAL_COMPONENTS = [
   'ToolResultRenderer.vue',
@@ -42,7 +42,7 @@ after(async () => { await server?.close() })
 
 async function render(props: Record<string, unknown>, locale = 'en-US') {
   const app = createSSRApp({ render: () => h(Renderer, props) })
-  app.use(createI18n({ legacy: false, locale, messages: { 'en-US': en, 'zh-CN': zh } }))
+  app.use(createI18n({ legacy: false, locale, messages: { 'en-US': en, 'fr-FR': fr } }))
   app.component('t-icon', { render: () => h('span') })
   return renderToString(app)
 }
@@ -80,12 +80,12 @@ test('run_operation renders projected fields and keeps failures out of the raw d
     success: true,
     output: JSON.stringify({
       operation: 'knowledge.list',
-      result: { data: [{ title: '员工手册', parse_status: 'failed' }], truncated: true },
+      result: { data: [{ title: 'Manuel des salariés', parse_status: 'failed' }], truncated: true },
     }),
   })
   assert.match(html, /knowledge\.list/)
   assert.match(html, /title="knowledge\.list"[^>]*>List knowledge</)
-  assert.match(html, /员工手册/)
+  assert.match(html, /Manuel des salariés/)
   assert.match(html, /parse_status/)
   assert.match(html, /failed/)
   assert.match(html, /Result truncated/)
@@ -98,11 +98,11 @@ test('run_operation renders projected fields and keeps failures out of the raw d
 })
 
 test('operation results show localized names and retain IDs as tooltips', async () => {
-  for (const [operation, label] of [['model.list', '获取模型列表'], ['agent.list', '获取智能体列表'], ['future.unknown', 'future.unknown']]) {
+  for (const [operation, label] of [['model.list', 'Lister les modèles'], ['agent.list', 'Lister les agents'], ['future.unknown', 'future.unknown']]) {
     const html = await render({
       displayType: 'run_operation', success: true,
       output: JSON.stringify({ operation, result: { data: [] } }),
-    }, 'zh-CN')
+    }, 'fr-FR')
     assert.ok(html.includes(`title="${operation}"`), html)
     assert.ok(html.includes(`>${label}</span>`), html)
   }
@@ -114,12 +114,12 @@ test('product docs render pages, sections, and markdown instead of raw JSON', as
     success: true,
     output: JSON.stringify({
       results: [{
-        path: '03-features/14-wiki', anchor: 'setup', section: '安装',
+        path: '03-features/14-wiki', anchor: 'setup', section: 'Installation',
         url: 'javascript:alert(1)', snippet: '<script>alert(1)</script>',
       }],
     }),
   })
-  assert.match(search, /安装/)
+  assert.match(search, /Installation/)
   assert.match(search, /03-features\/14-wiki#setup/)
   assert.match(search, /&lt;script&gt;/)
   assert.doesNotMatch(search, /javascript:|fallback-output|<script>/)
@@ -130,15 +130,15 @@ test('product docs render pages, sections, and markdown instead of raw JSON', as
     output: JSON.stringify({
       title: 'Wiki',
       path: '03-features/14-wiki',
-      section: '安装',
+      section: 'Installation',
       url: 'https://docs.example/wiki#setup',
-      content: '# 安装\n\n先准备 [环境](https://docs.example/env)。',
-      outline: [{ anchor: 'setup', heading: '安装', level: 2 }],
+      content: '# Installation\n\nPréparez d’abord [l’environnement](https://docs.example/env).',
+      outline: [{ anchor: 'setup', heading: 'Installation', level: 2 }],
       truncated: true,
     }),
   })
   assert.match(read, /<h1 class="doc-h doc-h-1"/)
-  assert.match(read, /安装/)
+  assert.match(read, /Installation/)
   assert.match(read, /href="https:\/\/docs\.example\/env"/)
   assert.match(read, /href="https:\/\/docs\.example\/wiki#setup"/)
   assert.match(read, /Open in docs/)

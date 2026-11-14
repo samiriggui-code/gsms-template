@@ -1,5 +1,5 @@
 <template>
-  <div class="kb-list-container flex h-full min-h-0 min-w-0 flex-1">
+  <div class="kb-list-container gs-ui flex h-full min-h-0 min-w-0 flex-1">
     <div class="kb-list-content flex h-full min-h-0 min-w-0 flex-1 flex-col px-7 pt-5 max-[720px]:overflow-x-hidden max-[720px]:overflow-y-auto max-[720px]:px-4 max-[720px]:pt-4">
       <header class="mb-4 flex shrink-0 flex-col gap-1" style="--wails-draggable: drag">
         <div class="flex flex-wrap items-center gap-3" style="--wails-draggable: drag">
@@ -60,88 +60,75 @@
           v-if="(spaceSelection === 'all' || spaceSelection === 'favorites' || spaceSelection === 'recents') && filteredKnowledgeBases.length > 0"
           class="kb-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <!-- 置顶分组标题 -->
-          <div
+          <Button type="button" variant="ghost"
             v-if="filteredKnowledgeBases[0] && filteredKnowledgeBases[0].isMine && filteredKnowledgeBases[0].is_pinned"
-            class="kb-section-header kb-section-header-pinned col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button" tabindex="0"
-            :aria-expanded="!isKbSectionCollapsed('pinned')" @click="toggleKbSection('pinned')"
-            @keydown.enter.prevent="toggleKbSection('pinned')"
-            @keydown.space.prevent="toggleKbSection('pinned')">
+            class="kb-section-header kb-section-header-pinned col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5"
+            :aria-expanded="!isKbSectionCollapsed('pinned')" @click="toggleKbSection('pinned')">
             <AppIcon name="pin-filled" :size="14" />
             <span>{{ $t('knowledgeList.sections.pinned') }}</span>
             <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredKbSectionCounts.pinned }}</span>
             <AppIcon class="kb-section-toggle ml-0.5 opacity-60" :name="isKbSectionCollapsed('pinned') ? 'chevron-right' : 'chevron-down'"
               :size="14" />
-          </div>
+          </Button>
           <!-- 全部：我的知识库 + 共享给我的知识库。
                「已置顶」分组由顶部 header 接管。其余分段（我创建 / 本空间 ·
                仅查看 / 共享给我）各自打自己的标题；原本的「其他」过渡标题
                在 per-user 置顶模型下已无意义，删除以免和具体子段标题叠加。 -->
           <template v-for="(kb, index) in filteredKnowledgeBases" :key="kb.id">
             <!-- Lite 无需区分创建者；其他版本在第一张非置顶的我创建卡片前显示分组。 -->
-            <div v-if="!authStore.isLiteMode && kb.isMine
+            <Button type="button" variant="ghost" v-if="!authStore.isLiteMode && kb.isMine
               && isMyKb(kb as KB)
               && !kb.is_pinned
               && (index === 0
-                || (filteredKnowledgeBases[index - 1] as any).is_pinned)" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isKbSectionCollapsed('mine')" @click="toggleKbSection('mine')"
-              @keydown.enter.prevent="toggleKbSection('mine')"
-              @keydown.space.prevent="toggleKbSection('mine')">
+                || (filteredKnowledgeBases[index - 1] as any).is_pinned)" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('mine')" @click="toggleKbSection('mine')">
               <AppIcon name="user" :size="14" />
               <span>{{ $t('knowledgeList.sections.mine') }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredKbSectionCounts.mine }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60" :name="isKbSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'"
                 :size="14" />
-            </div>
+            </Button>
             <!-- 本空间 · 仅查看：本空间里同事创建、对当前 contributor 不可编辑。
                  当前卡片必须是非置顶（否则归在「已置顶」），且前一张要么
                  不存在、要么是「共享给我」、要么是我创建、要么是置顶卡片
                  （置顶→非置顶的过渡同样要打这个标题）。 -->
-            <div v-if="kb.isMine
+            <Button type="button" variant="ghost" v-if="kb.isMine
               && !isMyKb(kb as KB)
               && !kb.is_pinned
               && (index === 0
                 || !filteredKnowledgeBases[index - 1].isMine
                 || isMyKb(filteredKnowledgeBases[index - 1] as KB)
-                || (filteredKnowledgeBases[index - 1] as any).is_pinned)" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isKbSectionCollapsed('tenantOthers')" @click="toggleKbSection('tenantOthers')"
-              @keydown.enter.prevent="toggleKbSection('tenantOthers')"
-              @keydown.space.prevent="toggleKbSection('tenantOthers')">
+                || (filteredKnowledgeBases[index - 1] as any).is_pinned)" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('tenantOthers')" @click="toggleKbSection('tenantOthers')">
               <AppIcon :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredKbSectionCounts.tenantOthers }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60"
                 :name="isKbSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 可编辑：从「我的（含同事）」首次过渡到共享 + 可编辑 -->
-            <div v-if="!kb.isMine
+            <Button type="button" variant="ghost" v-if="!kb.isMine
               && isSharedKbEditable((kb as any).permission)
-              && (index === 0 || filteredKnowledgeBases[index - 1].isMine)" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedEditable')" @click="toggleKbSection('sharedEditable')"
-              @keydown.enter.prevent="toggleKbSection('sharedEditable')"
-              @keydown.space.prevent="toggleKbSection('sharedEditable')">
+              && (index === 0 || filteredKnowledgeBases[index - 1].isMine)" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('sharedEditable')" @click="toggleKbSection('sharedEditable')">
               <AppIcon name="usergroup-add" :size="14" />
               <AppIcon name="edit-1" :size="12" class="kb-section-subicon -ml-1 opacity-70" />
               <span>{{ $t('knowledgeList.sections.sharedEditable') }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredKbSectionCounts.sharedEditable }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60"
                 :name="isKbSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 仅查看：从「可编辑共享 / 我的」过渡到 viewer 共享 -->
-            <div v-if="!kb.isMine
+            <Button type="button" variant="ghost" v-if="!kb.isMine
               && !isSharedKbEditable((kb as any).permission)
               && (index === 0
                 || filteredKnowledgeBases[index - 1].isMine
                 || isSharedKbEditable((filteredKnowledgeBases[index - 1] as any).permission))"
-              class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedReadonly')" @click="toggleKbSection('sharedReadonly')"
-              @keydown.enter.prevent="toggleKbSection('sharedReadonly')"
-              @keydown.space.prevent="toggleKbSection('sharedReadonly')">
+              class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('sharedReadonly')" @click="toggleKbSection('sharedReadonly')">
               <AppIcon name="usergroup-add" :size="14" />
               <AppIcon name="browse" :size="12" class="kb-section-subicon -ml-1 opacity-70" />
               <span>{{ $t('knowledgeList.sections.sharedReadonly') }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ filteredKbSectionCounts.sharedReadonly }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60"
                 :name="isKbSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 我的知识库卡片 -->
             <Card v-if="kb.isMine" v-show="!isKbSectionCollapsed(kbSectionOf(kb))" class="kb-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'uninitialized': !isInitialized(kb),
@@ -152,10 +139,10 @@
               :ref="el => { if (highlightedKbId !== null && highlightedKbId === kb.id && el) highlightedCardRef = el as HTMLElement }"
               role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(kb)" @keydown.space.self.prevent="handleCardClick(kb)" @click="handleCardClick(kb)">
               <!-- 行尾收藏操作，与更多菜单分开。 -->
-              <button type="button" class="kb-favorite-star absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'is-favorited !opacity-100 text-warning': isKbFavorited(kb.id) }"
+              <Button type="button" variant="ghost" size="icon-sm" class="kb-favorite-star absolute top-3 right-3 size-7 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'is-favorited !opacity-100 text-warning': isKbFavorited(kb.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isKbFavorited(kb.id)" @click.stop="toggleFavoriteKb(kb.id, $event)">
                 <AppIcon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" :size="14" />
-              </button>
+              </Button>
               <!-- 卡片头部 -->
               <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
                 <KbTypeAvatar :type="kb.type" />
@@ -252,10 +239,10 @@
               'kb-type-document': (kb.type || 'document') === 'document',
               'kb-type-faq': kb.type === 'faq'
             }" role="link" tabindex="0" @keydown.enter.self.prevent="handleSharedKbClickFromAll(kb)" @keydown.space.self.prevent="handleSharedKbClickFromAll(kb)" @click="handleSharedKbClickFromAll(kb)">
-              <button type="button" class="kb-favorite-star absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'is-favorited !opacity-100 text-warning': isKbFavorited(kb.id) }"
+              <Button type="button" variant="ghost" size="icon-sm" class="kb-favorite-star absolute top-3 right-3 size-7 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'is-favorited !opacity-100 text-warning': isKbFavorited(kb.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isKbFavorited(kb.id)" @click.stop="toggleFavoriteKb(kb.id, $event)">
                 <AppIcon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" :size="14" />
-              </button>
+              </Button>
               <!-- 卡片头部 -->
               <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
                 <KbTypeAvatar :type="kb.type" />
@@ -263,10 +250,10 @@
                   <span class="card-title-text truncate">{{ kb.name }}</span>
                 </span>
                 <GsTooltip :content="$t('knowledgeList.menu.viewDetails')" side="top">
-                  <button type="button" class="shared-detail-trigger absolute top-3 right-10 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" @click.stop="openSharedDetailFromAll(kb)"
+                  <Button type="button" variant="ghost" size="icon-sm" class="shared-detail-trigger absolute top-3 right-10 size-7 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" @click.stop="openSharedDetailFromAll(kb)"
                     :aria-label="$t('knowledgeList.menu.viewDetails')">
                     <AppIcon name="info-circle" :size="16" />
-                  </button>
+                  </Button>
                 </GsTooltip>
               </div>
 
@@ -323,48 +310,40 @@
 
         <div v-if="spaceSelection === 'mine' && sortedMineKbs.length > 0" class="kb-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <!-- 置顶分组标题 -->
-          <div v-if="sortedMineKbs[0] && sortedMineKbs[0].is_pinned" class="kb-section-header kb-section-header-pinned col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-            role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('pinned')" @click="toggleKbSection('pinned')"
-            @keydown.enter.prevent="toggleKbSection('pinned')"
-            @keydown.space.prevent="toggleKbSection('pinned')">
+          <Button type="button" variant="ghost" v-if="sortedMineKbs[0] && sortedMineKbs[0].is_pinned" class="kb-section-header kb-section-header-pinned col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('pinned')" @click="toggleKbSection('pinned')">
             <AppIcon name="pin-filled" :size="14" />
             <span>{{ $t('knowledgeList.sections.pinned') }}</span>
             <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineKbSectionCounts.pinned }}</span>
             <AppIcon class="kb-section-toggle ml-0.5 opacity-60" :name="isKbSectionCollapsed('pinned') ? 'chevron-right' : 'chevron-down'"
               :size="14" />
-          </div>
+          </Button>
           <!-- 我的知识库。「已置顶」由顶部 header 接管；其余各分段各打各的
                标题——见「全部」tab 同处注释。 -->
           <template v-for="(kb, index) in sortedMineKbs" :key="kb.id">
             <!-- Lite 无需区分创建者；其他版本与「全部」视图保持一致。 -->
-            <div v-if="!authStore.isLiteMode && isMyKb(kb)
+            <Button type="button" variant="ghost" v-if="!authStore.isLiteMode && isMyKb(kb)
               && !kb.is_pinned
-              && (index === 0 || sortedMineKbs[index - 1].is_pinned)" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button"
-              tabindex="0" :aria-expanded="!isKbSectionCollapsed('mine')" @click="toggleKbSection('mine')"
-              @keydown.enter.prevent="toggleKbSection('mine')"
-              @keydown.space.prevent="toggleKbSection('mine')">
+              && (index === 0 || sortedMineKbs[index - 1].is_pinned)" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('mine')" @click="toggleKbSection('mine')">
               <AppIcon name="user" :size="14" />
               <span>{{ $t('knowledgeList.sections.mine') }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineKbSectionCounts.mine }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60" :name="isKbSectionCollapsed('mine') ? 'chevron-right' : 'chevron-down'"
                 :size="14" />
-            </div>
+            </Button>
             <!-- 本空间 · 仅查看：当前非置顶的同事 KB，且前一张要么不存在、
                  要么是我创建、要么是置顶卡片（置顶→非置顶过渡）。 -->
-            <div v-if="!isMyKb(kb)
+            <Button type="button" variant="ghost" v-if="!isMyKb(kb)
               && !kb.is_pinned
               && (index === 0
                 || isMyKb(sortedMineKbs[index - 1])
-                || sortedMineKbs[index - 1].is_pinned)" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring" role="button" tabindex="0"
-              :aria-expanded="!isKbSectionCollapsed('tenantOthers')" @click="toggleKbSection('tenantOthers')"
-              @keydown.enter.prevent="toggleKbSection('tenantOthers')"
-              @keydown.space.prevent="toggleKbSection('tenantOthers')">
+                || sortedMineKbs[index - 1].is_pinned)" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5"
+              :aria-expanded="!isKbSectionCollapsed('tenantOthers')" @click="toggleKbSection('tenantOthers')">
               <AppIcon :name="tenantSectionIconName" :size="14" />
               <span>{{ $t(tenantSectionLabelKey) }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ mineKbSectionCounts.tenantOthers }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60"
                 :name="isKbSectionCollapsed('tenantOthers') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <Card v-show="!isKbSectionCollapsed(kbSectionOf(kb))" class="kb-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'uninitialized': !isInitialized(kb),
               'kb-type-document': (kb.type || 'document') === 'document',
@@ -373,10 +352,10 @@
             }"
               :ref="el => { if (highlightedKbId !== null && highlightedKbId === kb.id && el) highlightedCardRef = el as HTMLElement }"
               role="link" tabindex="0" @keydown.enter.self.prevent="handleCardClick(kb)" @keydown.space.self.prevent="handleCardClick(kb)" @click="handleCardClick(kb)">
-              <button type="button" class="kb-favorite-star absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'is-favorited !opacity-100 text-warning': isKbFavorited(kb.id) }"
+              <Button type="button" variant="ghost" size="icon-sm" class="kb-favorite-star absolute top-3 right-3 size-7 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" :class="{ 'is-favorited !opacity-100 text-warning': isKbFavorited(kb.id) }"
                 :aria-label="$t('listSpaceSidebar.favorites')" :aria-pressed="isKbFavorited(kb.id)" @click.stop="toggleFavoriteKb(kb.id, $event)">
                 <AppIcon :name="isKbFavorited(kb.id) ? 'star-filled' : 'star'" :size="14" />
-              </button>
+              </Button>
               <!-- 卡片头部 -->
               <div class="card-header flex min-w-0 items-center gap-2.5 pr-16">
                 <KbTypeAvatar :type="kb.type" />
@@ -478,46 +457,37 @@
           <template v-for="(shared, index) in sortedSpaceKbsList"
             :key="'shared-' + (shared.share_id || `agent-${shared.knowledge_base?.id}-${shared.source_from_agent?.agent_id || ''}`)">
             <!-- 我共享的：本空间下我自己创建并共享进来的条目，只在第一条 is_mine 上挂标题 -->
-            <div v-if="shared.is_mine && index === 0" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedByMe')" @click="toggleKbSection('sharedByMe')"
-              @keydown.enter.prevent="toggleKbSection('sharedByMe')"
-              @keydown.space.prevent="toggleKbSection('sharedByMe')">
+            <Button type="button" variant="ghost" v-if="shared.is_mine && index === 0" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('sharedByMe')" @click="toggleKbSection('sharedByMe')">
               <AppIcon name="share" :size="14" />
               <span>{{ $t('knowledgeList.sections.sharedByMe') }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceKbSectionCounts.sharedByMe }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60"
                 :name="isKbSectionCollapsed('sharedByMe') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 可编辑：从「我的」首次进入「共享 + 可编辑」 -->
-            <div v-if="!shared.is_mine
+            <Button type="button" variant="ghost" v-if="!shared.is_mine
               && isSharedKbEditable(shared.permission)
-              && (index === 0 || sortedSpaceKbsList[index - 1].is_mine)" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedEditable')" @click="toggleKbSection('sharedEditable')"
-              @keydown.enter.prevent="toggleKbSection('sharedEditable')"
-              @keydown.space.prevent="toggleKbSection('sharedEditable')">
+              && (index === 0 || sortedSpaceKbsList[index - 1].is_mine)" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('sharedEditable')" @click="toggleKbSection('sharedEditable')">
               <AppIcon name="usergroup-add" :size="14" />
               <AppIcon name="edit-1" :size="12" class="kb-section-subicon -ml-1 opacity-70" />
               <span>{{ $t('knowledgeList.sections.sharedEditable') }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceKbSectionCounts.sharedEditable }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60"
                 :name="isKbSectionCollapsed('sharedEditable') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <!-- 共享给我 · 仅查看：从「可编辑共享 / 我的」首次进入「viewer」 -->
-            <div v-if="!shared.is_mine
+            <Button type="button" variant="ghost" v-if="!shared.is_mine
               && !isSharedKbEditable(shared.permission)
               && (index === 0
                 || sortedSpaceKbsList[index - 1].is_mine
-                || isSharedKbEditable(sortedSpaceKbsList[index - 1].permission))" class="kb-section-header col-span-full mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              role="button" tabindex="0" :aria-expanded="!isKbSectionCollapsed('sharedReadonly')" @click="toggleKbSection('sharedReadonly')"
-              @keydown.enter.prevent="toggleKbSection('sharedReadonly')"
-              @keydown.space.prevent="toggleKbSection('sharedReadonly')">
+                || isSharedKbEditable(sortedSpaceKbsList[index - 1].permission))" class="kb-section-header col-span-full mt-2 h-auto w-full justify-start gap-1.5 rounded-md px-0 py-1 has-[>svg]:px-0 text-xs font-medium text-muted-foreground select-none hover:bg-transparent hover:text-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-expanded="!isKbSectionCollapsed('sharedReadonly')" @click="toggleKbSection('sharedReadonly')">
               <AppIcon name="usergroup-add" :size="14" />
               <AppIcon name="browse" :size="12" class="kb-section-subicon -ml-1 opacity-70" />
               <span>{{ $t('knowledgeList.sections.sharedReadonly') }}</span>
               <span class="kb-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ spaceKbSectionCounts.sharedReadonly }}</span>
               <AppIcon class="kb-section-toggle ml-0.5 opacity-60"
                 :name="isKbSectionCollapsed('sharedReadonly') ? 'chevron-right' : 'chevron-down'" :size="14" />
-            </div>
+            </Button>
             <Card v-show="!isSpaceKbCollapsed(shared)" class="kb-card shared-kb-card group/card relative min-h-[148px] cursor-pointer gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="{
               'kb-type-document': (shared.knowledge_base.type || 'document') === 'document',
               'kb-type-faq': shared.knowledge_base.type === 'faq'
@@ -529,10 +499,10 @@
                   <span class="card-title-text truncate">{{ shared.knowledge_base.name }}</span>
                 </span>
                 <GsTooltip v-if="!shared.is_mine" :content="$t('knowledgeList.menu.viewDetails')" side="top">
-                  <button type="button" class="shared-detail-trigger absolute top-3 right-10 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" @click.stop="openSharedDetail(shared)"
+                  <Button type="button" variant="ghost" size="icon-sm" class="shared-detail-trigger absolute top-3 right-10 size-7 text-muted-foreground opacity-0 transition-opacity group-hover/card:opacity-100 group-focus-within/card:opacity-100 [@media(hover:none)]:opacity-100" @click.stop="openSharedDetail(shared)"
                     :aria-label="$t('knowledgeList.menu.viewDetails')">
                     <AppIcon name="info-circle" :size="16" />
-                  </button>
+                  </Button>
                 </GsTooltip>
               </div>
 

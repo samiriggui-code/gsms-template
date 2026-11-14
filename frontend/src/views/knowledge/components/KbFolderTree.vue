@@ -1,5 +1,5 @@
 <template>
-  <aside class="kb-folder-tree" :class="{ 'is-collapsed': collapsed }">
+  <aside class="kb-folder-tree gs-ui" :class="{ 'is-collapsed': collapsed }">
     <div class="kb-folder-tree__header">
       <template v-if="!collapsed">
         <span class="kb-folder-tree__title">{{ t('knowledgeBase.folderTree.title') }}</span>
@@ -8,25 +8,29 @@
           {{ t('knowledgeBase.folderTree.totalDocuments', { count: tree.total_document_count }) }}
         </span>
         <GsTooltip :content="t('knowledgeBase.folderTree.collapse')" side="top">
-          <button
+          <Button
             type="button"
-            class="kb-folder-tree__icon-btn"
+            variant="ghost"
+            size="icon-xs"
+            class="text-muted-foreground hover:text-primary"
             :aria-label="t('knowledgeBase.folderTree.collapse')"
             @click="emit('update:collapsed', true)"
           >
             <AppIcon name="chevron-left-double" :size="15" />
-          </button>
+          </Button>
         </GsTooltip>
       </template>
       <GsTooltip v-else :content="t('knowledgeBase.folderTree.expand')" side="right">
-        <button
+        <Button
           type="button"
-          class="kb-folder-tree__icon-btn"
+          variant="ghost"
+          size="icon-xs"
+          class="text-muted-foreground hover:text-primary"
           :aria-label="t('knowledgeBase.folderTree.expand')"
           @click="emit('update:collapsed', false)"
         >
           <AppIcon name="chevron-right-double" :size="15" />
-        </button>
+        </Button>
       </GsTooltip>
     </div>
 
@@ -55,11 +59,12 @@
           @keydown.enter.self="emit('select', row.path)"
           @keydown.space.prevent.self="emit('select', row.path)"
         >
-          <span
+          <Button
             v-if="row.hasChildren"
-            class="kb-folder-row__toggle"
-            role="button"
-            tabindex="0"
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            class="kb-folder-row__toggle size-4 rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
             :aria-expanded="isExpanded(row.path)"
             @keydown.enter.stop.prevent="toggle(row.path)"
             @keydown.space.stop.prevent="toggle(row.path)"
@@ -69,18 +74,18 @@
             @click.stop="toggle(row.path)"
           >
             <AppIcon :name="isExpanded(row.path) ? 'chevron-down' : 'chevron-right'" />
-          </span>
+          </Button>
           <span v-else class="kb-folder-row__toggle-placeholder" aria-hidden="true" />
 
           <AppIcon
             :name="row.kind === 'root' || (row.hasChildren && isExpanded(row.path)) ? 'folder-open' : 'folder'"
             class="kb-folder-row__icon" />
 
-          <input
+          <Input
             v-if="isRenaming(row)"
             ref="renameInputRef"
             v-model="renameValue"
-            class="kb-folder-row__rename"
+            class="h-[22px] min-w-0 flex-1 rounded-sm border-primary px-1.5 py-0 text-[13px] md:text-[13px]"
             :placeholder="t('knowledgeBase.folderTree.renamePlaceholder')"
             @click.stop
             @keydown.enter="commitRename(row)"
@@ -96,25 +101,28 @@
                 :title="t('knowledgeBase.folderTree.countHint', { direct: row.documentCount, total: row.totalCount })">
                 {{ row.totalCount }}
               </span>
-              <Popover v-if="canEdit && row.kind === 'folder'" :open="menuOpenPath === row.path" @update:open="(visible: boolean) => onFolderMenuVisible(row.path, visible)">
-<PopoverTrigger as-child><button
-                  type="button"
-                  class="kb-folder-row__more"
-                  :class="{ 'is-open': menuOpenPath === row.path }"
-                  :aria-label="t('knowledgeBase.columnActions')"
-                  @click.stop
-                >
-                  <AppIcon name="more" />
-                </button></PopoverTrigger>
-<PopoverContent align="end" class="gs-ui w-auto p-1 card-more-popup">
-                  <div class="popup-menu kb-folder-row__menu" @click.stop>
-                    <div class="popup-menu-item" @click="onFolderMenuRename(row)">
-                      <AppIcon name="edit" class="menu-icon" />
-                      <span>{{ t('knowledgeBase.folderTree.rename') }}</span>
-                    </div>
-                  </div>
-                </PopoverContent>
-</Popover>
+              <DropdownMenu v-if="canEdit && row.kind === 'folder'" :open="menuOpenPath === row.path" @update:open="(visible: boolean) => onFolderMenuVisible(row.path, visible)">
+                <DropdownMenuTrigger as-child>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    class="kb-folder-row__more size-5 rounded-sm bg-background text-muted-foreground hover:bg-secondary hover:text-primary"
+                    :class="{ 'is-open text-primary': menuOpenPath === row.path }"
+                    :aria-label="t('knowledgeBase.columnActions')"
+                    @click.stop
+                  >
+                    <AppIcon name="more" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="gs-ui min-w-[140px]" @click.stop>
+                  <!-- popup-menu-item : même habillage que les autres menus de carte (dropdown-menu.less). -->
+                  <DropdownMenuItem class="popup-menu-item" @select="onFolderMenuRename(row)">
+                    <AppIcon name="edit" class="menu-icon" />
+                    <span>{{ t('knowledgeBase.folderTree.rename') }}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </span>
           </template>
         </div>
@@ -125,7 +133,9 @@
 
 <script setup lang="ts">
 import { Skeleton } from '@/components/ui/skeleton'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -168,7 +178,9 @@ const expanded = ref(new Set<string>([ROOT_FOLDER_PATH]))
 const renamingPath = ref<string | null>(null)
 const menuOpenPath = ref<string | null>(null)
 const renameValue = ref('')
-const renameInputRef = ref<HTMLInputElement | HTMLInputElement[] | null>(null)
+// Champ shadcn : l'<input> est la racine de l'instance ($el) ; dans le v-for la ref est un tableau.
+type RenameInputRef = { $el: HTMLInputElement }
+const renameInputRef = ref<RenameInputRef | RenameInputRef[] | null>(null)
 
 const rows = computed(() => buildFolderRows(props.tree, expanded.value))
 
@@ -189,7 +201,8 @@ const startRename = async (row: FolderRow) => {
   renamingPath.value = row.path
   renameValue.value = row.name
   await nextTick()
-  const input = Array.isArray(renameInputRef.value) ? renameInputRef.value[0] : renameInputRef.value
+  const instance = Array.isArray(renameInputRef.value) ? renameInputRef.value[0] : renameInputRef.value
+  const input = instance?.$el
   input?.focus()
   input?.select()
 }
@@ -298,27 +311,6 @@ watch(
   color: var(--td-text-color-placeholder);
 }
 
-.kb-folder-tree__icon-btn {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-container-hover);
-  }
-}
-
 .kb-folder-tree__body {
   flex: 1;
   min-height: 0;
@@ -403,7 +395,6 @@ watch(
   }
 }
 
-.kb-folder-row__toggle,
 .kb-folder-row__toggle-placeholder {
   flex: 0 0 auto;
   width: 16px;
@@ -415,18 +406,6 @@ watch(
   border-radius: var(--app-radius-xs);
 }
 
-.kb-folder-row__toggle {
-  cursor: pointer;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  svg {
-    font-size: var(--app-text-base);
-  }
-}
 
 .kb-folder-row__icon {
   flex: 0 0 auto;
@@ -466,30 +445,9 @@ watch(
   position: absolute;
   right: 0;
   top: 50%;
-  display: inline-flex;
   opacity: 0;
   pointer-events: none;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-xs);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-placeholder);
-  align-items: center;
-  justify-content: center;
   transform: translateY(-50%);
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  svg {
-    font-size: var(--app-text-base);
-  }
 }
 
 .kb-folder-row.is-editable:hover,
@@ -505,25 +463,5 @@ watch(
   }
 }
 
-.kb-folder-row__more.is-open {
-  color: var(--td-brand-color);
-}
 
-.kb-folder-row__menu {
-  min-width: 140px;
-}
-
-.kb-folder-row__rename {
-  flex: 1;
-  min-width: 0;
-  height: 22px;
-  padding: 0 6px;
-  border: 1px solid var(--td-brand-color);
-  border-radius: var(--app-radius-xs);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-md);
-  outline: none;
-}
 </style>

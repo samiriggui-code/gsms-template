@@ -23,29 +23,31 @@
         />
         <header class="chat-references-panel__header">
           <div class="chat-references-panel__heading">
-            <button
+            <Button
               v-if="sourceTarget"
-              type="button"
-              class="chat-references-panel__back"
+              variant="ghost"
+              size="sm"
+              class="min-w-0 gap-0.5 py-1 pl-0.5 pr-1.5 text-sm text-muted-foreground hover:text-foreground has-[>svg]:pl-0.5"
               :aria-label="t('chat.referenceSourceBack')"
               @click="backToList"
             >
               <AppIcon name="chevron-left" :size="16" />
               <span>{{ t('chat.referenceSourceBack') }}</span>
               <span v-if="totalCount" class="chat-references-panel__count"> · {{ totalCount }}</span>
-            </button>
+            </Button>
             <h3 v-else class="chat-references-panel__title">
               {{ panelTitle }}<span v-if="totalCount" class="chat-references-panel__count"> · {{ totalCount }}</span>
             </h3>
           </div>
-          <button
-            type="button"
-            class="chat-references-panel__close"
+          <Button
+            variant="secondary"
+            size="icon-sm"
+            class="size-7 shrink-0 text-muted-foreground hover:text-foreground"
             :aria-label="t('common.close')"
             @click="close"
           >
             <AppIcon name="close" :size="16" />
-          </button>
+          </Button>
         </header>
 
         <ChatReferenceSourceView
@@ -103,16 +105,16 @@
                     <div class="reference-item__document-main">
                       <div class="reference-item__title-row">
                         <h5 class="reference-item__title" :title="item.title">{{ item.title }}</h5>
-                        <button
+                        <Button
                           v-if="canOpenSource(item)"
-                          type="button"
-                          class="reference-item__open"
+                          variant="ghost"
+                          class="reference-item__open size-auto rounded-sm hover:bg-transparent dark:hover:bg-transparent"
                           :title="t('chat.referenceSourceView')"
                           :aria-label="t('chat.referenceSourceView')"
                           @click.stop="openItemSource(item)"
                         >
                           <AppIcon name="file-search" :size="14" />
-                        </button>
+                        </Button>
                         <a
                           v-if="item.knowledgeBaseId && !embeddedMode"
                           class="reference-item__open"
@@ -179,6 +181,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -480,26 +483,6 @@ watch(visible, (open) => {
   min-height: 0;
 }
 
-.chat-references-panel__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  padding: 4px 6px 4px 2px;
-  border: 0;
-  border-radius: var(--app-radius-md);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-primary);
-  }
-}
-
 .chat-references-panel__header {
   display: flex;
   align-items: center;
@@ -533,26 +516,6 @@ watch(visible, (open) => {
 .chat-references-panel__count {
   color: var(--td-text-color-placeholder);
   font-weight: 500;
-}
-
-.chat-references-panel__close {
-  border: 0;
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  width: 28px;
-  height: 28px;
-  border-radius: var(--app-radius-md);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--td-text-color-primary) 8%, var(--td-bg-color-secondarycontainer));
-    color: var(--td-text-color-primary);
-  }
 }
 
 .chat-references-panel__body {

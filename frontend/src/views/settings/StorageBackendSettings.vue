@@ -123,28 +123,23 @@
           </div>
           <div v-if="form.provider === 'minio'" class="form-item">
             <label class="form-label">{{ t('settings.storageBackend.modeLabel') }}</label>
-            <div class="source-options" role="radiogroup">
-              <button
-                type="button"
-                class="source-option"
-                :class="{ 'is-active': form.config.mode !== 'docker' }"
-                :disabled="!!editing"
-                @click="form.config.mode = 'remote'"
-              >
-                <AppIcon name="cloud" class="source-option__icon" />
-                <span class="source-option__label">{{ t('settings.storageBackend.modeRemote') }}</span>
-              </button>
-              <button
-                type="button"
-                class="source-option"
-                :class="{ 'is-active': form.config.mode === 'docker' }"
-                :disabled="!!editing"
-                @click="form.config.mode = 'docker'"
-              >
-                <AppIcon name="server" class="source-option__icon" />
-                <span class="source-option__label">{{ t('settings.storageBackend.modeEnv') }}</span>
-              </button>
-            </div>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              :disabled="!!editing"
+              :model-value="form.config.mode === 'docker' ? 'docker' : 'remote'"
+              @update:model-value="(v) => { if (v === 'remote' || v === 'docker') form.config.mode = v }"
+            >
+              <ToggleGroupItem value="remote">
+                <AppIcon name="cloud" class="shrink-0" />
+                <span class="whitespace-nowrap">{{ t('settings.storageBackend.modeRemote') }}</span>
+              </ToggleGroupItem>
+              <ToggleGroupItem value="docker">
+                <AppIcon name="server" class="shrink-0" />
+                <span class="whitespace-nowrap">{{ t('settings.storageBackend.modeEnv') }}</span>
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
         </section>
 
@@ -249,6 +244,7 @@ import { Empty, EmptyDescription } from '@/components/ui/empty'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
@@ -600,61 +596,6 @@ onMounted(load)
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-// ---- MinIO 部署模式 pill segmented ----
-.source-options {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  background: var(--td-bg-color-component);
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-}
-
-.source-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  height: 28px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-  line-height: 1;
-  transition: all var(--app-motion-fast) ease;
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-
-  &:hover:not(.is-active):not(:disabled) {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.is-active {
-    background: var(--td-bg-color-container);
-    border-color: var(--td-brand-color);
-    color: var(--td-brand-color);
-    font-weight: 500;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  }
-}
-
-.source-option__icon {
-  font-size: var(--app-text-base);
-  flex-shrink: 0;
-}
-
-.source-option__label {
-  white-space: nowrap;
 }
 
 .status-icon {

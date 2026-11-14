@@ -3,7 +3,7 @@
     <div class="child-stream-content">
       <p v-if="loading && !messages.length">{{ t('common.loading') }}</p>
       <div v-if="failure" class="child-stream-error" role="alert">
-        {{ failure }} <button type="button" @click="refresh">{{ t('common.retry') }}</button>
+        {{ failure }} <Button variant="link" size="sm" class="h-auto p-0 align-baseline" @click="refresh">{{ t('common.retry') }}</Button>
       </div>
       <template v-for="message in messages" :key="String(message.id)">
         <details v-if="message.role === 'user'" class="child-assignment">
@@ -29,6 +29,7 @@
 import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
+import { Button } from '@/components/ui/button'
 import { useChatScrollFollow } from '@/composables/useChatScrollFollow'
 import { getMessageList } from '@/api/chat'
 import { useStream } from '@/api/chat/streame'

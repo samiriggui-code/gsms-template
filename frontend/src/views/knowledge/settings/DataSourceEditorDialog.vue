@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
 import { toast } from 'vue-sonner'
-import { XIcon } from '@lucide/vue'
+import { CheckIcon, MinusIcon, XIcon } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useI18n } from 'vue-i18n'
 import {
   createDataSource,
@@ -1678,11 +1679,12 @@ const drawerConfirmText = computed(() => {
     <section v-if="step === 0" class="setting-drawer__section">
       <h4 class="setting-drawer__section-title">{{ t('datasource.step.selectType') }}</h4>
       <div class="ds-type-grid">
-        <button
+        <Button
           v-for="def in visibleConnectorDefs"
           :key="def.type"
           type="button"
-          :class="['ds-type-card', { disabled: !def.available }]"
+          variant="outline"
+          :class="['ds-type-card h-auto flex-col items-stretch justify-start gap-0 whitespace-normal font-normal disabled:pointer-events-auto', { disabled: !def.available }]"
           :disabled="!def.available"
           @click="selectType(def)"
         >
@@ -1692,7 +1694,7 @@ const drawerConfirmText = computed(() => {
             <span v-if="!def.available" class="ds-type-soon">{{ t('datasource.comingSoon') }}</span>
           </div>
           <div class="ds-type-desc">{{ t(`datasource.connectorDesc.${def.type}`) }}</div>
-        </button>
+        </Button>
       </div>
     </section>
 
@@ -1702,9 +1704,10 @@ const drawerConfirmText = computed(() => {
         v-if="currentDef && currentDef.requiredPermissions.length > 0"
         class="ds-setup-guide ds-setup-guide--standalone"
       >
-        <button
+        <Button
           type="button"
-          class="ds-setup-guide__toggle"
+          variant="ghost"
+          class="ds-setup-guide__toggle h-auto justify-start p-0 has-[>svg]:p-0 font-normal whitespace-normal hover:bg-transparent"
           :aria-expanded="prereqExpanded"
           @click="prereqExpanded = !prereqExpanded"
         >
@@ -1717,7 +1720,7 @@ const drawerConfirmText = computed(() => {
             size="14"
             class="ds-setup-guide__chevron"
           />
-        </button>
+        </Button>
         <div v-if="prereqExpanded" class="ds-setup-guide__body">
           <ol class="ds-setup-steps">
             <li class="ds-setup-step">
@@ -2043,13 +2046,13 @@ const drawerConfirmText = computed(() => {
             {{ t('knowledgeBase.selectedCount', { count: selectedResourceCount }) }}
           </span>
           <div v-if="hasExpandableNodes" class="resource-picker__actions">
-            <button type="button" class="resource-picker__action" @click="expandAllNodes">
+            <Button type="button" variant="link" size="xs" class="h-auto px-0 text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline" @click="expandAllNodes">
               {{ t('knowledgeStages.expandBranch') }}
-            </button>
+            </Button>
             <span class="resource-picker__action-sep" aria-hidden="true">·</span>
-            <button type="button" class="resource-picker__action" @click="collapseAllNodes">
+            <Button type="button" variant="link" size="xs" class="h-auto px-0 text-xs font-normal text-muted-foreground hover:text-foreground hover:no-underline" @click="collapseAllNodes">
               {{ t('knowledgeStages.collapseBranch') }}
-            </button>
+            </Button>
           </div>
         </div>
         <div class="resource-picker__list" role="tree">
@@ -2069,10 +2072,12 @@ const drawerConfirmText = computed(() => {
             :aria-expanded="r.has_children ? expandedResourceIds.has(r.external_id) : undefined"
             @click="toggleResource(r.external_id)"
           >
-            <button
+            <Button
               v-if="r.has_children"
               type="button"
-              class="resource-picker__expand"
+              variant="ghost"
+              size="icon-xs"
+              class="resource-picker__expand size-4 rounded-sm text-muted-foreground hover:text-foreground"
               :aria-label="expandedResourceIds.has(r.external_id)
                 ? t('knowledgeStages.collapseBranch')
                 : t('knowledgeStages.expandBranch')"
@@ -2084,32 +2089,18 @@ const drawerConfirmText = computed(() => {
                 :name="expandedResourceIds.has(r.external_id) ? 'chevron-down' : 'chevron-right'"
                 size="12"
               />
-            </button>
+            </Button>
             <span v-else class="resource-picker__expand-spacer" aria-hidden="true" />
-            <span
-              class="resource-picker__check"
-              :class="{
-                'is-checked': resourceRowState(r.external_id) === 'checked',
-                'is-indeterminate': resourceRowState(r.external_id) === 'indeterminate',
-              }"
+            <!-- Case visuelle : le clic est géré par la ligne de l'arbre. -->
+            <Checkbox
+              :model-value="resourceRowState(r.external_id) === 'checked' ? true : resourceRowState(r.external_id) === 'indeterminate' ? 'indeterminate' : false"
+              tabindex="-1"
               aria-hidden="true"
+              class="pointer-events-none data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground"
             >
-              <svg
-                v-if="resourceRowState(r.external_id) === 'checked'"
-                width="10"
-                height="10"
-                viewBox="0 0 12 12"
-                fill="none"
-              >
-                <path
-                  d="M10 3L4.5 8.5L2 6"
-                  stroke="#fff"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
+              <MinusIcon v-if="resourceRowState(r.external_id) === 'indeterminate'" class="size-3" />
+              <CheckIcon v-else class="size-3.5" />
+            </Checkbox>
             <span class="resource-picker__icon" aria-hidden="true">
               <AppIcon :name="resourceIconName(r)" size="16" />
             </span>
@@ -2152,9 +2143,9 @@ const drawerConfirmText = computed(() => {
           </div>
         </div>
         <div class="ds-empty-actions">
-          <button type="button" class="ds-empty-retry" @click="loadResources">
+          <Button type="button" variant="link" class="h-auto p-0 text-[13px]" @click="loadResources">
             {{ t('datasource.retryLoadResources') }}
-          </button>
+          </Button>
           <a
             v-if="currentDef?.permissionDocUrl"
             :href="currentDef.permissionDocUrl"
@@ -2187,91 +2178,50 @@ const drawerConfirmText = computed(() => {
       <section class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ t('datasource.syncModeLabel') }}</h4>
         <div class="form-item form-item--flat">
-          <div class="option-group" role="radiogroup" :aria-label="t('datasource.syncModeLabel')">
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': form.sync_mode === 'incremental' }"
-              role="radio"
-              :aria-checked="form.sync_mode === 'incremental'"
-              @click="form.sync_mode = 'incremental'"
-            >
+          <!-- Une ToggleGroup peut se vider : une valeur vide est ignorée. -->
+          <ToggleGroup type="single" variant="outline" :spacing="1" class="option-group" :aria-label="t('datasource.syncModeLabel')"
+            :model-value="form.sync_mode"
+            @update:model-value="(value) => { if (value === 'incremental' || value === 'full') form.sync_mode = value }">
+            <ToggleGroupItem value="incremental" class="option-pill">
               {{ t('datasource.syncMode.incremental') }}
-            </button>
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': form.sync_mode === 'full' }"
-              role="radio"
-              :aria-checked="form.sync_mode === 'full'"
-              @click="form.sync_mode = 'full'"
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="full" class="option-pill">
               {{ t('datasource.syncMode.full') }}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
 
         <div class="form-item form-item--flat">
           <label class="form-label">{{ t('datasource.conflictLabel') }}</label>
-          <div class="option-group" role="radiogroup" :aria-label="t('datasource.conflictLabel')">
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': form.conflict_strategy === 'overwrite' }"
-              role="radio"
-              :aria-checked="form.conflict_strategy === 'overwrite'"
-              @click="form.conflict_strategy = 'overwrite'"
-            >
+          <!-- Une ToggleGroup peut se vider : une valeur vide est ignorée. -->
+          <ToggleGroup type="single" variant="outline" :spacing="1" class="option-group" :aria-label="t('datasource.conflictLabel')"
+            :model-value="form.conflict_strategy"
+            @update:model-value="(value) => { if (value === 'overwrite' || value === 'skip') form.conflict_strategy = value }">
+            <ToggleGroupItem value="overwrite" class="option-pill">
               {{ t('datasource.conflict.overwrite') }}
-            </button>
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': form.conflict_strategy === 'skip' }"
-              role="radio"
-              :aria-checked="form.conflict_strategy === 'skip'"
-              @click="form.conflict_strategy = 'skip'"
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="skip" class="option-pill">
               {{ t('datasource.conflict.skip') }}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
 
         <div v-if="isFeishuFamilyConnector(form.type)" class="form-item form-item--flat">
           <label class="form-label">{{ t('datasource.parseModeLabel') }}</label>
-          <div class="option-group" role="radiogroup" :aria-label="t('datasource.parseModeLabel')">
-            <button
-              v-if="isEdit"
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': feishuParseMode === '' }"
-              role="radio"
-              :aria-checked="feishuParseMode === ''"
-              @click="feishuParseMode = ''"
-            >
+          <!-- Une ToggleGroup peut se vider : une valeur vide est ignorée. -->
+          <ToggleGroup type="single" variant="outline" :spacing="1" class="option-group" :aria-label="t('datasource.parseModeLabel')"
+            :model-value="feishuParseMode || '__inherit__'"
+            @update:model-value="(value) => { if (value === '__inherit__') feishuParseMode = ''; else if (value === 'blocks' || value === 'export') feishuParseMode = value }">
+            <ToggleGroupItem v-if="isEdit" value="__inherit__" class="option-pill">
               {{ t('datasource.parseMode.inherit') }}
-            </button>
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': feishuParseMode === 'blocks' }"
-              role="radio"
-              :aria-checked="feishuParseMode === 'blocks'"
-              @click="feishuParseMode = 'blocks'"
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="blocks" class="option-pill">
               {{ t('datasource.parseMode.blocks') }}
-            </button>
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': feishuParseMode === 'export' }"
-              role="radio"
-              :aria-checked="feishuParseMode === 'export'"
-              @click="feishuParseMode = 'export'"
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="export" class="option-pill">
               {{ t('datasource.parseMode.export') }}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
           <p class="form-desc">{{ t('datasource.parseModeHint') }}</p>
         </div>
 
@@ -2299,32 +2249,17 @@ const drawerConfirmText = computed(() => {
       <section v-if="form.type === 'yuque'" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ t('datasource.yuqueFolderModeLabel') }}</h4>
         <div class="form-item form-item--flat">
-          <div
-            class="option-group"
-            role="radiogroup"
-            :aria-label="t('datasource.yuqueFolderModeLabel')"
-          >
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': yuqueFolderMode === 'toc' }"
-              role="radio"
-              :aria-checked="yuqueFolderMode === 'toc'"
-              @click="yuqueFolderMode = 'toc'"
-            >
+          <!-- Une ToggleGroup peut se vider : une valeur vide est ignorée. -->
+          <ToggleGroup type="single" variant="outline" :spacing="1" class="option-group" :aria-label="t('datasource.yuqueFolderModeLabel')"
+            :model-value="yuqueFolderMode"
+            @update:model-value="(value) => { if (value === 'toc' || value === 'none') yuqueFolderMode = value }">
+            <ToggleGroupItem value="toc" class="option-pill">
               {{ t('datasource.yuqueFolderModeToc') }}
-            </button>
-            <button
-              type="button"
-              class="option-pill"
-              :class="{ 'is-active': yuqueFolderMode === 'none' }"
-              role="radio"
-              :aria-checked="yuqueFolderMode === 'none'"
-              @click="yuqueFolderMode = 'none'"
-            >
+            </ToggleGroupItem>
+            <ToggleGroupItem value="none" class="option-pill">
               {{ t('datasource.yuqueFolderModeNone') }}
-            </button>
-          </div>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
         <p class="form-desc">{{ t('datasource.yuqueFolderModeHint') }}</p>
 
@@ -2508,26 +2443,13 @@ const drawerConfirmText = computed(() => {
 }
 
 .ds-setup-guide__toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   width: 100%;
-  padding: 0;
-  border: none;
-  background: transparent;
-  font: inherit;
   font-size: var(--app-text-md);
   line-height: 1.5;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   text-align: left;
-  cursor: pointer;
-  transition: color var(--app-motion-instant) ease;
-}
 
-.ds-setup-guide__toggle:hover,
-.ds-setup-guide__toggle:focus-visible {
-  color: var(--td-text-color-primary);
-  outline: none;
+  &:hover { color: var(--foreground); }
 }
 
 .ds-setup-guide__icon {
@@ -2859,23 +2781,6 @@ const drawerConfirmText = computed(() => {
   flex-shrink: 0;
 }
 
-.resource-picker__action {
-  padding: 0;
-  border: none;
-  background: transparent;
-  font: inherit;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: color var(--app-motion-instant) ease;
-}
-
-.resource-picker__action:hover,
-.resource-picker__action:focus-visible {
-  color: var(--td-text-color-secondary);
-  outline: none;
-}
-
 .resource-picker__action-sep {
   color: var(--td-text-color-disabled);
   font-size: var(--app-text-sm);
@@ -2921,53 +2826,6 @@ const drawerConfirmText = computed(() => {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-}
-
-.resource-picker__expand {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: background var(--app-motion-instant) ease, color var(--app-motion-instant) ease;
-}
-
-.resource-picker__expand:hover,
-.resource-picker__expand:focus-visible {
-  background: color-mix(in srgb, var(--td-text-color-placeholder) 12%, transparent);
-  color: var(--td-text-color-secondary);
-  outline: none;
-}
-
-.resource-picker__check {
-  width: 16px;
-  height: 16px;
-  border-radius: 3px;
-  border: 1.5px solid var(--td-component-border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-sizing: border-box;
-  transition: background var(--app-motion-instant) ease, border-color var(--app-motion-instant) ease;
-}
-
-.resource-picker__check.is-checked,
-.resource-picker__check.is-indeterminate {
-  background: var(--td-brand-color);
-  border-color: var(--td-brand-color);
-}
-
-.resource-picker__check.is-indeterminate::after {
-  content: '';
-  width: 8px;
-  height: 2px;
-  border-radius: 1px;
-  background: #fff;
 }
 
 .resource-picker__icon {
@@ -3129,24 +2987,6 @@ const drawerConfirmText = computed(() => {
   }
 }
 
-.ds-empty-retry {
-  padding: 0;
-  border: none;
-  background: transparent;
-  font: inherit;
-  font-size: var(--app-text-md);
-  font-weight: 500;
-  color: var(--td-brand-color);
-  cursor: pointer;
-  transition: color var(--app-motion-instant) ease;
-}
-
-.ds-empty-retry:hover,
-.ds-empty-retry:focus-visible {
-  color: var(--td-brand-color-active);
-  outline: none;
-}
-
 /* --- Step 3: sync strategy option pills --- */
 .option-group {
   display: inline-flex;
@@ -3161,36 +3001,20 @@ const drawerConfirmText = computed(() => {
 }
 
 .option-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 4px 10px;
   min-height: 28px;
-  border: 1px solid transparent;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  font: inherit;
+  height: auto;
+  padding: 4px 10px;
+  border-color: transparent;
   font-size: var(--app-text-sm);
   line-height: 1.3;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
+  color: var(--muted-foreground);
+  box-shadow: none;
 }
 
-.option-pill:hover {
-  color: var(--td-text-color-primary);
-}
-
-.option-pill:focus-visible {
-  outline: 2px solid var(--td-brand-color);
-  outline-offset: 1px;
-}
-
-.option-pill.is-active {
-  background: var(--td-bg-color-container);
-  border-color: var(--td-component-stroke);
-  color: var(--td-text-color-primary);
+.option-pill[data-state='on'] {
+  background: var(--background);
+  border-color: var(--border);
+  color: var(--foreground);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 

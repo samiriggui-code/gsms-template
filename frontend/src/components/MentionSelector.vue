@@ -6,17 +6,20 @@
           <Spinner v-if="loading" class="size-3" />
           <AppIcon v-else name="search" />
         </span>
-        <button
+        <Button
           v-if="currentGroup"
-          type="button"
-          class="mention-search__crumb"
+          variant="secondary"
+          size="xs"
+          class="h-5 max-w-[88px] shrink-0 gap-0.5 rounded-sm py-0 pl-0.5 pr-1.5 text-[13px] text-muted-foreground hover:text-foreground has-[>svg]:pl-0.5 [&>span]:truncate"
           :title="$t('mentionDetail.back')"
           @mousedown.prevent
           @click.stop="leaveGroup"
         >
           <AppIcon name="chevron-left" />
           <span>{{ currentGroup.label }}</span>
-        </button>
+        </Button>
+        <!-- Champ natif gardé : recherche sans bordure intégrée à la boîte, lecture seule pilotée
+             depuis la zone de saisie (mentions @), saisie IME et navigation clavier. -->
         <input
           ref="searchInputRef"
           class="mention-search__input"
@@ -39,11 +42,11 @@
     <div class="mention-list" ref="listRef" @scroll="onScroll">
       <!-- 根层级：分组入口 -->
       <template v-if="isRootView">
-        <button
+        <Button
           v-for="(group, index) in groupRows"
           :key="group.type"
-          type="button"
-          class="mention-row mention-group-entry"
+          variant="ghost"
+          class="mention-row mention-group-entry h-auto justify-start font-normal"
           :class="{ active: index === groupActiveIndex }"
           @click.stop="enterGroup(group.type)"
           @mouseenter="groupActiveIndex = index"
@@ -54,7 +57,7 @@
           <span class="mention-row__name">{{ group.label }}</span>
           <span class="mention-row__meta">{{ formatGroupCount(group) }}</span>
           <AppIcon class="mention-row__arrow" name="chevron-right" />
-        </button>
+        </Button>
         <div v-if="groupRows.length === 0 && !loading" class="empty">
           {{ emptyHint || $t('common.noResult') }}
         </div>
@@ -66,16 +69,17 @@
           <div v-if="isFlatMode" class="mention-section-header">
             <span class="mention-section-header__label">{{ group.label }}</span>
             <span class="mention-section-header__count">{{ formatGroupCount(group) }}</span>
-            <button
+            <Button
               v-if="group.hasHidden"
-              type="button"
-              class="mention-section-header__more"
+              variant="link"
+              size="xs"
+              class="ml-auto h-auto gap-0.5 py-0 pl-1 pr-0 text-[13px] font-normal text-muted-foreground no-underline hover:text-primary hover:no-underline"
               @mousedown.prevent
               @click.stop="enterGroup(group.type)"
             >
               {{ $t('mentionDetail.viewAll') }}
               <AppIcon name="chevron-right" />
-            </button>
+            </Button>
           </div>
           <div class="mention-group" :data-group-type="group.type">
             <HoverCard
@@ -255,6 +259,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { computed, watch, ref, nextTick, onBeforeUnmount } from 'vue';
@@ -699,36 +704,6 @@ const scrollToRow = (index: number) => {
   color: var(--td-text-color-placeholder);
 }
 
-.mention-search__crumb {
-  flex-shrink: 0;
-  max-width: 88px;
-  height: 20px;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 6px 0 2px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--app-motion-instant), color var(--app-motion-instant);
-}
-
-.mention-search__crumb:hover {
-  background: var(--td-bg-color-secondarycontainer-hover);
-  color: var(--td-text-color-primary);
-}
-
-.mention-search__crumb span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .mention-search__input {
   flex: 1;
   min-width: 0;
@@ -879,24 +854,6 @@ const scrollToRow = (index: number) => {
 
 .mention-section-header__count {
   font-variant-numeric: tabular-nums;
-}
-
-.mention-section-header__more {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0 0 4px;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  cursor: pointer;
-  transition: color var(--app-motion-instant);
-}
-
-.mention-section-header__more:hover {
-  color: var(--td-brand-color);
 }
 
 .empty {

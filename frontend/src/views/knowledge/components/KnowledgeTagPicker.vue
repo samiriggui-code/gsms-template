@@ -1,5 +1,5 @@
 <template>
-  <div class="knowledge-tag-picker">
+  <div class="knowledge-tag-picker gs-ui">
     <GsSearchInput v-model="query" :disabled="busy" :placeholder="$t('knowledgeBase.tagPickerSearch')" />
     <div class="tag-picker-list" :aria-label="$t('knowledgeBase.columnTag')">
       <Spinner v-if="loading && !tags.length" />
@@ -17,27 +17,31 @@
           <template v-else>
             <Label class="flex min-w-0 items-center gap-2 font-normal"><Checkbox :model-value="selectedIds.includes(tag.id)" :disabled="busy" @update:model-value="toggle(tag.id)" /><span class="truncate" :title="tag.name">{{ tag.name }}</span></Label>
             <Popover :open="menuTagId === tag.id" @update:open="(visible: boolean) => { if (visible) menuTagId = tag.id; else if (menuTagId === tag.id) menuTagId = '' }">
-<PopoverTrigger as-child><button type="button" class="tag-picker-more" :class="{ 'is-open': menuTagId === tag.id }" :disabled="busy"
-                :aria-label="`${tag.name} · ${$t('knowledgeBase.columnActions')}`" :aria-expanded="menuTagId === tag.id"><AppIcon name="ellipsis" :size="16" /></button></PopoverTrigger>
-<PopoverContent align="end" class="gs-ui w-auto p-1">
-                <div class="tag-picker-menu">
-                  <button type="button" @click="startEdit(tag)">{{ $t('knowledgeBase.tagEditAction') }}</button>
-                  <GsTooltip v-if="isUsed(tag)" :content="$t('knowledgeBase.tagPickerInUse')">
-                    <span><button type="button" disabled>{{ $t('knowledgeBase.tagDeleteAction') }}</button></span>
-                  </GsTooltip>
-                  <GsConfirm v-else :content="$t('knowledgeBase.tagPickerDeleteConfirm', { name: tag.name })" @confirm="removeTag(tag)" :confirm-text="$t('common.delete')" destructive>
-                    <button type="button" class="tag-picker-delete" :disabled="busy">{{ $t('knowledgeBase.tagDeleteAction') }}</button>
-                  </GsConfirm>
-                </div>
+              <PopoverTrigger as-child>
+                <Button type="button" variant="ghost" size="icon-sm" class="tag-picker-more size-[26px] text-muted-foreground"
+                  :class="{ 'is-open bg-secondary text-foreground': menuTagId === tag.id }" :disabled="busy"
+                  :aria-label="`${tag.name} · ${$t('knowledgeBase.columnActions')}`" :aria-expanded="menuTagId === tag.id"><AppIcon name="ellipsis" :size="16" /></Button>
+              </PopoverTrigger>
+              <!-- Menu court dans un Popover (la suppression passe par GsConfirm) : boutons shadcn ghost. -->
+              <PopoverContent align="end" class="gs-ui flex w-auto min-w-28 flex-col gap-0.5 p-1">
+                <Button type="button" variant="ghost" size="sm" class="w-full justify-start rounded-sm px-2.5 font-normal" @click="startEdit(tag)">{{ $t('knowledgeBase.tagEditAction') }}</Button>
+                <GsTooltip v-if="isUsed(tag)" :content="$t('knowledgeBase.tagPickerInUse')">
+                  <span><Button type="button" variant="ghost" size="sm" class="w-full justify-start rounded-sm px-2.5 font-normal" disabled>{{ $t('knowledgeBase.tagDeleteAction') }}</Button></span>
+                </GsTooltip>
+                <GsConfirm v-else :content="$t('knowledgeBase.tagPickerDeleteConfirm', { name: tag.name })" @confirm="removeTag(tag)" :confirm-text="$t('common.delete')" destructive>
+                  <Button type="button" variant="ghost" size="sm" class="w-full justify-start rounded-sm px-2.5 font-normal tag-picker-delete hover:text-destructive" :disabled="busy">{{ $t('knowledgeBase.tagDeleteAction') }}</Button>
+                </GsConfirm>
               </PopoverContent>
-</Popover>
+            </Popover>
           </template>
         </div>
       </template>
-      <button v-if="canCreate && !loading" type="button" class="tag-picker-create" :disabled="busy" @click="createTag">
-        <AppIcon :name="busy ? 'loading' : 'add'" :size="16" />
-        <span :title="query.trim()">{{ $t('knowledgeBase.tagCreateAction') }} “{{ query.trim() }}”</span>
-      </button>
+      <Button v-if="canCreate && !loading" type="button" variant="ghost"
+        class="tag-picker-create h-auto min-h-9 w-full justify-start gap-2 rounded-sm p-1 has-[>svg]:p-1 text-[13px] font-normal text-muted-foreground hover:text-foreground disabled:cursor-wait"
+        :disabled="busy" @click="createTag">
+        <AppIcon :name="busy ? 'loading' : 'add'" :size="16" class="text-primary" />
+        <span class="min-w-0 truncate" :title="query.trim()">{{ $t('knowledgeBase.tagCreateAction') }} “{{ query.trim() }}”</span>
+      </Button>
       <p v-if="!loading && !tags.length && !canCreate" class="tag-picker-empty">{{ $t(query.trim() ? 'knowledgeBase.tagEmptyResult' : 'knowledgeBase.noTags') }}</p>
       <Button variant="ghost" size="sm" :disabled="loading" v-if="hasMore" @click="load(false)"><Spinner v-if="loading" />{{ $t('tenant.loadMore') }}</Button>
     </div>
@@ -183,30 +187,7 @@ async function removeTag(tag: Tag) {
   :deep(button[data-variant]:disabled) { color: var(--td-text-color-disabled); }
 }
 .tag-picker-empty { padding: 12px 4px; margin: 0; font-size: var(--app-text-sm); color: var(--td-text-color-placeholder); }
-.tag-picker-more {
-  display: flex; align-items: center; justify-content: center; width: 26px; height: 26px;
-  padding: 0; border: 0; border-radius: var(--app-radius-xs); background: transparent;
-  color: var(--td-text-color-placeholder); cursor: pointer; opacity: 0;
-  &:hover, &.is-open { background: var(--td-bg-color-secondarycontainer); color: var(--td-text-color-primary); }
-}
+.tag-picker-more { opacity: 0; }
 .tag-picker-row:hover .tag-picker-more, .tag-picker-row:focus-within .tag-picker-more, .tag-picker-more.is-open { opacity: 1; }
-.tag-picker-more:focus-visible, .tag-picker-create:focus-visible { outline: 2px solid var(--app-focus-border); outline-offset: 2px; }
 @media (hover: none) { .tag-picker-more { opacity: 1; } }
-.tag-picker-menu {
-  min-width: 112px; display: flex; flex-direction: column; gap: 2px;
-  button { width: 100%; display: block; border: 0; border-radius: var(--app-radius-xs); background: transparent; padding: 6px 10px;
-    font: inherit; font-size: var(--app-text-base); font-weight: 400; line-height: 20px; text-align: left; color: var(--td-text-color-primary); cursor: pointer; }
-  button:hover:enabled { background: var(--td-bg-color-container-hover); color: var(--td-brand-color); }
-  button:disabled { color: var(--td-text-color-disabled); cursor: not-allowed; }
-  .tag-picker-delete:hover:enabled { color: var(--td-error-color); }
-}
-.tag-picker-create {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px;
-  padding: 4px; border: 0; border-radius: var(--app-radius-xs); background: transparent;
-  font: inherit; font-size: var(--app-text-md); text-align: left; color: var(--td-text-color-secondary); cursor: pointer;
-  svg { color: var(--td-brand-color); flex-shrink: 0; }
-  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  &:hover:enabled { background: var(--td-bg-color-container-hover); color: var(--td-text-color-primary); }
-  &:disabled { cursor: wait; }
-}
 </style>

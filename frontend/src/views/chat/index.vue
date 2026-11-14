@@ -12,7 +12,8 @@
             <div v-if="!sandboxPanel.visible.value" class="sandbox-header-toggle">
                 <GsTooltip side="bottom">
                     <template #content>{{ t('chatHeader.toggleSandboxPanel') }}</template>
-                    <button type="button" class="sandbox-header-toggle__btn"
+                    <Button variant="ghost" size="icon-xs"
+                        class="size-6 rounded-[5px] text-muted-foreground hover:text-foreground [&_svg:not([class*='size-'])]:size-4"
                         :aria-label="t('chatHeader.toggleSandboxPanel')" @click="sandboxPanel.open()">
                         <svg viewBox="0 0 20 20" width="16" height="16" fill="none" xmlns="http://www.w3.org/2000/svg"
                             aria-hidden="true">
@@ -21,7 +22,7 @@
                             <line x1="16" y1="7.5" x2="16" y2="12.5" stroke="currentColor" stroke-width="1.2"
                                 stroke-linecap="round" />
                         </svg>
-                    </button>
+                    </Button>
                 </GsTooltip>
             </div>
         </div>
@@ -67,14 +68,15 @@
                                         <p class="suggested-questions-caption">
                                             <span class="suggested-questions-title">{{ t('chat.suggestedQuestions')
                                                 }}</span>
-                                            <button type="button" class="suggested-questions-refresh"
+                                            <Button variant="ghost" size="icon-xs"
+                                                class="size-5 shrink-0 rounded-sm text-muted-foreground hover:bg-muted hover:text-primary disabled:opacity-70 [&_svg:not([class*='size-'])]:size-3.5"
                                                 :disabled="suggestedQuestionsLoading"
                                                 :title="t('chat.refreshSuggestedQuestions')"
                                                 :aria-label="t('chat.refreshSuggestedQuestions')"
                                                 @click="fetchSuggestedQuestions">
                                                 <AppIcon :name="suggestedQuestionsLoading ? 'loading' : 'refresh'"
                                                     :class="{ 'sq-refresh-spin': suggestedQuestionsLoading }" />
-                                            </button>
+                                            </Button>
                                         </p>
                                     </div>
                                     <div class="suggested-questions-grid">
@@ -231,6 +233,7 @@
 <script setup>
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toast } from 'vue-sonner'
@@ -2146,30 +2149,6 @@ onBeforeRouteUpdate((to, from, next) => {
     align-items: center;
     flex-shrink: 0;
     margin-left: auto;
-}
-
-.sandbox-header-toggle__btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 5px;
-    color: var(--td-text-color-placeholder);
-    background: transparent;
-    cursor: pointer;
-    transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-    &:hover {
-        color: var(--td-text-color-primary);
-        background: var(--td-bg-color-container-hover);
-    }
-
-    &:active {
-        background: var(--td-bg-color-container-active);
-    }
 }
 
 .chat_scroll_box {

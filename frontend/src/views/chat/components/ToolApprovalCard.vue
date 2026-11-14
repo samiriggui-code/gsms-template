@@ -22,17 +22,18 @@
     </ul>
 
     <div v-if="hasArgs" class="prompt-args">
-      <button type="button" class="prompt-args-toggle" :aria-expanded="argsExpanded" @click="toggleArgs">
+      <Button variant="ghost" class="h-auto self-start gap-1 p-0 text-[13px] [&_svg:not([class*='size-'])]:size-3.5 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
+        :aria-expanded="argsExpanded" @click="toggleArgs">
         <span>{{ $t('agentStream.toolApproval.argsLabel') }}</span>
         <ChatTimelineIcon width="14" height="14" class="args-toggle-icon" :name="argsExpanded ? 'chevron-down' : 'chevron-right'" />
-        <span v-if="!isJsonValid" class="args-status args-invalid">
+        <span v-if="!isJsonValid" class="args-status args-invalid ml-1.5">
           <AppIcon name="error-circle" />
           {{ $t('agentStream.toolApproval.invalidJson') }}
         </span>
-        <span v-else-if="argsDirty" class="args-status args-dirty">
+        <span v-else-if="argsDirty" class="args-status args-dirty ml-1.5">
           {{ $t('agentStream.toolApproval.argsModified') }}
         </span>
-      </button>
+      </Button>
       <Textarea v-if="argsExpanded" v-model="argsText" :rows="2" placeholder="{}" class="prompt-args-input" />
     </div>
 
@@ -51,13 +52,13 @@
         <span v-else-if="secondsLeft >= 0" class="action-timer" :class="timerClass">{{ countdownText }}</span>
       </div>
       <div class="prompt-footer-actions">
-        <button type="button" class="prompt-btn" :disabled="submitting" @click="submit('reject')">
+        <Button variant="ghost" size="sm" class="h-7 font-normal text-muted-foreground" :disabled="submitting" @click="submit('reject')">
           {{ $t('agentStream.toolApproval.reject') }}
-        </button>
-        <button type="button" class="prompt-btn is-primary" :disabled="submitting || !isJsonValid"
+        </Button>
+        <Button size="sm" class="h-7 gap-0 font-normal" :disabled="submitting || !isJsonValid"
           @click="submit('approve')">
-          {{ $t('agentStream.toolApproval.approve') }}<span class="prompt-btn-key" aria-hidden="true">↵</span>
-        </button>
+          {{ $t('agentStream.toolApproval.approve') }}<span class="ml-1.5 text-xs opacity-75" aria-hidden="true">↵</span>
+        </Button>
       </div>
     </div>
   </div>
@@ -66,28 +67,33 @@
     <div class="action-header no-results">
       <div class="action-title">
         <ChatTimelineIcon class="action-title-icon" :name="headerIcon" :active="open" />
-        <component :is="hasArgs ? 'button' : 'span'" class="approval-heading"
-          :type="hasArgs ? 'button' : undefined" :aria-expanded="hasArgs ? argsExpanded : undefined"
+        <component :is="hasArgs ? Button : 'span'"
+          v-bind="hasArgs ? { variant: 'ghost', type: 'button' } : {}"
+          class="inline-flex h-auto min-w-0 flex-wrap items-center [&_svg:not([class*='size-'])]:size-3.5 justify-start gap-x-2 gap-y-1 whitespace-normal rounded-sm p-0 text-left text-[length:inherit] font-normal text-inherit hover:bg-transparent dark:hover:bg-transparent"
+          :class="{ 'hover:text-foreground': hasArgs }"
+          :aria-expanded="hasArgs ? argsExpanded : undefined"
           @click.stop="hasArgs && toggleArgs()">
           <span v-if="delegatedTask" class="approval-task">{{ $t('agentStream.toolApproval.delegatedTask') }} · {{ delegatedTask }}</span>
           <span class="action-name">{{ inlineTitle }}</span>
-          <span class="approval-status" role="status">
+          <span class="approval-status shrink-0" role="status">
             {{ awaitingInDock ? $t('agentStream.promptDock.waiting') : statusLine }}
           </span>
-          <ChatTimelineIcon v-if="hasArgs" width="14" height="14" class="args-toggle-icon" :name="argsExpanded ? 'chevron-down' : 'chevron-right'" />
+          <ChatTimelineIcon v-if="hasArgs" width="14" height="14" class="args-toggle-icon shrink-0 text-muted-foreground" :name="argsExpanded ? 'chevron-down' : 'chevron-right'" />
         </component>
-        <button v-if="awaitingInDock" type="button" class="inline-action is-primary" @click.stop="dock?.focus(pendingId)">
+        <Button v-if="awaitingInDock" variant="link" class="h-auto p-0 text-[13px] font-normal" @click.stop="dock?.focus(pendingId)">
           {{ $t('agentStream.promptDock.handle') }}
-        </button>
+        </Button>
       </div>
     </div>
 
     <div v-if="hasArgs && (open || argsExpanded)" class="approval-args">
-      <button v-if="open" type="button" class="approval-args-toggle" :aria-expanded="argsExpanded" @click.stop="toggleArgs">
-        <span>{{ $t('agentStream.toolApproval.argsLabel') }}</span>
-        <span v-if="!argsExpanded && argumentSummary" class="approval-args-summary">{{ argumentSummary }}</span>
-        <ChatTimelineIcon width="14" height="14" class="args-toggle-icon" :name="argsExpanded ? 'chevron-down' : 'chevron-right'" />
-      </button>
+      <Button v-if="open" variant="ghost"
+        class="h-auto w-full justify-start gap-2 rounded-none px-3 py-2.5 [&_svg:not([class*='size-'])]:size-3.5 text-left text-xs font-normal leading-normal text-muted-foreground hover:bg-transparent hover:text-foreground dark:hover:bg-transparent"
+        :aria-expanded="argsExpanded" @click.stop="toggleArgs">
+        <span class="shrink-0">{{ $t('agentStream.toolApproval.argsLabel') }}</span>
+        <span v-if="!argsExpanded && argumentSummary" class="min-w-0 truncate">{{ argumentSummary }}</span>
+        <ChatTimelineIcon width="14" height="14" class="args-toggle-icon ml-auto shrink-0" :name="argsExpanded ? 'chevron-down' : 'chevron-right'" />
+      </Button>
       <div v-else class="approval-args-label">{{ $t('agentStream.toolApproval.argsLabel') }}</div>
       <pre v-if="argsExpanded" class="approval-args-content">{{ argsText }}</pre>
     </div>
@@ -95,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -471,26 +478,6 @@ defineExpose({ handleKey })
   line-height: 1.5;
 }
 
-.approval-heading {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  .approval-status, .args-toggle-icon { flex-shrink: 0; }
-  .args-toggle-icon { color: var(--td-text-color-placeholder); }
-}
-button.approval-heading {
-  cursor: pointer;
-  &:hover { color: var(--td-text-color-primary); }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 3px; border-radius: var(--app-radius-xs); }
-}
 .approval-task {
   color: var(--td-text-color-placeholder);
   font-size: var(--agent-step-summary-size, 13px);
@@ -507,33 +494,6 @@ button.approval-heading {
   border-radius: var(--app-radius-md, 8px);
   background: var(--td-bg-color-secondarycontainer);
   overflow: hidden;
-}
-
-.approval-args-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-xs, 12px);
-  line-height: 1.5;
-  text-align: left;
-  cursor: pointer;
-  > span:first-child, .args-toggle-icon { flex-shrink: 0; }
-  .args-toggle-icon { margin-left: auto; }
-  &:hover { color: var(--td-text-color-primary); }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: -2px; }
-}
-
-.approval-args-summary {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .approval-args-content {

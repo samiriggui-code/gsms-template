@@ -69,13 +69,15 @@
       <h2>Streaming Simulation</h2>
       <p class="test-hint">Simulates character-by-character streaming, like during a chat response.</p>
       <div class="stream-controls">
-        <button @click="startStream" :disabled="isStreaming" class="btn">Start</button>
-        <button @click="resetStream" class="btn">Reset</button>
-        <label class="speed-label">
-          Speed:
-          <input type="range" min="10" max="200" v-model.number="streamSpeed" />
+        <Button type="button" size="sm" @click="startStream" :disabled="isStreaming">Start</Button>
+        <Button type="button" size="sm" variant="outline" @click="resetStream">Reset</Button>
+        <!-- Page de test réservée au développement : textes en anglais, hors i18n. -->
+        <span class="speed-label">
+          <span id="markdown-test-speed">Speed:</span>
+          <Slider class="speed-slider" :min="10" :max="200" :step="1" aria-labelledby="markdown-test-speed"
+            :model-value="[streamSpeed]" @update:model-value="(v) => { if (v?.length) streamSpeed = v[0] }" />
           {{ streamSpeed }}ms
-        </label>
+        </span>
       </div>
       <div class="test-case">
         <div ref="streamContainer" class="test-rendered markdown-content" v-html="streamHtml"></div>
@@ -112,8 +114,8 @@
     <section class="test-section">
       <h2>Custom Input</h2>
       <p class="test-hint">Paste any markdown here to test rendering.</p>
-      <textarea v-model="customInput" class="custom-textarea" rows="8"
-        placeholder="Type or paste markdown here..."></textarea>
+      <Textarea v-model="customInput" class="custom-textarea" rows="8"
+        placeholder="Type or paste markdown here..." />
       <div v-if="customInput.trim()" class="test-case">
         <div ref="customContainer" class="test-rendered markdown-content" v-html="customHtml"></div>
       </div>
@@ -123,6 +125,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick, watch } from 'vue';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+import { Textarea } from '@/components/ui/textarea';
 import 'katex/dist/katex.min.css';
 import { sanitizeMarkdownHTML } from '@/utils/security';
 import {
@@ -589,44 +594,20 @@ watch(customInput, () => {
   margin-bottom: 12px;
 }
 
-.btn {
-  padding: 4px 16px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-xs);
-  background: var(--td-bg-color-container);
-  cursor: pointer;
-  font-size: var(--app-text-md);
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
 .speed-label {
   font-size: var(--app-text-md);
   display: flex;
   align-items: center;
   gap: 6px;
 
-  input[type="range"] {
+  .speed-slider {
     width: 120px;
   }
 }
 
 .custom-textarea {
-  width: 100%;
-  padding: 10px;
   font-family: var(--app-font-family-mono);
-  font-size: var(--app-text-md);
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
   resize: vertical;
-  box-sizing: border-box;
   margin-bottom: 12px;
 }
 

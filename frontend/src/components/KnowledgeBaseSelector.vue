@@ -1,14 +1,14 @@
 <template>
-  <div v-if="visible" class="kb-overlay" @click="close">
+  <div v-if="visible" class="kb-overlay gs-ui" @click="close">
     <div class="kb-dropdown" @click.stop @wheel.stop :style="dropdownStyle">
       <!-- 搜索 -->
       <div class="kb-search">
-        <input
+        <Input
           ref="searchInput"
           v-model="searchQuery"
           type="text"
           :placeholder="$t('knowledgeBase.searchPlaceholder')"
-          class="kb-search-input"
+          class="h-8 bg-secondary text-xs md:text-xs"
           @keydown.down.prevent="moveSelection(1)"
           @keydown.up.prevent="moveSelection(-1)"
           @keydown.enter.prevent="toggleSelection"
@@ -26,11 +26,8 @@
           @mouseenter="highlightedIndex = index"
         >
           <div class="kb-item-left">
-            <div class="checkbox" :class="{ checked: isSelected(kb.id) }">
-              <svg v-if="isSelected(kb.id)" width="12" height="12" viewBox="0 0 12 12" fill="none">
-                <path d="M10 3L4.5 8.5L2 6" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </div>
+            <!-- Case visuelle : le clic est géré par la ligne (navigation clavier depuis le champ de recherche). -->
+            <Checkbox :model-value="isSelected(kb.id)" tabindex="-1" aria-hidden="true" class="pointer-events-none" />
             <div class="kb-icon" :class="{ 'faq': kb.type === 'faq' }">
               <svg v-if="kb.type === 'faq'" width="14" height="14" viewBox="0 0 24 24" fill="none">
                 <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -55,8 +52,8 @@
 
       <!-- 底部操作 -->
       <div class="kb-actions">
-        <button @click="selectAll" class="kb-btn">{{ $t('common.selectAll') }}</button>
-        <button @click="clearAll" class="kb-btn">{{ $t('common.clear') }}</button>
+        <Button type="button" variant="outline" size="sm" class="flex-1 text-xs font-normal text-muted-foreground" @click="selectAll">{{ $t('common.selectAll') }}</Button>
+        <Button type="button" variant="outline" size="sm" class="flex-1 text-xs font-normal text-muted-foreground" @click="clearAll">{{ $t('common.clear') }}</Button>
       </div>
     </div>
   </div>
@@ -64,6 +61,9 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from 'vue'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { useSettingsStore } from '@/stores/settings'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import { useI18n } from 'vue-i18n'
@@ -97,7 +97,8 @@ const searchQuery = ref('')
 const highlightedIndex = ref(0)
 const chatResources = useChatResourcesStore()
 const knowledgeBases = ref<KnowledgeBase[]>([])
-const searchInput = ref<HTMLInputElement | null>(null)
+// Champ shadcn : l'<input> est la racine de l'instance ($el).
+const searchInput = ref<{ $el: HTMLInputElement } | null>(null)
 const kbList = ref<HTMLElement | null>(null)
 const dropdownStyle = ref<Record<string, string>>({})
 
@@ -325,7 +326,7 @@ watch(() => props.visible, async (v) => {
       });
     });
     // 确保 focus
-    nextTick(() => searchInput.value?.focus());
+    nextTick(() => searchInput.value?.$el?.focus());
     // 监听 resize/scroll 做微调（使用 passive 提高性能）
     resizeHandler = () => updateDropdownPosition();
     scrollHandler = () => updateDropdownPosition();
@@ -387,21 +388,6 @@ watch(() => props.visible, async (v) => {
   padding: 8px 10px;
   border-bottom: .5px solid var(--td-component-stroke);
 }
-.kb-search-input {
-  width: 100%;
-  padding: 6px 10px;
-  font-size: var(--app-text-sm);
-  border: .5px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-  outline: none;
-  transition: border var(--app-motion-instant);
-}
-.kb-search-input:focus {
-  border-color: var(--td-success-color);
-  background: var(--td-bg-color-container);
-}
-
 .kb-list {
   flex: 1;
   min-height: 0; /* 允许 flex 子元素缩小 */
@@ -436,23 +422,6 @@ watch(() => props.visible, async (v) => {
   width: 100%;
 }
 
-.checkbox {
-  width: 16px; height: 16px;
-  border-radius: 3px;
-  border: 1.5px solid var(--td-component-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.checkbox.checked {
-  background: var(--td-success-color);
-  border-color: var(--td-success-color);
-}
-.checkbox.checked svg {
-  width: 10px;
-  height: 10px;
-}
 .kb-icon {
   width: 16px;
   height: 16px;
@@ -479,23 +448,6 @@ watch(() => props.visible, async (v) => {
   border-top: 1px solid var(--td-component-stroke);
   background: var(--td-bg-color-secondarycontainer);
 }
-.kb-btn {
-  flex: 1;
-  padding: 6px 10px;
-  border-radius: var(--app-radius-sm);
-  border: 1px solid var(--td-component-stroke);
-  background: var(--td-bg-color-container);
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: all var(--app-motion-instant);
-}
-.kb-btn:hover {
-  border-color: var(--td-success-color);
-  color: var(--td-success-color);
-  background: var(--td-brand-color-light);
-}
-
 @keyframes fadeIn {
   from { opacity: 0; transform: scale(0.98); }
   to { opacity: 1; transform: scale(1); }

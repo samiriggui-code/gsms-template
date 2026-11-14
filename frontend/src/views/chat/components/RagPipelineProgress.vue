@@ -143,8 +143,8 @@
       <div class="tool-event">
         <div class="action-card tree-root">
           <div class="tree-root-toolbar">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               class="tree-root-expand"
               :aria-expanded="showExpandedTimeline"
               :aria-label="collapsedStatusText"
@@ -161,7 +161,7 @@
                 class="tree-root-expand__icon"
                 :name="showExpandedTimeline ? 'chevron-down' : 'chevron-right'"
               />
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -248,6 +248,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -623,26 +624,25 @@ onBeforeUnmount(() => {
     min-width: 0;
   }
 
+  // Button shadcn (ghost) ramené à un en-tête d'étape sans fond ni hauteur fixe.
   .tree-root-expand {
-    display: inline-flex;
-    align-items: center;
+    justify-content: flex-start;
     gap: 6px;
-    margin: 0;
+    height: auto;
     padding: 0;
-    border: 0;
-    border-radius: var(--app-radius-xs);
+    border-radius: 4px;
     background: transparent;
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
     font-size: var(--app-text-base);
+    font-weight: 400;
     line-height: 22px;
-    cursor: pointer;
     flex: 0 1 auto;
     min-width: 0;
     max-width: 100%;
 
     &:hover {
       background: transparent;
-      color: var(--td-text-color-primary);
+      color: var(--foreground);
     }
   }
 
@@ -671,6 +671,8 @@ onBeforeUnmount(() => {
 
   .tree-root-expand__icon {
     flex-shrink: 0;
+    width: 14px;
+    height: 14px;
     font-size: var(--app-text-base);
     color: currentColor;
   }

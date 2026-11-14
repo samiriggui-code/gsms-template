@@ -546,6 +546,8 @@ export default {
     nameDescending: 'Z–A',
   },
   menu: {
+    gsknoraPages: 'GsKnora pages',
+    appPages: 'Application pages',
     pilotage: 'Monitoring',
     sessionInProgress: 'Conversation in progress',
     sessionUnread: 'New reply',
@@ -6038,6 +6040,24 @@ export default {
       description: 'Configure language, appearance and other basic options',
       settings: 'Settings',
       close: 'Close Settings'
+    },
+    workspaceBrand: {
+      title: 'Workspace logo and icon',
+      description: 'Replace the GsKnora logo and icon with your organisation\'s, for every member of the workspace. Without an image, GsKnora\'s stay.',
+      adminOnly: 'Only a workspace administrator can change the logo and icon.',
+      logo: 'Logo',
+      logoHint: 'Shown in the menu and on the sign-in page. PNG, JPG or WebP, transparent background recommended; resized to 160 px high.',
+      icon: 'Icon',
+      iconHint: 'Browser tab icon and small square logo. Square image recommended; resized to 128 × 128 px.',
+      default: 'Default GsKnora image',
+      choose: 'Choose an image',
+      replace: 'Replace image',
+      remove: 'Remove',
+      saved: '{what} saved for the whole workspace',
+      removed: '{what} removed: GsKnora’s is back',
+      saveFailed: 'The image could not be saved',
+      badType: 'Unsupported format: PNG, JPG or WebP',
+      badImage: 'This image could not be read',
     },
     colorTheme: {
       title: 'Workspace colour theme',

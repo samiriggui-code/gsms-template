@@ -1,16 +1,16 @@
 <template>
   <Teleport to="body">
-    <div v-if="notice && undoable && box" class="page-fill-notice" data-assistant-ignore role="status"
+    <div v-if="notice && undoable && box" class="page-fill-notice gs-ui" data-assistant-ignore role="status"
       :style="{ left: `${box.left}px`, top: `${box.top}px` }" @mouseenter="pause" @mouseleave="resume">
       <AppIcon name="ai-edit" class="page-fill-notice__icon" />
       <span class="page-fill-notice__text">{{ t('assistant.fillNotice.title', { count: notice.count }) }}</span>
-      <button type="button" class="page-fill-notice__btn" :disabled="undoing" @click="undo">
+      <Button variant="ghost" size="xs" class="text-[length:inherit] text-primary hover:text-primary" :disabled="undoing" @click="undo">
         {{ t('assistant.fillNotice.undo') }}
-      </button>
-      <button type="button" class="page-fill-notice__close" :aria-label="t('assistant.fillNotice.dismiss')"
+      </Button>
+      <Button variant="ghost" size="icon-xs" class="text-muted-foreground" :aria-label="t('assistant.fillNotice.dismiss')"
         @click="dismiss">
         <AppIcon name="close" />
-      </button>
+      </Button>
     </div>
   </Teleport>
 </template>
@@ -18,6 +18,7 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { canUndoFill, lastPageFill, undoFill, type PageFillNotice } from '@/utils/pageFill'
@@ -125,34 +126,6 @@ onUnmounted(dismiss)
 
 .page-fill-notice__text {
   color: var(--td-text-color-primary);
-}
-
-.page-fill-notice__btn,
-.page-fill-notice__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  border: 0;
-  border-radius: var(--td-radius-medium);
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--td-bg-color-container-hover);
-  }
-}
-
-.page-fill-notice__btn {
-  padding: 0 8px;
-  color: var(--td-brand-color);
-  font-weight: 500;
-}
-
-.page-fill-notice__close {
-  width: 24px;
-  color: var(--td-text-color-placeholder);
 }
 
 @media (prefers-reduced-motion: reduce) {

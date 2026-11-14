@@ -11,7 +11,8 @@
     <Checkbox v-if="batchMode" class="batch-checkbox" :model-value="selectedIds.includes(item.id)" @click.stop
       @update:model-value="emit('toggle-select')" />
     <form v-if="titleEditing" class="session-title-edit" @submit.prevent="submitTitleEdit" @click.stop>
-      <input ref="titleInputRef" v-model="titleDraft" class="session-title-edit__input"
+      <Input ref="titleInputRef" v-model="titleDraft"
+        class="h-[26px] rounded-[5px] border-primary bg-background px-2 text-sm shadow-none ring-2 ring-primary/20 focus-visible:ring-2 focus-visible:ring-primary/20 md:text-sm"
         :maxlength="SESSION_TITLE_MAX_LENGTH" @keydown.esc.prevent="cancelTitleEdit" @blur="submitTitleEdit" />
     </form>
     <span v-else class="submenu_title" :class="batchMode ? 'submenu_title--batch' : ''" :title="item.title">
@@ -35,20 +36,24 @@
       </span>
       <Popover v-if="!batchMode" v-model:open="menuOpen" @update:open="onMenuVisibleChange">
         <PopoverTrigger as-child>
-        <button type="button" class="menu-more-wrap" :aria-label="t('chatHeader.moreActions')" aria-haspopup="menu" :aria-expanded="menuOpen" @click.stop>
+        <!-- « menu-more-wrap » reste comme repère : les règles de survol plus bas l'affichent ou le masquent. -->
+        <Button variant="ghost" size="icon-xs" class="menu-more-wrap size-6 rounded-[5px] text-inherit [&_svg:not([class*='size-'])]:size-3.5"
+          :aria-label="t('chatHeader.moreActions')" aria-haspopup="menu" :aria-expanded="menuOpen" @click.stop>
           <AppIcon name="ellipsis" class="menu-more" />
-        </button>
+        </Button>
         </PopoverTrigger>
         <PopoverContent side="bottom" align="end" :class="menuOverlayClass">
           <div class="card-menu" @click.stop>
             <template v-if="menuMode === 'menu'">
               <template v-for="(option, index) in menuOptions" :key="option.value">
-                <div v-if="shouldShowDividerBefore(option.value, index)" class="session-action-menu__divider" />
-                <button type="button" class="card-menu-item"
-                  :class="{ danger: option.theme === 'error' }" @click="handleMenuClick(option)">
+                <Separator v-if="shouldShowDividerBefore(option.value, index)" class="mx-1.5 my-0.5 w-auto" />
+                <Button variant="ghost" size="sm"
+                  class="h-8 w-full justify-start gap-2 rounded-sm px-2.5 text-sm font-normal"
+                  :class="{ 'text-destructive hover:text-destructive': option.theme === 'error' }"
+                  @click="handleMenuClick(option)">
                   <component :is="option.prefixIcon" v-if="option.prefixIcon" class="icon" />
                   <span>{{ option.content }}</span>
-                </button>
+                </Button>
               </template>
             </template>
 
@@ -60,12 +65,12 @@
                 {{ menuMode === 'clear' ? t('chatHeader.clearConfirmBody') : t('chatHeader.deleteConfirmBody') }}
               </div>
               <div class="session-action-confirm__footer">
-                <button type="button" class="session-action-confirm__btn" @click="backToMenu">
+                <Button variant="outline" size="sm" class="min-w-[60px]" @click="backToMenu">
                   {{ t('common.cancel') }}
-                </button>
-                <button type="button" class="session-action-confirm__btn is-danger" @click="confirmDangerAction">
+                </Button>
+                <Button variant="destructive" size="sm" class="min-w-[60px]" @click="confirmDangerAction">
                   {{ menuMode === 'clear' ? t('common.clear') : t('common.delete') }}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -77,7 +82,10 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Separator } from '@/components/ui/separator'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -120,7 +128,7 @@ const menuOpen = ref(false)
 const menuMode = ref<MenuMode>('menu')
 const titleEditing = ref(false)
 const titleDraft = ref('')
-const titleInputRef = ref<HTMLInputElement | null>(null)
+const titleInputRef = ref<InstanceType<typeof Input> | null>(null)
 const titleTextRef = ref<HTMLElement | null>(null)
 useSessionTitleMotion(titleTextRef, () => props.item.id, () => props.item.title)
 
@@ -176,8 +184,10 @@ const startTitleEdit = (): void => {
   titleDraft.value = props.item.title || ''
   titleEditing.value = true
   nextTick(() => {
-    titleInputRef.value?.focus()
-    titleInputRef.value?.select()
+    // Input shadcn : l'élément <input> est la racine du composant.
+    const input = titleInputRef.value?.$el as HTMLInputElement | undefined
+    input?.focus()
+    input?.select()
   })
 }
 
@@ -351,39 +361,6 @@ const confirmDangerAction = (): void => {
   min-width: 0;
 }
 
-.session-title-edit__input {
-  width: 100%;
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--td-brand-color);
-  border-radius: 5px;
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container);
-  font-size: var(--app-text-base);
-  line-height: 24px;
-  outline: none;
-  box-shadow: 0 0 0 2px var(--td-brand-color-light);
-}
-
-.menu-more-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  color: inherit;
-  background: transparent;
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-  }
-}
-
 // 合成 owner（api_external_user / api_tenant_key）会话的"提问人"徽标。
 // 父级 .submenu_title 是 flex，故必须 flex:0 0 auto，标题省略号只压缩标题文本。
 .session-owner-tag {
@@ -420,12 +397,6 @@ const confirmDangerAction = (): void => {
   z-index: 3000 !important;
 }
 
-.session-action-menu__divider {
-  height: 1px;
-  margin: 2px 6px;
-  background: var(--td-component-stroke);
-}
-
 .session-action-confirm {
   display: flex;
   flex-direction: column;
@@ -454,33 +425,4 @@ const confirmDangerAction = (): void => {
   gap: 8px;
   margin-top: 2px;
 }
-
-.session-action-confirm__btn {
-  min-width: 60px;
-  height: 30px;
-  padding: 0 12px;
-  border: 0.5px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container);
-  font-size: var(--app-text-base);
-  line-height: 28px;
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
-
-  &:hover:not(:disabled) {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.is-danger {
-    border-color: transparent;
-    color: #fff;
-    background: var(--td-error-color-6);
-
-    &:hover:not(:disabled) {
-      background: var(--td-error-color-5);
-    }
-  }
-}
-
 </style>

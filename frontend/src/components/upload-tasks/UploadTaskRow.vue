@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatFileSize, getFileIcon } from '@/utils/files'
@@ -114,16 +115,18 @@ const handleRowClick = () => {
         <AppIcon v-else-if="phase === 'duplicate'" name="info-circle-filled" />
         <AppIcon v-else name="minus-circle" />
       </span>
-      <button
+      <Button
         v-if="action"
         type="button"
-        class="row-action"
+        variant="ghost"
+        size="icon-sm"
+        class="row-action size-7 text-muted-foreground hover:text-foreground"
         :aria-label="t(actionMeta[action].label)"
         :title="t(actionMeta[action].label)"
         @click.stop="runAction"
       >
         <AppIcon :name="actionMeta[action].icon" />
-      </button>
+      </Button>
     </span>
   </div>
 </template>
@@ -250,29 +253,12 @@ const handleRowClick = () => {
   animation: wk-spin 0.8s linear infinite;
 }
 
+// Visuel porté par Button (ghost) ; ne reste que l'échange avec l'icône de statut.
 .row-action {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xl);
-  cursor: pointer;
   opacity: 0;
   transition: opacity var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease;
 
-  &:hover {
-    background: var(--td-bg-color-container-active);
-    color: var(--td-text-color-primary);
-  }
-
   &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: -2px;
     opacity: 1;
   }
 }

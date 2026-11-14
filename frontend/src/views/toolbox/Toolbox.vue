@@ -17,12 +17,12 @@
       </p>
     </header>
 
-    <template v-if="visibleItems.length">
+    <Tabs v-if="visibleItems.length" :model-value="selectedItem?.key" class="min-h-0 flex-1 gap-0 max-[720px]:flex-none"
+      @update:model-value="(value) => select(value as ToolboxSection)">
       <div class="toolbox-tabbar flex shrink-0 items-center gap-4 border-b max-md:flex-wrap">
-        <div class="flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none] max-md:basis-full max-md:gap-5" role="tablist" :aria-label="t('toolbox.title')">
-          <button v-for="item in visibleItems" :key="item.key" type="button" role="tab"
-            class="toolbox-tab relative -mb-px inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 border-0 border-b-2 border-transparent bg-transparent px-0.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:text-foreground [&_svg]:size-4"
-            :aria-selected="selectedItem?.key === item.key" @click="select(item.key)">
+        <TabsList class="h-auto w-auto min-w-0 flex-1 justify-start gap-6 overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none] max-md:basis-full max-md:gap-5" :aria-label="t('toolbox.title')">
+          <TabsTrigger v-for="item in visibleItems" :key="item.key" :value="item.key"
+            class="toolbox-tab relative -mb-px h-11 flex-none rounded-none border-0 border-b-2 border-transparent bg-transparent px-0.5 text-muted-foreground shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none dark:text-muted-foreground dark:data-[state=active]:border-primary dark:data-[state=active]:bg-transparent">
             <BrowserIcon v-if="item.key === 'browserconnection'" width="16" height="16" />
             <AppIcon v-else :name="item.icon" :size="16" />
             <span>{{ t(item.title) }}</span>
@@ -30,23 +30,23 @@
               :class="browserStatus === 'connected' ? 'text-success' : browserStatus === 'offline' ? 'text-warning' : 'text-muted-foreground'">
               <i class="size-1.5 rounded-full bg-current" aria-hidden="true" />{{ t(`localBrowser.${browserStatus}`) }}
             </span>
-            <span v-else-if="item.key !== 'browserconnection' && counts[item.key] !== undefined"
-              class="min-w-5 rounded-full bg-muted px-1.5 text-center text-xs leading-5 font-medium tabular-nums text-muted-foreground">{{ counts[item.key] }}</span>
-          </button>
-        </div>
+            <Badge v-else-if="item.key !== 'browserconnection' && counts[item.key] !== undefined" variant="secondary"
+              class="min-w-5 px-1.5 py-0 leading-5 tabular-nums text-muted-foreground">{{ counts[item.key] }}</Badge>
+          </TabsTrigger>
+        </TabsList>
         <!-- 面板通过 Teleport 把搜索框放到标签栏右侧 -->
         <div id="toolbox-toolbar" class="toolbox-toolbar flex shrink-0 items-center max-md:w-full max-md:py-2 max-md:empty:hidden" />
       </div>
 
-      <section v-if="selectedItem" class="toolbox-main min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-4 pb-8 max-[720px]:flex-none max-[720px]:overflow-visible" role="tabpanel">
+      <TabsContent v-if="selectedItem" :value="selectedItem.key" class="toolbox-main min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-4 pb-8 max-[720px]:flex-none max-[720px]:overflow-visible">
         <!-- Ce que les agents savent faire (views/espace-ia) -->
         <ToolboxGuide :readiness="readiness" :sections="visibleKeys" />
         <div class="toolbox-panel">
           <McpSettings v-if="selectedItem.key === 'mcp'" ref="panel" @count="counts.mcp = $event" />
           <BrowserConnectionSettings v-else-if="selectedItem.key === 'browserconnection'" />
         </div>
-      </section>
-    </template>
+      </TabsContent>
+    </Tabs>
 
     <section v-else class="toolbox-main min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-4 pb-8 max-[720px]:flex-none max-[720px]:overflow-visible">
       <ToolboxGuide :readiness="readiness" :sections="visibleKeys" />
@@ -57,6 +57,8 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Plus } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'

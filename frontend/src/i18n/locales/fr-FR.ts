@@ -540,6 +540,8 @@ export default {
     nameDescending: 'Z–A'
   },
   menu: {
+    gsknoraPages: 'Pages GsKnora',
+    appPages: 'Pages de l\'application',
     pilotage: 'Pilotage',
     sessionInProgress: 'Conversation en cours',
     sessionUnread: 'Nouvelle réponse',
@@ -6025,6 +6027,24 @@ export default {
     description: 'Configurez la langue, l\'apparence et d\'autres options de base',
     settings: 'Paramètres',
     close: 'Fermer les paramètres'
+  },
+  workspaceBrand: {
+    title: 'Logo et icône de l\'espace',
+    description: 'Remplacez le logo et l\'icône de GsKnora par ceux de votre organisation, pour tous les membres de l\'espace. Sans image, ceux de GsKnora restent.',
+    adminOnly: 'Seul un administrateur de l\'espace peut changer le logo et l\'icône.',
+    logo: 'Logo',
+    logoHint: 'Affiché dans le menu et sur la page de connexion. PNG, JPG ou WebP, fond transparent conseillé ; réduit à 160 px de haut.',
+    icon: 'Icône',
+    iconHint: 'Icône de l\'onglet du navigateur et petit logo carré. Image carrée conseillée ; réduite à 128 × 128 px.',
+    default: 'Image GsKnora par défaut',
+    choose: 'Choisir une image',
+    replace: 'Remplacer l\'image',
+    remove: 'Retirer',
+    saved: '{what} enregistré pour tout l’espace',
+    removed: '{what} retiré : celui de GsKnora revient',
+    saveFailed: 'L\'image n\'a pas pu être enregistrée',
+    badType: 'Format non pris en charge : PNG, JPG ou WebP',
+    badImage: 'Cette image n\'a pas pu être lue',
   },
   colorTheme: {
     title: 'Thème de couleurs de l\'espace',

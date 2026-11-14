@@ -31,11 +31,12 @@
             <div class="widget-mock-page__line" />
             <div class="widget-mock-page__line widget-mock-page__line--short" />
           </div>
-          <button type="button" class="widget-launcher" :style="{ background: primaryColor || 'var(--td-brand-color)' }"
+          <Button size="icon" class="widget-launcher absolute z-[3] size-12 rounded-full text-2xl text-primary-foreground shadow-lg transition-transform hover:scale-105"
+            :style="{ background: primaryColor || 'var(--primary)' }"
             :aria-label="widgetOpen ? $t('common.close') : $t('embedPublish.preview')"
             @click="widgetOpen = !widgetOpen">
             <AppIcon :name="widgetOpen ? 'close' : 'chat'" />
-          </button>
+          </Button>
           <transition name="widget-panel">
             <div v-show="widgetOpen" class="widget-panel">
               <iframe v-if="iframeSrc && iframeReady" :key="`widget-${iframeSrc}`" :src="iframeSrc"
@@ -51,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import AppIcon from '@/components/gs/AppIcon.vue'
@@ -235,27 +237,6 @@ watch(() => props.visible, async (open) => {
     &--short {
       max-width: 48%;
     }
-  }
-}
-
-.widget-launcher {
-  position: absolute;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border: none;
-  border-radius: 50%;
-  color: #fff;
-  font-size: var(--app-text-3xl);
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
-  z-index: 3;
-  transition: transform var(--app-motion-fast) ease;
-
-  &:hover {
-    transform: scale(1.04);
   }
 }
 

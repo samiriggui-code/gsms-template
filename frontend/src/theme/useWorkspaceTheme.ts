@@ -36,6 +36,7 @@ function writeCache(config: WorkspaceThemeConfig | null) {
 export function initWorkspaceTheme() {
   workspaceTheme.value = readCache()
   applyWorkspaceTheme(workspaceTheme.value)
+  applyWorkspaceIcon(workspaceTheme.value?.brand?.icon)
 }
 
 /** Remplace le thème affiché (après un enregistrement ou un chargement). */
@@ -43,6 +44,22 @@ export function setWorkspaceTheme(config: WorkspaceThemeConfig | null) {
   workspaceTheme.value = config
   writeCache(config)
   applyWorkspaceTheme(config)
+  applyWorkspaceIcon(config?.brand?.icon)
+}
+
+/** Icônes d'onglet d'origine (celles de GsKnora), retrouvées quand l'espace retire la sienne. */
+const defaultIcons = new Map<HTMLLinkElement, { href: string; type: string }>()
+
+/** Remplace l'icône d'onglet par celle de l'espace, ou remet celle de GsKnora. */
+function applyWorkspaceIcon(icon: string | undefined) {
+  if (typeof document === 'undefined') return
+  const iconType = icon ? icon.slice(5, icon.indexOf(';')) : ''
+  document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+    if (!defaultIcons.has(link)) defaultIcons.set(link, { href: link.getAttribute('href') ?? '', type: link.type })
+    const original = defaultIcons.get(link)!
+    link.setAttribute('href', icon || original.href)
+    link.type = icon ? iconType : original.type
+  })
 }
 
 export async function reloadWorkspaceTheme() {

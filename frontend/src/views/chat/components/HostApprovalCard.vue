@@ -36,10 +36,12 @@
       </template>
 
       <template v-if="host.denial_snippet">
-        <button type="button" class="host-approval__toggle" @click="snippetExpanded = !snippetExpanded">
+        <Button variant="ghost" size="sm"
+          class="h-auto self-start gap-1 p-0 font-normal text-muted-foreground hover:bg-transparent dark:hover:bg-transparent"
+          :aria-expanded="snippetExpanded" @click="snippetExpanded = !snippetExpanded">
           <AppIcon :name="snippetExpanded ? 'chevron-down' : 'chevron-right'" />
           {{ $t('agentStream.hostApproval.snippet') }}
-        </button>
+        </Button>
         <pre v-if="snippetExpanded" class="host-approval__code is-muted">{{ host.denial_snippet }}</pre>
       </template>
     </div>
@@ -277,19 +279,6 @@ const submit = async (decision: 'approve' | 'reject', scope: HostApprovalScope) 
   color: var(--td-warning-color-8);
   font-size: var(--app-text-sm);
   line-height: 1.5;
-}
-
-.host-approval__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  align-self: flex-start;
-  padding: 0;
-  border: none;
-  background: none;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
 }
 
 .host-approval__actions {

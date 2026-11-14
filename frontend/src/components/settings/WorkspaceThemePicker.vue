@@ -6,25 +6,28 @@
       <p v-if="!canEdit" class="text-sm text-muted-foreground">{{ t('colorTheme.adminOnly') }}</p>
     </div>
 
-    <div class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" role="radiogroup" :aria-label="t('colorTheme.title')">
-      <button
+    <RadioGroup
+      :model-value="activeId"
+      :disabled="!canEdit || saving"
+      class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4"
+      :aria-label="t('colorTheme.title')"
+      @update:model-value="(id) => chooseById(String(id))"
+    >
+      <Label
         v-for="item in cards"
         :key="item.id"
-        type="button"
-        role="radio"
-        :aria-checked="item.id === activeId"
-        :disabled="!canEdit || saving"
-        class="group flex flex-col gap-2 rounded-lg border bg-card p-2 text-left text-card-foreground shadow-sm transition-colors outline-none hover:border-ring/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-default disabled:opacity-100"
+        :for="`workspace-theme-${item.id}`"
+        class="flex cursor-pointer flex-col items-stretch gap-2 rounded-lg border bg-card p-2 font-normal text-card-foreground shadow-sm transition-colors hover:border-ring/60 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 has-[[data-disabled]]:cursor-default"
         :class="item.id === activeId ? 'border-primary ring-2 ring-primary/30' : 'border-border'"
-        @click="choose(item)"
       >
+        <RadioGroupItem :id="`workspace-theme-${item.id}`" :value="item.id" class="sr-only" />
         <ThemeSwatch :theme="item" :dark="isDark" />
         <span class="flex items-center justify-between gap-2 px-1 text-sm font-medium">
           <span class="truncate">{{ item.id === 'custom' ? item.name || t('colorTheme.custom') : item.name }}</span>
           <Check v-if="item.id === activeId" class="size-4 shrink-0 text-primary" aria-hidden="true" />
         </span>
-      </button>
-    </div>
+      </Label>
+    </RadioGroup>
 
     <div class="flex flex-wrap items-center gap-3">
       <Button v-if="canEdit" variant="outline" size="sm" :disabled="saving" @click="openImport">
@@ -111,6 +114,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 import ThemeSwatch from './ThemeSwatch.vue'
 import { updateWorkspaceTheme } from '@/api/uiTheme'
@@ -185,6 +189,11 @@ async function toggleSite(page: keyof WorkspaceThemeSite, value: boolean) {
   } finally {
     saving.value = false
   }
+}
+
+function chooseById(id: string) {
+  const item = cards.value.find((c) => c.id === id)
+  if (item) choose(item)
 }
 
 function choose(item: ColorThemePreset) {

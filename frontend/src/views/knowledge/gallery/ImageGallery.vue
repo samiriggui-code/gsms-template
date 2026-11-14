@@ -23,6 +23,16 @@ import { Button } from '@/components/ui/button'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 const props = defineProps<{
   knowledgeBaseId: string
@@ -710,16 +720,16 @@ watch(
 
         <Popover v-model:open="sourcePickerVisible">
           <PopoverTrigger as-child>
-            <button
+            <Button
               type="button"
-              class="ig-tool-btn"
-              :class="{ active: sourcePickerVisible || sourceDocIds.length > 0 }"
+              variant="outline" size="sm" class="ig-tool-btn h-8 gap-1.5 bg-transparent px-2.5 has-[>svg]:px-2.5 text-[13px] font-normal text-muted-foreground shadow-none hover:bg-secondary hover:text-foreground"
+              :class="{ 'active bg-secondary text-foreground': sourcePickerVisible || sourceDocIds.length > 0 }"
               :aria-expanded="sourcePickerVisible"
             >
               <AppIcon name="file" :size="16" />
               {{ t(`${NS}.sourceFilter`) }}
               <span v-if="sourceDocIds.length" class="ig-tool-btn__count">{{ sourceDocIds.length }}</span>
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent align="end" class="gallery-toolbar-popup w-auto p-0">
             <GallerySourcePicker
@@ -733,24 +743,25 @@ watch(
 
         <Popover v-model:open="filterPanelVisible">
           <PopoverTrigger as-child>
-            <button
+            <Button
               type="button"
-              class="ig-tool-btn"
-              :class="{ active: filterPanelVisible || activeFilterCount > 0 }"
+              variant="outline" size="sm" class="ig-tool-btn h-8 gap-1.5 bg-transparent px-2.5 has-[>svg]:px-2.5 text-[13px] font-normal text-muted-foreground shadow-none hover:bg-secondary hover:text-foreground"
+              :class="{ 'active bg-secondary text-foreground': filterPanelVisible || activeFilterCount > 0 }"
               :aria-expanded="filterPanelVisible"
             >
               <AppIcon name="filter" :size="16" />
               {{ t(`${NS}.filters`) }}
               <span v-if="activeFilterCount" class="ig-tool-btn__count">{{ activeFilterCount }}</span>
-            </button>
+            </Button>
           </PopoverTrigger>
           <PopoverContent align="end" class="gallery-toolbar-popup w-auto p-0">
             <section class="ig-filter-panel" :aria-label="t(`${NS}.filters`)">
               <header class="ig-filter-panel__header">
                 <strong>{{ t(`${NS}.filters`) }}</strong>
-                <button type="button" :disabled="!activeFilterCount" @click="clearFilters">
+                <Button type="button" variant="link" size="xs" class="h-auto px-0 text-xs font-normal text-muted-foreground hover:text-primary hover:no-underline"
+                  :disabled="!activeFilterCount" @click="clearFilters">
                   {{ t(`${NS}.clearFilters`) }}
-                </button>
+                </Button>
               </header>
 
               <div v-if="searchAttrs.length" class="ig-filter-section">
@@ -791,20 +802,29 @@ watch(
                       <span class="ig-attr__value" :title="attrValueDescription(attr, v.value)">
                         {{ attrValueLabel(attr, v.value) }}
                       </span>
-                      <div class="ig-seg" role="radiogroup" :aria-label="attrValueLabel(attr, v.value)">
-                        <button
+                      <!-- Trois positions ; une ToggleGroup peut se vider : une valeur vide est ignorée. -->
+                      <ToggleGroup
+                        type="single"
+                        size="sm"
+                        class="ig-seg shrink-0 rounded-md bg-secondary p-0.5"
+                        :aria-label="attrValueLabel(attr, v.value)"
+                        :model-value="verdictOf(attr.id, v.value)"
+                        @update:model-value="(next) => { const verdict = VERDICTS.find((item) => item === next); if (verdict) setVerdict(attr.id, v.value, verdict) }"
+                      >
+                        <ToggleGroupItem
                           v-for="verdict in VERDICTS"
                           :key="verdict"
-                          type="button"
-                          role="radio"
-                          class="ig-seg__item"
-                          :class="['is-' + verdict, { active: verdictOf(attr.id, v.value) === verdict }]"
-                          :aria-checked="verdictOf(attr.id, v.value) === verdict"
-                          @click="setVerdict(attr.id, v.value, verdict)"
+                          :value="verdict"
+                          class="h-6 min-w-0 rounded-sm px-2.5 text-xs font-normal text-muted-foreground data-[state=on]:bg-background data-[state=on]:shadow-xs"
+                          :class="{
+                            'data-[state=on]:text-foreground': verdict === 'default',
+                            'data-[state=on]:text-destructive': verdict === 'off',
+                            'data-[state=on]:text-primary': verdict === 'on',
+                          }"
                         >
                           {{ verdictLabel(verdict) }}
-                        </button>
-                      </div>
+                        </ToggleGroupItem>
+                      </ToggleGroup>
                     </div>
                   </template>
                   <Input
@@ -823,60 +843,35 @@ watch(
           </PopoverContent>
         </Popover>
 
-        <Popover v-if="sortAttrs.length" v-model:open="sortPanelVisible">
-          <PopoverTrigger as-child>
-            <button
+        <DropdownMenu v-if="sortAttrs.length" v-model:open="sortPanelVisible">
+          <DropdownMenuTrigger as-child>
+            <Button
               type="button"
-              class="ig-tool-btn ig-sort-trigger"
-              :class="{ active: sortPanelVisible }"
+              variant="outline" size="sm" class="ig-tool-btn ig-sort-trigger h-8 gap-1.5 bg-transparent px-2.5 has-[>svg]:px-2.5 text-[13px] font-normal text-muted-foreground shadow-none hover:bg-secondary hover:text-foreground"
+              :class="{ 'active bg-secondary text-foreground': sortPanelVisible }"
               :aria-label="`${t(`${NS}.sort`)}: ${sortFieldLabel}`"
             >
               <AppIcon name="filter-sort" :size="16" />
               <span class="ig-sort-trigger__label">{{ t(`${NS}.sort`) }} · {{ sortFieldLabel }}</span>
-              <AppIcon :name="sortOrder === 'asc' ? 'arrow-up' : 'arrow-down'" :size="14" />
-            </button>
-          </PopoverTrigger>
-          <PopoverContent align="end" class="gallery-toolbar-popup w-auto p-0">
-            <div class="ig-sort-panel" role="menu" :aria-label="t(`${NS}.sort`)">
-              <section class="ig-sort-group">
-                <div class="ig-sort-group__label">{{ t(`${NS}.sortField`) }}</div>
-                <div class="ig-sort-group__options">
-                  <button
-                    v-for="attr in sortAttrs"
-                    :key="attr.id"
-                    type="button"
-                    role="menuitemradio"
-                    class="ig-sort-option"
-                    :class="{ active: sortBy === attr.id }"
-                    :aria-checked="sortBy === attr.id"
-                    @click="selectSortField(attr.id)"
-                  >
-                    <span>{{ attrLabel(attr) }}</span>
-                    <AppIcon v-if="sortBy === attr.id" name="check" :size="14" />
-                  </button>
-                </div>
-              </section>
-              <section class="ig-sort-group">
-                <div class="ig-sort-group__label">{{ t(`${NS}.sortOrder`) }}</div>
-                <div class="ig-sort-group__options">
-                  <button
-                    v-for="order in (['desc', 'asc'] as const)"
-                    :key="order"
-                    type="button"
-                    role="menuitemradio"
-                    class="ig-sort-option"
-                    :class="{ active: sortOrder === order }"
-                    :aria-checked="sortOrder === order"
-                    @click="selectSortOrder(order)"
-                  >
-                    <span>{{ t(order === 'asc' ? `${NS}.orderAsc` : `${NS}.orderDesc`) }}</span>
-                    <AppIcon v-if="sortOrder === order" name="check" :size="14" />
-                  </button>
-                </div>
-              </section>
-            </div>
-          </PopoverContent>
-        </Popover>
+              <AppIcon :name="sortOrder === 'asc' ? 'arrow-up' : 'arrow-down'" :size="14" class="size-3.5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-[280px] max-w-[calc(100vw-32px)]" :aria-label="t(`${NS}.sort`)">
+            <DropdownMenuLabel>{{ t(`${NS}.sortField`) }}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup :model-value="sortBy" @update:model-value="(value) => selectSortField(String(value))">
+              <DropdownMenuRadioItem v-for="attr in sortAttrs" :key="attr.id" :value="attr.id">
+                {{ attrLabel(attr) }}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{{ t(`${NS}.sortOrder`) }}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup :model-value="sortOrder" @update:model-value="(value) => selectSortOrder(value === 'asc' ? 'asc' : 'desc')">
+              <DropdownMenuRadioItem v-for="order in (['desc', 'asc'] as const)" :key="order" :value="order">
+                {{ t(order === 'asc' ? `${NS}.orderAsc` : `${NS}.orderDesc`) }}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
 
@@ -1035,31 +1030,7 @@ watch(
 }
 
 .ig-tool-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-md);
   white-space: nowrap;
-  cursor: pointer;
-
-  &:hover,
-  &.active {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--app-focus-border);
-    outline-offset: 2px;
-  }
 
   &__count {
     display: inline-flex;
@@ -1068,7 +1039,7 @@ watch(
     min-width: 17px;
     height: 17px;
     padding: 0 2px;
-    color: var(--td-brand-color);
+    color: var(--primary);
     font-weight: 600;
     font-size: var(--app-text-xs);
     font-variant-numeric: tabular-nums;
@@ -1096,11 +1067,6 @@ watch(
   color: var(--td-text-color-primary);
   font-size: var(--app-text-md);
 
-  button {
-    font: inherit;
-    cursor: pointer;
-  }
-
   &__header {
     display: flex;
     align-items: center;
@@ -1110,17 +1076,6 @@ watch(
     strong {
       font-size: var(--app-text-base);
       font-weight: 600;
-    }
-
-    button {
-      border: 0;
-      padding: 0;
-      background: transparent;
-      color: var(--td-text-color-secondary);
-      font-size: var(--app-text-sm);
-
-      &:hover:not(:disabled) { color: var(--td-brand-color); }
-      &:disabled { color: var(--td-text-color-disabled); cursor: default; }
     }
   }
 
@@ -1194,95 +1149,6 @@ watch(
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-}
-
-// Three-position switch, drawn like the documents tab's view toggle.
-.ig-seg {
-  display: inline-flex;
-  flex-shrink: 0;
-  padding: 2px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-
-  &__item {
-    height: 24px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: var(--app-radius-xs);
-    background: transparent;
-    color: var(--td-text-color-secondary);
-    font-size: var(--app-text-sm);
-    white-space: nowrap;
-    transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-    &:hover { color: var(--td-text-color-primary); }
-
-    &.active {
-      background: var(--td-bg-color-container);
-      color: var(--td-text-color-primary);
-      box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
-    }
-
-    &.is-off.active { color: var(--td-error-color); }
-    &.is-on.active { color: var(--td-brand-color); }
-
-    &:focus-visible {
-      outline: 2px solid var(--app-focus-border);
-      outline-offset: 1px;
-    }
-  }
-}
-
-// Sort panel — same shape as .document-sort-panel.
-.ig-sort-panel {
-  width: 280px;
-  max-width: calc(100vw - 32px);
-  padding: 6px;
-  box-sizing: border-box;
-  color: var(--td-text-color-primary);
-}
-
-.ig-sort-group {
-  padding: 7px 6px 8px;
-
-  & + & { border-top: 1px solid var(--td-component-stroke); }
-
-  &__label {
-    padding: 0 4px 6px;
-    font-size: var(--app-text-md);
-    font-weight: 600;
-    line-height: 20px;
-  }
-
-  &__options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-  }
-}
-
-.ig-sort-option {
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 0;
-  height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-md);
-  cursor: pointer;
-
-  &:hover { background: var(--td-bg-color-secondarycontainer); }
-
-  &.active {
-    background: var(--td-brand-color-light);
-    color: var(--td-brand-color);
-    font-weight: 500;
   }
 }
 

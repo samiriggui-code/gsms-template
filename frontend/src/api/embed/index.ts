@@ -51,7 +51,7 @@ export interface EmbedChannelPublicConfig {
   ui_theme?: WorkspaceThemeConfig | null
 }
 
-export type EmbedLocaleTag = 'fr-FR' | 'zh-CN' | 'zh-TW' | 'en-US' | 'ko-KR' | 'ja-JP' | 'ru-RU' | ''
+export type EmbedLocaleTag = 'fr-FR' | 'en-US' | ''
 
 export interface EmbedChannelStats {
   session_count: number

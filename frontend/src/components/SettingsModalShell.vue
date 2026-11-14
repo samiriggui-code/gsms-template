@@ -8,11 +8,9 @@
             <Spinner />
           </div>
 
-          <button class="close-btn" type="button" @click="emit('close')" :aria-label="$t('common.close')">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </button>
+          <Button class="close-btn text-muted-foreground hover:text-foreground" type="button" variant="ghost" size="icon-sm" @click="emit('close')" :aria-label="$t('common.close')">
+            <XIcon class="size-5" aria-hidden="true" />
+          </Button>
 
           <div
             v-if="uiStore.platformMobile && settingsMobileNavOpen"
@@ -49,19 +47,16 @@
 
             <div class="settings-content">
               <!-- Hors de la zone qui défile : la barre reste visible sans position: sticky (capricieux sous zoom sur iOS). -->
-              <button
+              <Button
                 v-if="uiStore.platformMobile && !settingsMobileNavOpen"
                 type="button"
-                class="settings-mobile-sections-toggle"
+                variant="ghost"
+                class="settings-mobile-sections-toggle h-auto justify-start rounded-none text-foreground"
                 @click="settingsMobileNavOpen = true"
               >
-                <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
-                  <line x1="3" y1="5.5" x2="17" y2="5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                  <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                  <line x1="3" y1="14.5" x2="17" y2="14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                </svg>
+                <MenuIcon class="size-[18px]" aria-hidden="true" />
                 <span>{{ $t('general.settings') }}</span>
-              </button>
+              </Button>
               <div class="settings-body">
                 <slot />
               </div>
@@ -81,6 +76,8 @@
 
 <script setup lang="ts">
 import { Spinner } from '@/components/ui/spinner'
+import { Button } from '@/components/ui/button'
+import { MenuIcon, XIcon } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, watch } from 'vue'
 import { useUIStore } from '@/stores/ui'
@@ -222,23 +219,7 @@ function showBadge(item: SettingsModalNavItem): boolean {
     position: absolute;
     top: 16px;
     right: 16px;
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: transparent;
-    border-radius: var(--app-radius-sm);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--td-text-color-secondary);
-    transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
     z-index: 10;
-
-    &:hover {
-      background: var(--td-bg-color-container-hover);
-      color: var(--td-text-color-primary);
-    }
   }
 
   .settings-container {
@@ -519,18 +500,11 @@ function showBadge(item: SettingsModalNavItem): boolean {
     gap: 8px;
     width: 100%;
     min-height: 52px;
-    margin: 0;
     padding: 0 56px 0 16px;
     padding-top: env(safe-area-inset-top);
-    border: 0;
-    border-bottom: 1px solid var(--td-component-stroke);
-    border-radius: 0;
-    background: var(--td-bg-color-container);
-    text-align: left;
-    color: var(--td-text-color-primary);
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
     font-size: var(--app-text-base);
-    font-weight: 500;
-    cursor: pointer;
   }
 
   .settings-footer {

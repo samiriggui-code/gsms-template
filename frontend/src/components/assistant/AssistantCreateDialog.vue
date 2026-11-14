@@ -6,11 +6,10 @@
       <DialogTitle class="assistant-create__heading">
         <ResourceIcon type="assistant" :size="18" class="assistant-create__icon" aria-hidden="true" />
         <span>{{ t(`assistant.create.${kind}Title`) }}</span>
-        <button type="button" class="assistant-create__close" :aria-label="t('common.close')" @click="visible = false">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          </svg>
-        </button>
+        <Button variant="ghost" size="icon-sm" class="absolute right-4 top-4 rounded-sm text-muted-foreground hover:text-foreground"
+          :aria-label="t('common.close')" @click="visible = false">
+          <XIcon class="size-5" aria-hidden="true" />
+        </Button>
       </DialogTitle>
       <DialogDescription class="sr-only">{{ t(`assistant.create.${kind}Hint`) }}</DialogDescription>
     </DialogHeader>
@@ -37,6 +36,7 @@
 <script setup lang="ts">
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { XIcon } from '@lucide/vue'
 import { Spinner } from '@/components/ui/spinner'
 import { Textarea } from '@/components/ui/textarea'
 import { nextTick, ref, watch } from 'vue'
@@ -108,34 +108,6 @@ async function create() {
 
 <style scoped lang="less">
 .assistant-create {
-  &__close {
-    position: absolute;
-    top: 16px;
-    right: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--app-radius-sm);
-    background: transparent;
-    color: var(--td-text-color-secondary);
-    cursor: pointer;
-    transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-
-    &:hover {
-      background: var(--td-bg-color-container-hover);
-      color: var(--td-text-color-primary);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--td-brand-color);
-      outline-offset: 2px;
-    }
-  }
-
   &__heading {
     display: flex;
     align-items: center;

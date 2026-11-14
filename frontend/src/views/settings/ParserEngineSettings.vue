@@ -210,10 +210,10 @@
                 <span v-if="wkcState === 'expired'">{{ $t('settings.weknoraCloud.credentialExpired') }}</span>
                 <span v-else>{{ $t('settings.weknoraCloud.unconfigured') }}</span>
               </span>
-              <a class="inline-alert__action" @click="goToWkcSettings">
+              <Button type="button" variant="link" size="sm" class="h-auto gap-0.5 p-0 no-underline hover:no-underline hover:opacity-80" @click="goToWkcSettings">
                 {{ $t('settings.weknoraCloud.goToSettings') }}
                 <AppIcon name="chevron-right" />
-              </a>
+              </Button>
             </div>
           </template>
         </section>
@@ -1062,26 +1062,6 @@ onMounted(loadAll)
   min-width: 0;
 }
 
-// 行尾 link：跟普通 doc-link 一致的主题色，但更紧凑，行内排版
-.inline-alert__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: var(--app-text-md);
-  font-weight: 500;
-  color: var(--td-brand-color);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-brand-color-active);
-  }
-
-  svg {
-    font-size: var(--app-text-base);
-  }
-}
 
 .spinning {
   animation: wk-spin 1s linear infinite;

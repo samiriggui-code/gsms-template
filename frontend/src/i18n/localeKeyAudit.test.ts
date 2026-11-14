@@ -154,18 +154,18 @@ test('registered audit action labels exist as flat keys in every locale', () => 
 
 test('locale alignment preserves flat audit action keys (regenerate safety)', () => {
   const referenceKeys = collectLocaleKeys(LOCALE_BUNDLES[REFERENCE_LOCALE])
-  const aligned = alignLocaleBundleToReferenceKeys(referenceKeys, LOCALE_BUNDLES['zh-CN'], LOCALE_BUNDLES['en-US'])
+  const aligned = alignLocaleBundleToReferenceKeys(referenceKeys, LOCALE_BUNDLES['fr-FR'], LOCALE_BUNDLES['en-US'])
   const failures: string[] = []
 
   for (const { root, actions } of REGISTERED_AUDIT_ACTION_ENTRIES) {
     const bag = getLocaleValueAtPath(aligned, root)
     if (bag == null || typeof bag !== 'object') {
-      failures.push(`zh-CN aligned: missing bag ${root}`)
+      failures.push(`fr-FR aligned: missing bag ${root}`)
       continue
     }
     for (const action of actions) {
       if (typeof (bag as Record<string, unknown>)[action] !== 'string') {
-        failures.push(`zh-CN aligned: missing flat ${root}.${action}`)
+        failures.push(`fr-FR aligned: missing flat ${root}.${action}`)
       }
       const nestedArea = action.split('.')[0]
       if (
@@ -173,7 +173,7 @@ test('locale alignment preserves flat audit action keys (regenerate safety)', ()
         (bag as Record<string, unknown>)[nestedArea] != null &&
         typeof (bag as Record<string, unknown>)[nestedArea] === 'object'
       ) {
-        failures.push(`zh-CN aligned: nested corruption under ${root}.${nestedArea}`)
+        failures.push(`fr-FR aligned: nested corruption under ${root}.${nestedArea}`)
       }
     }
   }
@@ -212,11 +212,7 @@ test('prune rebuild restores registered audit keys from baked-in English default
   const usage = collectI18nUsageFromSources()
   const emptyBundles = {
     'en-US': {},
-    'zh-CN': {},
-    'zh-TW': {},
-    'ko-KR': {},
-    'ja-JP': {},
-    'ru-RU': {},
+    'fr-FR': {},
   } as Record<LocaleName, Record<string, unknown>>
   const rebuilt = rebuildPrunedLocales(emptyBundles, usage)
   const en = rebuilt['en-US'] as Record<string, unknown>

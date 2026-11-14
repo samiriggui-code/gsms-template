@@ -14,15 +14,17 @@
         <p v-if="!rows.length" class="mcp-empty">{{ $t('agentStream.mcp.empty') }}</p>
         <div v-else class="mcp-list">
           <article v-for="(row, index) in rows" :key="`${row.name}-${index}`" class="mcp-item">
+            <!-- Bouton natif gardé : McpToolResult.test.ts rend ce fichier en SSR en remplaçant
+                 tout autre .vue (dont Button) par un <div /> vide, ce qui masquerait le nom de l'outil. -->
             <button
               type="button"
-              class="mcp-item__head"
+              class="group/head flex w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-2.5 pb-0 pt-2 text-left text-inherit outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default"
               :disabled="!mcpDescriptionNeedsExpand(row.description)"
               :aria-expanded="openIndex === index"
               @click="toggleRow(index, row.description)"
             >
               <span class="mcp-item__index">#{{ index + 1 }}</span>
-              <code class="mcp-item__name">{{ row.name }}</code>
+              <code class="mcp-item__name group-enabled/head:group-hover/head:text-primary">{{ row.name }}</code>
               <span v-if="row.serverName && row.serverName !== serverName" class="mcp-item__meta">{{ row.serverName }}</span>
               <span v-else-if="statusLabel(row.status)" class="mcp-item__meta">{{ statusLabel(row.status) }}</span>
               <AppIcon
@@ -48,13 +50,13 @@
             v-if="description"
             :class="['mcp-define__desc', { 'is-collapsed': !descOpen && descriptionLong }]"
           >{{ description }}</p>
-          <button
+          <Button
             v-if="descriptionLong"
-            type="button"
-            class="mcp-toggle"
+            variant="link"
+            class="mt-1.5 h-auto p-0 text-[length:inherit] font-normal"
             :aria-expanded="descOpen"
             @click="descOpen = !descOpen"
-          >{{ $t(descOpen ? 'agentStream.mcp.collapse' : 'agentStream.mcp.expand') }}</button>
+          >{{ $t(descOpen ? 'agentStream.mcp.collapse' : 'agentStream.mcp.expand') }}</Button>
           <div v-if="parameters.length" class="mcp-parameters">
             <div class="mcp-parameters__label">{{ $t('agentStream.mcp.parameters') }}</div>
             <div v-for="parameter in parameters" :key="parameter.name" class="mcp-parameter">
@@ -82,6 +84,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue';
+import { Button } from '@/components/ui/button'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -146,22 +149,6 @@ const statusLabel = (status: string) => {
   background: var(--td-bg-color-container);
 }
 .mcp-item + .mcp-item { border-top: 1px solid var(--td-component-stroke); }
-.mcp-item__head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  margin: 0;
-  padding: 8px 10px 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.mcp-item__head:disabled { cursor: default; }
-.mcp-item__head:not(:disabled):hover .mcp-item__name { color: var(--td-brand-color); }
 .mcp-item__index {
   flex-shrink: 0;
   min-width: 22px;
@@ -229,16 +216,6 @@ const statusLabel = (status: string) => {
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-.mcp-toggle {
-  margin: 6px 0 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  font-size: var(--app-text-sm);
-  color: var(--td-brand-color);
-  cursor: pointer;
 }
 .mcp-parameters { margin-top: 10px; border: 1px solid var(--td-component-stroke); border-radius: var(--app-radius-md); overflow: hidden; }
 .mcp-parameters__label {

@@ -14,9 +14,10 @@
         <div v-if="hole" class="guide__ring" :style="ringStyle" aria-hidden="true" />
 
         <div ref="cardRef" class="guide__card" :class="{ 'guide__card--center': !hole }" :style="cardStyle">
-          <button type="button" class="guide__close" :aria-label="t(`${labelsPrefix}.skip`)" @click="dismiss">
+          <Button type="button" variant="ghost" size="icon-sm" class="absolute top-2.5 right-2.5 size-7 text-muted-foreground"
+            :aria-label="t(`${labelsPrefix}.skip`)" @click="dismiss">
             <AppIcon name="close" :size="18" />
-          </button>
+          </Button>
 
           <div class="guide__progress">
             <span v-for="(s, i) in steps" :key="s.key" class="guide__dot"
@@ -30,7 +31,8 @@
           <p v-if="step.interact" class="guide__interact-hint">{{ t(`${labelsPrefix}.interactHint`) }}</p>
 
           <div class="guide__actions">
-            <button type="button" class="guide__skip" @click="dismiss">{{ t(`${labelsPrefix}.skip`) }}</button>
+            <Button type="button" variant="link" size="sm" class="h-auto px-0 font-normal text-muted-foreground hover:text-foreground hover:no-underline"
+              @click="dismiss">{{ t(`${labelsPrefix}.skip`) }}</Button>
             <div v-if="!step.interact" class="guide__actions-main">
               <Button variant="outline" size="sm" v-if="index > 0" @click="prev">
                 {{ t(`${labelsPrefix}.prev`) }}
@@ -477,28 +479,6 @@ defineExpose({ open, close })
   }
 }
 
-.guide__close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-md);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-primary);
-  }
-}
-
 .guide__progress {
   display: flex;
   gap: 5px;
@@ -559,19 +539,6 @@ defineExpose({ open, close })
   margin-top: 4px;
   padding-top: 10px;
   border-top: 1px solid var(--td-component-stroke);
-}
-
-.guide__skip {
-  border: none;
-  background: transparent;
-  padding: 0;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--td-text-color-secondary);
-  }
 }
 
 .guide__actions-main {

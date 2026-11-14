@@ -1,68 +1,86 @@
 <template>
-  <div class="tenant-selector" ref="selectorRef">
-    <div class="tenant-trigger" @click="toggleDropdown">
-      <div class="tenant-info">
-        <div class="tenant-label">{{ $t('tenant.currentTenant') }}</div>
-        <div class="tenant-name-row">
-          <span class="tenant-name">{{ currentTenantName }}</span>
-          <AppIcon name="swap" class="tenant-switch-icon" />
-        </div>
-      </div>
-    </div>
-
-    <Transition name="dropdown">
-      <div v-if="showDropdown" class="tenant-dropdown" @click.stop>
-        <div class="dropdown-header">
-          <span class="dropdown-title">{{ $t('tenant.switchTenant') }}</span>
-          <div class="search-box">
-            <AppIcon name="search" class="search-icon" />
-            <input ref="searchInput" v-model="searchQuery" type="text" :placeholder="$t('tenant.searchPlaceholder')"
-              class="search-input" @keydown.esc="closeDropdown" @input="handleSearchInput" />
-            <AppIcon v-if="searchQuery" name="close-circle-filled" class="clear-icon" @click="clearSearch" />
+  <div class="gs-ui tenant-selector mb-3" ref="selectorRef">
+    <Popover :open="showDropdown" @update:open="(open: boolean) => (open ? toggleDropdown() : closeDropdown())">
+      <PopoverTrigger as-child>
+        <Button
+          type="button"
+          variant="secondary"
+          class="h-auto w-full justify-start rounded-md border border-border/60 px-3 py-2.5 text-left font-normal hover:border-border hover:bg-accent"
+          :aria-expanded="showDropdown"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="mb-0.5 text-xs font-medium text-muted-foreground">{{ $t('tenant.currentTenant') }}</div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{{ currentTenantName }}</span>
+              <AppIcon name="swap" class="shrink-0 text-primary" />
+            </div>
           </div>
+        </Button>
+      </PopoverTrigger>
+
+      <PopoverContent
+        align="start"
+        class="gs-ui w-(--reka-popover-trigger-width) overflow-hidden rounded-lg p-0"
+        @open-auto-focus.prevent
+      >
+        <div class="border-b border-border p-3">
+          <span class="mb-2 block text-xs font-semibold text-muted-foreground">{{ $t('tenant.switchTenant') }}</span>
+          <InputGroup class="h-8">
+            <InputGroupAddon><SearchIcon /></InputGroupAddon>
+            <InputGroupInput ref="searchInput" v-model="searchQuery" type="text" :placeholder="$t('tenant.searchPlaceholder')"
+              :aria-label="$t('tenant.searchPlaceholder')"
+              @keydown.esc="closeDropdown" @input="handleSearchInput" />
+            <InputGroupAddon v-if="searchQuery" align="inline-end">
+              <InputGroupButton size="icon-xs" :aria-label="$t('common.clear')" @click="clearSearch"><XIcon /></InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
         </div>
 
-        <div class="tenant-list" ref="tenantListRef" @scroll="handleScroll">
-          <div v-if="loading && tenants.length === 0" class="tenant-loading">
+        <div class="tenant-list max-h-[280px] overflow-y-auto p-1.5" ref="tenantListRef" @scroll="handleScroll">
+          <div v-if="loading && tenants.length === 0" class="flex flex-col items-center justify-center gap-2 px-3 py-6 text-sm text-muted-foreground">
             <Spinner />
             <span>{{ $t('tenant.loading') }}</span>
           </div>
 
-          <template v-else-if="tenants.length > 0">
-            <div v-for="tenant in tenants" :key="tenant.id"
-              :class="['tenant-item', { selected: isSelected(tenant.id) }]" @click="selectTenant(tenant.id)">
-              <div class="tenant-item-content">
-                <div class="tenant-item-avatar" :class="{ active: isSelected(tenant.id) }">
-                  {{ tenant.name.charAt(0).toUpperCase() }}
-                </div>
-                <div class="tenant-item-info">
-                  <span class="tenant-item-name">{{ tenant.name }}</span>
-                  <span class="tenant-item-id">ID: {{ tenant.id }}</span>
-                </div>
-              </div>
-              <AppIcon v-if="isSelected(tenant.id)" name="check" :size="16" class="check-icon" />
-            </div>
-          </template>
+          <div v-else-if="tenants.length > 0" class="flex flex-col gap-0.5">
+            <Item v-for="tenant in tenants" :key="tenant.id"
+              as="button" type="button" size="sm"
+              class="w-full flex-nowrap gap-2.5 rounded-sm px-2.5 py-2 text-left hover:bg-secondary"
+              :class="{ 'bg-primary/10 hover:bg-primary/10': isSelected(tenant.id) }"
+              :aria-current="isSelected(tenant.id) ? 'true' : undefined"
+              @click="selectTenant(tenant.id)">
+              <ItemMedia
+                class="size-8 rounded-sm text-sm font-semibold"
+                :class="isSelected(tenant.id) ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'"
+              >
+                {{ tenant.name.charAt(0).toUpperCase() }}
+              </ItemMedia>
+              <ItemContent class="min-w-0 gap-px">
+                <ItemTitle class="w-full truncate font-normal" :class="{ 'font-medium text-primary': isSelected(tenant.id) }">{{ tenant.name }}</ItemTitle>
+                <span class="text-xs text-muted-foreground">ID: {{ tenant.id }}</span>
+              </ItemContent>
+              <AppIcon v-if="isSelected(tenant.id)" name="check" :size="16" class="shrink-0 text-primary" />
+            </Item>
+          </div>
 
-          <div v-else class="tenant-empty">
+          <div v-else class="flex flex-col items-center justify-center gap-2 px-3 py-6 text-sm text-muted-foreground">
             <span>{{ $t('tenant.noMatch') }}</span>
           </div>
 
-          <div v-if="loading && tenants.length > 0" class="tenant-loading-more">
+          <div v-if="loading && tenants.length > 0" class="flex justify-center p-2">
             <Spinner />
           </div>
         </div>
 
         <!-- 自助创建入口与 /auth/me 返回的后端能力保持一致。 -->
-        <div v-if="authStore.canCreateTenant" class="tenant-create-action" @click="openCreateDialog">
-          <AppIcon name="add" class="tenant-create-icon" />
-          <span class="tenant-create-label">{{ $t('tenant.create.action') }}</span>
+        <div v-if="authStore.canCreateTenant" class="mx-1.5 mt-1 mb-1.5 border-t border-border pt-1">
+          <Button type="button" variant="ghost" class="w-full justify-start px-3 text-primary hover:bg-primary/10 hover:text-primary" @click="openCreateDialog">
+            <AppIcon name="add" class="shrink-0" />
+            <span class="min-w-0 flex-1 truncate text-left">{{ $t('tenant.create.action') }}</span>
+          </Button>
         </div>
-      </div>
-    </Transition>
-
-    <!-- 遮罩层 -->
-    <div v-if="showDropdown" class="tenant-overlay" @click="closeDropdown"></div>
+      </PopoverContent>
+    </Popover>
 
     <!-- 创建工作区弹窗：复用共享组件，TenantSelector 与 UserMenu 都用它 -->
     <CreateTenantDialog v-model:visible="createDialogVisible" @created="onTenantCreated" />
@@ -72,6 +90,11 @@
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Spinner } from '@/components/ui/spinner'
+import { Button } from '@/components/ui/button'
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
+import { Item, ItemContent, ItemMedia, ItemTitle } from '@/components/ui/item'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { SearchIcon, XIcon } from '@lucide/vue'
 import { ref, computed, onMounted, watch, onUnmounted, nextTick } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { searchTenants, type TenantInfo } from '@/api/tenant'
@@ -94,7 +117,7 @@ const searchQuery = ref('')
 const tenants = ref<TenantInfo[]>([])
 const selectorRef = ref<HTMLElement | null>(null)
 const tenantListRef = ref<HTMLElement | null>(null)
-const searchInput = ref<HTMLInputElement | null>(null)
+const searchInput = ref<InstanceType<typeof InputGroupInput> | null>(null)
 
 // 分页相关
 const currentPage = ref(1)
@@ -143,7 +166,7 @@ const toggleDropdown = () => {
       loadTenants()
     }
     nextTick(() => {
-      searchInput.value?.focus()
+      ;(searchInput.value?.$el as HTMLInputElement | undefined)?.focus()
     })
   }
 }
@@ -312,316 +335,22 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped lang="less">
-.tenant-selector {
-  position: relative;
-  margin: 0 0 12px;
+<style scoped>
+/* Barre de défilement discrète de la liste des espaces. */
+.tenant-list::-webkit-scrollbar {
+  width: 4px;
 }
 
-.tenant-trigger {
-  display: flex;
-  align-items: center;
-  padding: 10px 12px;
-  border-radius: var(--app-radius-md);
-  cursor: pointer;
-  transition: all var(--app-motion-base);
-  background: var(--td-bg-color-secondarycontainer);
-  border: .5px solid var(--td-component-stroke);
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    border-color: var(--td-component-border);
-  }
-}
-
-.tenant-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.tenant-label {
-  font-size: var(--app-text-xs);
-  color: var(--td-text-color-placeholder);
-  margin-bottom: 2px;
-  font-weight: 500;
-}
-
-.tenant-name-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.tenant-name {
-  font-size: var(--app-text-base);
-  font-weight: 600;
-  color: var(--td-text-color-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  flex: 1;
-}
-
-.tenant-switch-icon {
-  font-size: var(--app-text-base);
-  color: var(--td-brand-color);
-  flex-shrink: 0;
-}
-
-.tenant-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 999;
-}
-
-.tenant-dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  background: var(--td-bg-color-container);
-  border: .5px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-lg);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
-  z-index: 1000;
-  overflow: hidden;
-}
-
-.dropdown-header {
-  padding: 12px;
-  border-bottom: .5px solid var(--td-component-stroke);
-}
-
-.dropdown-title {
-  display: block;
-  font-size: var(--app-text-sm);
-  font-weight: 600;
-  color: var(--td-text-color-secondary);
-  margin-bottom: 8px;
-}
-
-.search-box {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  background: var(--td-bg-color-secondarycontainer);
-  border-radius: var(--app-radius-sm);
-  border: .5px solid transparent;
-  transition: all var(--app-motion-base);
-
-  &:focus-within {
-    background: var(--td-bg-color-container);
-    border-color: var(--td-brand-color);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-  }
-}
-
-.search-icon {
-  font-size: var(--app-text-base);
-  color: var(--td-text-color-placeholder);
-  flex-shrink: 0;
-}
-
-.search-input {
-  flex: 1;
-  border: none;
-  outline: none;
+.tenant-list::-webkit-scrollbar-track {
   background: transparent;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-primary);
-  min-width: 0;
-
-  &::placeholder {
-    color: var(--td-text-color-placeholder);
-  }
 }
 
-.clear-icon {
-  font-size: var(--app-text-base);
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: color var(--app-motion-base);
-
-  &:hover {
-    color: var(--td-text-color-secondary);
-  }
+.tenant-list::-webkit-scrollbar-thumb {
+  background: var(--secondary);
+  border-radius: 2px;
 }
 
-.tenant-list {
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 6px;
-
-  &::-webkit-scrollbar {
-    width: 4px;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: var(--td-bg-color-secondarycontainer);
-    border-radius: 2px;
-
-    &:hover {
-      background: var(--td-bg-color-component-disabled);
-    }
-  }
-}
-
-.tenant-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  transition: all var(--app-motion-fast);
-  margin-bottom: 2px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  &.selected {
-    background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
-
-    .tenant-item-name {
-      color: var(--td-brand-color);
-      font-weight: 500;
-    }
-  }
-}
-
-.tenant-item-content {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex: 1;
-  min-width: 0;
-}
-
-.tenant-item-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--app-text-md);
-  font-weight: 600;
-  color: var(--td-text-color-secondary);
-  flex-shrink: 0;
-  transition: all var(--app-motion-base);
-
-  &.active {
-    background: linear-gradient(135deg, var(--td-brand-color) 0%, var(--td-brand-color-active) 100%);
-    color: var(--td-text-color-anti);
-  }
-}
-
-.tenant-item-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.tenant-item-name {
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tenant-item-id {
-  font-size: var(--app-text-xs);
-  color: var(--td-text-color-placeholder);
-}
-
-.check-icon {
-  color: var(--td-brand-color);
-  flex-shrink: 0;
-}
-
-.tenant-loading,
-.tenant-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 12px;
-  gap: 8px;
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-md);
-}
-
-.tenant-loading-more {
-  display: flex;
-  justify-content: center;
-  padding: 8px;
-}
-
-.tenant-create-action {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  margin: 4px 6px 6px;
-  border-top: .5px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  color: var(--td-brand-color);
-  font-size: var(--app-text-md);
-  font-weight: 500;
-  transition: background var(--app-motion-fast);
-
-  &:hover {
-    background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
-  }
-}
-
-.tenant-create-icon {
-  font-size: var(--app-text-base);
-  flex-shrink: 0;
-}
-
-.tenant-create-label {
-  flex: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-// 下拉动画
-.dropdown-enter-active,
-.dropdown-leave-active {
-  transition: all var(--app-motion-base) cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.dropdown-enter-from,
-.dropdown-leave-to {
-  opacity: 0;
-  transform: translateY(-6px);
-}
-
-.dropdown-enter-to,
-.dropdown-leave-from {
-  opacity: 1;
-  transform: translateY(0);
+.tenant-list::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
 }
 </style>

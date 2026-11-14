@@ -14,22 +14,22 @@
     <template v-if="automation" #header-actions>
       <div class="automation-detail__actions">
         <GsConfirm :content="t('automation.runConfirm', { name: automation.name })" :confirm-text="t('automation.actions.runNow')" :cancel-text="t('common.cancel')" @confirm="runNow">
-          <button type="button" class="automation-detail__icon-btn" :disabled="!!busy" :aria-busy="busy === 'run'"
+          <Button type="button" variant="ghost" size="icon-sm" class="size-7 text-muted-foreground" :disabled="!!busy" :aria-busy="busy === 'run'"
             :title="t('automation.actions.runNow')" :aria-label="t('automation.actions.runNow')">
             <Spinner v-if="busy === 'run'" />
             <ChatActionIcon v-else name="play" />
-          </button>
+          </Button>
         </GsConfirm>
-        <button v-if="!hasEndedOnceSchedule(automation)" type="button" class="automation-detail__icon-btn" :disabled="!!busy" :aria-busy="busy === 'toggle'"
+        <Button v-if="!hasEndedOnceSchedule(automation)" type="button" variant="ghost" size="icon-sm" class="size-7 text-muted-foreground" :disabled="!!busy" :aria-busy="busy === 'toggle'"
           :title="automation.enabled ? t('automation.actions.pause') : t('automation.actions.resume')"
           :aria-label="automation.enabled ? t('automation.actions.pause') : t('automation.actions.resume')" @click="toggle">
           <Spinner v-if="busy === 'toggle'" />
           <ChatActionIcon v-else :name="automation.enabled ? 'pause' : 'resume'" />
-        </button>
-        <button type="button" class="automation-detail__icon-btn" :title="t('common.edit')"
+        </Button>
+        <Button type="button" variant="ghost" size="icon-sm" class="size-7 text-muted-foreground" :title="t('common.edit')"
           :aria-label="t('common.edit')" @click="emit('edit', automation)">
           <ChatActionIcon name="edit" />
-        </button>
+        </Button>
       </div>
     </template>
 
@@ -48,16 +48,18 @@
             </div>
           </div>
           <Popover v-model:open="grantsVisible">
-<PopoverTrigger as-child><button type="button" class="automation-detail__grants-trigger" :class="{ 'is-attention': candidates.length }"
+<PopoverTrigger as-child><Button type="button" variant="ghost" size="xs"
+              class="automation-detail__grants-trigger gap-1 px-1.5 font-normal aria-expanded:bg-accent aria-expanded:text-foreground"
+              :class="candidates.length ? 'is-attention text-warning hover:text-warning' : 'text-muted-foreground'"
               :aria-expanded="grantsVisible">
-              <AppIcon name="secured" :size="14" />
+              <AppIcon name="secured" :size="14" class="size-3.5" />
               {{ t('automation.detail.grants') }}
               <span v-if="candidates.length || grants.length" class="automation-detail__count"
                 :title="candidates.length ? t('automation.grants.candidates') : t('automation.grants.active')">
                 {{ candidates.length || grants.length }}
               </span>
-              <AppIcon name="chevron-down" :size="12" />
-            </button></PopoverTrigger>
+              <AppIcon name="chevron-down" :size="12" class="size-3" />
+            </Button></PopoverTrigger>
 <PopoverContent align="end" class="gs-ui w-auto p-1">
               <div class="automation-detail__grants-panel" role="region" :aria-label="t('automation.detail.grants')">
                 <h3>{{ t('automation.detail.grants') }}</h3>
@@ -109,17 +111,19 @@
         >
           <p ref="instructionContent" class="automation-detail__instruction">{{ automation.instruction }}</p>
         </div>
-        <button
+        <Button
           v-if="instructionCanExpand"
           type="button"
-          class="automation-detail__instruction-toggle"
+          variant="ghost"
+          size="xs"
+          class="mx-auto mt-1.5 -mb-1.5 flex h-6 w-8 p-0 text-muted-foreground hover:bg-background"
           :aria-label="t(instructionExpanded ? 'common.collapse' : 'common.expand')"
           :title="t(instructionExpanded ? 'common.collapse' : 'common.expand')"
           :aria-expanded="instructionExpanded"
           @click="toggleInstruction"
         >
           <AppIcon :name="instructionExpanded ? 'chevron-up' : 'chevron-down'" :size="16" />
-        </button>
+        </Button>
       </section>
 
       <section class="automation-detail__history" :aria-label="t('automation.detail.runs')">
@@ -151,7 +155,7 @@
                       {{ run.cancel_requested ? t('automation.detail.stopping') : t('automation.actions.stop') }}
                     </Button>
                   </div>
-                  <component :is="run.session_id ? 'button' : 'div'" class="automation-run__result"
+                  <Item :as="run.session_id ? 'button' : 'div'" size="sm" class="automation-run__result flex-nowrap items-start"
                     :type="run.session_id ? 'button' : undefined"
                     :aria-label="run.session_id ? `${when(run.scheduled_at)} · ${t('automation.actions.openConversation')}` : undefined"
                     @click="run.session_id && openRun(run)">
@@ -159,7 +163,7 @@
                     <p v-else-if="run.answer" class="automation-run__text">{{ run.answer }}</p>
                     <span v-else class="automation-detail__muted">{{ t(`automation.status.${run.status}`) }}</span>
                     <AppIcon v-if="run.session_id" name="arrow-right-up" :size="16" class="automation-run__chevron" />
-                  </component>
+                  </Item>
                   <AssistantActionsButton v-if="run.status === 'succeeded' && run.answer" :label="t('assistant.actions.analyzeRun')"
                     :actions="runAssistantActions(run)"
                     :selection="{ field: t('automation.detail.runs'), text: run.answer.slice(0, 3000) }" />
@@ -182,6 +186,7 @@
 <script setup lang="ts">
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Item } from '@/components/ui/item'
 import GsConfirm from '@/components/gs/GsConfirm.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
@@ -507,36 +512,6 @@ async function revoke(grant: AutomationGrant) {
   gap: 2px;
 }
 
-.automation-detail__icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: color-mix(in srgb, var(--td-text-color-primary) 55%, transparent);
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    color: var(--td-text-color-secondary);
-    background: color-mix(in srgb, var(--td-text-color-primary) 5%, transparent);
-  }
-  &:active:not(:disabled) {
-    background: color-mix(in srgb, var(--td-text-color-primary) 9%, transparent);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: 2px;
-  }
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-  }
-}
-
 .automation-detail__subtitle {
   display: inline-flex;
   align-items: center;
@@ -586,24 +561,6 @@ async function revoke(grant: AutomationGrant) {
 }
 
 .automation-detail__brief-context { min-width: 0; }
-
-.automation-detail__grants-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-xs);
-  cursor: pointer;
-
-  &:hover, &[aria-expanded="true"] { color: var(--td-text-color-primary); background: var(--td-bg-color-container-hover); }
-  &:focus-visible { outline: 1px solid var(--td-brand-color-focus); outline-offset: 2px; }
-  &.is-attention { color: var(--td-warning-color); }
-}
 
 .automation-detail__count {
   color: var(--td-text-color-placeholder);
@@ -675,31 +632,6 @@ async function revoke(grant: AutomationGrant) {
 
 .automation-detail__instruction-scroll--more {
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-}
-
-.automation-detail__instruction-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 24px;
-  margin: 6px auto -6px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-md);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-text-color-secondary);
-    outline-offset: 2px;
-  }
 }
 
 .automation-detail__instruction {
@@ -794,21 +726,15 @@ async function revoke(grant: AutomationGrant) {
   box-sizing: border-box;
   margin-top: 8px;
   padding: 12px 14px;
-  border: 0;
   border-radius: var(--app-radius-lg);
   background: color-mix(in srgb, var(--td-bg-color-secondarycontainer) 40%, var(--td-bg-color-container));
   text-align: left;
-  font: inherit;
   transition: background-color var(--app-motion-fast) ease;
 }
 
 button.automation-run__result {
   cursor: pointer;
   &:hover { background: var(--td-bg-color-container-hover); }
-  &:focus-visible {
-    outline: 1px solid var(--td-brand-color-focus);
-    outline-offset: 2px;
-  }
 }
 
 .automation-run__body {

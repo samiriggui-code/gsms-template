@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { confirmDialog } from '@/lib/confirm'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
@@ -246,7 +247,7 @@ onBeforeUnmount(() => {
   <Transition name="upload-tasks-panel">
     <section
       v-if="visible && items.length > 0"
-      class="upload-tasks-panel"
+      class="upload-tasks-panel gs-ui"
       role="region"
       :aria-label="t('uploadTasks.panelLabel')"
       @mouseenter="hovering = true"
@@ -299,26 +300,21 @@ onBeforeUnmount(() => {
           <span>{{ hint.text }}</span>
         </p>
 
-        <div v-if="issueCount > 0 && items.length > 1" class="panel-filter" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="filter === 'all'"
-            :class="{ 'is-active': filter === 'all' }"
-            @click="filter = 'all'"
-          >
-            {{ t('uploadTasks.filterAll') }}<span>{{ items.length }}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            :aria-selected="filter === 'issues'"
-            :class="{ 'is-active': filter === 'issues' }"
-            @click="filter = 'issues'"
-          >
-            {{ t('uploadTasks.filterIssues') }}<span class="is-issue">{{ issueCount }}</span>
-          </button>
-        </div>
+        <Tabs
+          v-if="issueCount > 0 && items.length > 1"
+          class="panel-filter"
+          :model-value="filter"
+          @update:model-value="(value) => { filter = value === 'issues' ? 'issues' : 'all' }"
+        >
+          <TabsList class="h-auto">
+            <TabsTrigger value="all" class="h-6 gap-1 px-3 text-xs font-normal">
+              {{ t('uploadTasks.filterAll') }}<span class="text-muted-foreground tabular-nums">{{ items.length }}</span>
+            </TabsTrigger>
+            <TabsTrigger value="issues" class="h-6 gap-1 px-3 text-xs font-normal">
+              {{ t('uploadTasks.filterIssues') }}<span class="text-destructive tabular-nums">{{ issueCount }}</span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <div class="panel-list">
           <template v-for="group in groups" :key="group.batch.id">
@@ -602,53 +598,8 @@ onBeforeUnmount(() => {
 }
 
 .panel-filter {
-  display: inline-flex;
   align-self: flex-start;
-  gap: 2px;
   margin: var(--app-space-3) var(--app-space-4) 0;
-  padding: 2px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--app-space-1);
-    padding: 2px var(--app-space-3);
-    border: 0;
-    border-radius: var(--app-radius-sm);
-    background: transparent;
-    color: var(--td-text-color-secondary);
-    font: inherit;
-    font-size: var(--app-text-sm);
-    line-height: 20px;
-    cursor: pointer;
-    transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-    &:hover {
-      color: var(--td-text-color-primary);
-    }
-
-    &.is-active {
-      background: var(--td-bg-color-container);
-      color: var(--td-text-color-primary);
-      box-shadow: var(--td-shadow-1);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--td-brand-color);
-      outline-offset: 1px;
-    }
-  }
-
-  span {
-    color: var(--td-text-color-placeholder);
-    font-variant-numeric: tabular-nums;
-
-    &.is-issue {
-      color: var(--td-error-color);
-    }
-  }
 }
 
 .panel-list {

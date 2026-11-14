@@ -32,14 +32,15 @@
 
     <template #header-extra>
       <nav class="mcp-steps" :aria-label="t('mcpMetadata.setupProgress')">
-        <button v-for="(label, index) in [t('mcpMetadata.connection'), t('mcpMetadata.toolsAndUsage')]"
-          :key="index" type="button" :class="['mcp-step', { 'is-active': step === index, 'is-done': step > index, 'is-clickable': true }]"
+        <Button v-for="(label, index) in [t('mcpMetadata.connection'), t('mcpMetadata.toolsAndUsage')]"
+          :key="index" type="button" variant="ghost"
+          :class="['mcp-step h-auto justify-start gap-2 rounded-sm p-0 font-normal hover:bg-transparent dark:hover:bg-transparent', { 'is-active': step === index, 'is-done': step > index }]"
           :aria-current="step === index ? 'step' : undefined" :disabled="submitting || metadataBusy || generatingUsage"
           @click="index === 0 ? step = 0 : (step === 0 && handleNext())">
           <span class="mcp-step__marker"><CheckIcon v-if="step > index" class="size-3.5" /><template v-else>{{ index + 1 }}</template></span>
           <span class="mcp-step__title">{{ label }}</span>
           <span v-if="index === 0" class="mcp-step__line" aria-hidden="true" />
-        </button>
+        </Button>
       </nav>
     </template>
     <template #footer-left>
@@ -55,10 +56,10 @@
         不自动提交；用户检查后再点保存。
       -->
       <section class="setting-drawer__section code-import">
-        <button type="button" class="code-import__toggle" @click="codeImportOpen = !codeImportOpen">
+        <Button type="button" variant="ghost" size="sm" class="-ml-2 gap-1 hover:text-primary" :aria-expanded="codeImportOpen" @click="codeImportOpen = !codeImportOpen">
           <AppIcon :name="codeImportOpen ? 'chevron-down' : 'chevron-right'" />
           <span>{{ t('mcpServiceDialog.codeImport.toggle') }}</span>
-        </button>
+        </Button>
         <div v-if="codeImportOpen" class="code-import__body">
           <p class="form-desc">{{ t('mcpServiceDialog.codeImport.hint') }}</p>
           <p v-if="mode === 'edit'" class="form-desc code-import__warn">
@@ -101,26 +102,22 @@
         <div class="form-item">
           <label class="form-label required">{{ t('mcpServiceDialog.transportType') }}</label>
           <!-- 紧凑 pill segmented，与 ModelEditorDialog 来源切换 / Storage MinIO 部署模式同款 -->
-          <div class="source-options" role="radiogroup">
-            <button
-              type="button"
-              class="source-option"
-              :class="{ 'is-active': formData.transport_type === 'sse' }"
-              @click="formData.transport_type = 'sse'"
-            >
-              <AppIcon name="cast" class="source-option__icon" />
-              <span class="source-option__label">SSE</span>
-            </button>
-            <button
-              type="button"
-              class="source-option"
-              :class="{ 'is-active': formData.transport_type === 'http-streamable' }"
-              @click="formData.transport_type = 'http-streamable'"
-            >
-              <AppIcon name="link" class="source-option__icon" />
-              <span class="source-option__label">HTTP Streamable</span>
-            </button>
-          </div>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            :model-value="formData.transport_type"
+            @update:model-value="(v) => { if (v) formData.transport_type = v as 'sse' | 'http-streamable' }"
+          >
+            <ToggleGroupItem value="sse">
+              <AppIcon name="cast" class="shrink-0" />
+              <span class="whitespace-nowrap">SSE</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem value="http-streamable">
+              <AppIcon name="link" class="shrink-0" />
+              <span class="whitespace-nowrap">HTTP Streamable</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
 
         <div class="form-item">
@@ -159,18 +156,19 @@
         <div class="form-item">
           <label class="form-label">{{ t('mcpServiceDialog.authType', '认证方式') }}</label>
           <!-- 展开式 pill segmented，与上方传输类型同款，避免再点开下拉 -->
-          <div class="source-options" role="radiogroup">
-            <button
-              v-for="opt in authTypeOptions"
-              :key="opt.value"
-              type="button"
-              class="source-option"
-              :class="{ 'is-active': formData.auth_config.auth_type === opt.value }"
-              @click="formData.auth_config.auth_type = opt.value as '' | 'api_key' | 'bearer' | 'oauth'"
-            >
-              <span class="source-option__label">{{ opt.label }}</span>
-            </button>
-          </div>
+          <!-- La valeur « aucune » est la chaîne vide : on ignore seulement undefined (désélection). -->
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            class="flex-wrap"
+            :model-value="formData.auth_config.auth_type"
+            @update:model-value="(v) => { if (typeof v === 'string') formData.auth_config.auth_type = v as '' | 'api_key' | 'bearer' | 'oauth' }"
+          >
+            <ToggleGroupItem v-for="opt in authTypeOptions" :key="opt.value" :value="opt.value">
+              <span class="whitespace-nowrap">{{ opt.label }}</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
 
         <!-- OAuth 2.0：默认零配置（自动发现 + 动态客户端注册），也可填写预注册客户端；按用户授权 -->
@@ -334,6 +332,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, reactive, watch, computed, onBeforeUnmount } from 'vue'
@@ -1035,12 +1034,9 @@ const handleClose = () => {
 }
 
 .mcp-step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   min-width: 0;
-  color: var(--td-text-color-placeholder);
-  transition: color var(--app-motion-fast) ease;
+  color: var(--muted-foreground);
+  transition: color 0.15s ease;
 
   /* Only the steps that draw a connector need to absorb the leftover width. */
   &:not(:last-child) {
@@ -1048,35 +1044,15 @@ const handleClose = () => {
   }
 
   &.is-active {
-    color: var(--td-brand-color);
+    color: var(--primary);
   }
 
   &.is-done {
-    color: var(--td-text-color-secondary);
+    color: var(--muted-foreground);
   }
 
-  /*
-    Reachable steps render as <button>, so the browser's own control styling has
-    to be undone to keep the rail looking identical either way. Only the cursor
-    and hover state give the affordance away.
-  */
-  &.is-clickable {
-    padding: 0;
-    font: inherit;
-    text-align: left;
-    background: none;
-    border: 0;
-    cursor: pointer;
-
-    &:hover:not(.is-active) {
-      color: var(--td-brand-color);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--td-brand-color);
-      outline-offset: 2px;
-      border-radius: var(--app-radius-xs);
-    }
+  &:hover:not(.is-active) {
+    color: var(--primary);
   }
 }
 
@@ -1094,15 +1070,15 @@ const handleClose = () => {
   line-height: 1;
 
   .is-active & {
-    background: var(--td-brand-color);
-    border-color: var(--td-brand-color);
-    color: #fff;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .is-done & {
-    background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-    border-color: color-mix(in srgb, var(--td-brand-color) 35%, transparent);
-    color: var(--td-brand-color);
+    background: color-mix(in srgb, var(--primary) 12%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 35%, transparent);
+    color: var(--primary);
   }
 }
 
@@ -1119,10 +1095,10 @@ const handleClose = () => {
   min-width: 16px;
   height: 1px;
   margin: 0 4px;
-  background: var(--td-component-stroke);
+  background: var(--border);
 
   .is-done & {
-    background: color-mix(in srgb, var(--td-brand-color) 35%, transparent);
+    background: color-mix(in srgb, var(--primary) 35%, transparent);
   }
 }
 
@@ -1179,23 +1155,6 @@ const handleClose = () => {
 
 // ---- 从代码导入 ----
 .code-import {
-  &__toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
-    font-size: var(--app-text-base);
-    font-weight: 500;
-    color: var(--td-text-color-primary);
-
-    &:hover {
-      color: var(--td-brand-color);
-    }
-  }
-
   &__body {
     margin-top: 12px;
     display: flex;
@@ -1279,56 +1238,6 @@ const handleClose = () => {
   &--inline {
     margin: 0;
   }
-}
-
-// ---- 紧凑 pill segmented（transport 切换） ----
-.source-options {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  background: var(--td-bg-color-component);
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-}
-
-.source-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  height: 28px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-  line-height: 1;
-  transition: all var(--app-motion-fast) ease;
-
-  &:hover:not(.is-active) {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.is-active {
-    background: var(--td-bg-color-container);
-    border-color: var(--td-brand-color);
-    color: var(--td-brand-color);
-    font-weight: 500;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  }
-}
-
-.source-option__icon {
-  font-size: var(--app-text-base);
-  flex-shrink: 0;
-}
-
-.source-option__label {
-  white-space: nowrap;
 }
 
 .vision-toggle {

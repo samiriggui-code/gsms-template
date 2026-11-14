@@ -104,6 +104,11 @@
 @source "../../components/ResourceSortControl.vue";
 @source "../../components/ResourceOriginBadge.vue";
 @source "../../components/EmptyState.vue";
+/* Écrans convertis en shadcn (14 nov. 2026) : leurs classes Tailwind doivent être générées. */
+@source "../../components/GlobalCommandPalette/ResultGroup.vue";
+@source "../../components/GlobalCommandPalette/ResultItem.vue";
+@source "../../components/KnowledgeBaseSelector.vue";
+@source "../../views/dev/MarkdownTestPage.vue";
 
 @custom-variant dark (&:where([theme-mode="dark"], [theme-mode="dark"] *));
 

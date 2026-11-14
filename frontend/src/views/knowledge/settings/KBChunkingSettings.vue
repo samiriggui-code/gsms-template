@@ -177,10 +177,11 @@
       </div>
 
       <!-- Advanced section toggle -->
-      <button type="button" class="advanced-toggle" @click="advancedOpen = !advancedOpen">
+      <Button type="button" variant="ghost" class="advanced-toggle h-auto gap-1.5 px-0 has-[>svg]:px-0 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+        :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
         <ChevronRightIcon class="toggle-arrow size-4" :class="{ open: advancedOpen }" />
         <span>{{ $t('knowledgeEditor.chunking.advancedLabel') }}</span>
-      </button>
+      </Button>
 
       <div v-if="advancedOpen" class="advanced-section">
         <!-- Token Limit -->
@@ -583,28 +584,7 @@ const emitUpdate = () => {
 }
 
 .advanced-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   padding: 16px 0 8px 0;
-  margin: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  color: var(--td-text-color-secondary);
-  user-select: none;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: 2px;
-    border-radius: var(--app-radius-xs);
-  }
 }
 
 .toggle-arrow {

@@ -325,17 +325,18 @@ onBeforeUnmount(stopPolling)
           </div>
         </component>
 
-        <button
+        <Button
           v-if="canManageDataSource"
           type="button"
-          class="ds-card ds-card--add"
+          variant="outline"
+          class="ds-card--add h-auto min-h-[68px] w-full flex-col gap-2 border-dashed bg-transparent px-4 py-3.5 text-muted-foreground shadow-none hover:border-primary hover:bg-primary/5 hover:text-primary"
           @click="openCreate"
         >
-          <span class="ds-card--add__icon" aria-hidden="true">
-            <AppIcon name="add" />
+          <span class="flex size-8 items-center justify-center rounded-md bg-primary/10 text-2xl text-primary" aria-hidden="true">
+            <AppIcon name="add" class="size-5" />
           </span>
-          <span class="ds-card--add__label">{{ t('datasource.add') }}</span>
-        </button>
+          <span class="text-[13px] font-medium leading-snug">{{ t('datasource.add') }}</span>
+        </Button>
       </div>
     </div>
 
@@ -413,50 +414,6 @@ onBeforeUnmount(stopPolling)
     cursor: pointer;
     width: 100%;
     .ds-surface-card--interactive();
-  }
-
-  &--add {
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 68px;
-    border-style: dashed;
-    background: transparent;
-    color: var(--td-text-color-placeholder);
-    cursor: pointer;
-    width: 100%;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--td-brand-color);
-      border-color: var(--td-brand-color);
-      background: color-mix(in srgb, var(--td-brand-color) 6%, transparent);
-      box-shadow: none;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--td-brand-color);
-      outline-offset: 2px;
-    }
-
-    &__icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: var(--app-radius-md);
-      background: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-      color: var(--td-brand-color);
-      font-size: var(--app-text-2xl);
-    }
-
-    &__label {
-      font-size: var(--app-text-md);
-      font-weight: 500;
-      line-height: 1.4;
-    }
   }
 
   &__badge {

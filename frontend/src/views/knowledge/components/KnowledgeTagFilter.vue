@@ -61,8 +61,9 @@ const manage = () => {
 <template>
   <Popover v-model:open="visible">
 <PopoverTrigger as-child><div class="doc-filter-field" :class="{ 'doc-filter-field--documents': variant === 'documents' }">
-      <button type="button" class="doc-tag-filter-trigger doc-filter-field__control"
-        :class="{ open: visible, 'is-placeholder': isPlaceholder }"
+      <Button type="button" variant="secondary"
+        class="doc-tag-filter-trigger doc-filter-field__control h-8 w-full justify-start gap-0 px-2 has-[>svg]:px-2 text-sm font-normal hover:bg-secondary"
+        :class="{ open: visible, 'is-placeholder text-muted-foreground': isPlaceholder }"
         :aria-label="$t('knowledgeBase.tagFilterTitle')"
         :title="title"
         @mouseenter="hovered = true"
@@ -72,14 +73,15 @@ const manage = () => {
         </span>
         <span class="doc-tag-filter-trigger__label">{{ label }}</span>
         <span class="doc-tag-filter-trigger__suffix">
+          <!-- Bouton dans un bouton impossible : l'effacement reste un span cliquable. -->
           <span
             v-if="selectedIds.length > 0 && hovered"
-            class="t-input__suffix t-input__suffix-icon t-input__clear"
+            class="doc-tag-filter-trigger__clear t-input__clear inline-flex text-muted-foreground hover:text-foreground"
             :aria-label="$t('common.clear')"
             @click.stop="clear"
             @mousedown.stop
           >
-            <AppIcon name="close-circle-filled" class="t-input__suffix-clear" />
+            <AppIcon name="close-circle-filled" class="size-4" />
           </span>
           <AppIcon
             v-else
@@ -88,7 +90,7 @@ const manage = () => {
             class="doc-tag-filter-trigger__caret"
             :class="{ open: visible }" />
         </span>
-      </button>
+      </Button>
     </div></PopoverTrigger>
 <PopoverContent align="start" class="gs-ui w-auto p-0 tag-filter-popup">
       <div class="tag-filter-panel" :class="{ 'tag-filter-panel--documents': variant === 'documents' }" @click.stop>
@@ -111,18 +113,21 @@ const manage = () => {
           </template>
           <template v-else>
             <div class="tag-filter-chips">
-              <button
+              <Button
                 v-for="tag in tags"
                 :key="tag.id"
                 type="button"
-                class="tag-filter-chip"
-                :class="{ active: selectedIds.includes(tag.id) }"
+                variant="outline"
+                size="xs"
+                class="tag-filter-chip max-w-full gap-1 rounded-sm bg-transparent px-2 font-normal text-muted-foreground shadow-none"
+                :class="{ 'active border-primary/35 bg-primary/5 font-medium text-primary hover:bg-primary/10 hover:text-primary': selectedIds.includes(tag.id) }"
+                :aria-pressed="selectedIds.includes(tag.id)"
                 :title="`${tag.name} (${countOf(tag)})`"
                 @click="toggle(tag.id)"
               >
                 <span class="tag-filter-chip__label">{{ tag.name }}</span>
                 <span class="tag-filter-chip__count">{{ countOf(tag) }}</span>
-              </button>
+              </Button>
             </div>
             <div v-if="!tags.length" class="tag-empty-state">
               {{ $t('knowledgeBase.tagEmptyResult') }}
@@ -166,32 +171,6 @@ const manage = () => {
   flex-shrink: 0;
 }
 .doc-tag-filter-trigger {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--td-radius-default);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-base);
-  line-height: 1;
-  cursor: pointer;
-  transition: background var(--app-motion-base) ease, border-color var(--app-motion-base) ease;
-
-  &:hover,
-  &.open {
-    background: var(--td-bg-color-secondarycontainer);
-    border-color: transparent;
-  }
-
-  &.is-placeholder {
-    color: var(--td-text-color-placeholder);
-  }
-
   &__prefix {
     flex-shrink: 0;
     display: inline-flex;
@@ -225,15 +204,6 @@ const manage = () => {
       color: var(--td-brand-color);
       transform: rotate(180deg);
     }
-  }
-}
-.doc-filter-field--documents .doc-tag-filter-trigger__suffix {
-  /* bouton d'effacement : span + icône */
-  > span {
-    margin-left: 0;
-  }
-  > span > svg {
-    font-size: var(--app-text-xl);
   }
 }
 
@@ -287,26 +257,6 @@ const manage = () => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.tag-filter-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xs);
-  cursor: pointer;
-}
-
-.tag-filter-chip.active {
-  border-color: color-mix(in srgb, var(--td-brand-color) 35%, var(--td-component-stroke));
-  color: var(--td-brand-color);
-  background-color: color-mix(in srgb, var(--td-brand-color) 6%, transparent);
 }
 
 .tag-filter-chip__label {
@@ -382,32 +332,8 @@ const manage = () => {
 .tag-filter-panel--documents .tag-filter-chip-skeleton {
   flex-shrink: 0;
 }
-.tag-filter-panel--documents .tag-filter-chip {
-  box-sizing: border-box;
-  max-width: 100%;
-  font-family: var(--app-font-family);
-  font-weight: 400;
-  line-height: 24px;
-  outline: none;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
-  -webkit-font-smoothing: antialiased;
-}
-.tag-filter-panel--documents .tag-filter-chip:hover:not(.active) {
-  border-color: var(--td-component-border);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-primary);
-}
-.tag-filter-panel--documents .tag-filter-chip:focus-visible {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-component-stroke) 60%, transparent);
-}
-.tag-filter-panel--documents .tag-filter-chip.active {
-  font-weight: 500;
-}
 .tag-filter-panel--documents .tag-filter-chip.active .tag-filter-chip__count {
   color: color-mix(in srgb, var(--td-brand-color) 72%, var(--td-text-color-secondary));
-}
-.tag-filter-panel--documents .tag-filter-chip.active:hover {
-  background-color: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
 }
 .tag-filter-panel--documents .tag-filter-chip__label {
   min-width: 0;

@@ -74,13 +74,14 @@
                       :style="{ width: col.width ? `${parseInt(String(col.width), 10)}px` : undefined, minWidth: `${col.minWidth}px` }"
                       :class="{ 'text-right': col.align === 'right', 'text-center': col.align === 'center' }"
                       :aria-sort="sort.sortBy === col.colKey ? (sort.descending ? 'descending' : 'ascending') : undefined">
-                      <button v-if="col.sorter" type="button" class="inline-flex items-center gap-1 hover:text-foreground"
+                      <Button v-if="col.sorter" type="button" variant="ghost" size="xs"
+                        class="-mx-1.5 h-auto gap-1 px-1.5 py-0.5 font-medium text-inherit hover:bg-transparent hover:text-foreground has-[>svg]:px-1.5"
                         @click="cycleSort(col.colKey)">
                         {{ col.title }}
                         <ArrowUpIcon v-if="sort.sortBy === col.colKey && !sort.descending" class="size-3.5" />
                         <ArrowDownIcon v-else-if="sort.sortBy === col.colKey" class="size-3.5" />
                         <ArrowUpDownIcon v-else class="size-3.5 opacity-40" />
-                      </button>
+                      </Button>
                       <template v-else>{{ col.title }}</template>
                     </TableHead>
                   </TableRow>

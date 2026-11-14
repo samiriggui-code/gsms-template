@@ -17,6 +17,14 @@ export interface WorkspaceThemeConfig {
   custom?: { name: string; theme: ThemeVars; light: ThemeVars; dark: ThemeVars } | null
   /** Pages du site public (landing, documentation) habillées avec ce thème. Absent : aucune. */
   site?: WorkspaceThemeSite | null
+  /** Logo et icône propres à l'espace (images en data URL). Absent : ceux de GsKnora. */
+  brand?: WorkspaceBrand | null
+}
+
+/** Images téléversées par l'admin de l'espace ; un champ vide = image GsKnora par défaut. */
+export interface WorkspaceBrand {
+  logo?: string
+  icon?: string
 }
 
 /** Pages du site public qui prennent le thème de l'espace (un seul espace par page). */

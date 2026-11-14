@@ -57,12 +57,14 @@
               <label>{{ t('automation.editor.frequency') }}<span class="required">*</span></label>
             </div>
             <div class="setting-control setting-control-full">
-              <div class="automation-editor__frequency" role="group" :aria-label="t('automation.editor.frequency')">
-                <label v-for="kind in KINDS" :key="kind" class="automation-editor__frequency-option">
-                  <input v-model="schedule.kind" type="radio" name="automation-frequency" :value="kind" />
-                  <span>{{ t(`automation.schedule.kinds.${kind}`) }}</span>
-                </label>
-              </div>
+              <ToggleGroup type="single" variant="outline" :spacing="2" :model-value="schedule.kind"
+                class="automation-editor__frequency flex-wrap" :aria-label="t('automation.editor.frequency')"
+                @update:model-value="(v) => { if (v) schedule.kind = v as ScheduleKind }">
+                <ToggleGroupItem v-for="kind in KINDS" :key="kind" :value="kind"
+                  class="rounded-full px-4 font-normal text-muted-foreground shadow-none data-[state=on]:border-primary/40 data-[state=on]:font-medium">
+                  {{ t(`automation.schedule.kinds.${kind}`) }}
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
           </div>
 
@@ -303,6 +305,7 @@ import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'
@@ -679,49 +682,6 @@ async function save() {
     background: var(--td-bg-color-secondarycontainer);
     color: var(--td-text-color-secondary);
     font-size: var(--app-text-xs);
-  }
-}
-
-.automation-editor__frequency {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.automation-editor__frequency-option {
-  position: relative;
-  cursor: pointer;
-
-  input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  span {
-    display: block;
-    padding: 8px 16px;
-    border: 1px solid var(--td-component-stroke);
-    border-radius: var(--app-radius-pill);
-    color: var(--td-text-color-secondary);
-    font-size: var(--app-text-base);
-    transition: background-color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
-  }
-
-  &:hover span { background: var(--td-bg-color-container-hover); }
-  input:checked + span {
-    color: var(--td-brand-color);
-    border-color: color-mix(in srgb, var(--td-brand-color) 40%, var(--td-component-stroke));
-    background: color-mix(in srgb, var(--td-brand-color) 7%, var(--td-bg-color-container));
-    font-weight: 500;
-  }
-  input:focus-visible + span {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: 3px;
   }
 }
 

@@ -13,34 +13,34 @@
         :value="panel.width.value" :min="SANDBOX_PANEL_MIN_WIDTH" :max="SANDBOX_PANEL_MAX_WIDTH"
         @start="startResize" @resize="resizePanel" @end="resizing = false" />
       <div class="chat-sandbox-panel__tabs">
-        <div class="chat-sandbox-panel__tablist" role="tablist">
-          <button
-            v-for="tab in tabs"
-            :key="tab.id"
-            type="button"
-            class="chat-sandbox-panel__tab"
-            :class="{ 'is-active': panel?.activeTab.value === tab.id }"
-            role="tab"
-            :aria-selected="panel?.activeTab.value === tab.id"
-            @click="panel?.open(tab.id)"
-          >
-            <AppIcon :name="tab.icon" :size="16" />
-            <span>{{ tab.label }}</span>
-            <span
-              v-if="tab.id === 'artifacts' && artifacts.length"
-              class="chat-sandbox-panel__tab-count"
-              aria-hidden="true"
-            >{{ artifacts.length }}</span>
-          </button>
-        </div>
-        <button
-          type="button"
-          class="chat-sandbox-panel__close"
+        <Tabs class="min-w-0 flex-1 gap-0" :model-value="panel?.activeTab.value"
+          @update:model-value="(id) => panel?.open(id as SandboxPanelTab)">
+          <TabsList class="h-auto w-auto justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0">
+            <TabsTrigger
+              v-for="tab in tabs"
+              :key="tab.id"
+              :value="tab.id"
+              class="h-7 flex-none gap-1.5 rounded-sm border-0 px-2 font-normal text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[state=active]:bg-muted data-[state=active]:font-medium data-[state=active]:text-foreground data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-muted"
+            >
+              <AppIcon :name="tab.icon" :size="16" />
+              <span>{{ tab.label }}</span>
+              <span
+                v-if="tab.id === 'artifacts' && artifacts.length"
+                class="chat-sandbox-panel__tab-count"
+                aria-hidden="true"
+              >{{ artifacts.length }}</span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Button
+          variant="secondary"
+          size="icon-sm"
+          class="size-7 shrink-0 text-muted-foreground hover:text-foreground"
           :aria-label="t('common.close')"
           @click="panel?.close()"
         >
           <AppIcon name="close" :size="16" />
-        </button>
+        </Button>
       </div>
 
       <div
@@ -65,6 +65,8 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
@@ -172,26 +174,6 @@ function resizePanel(delta: number) {
   }
 }
 
-.chat-sandbox-panel__close {
-  border: 0;
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  width: 28px;
-  height: 28px;
-  border-radius: var(--app-radius-md);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--td-text-color-primary) 8%, var(--td-bg-color-secondarycontainer));
-    color: var(--td-text-color-primary);
-  }
-}
-
 .chat-sandbox-panel__tabs {
   display: flex;
   align-items: center;
@@ -203,54 +185,13 @@ function resizePanel(delta: number) {
   flex-shrink: 0;
 }
 
-.chat-sandbox-panel__tablist {
-  display: flex;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-  overflow-x: auto;
-}
-
-.chat-sandbox-panel__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 28px;
-  padding: 0 8px;
-  line-height: 20px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-md);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.is-active {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-secondarycontainer);
-    font-weight: 500;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-text-color-secondary);
-    outline-offset: -2px;
-  }
-}
-
 .chat-sandbox-panel__tab-count {
   min-width: 16px;
   height: 16px;
   padding: 0 5px;
   border-radius: var(--app-radius-md);
-  background: color-mix(in srgb, var(--td-text-color-primary) 8%, transparent);
-  color: var(--td-text-color-secondary);
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+  color: var(--muted-foreground);
   font-size: var(--app-text-xs);
   line-height: 16px;
   text-align: center;

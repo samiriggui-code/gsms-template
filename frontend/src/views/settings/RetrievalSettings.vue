@@ -2,13 +2,14 @@
   <div class="gs-ui retrieval-settings">
     <h2 class="settings-title">{{ t('retrievalSettings.title') }}</h2>
     <div class="settings-tabs" role="tablist" :aria-label="t('retrievalSettings.title')">
-      <button v-for="(tab, index) in tabs" :id="`retrieval-tab-${tab.key}`" :key="tab.key"
-        type="button" class="settings-tab" :class="{ 'is-active': activeTab === tab.key }"
+      <Button v-for="(tab, index) in tabs" :id="`retrieval-tab-${tab.key}`" :key="tab.key"
+        type="button" variant="ghost" size="xs"
+        class="px-2.5 font-normal text-muted-foreground hover:bg-transparent hover:text-foreground aria-selected:bg-background aria-selected:font-medium aria-selected:text-foreground aria-selected:shadow-xs dark:hover:bg-transparent"
         role="tab" :aria-selected="activeTab === tab.key" :aria-controls="`retrieval-panel-${tab.key}`"
         :tabindex="activeTab === tab.key ? 0 : -1" @click="activeTab = tab.key"
         @keydown.right.prevent="moveTab(index, 1, $event)" @keydown.left.prevent="moveTab(index, -1, $event)">
         {{ tab.label }}
-      </button>
+      </Button>
     </div>
     <div v-show="activeTab === 'recall'" id="retrieval-panel-recall" role="tabpanel" aria-labelledby="retrieval-tab-recall">
       <div class="settings-group">
@@ -46,9 +47,9 @@
           <div class="rrf-label">
             <label :for="field.key">{{ field.label }}</label>
             <GsTooltip :content="field.description" side="top">
-              <button type="button" class="rrf-help" :aria-label="field.description">
+              <Button type="button" variant="ghost" size="icon-xs" class="cursor-help text-muted-foreground/70 hover:text-muted-foreground [&_svg:not([class*='size-'])]:size-3.5" :aria-label="field.description">
                 <AppIcon name="help-circle" :size="14" />
-              </button>
+              </Button>
             </GsTooltip>
           </div>
           <NumberField class="rrf-number" :model-value="localConfig[field.key] ?? field.defaultValue" :min="0" :step="field.step" :format-options="{ maximumFractionDigits: field.key === 'rrf_k' ? 0 : undefined }" :disabled="!canEdit" @update:model-value="handleRrfChange(field.key, $event)"><NumberFieldContent><NumberFieldDecrement /><NumberFieldInput /><NumberFieldIncrement /></NumberFieldContent></NumberField>
@@ -107,6 +108,7 @@ const pendingRetrievalSaves = new Map<number | null, Promise<unknown>>()
 import { Slider } from '@/components/ui/slider'
 import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Button } from '@/components/ui/button'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { reactive, computed, onMounted, onUnmounted, nextTick, ref, watch } from 'vue'
@@ -295,27 +297,8 @@ onMounted(loadConfig)
   gap: 2px;
   padding: 2px;
   margin-right: 24px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-}
-.settings-tab {
-  height: 24px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  font: inherit;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  &:hover { color: var(--td-text-color-primary); }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; }
-  &.is-active {
-    color: var(--td-text-color-primary);
-    font-weight: 500;
-    background: var(--td-bg-color-container);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  }
+  border-radius: var(--radius);
+  background: var(--secondary);
 }
 
 .settings-group {
@@ -388,5 +371,4 @@ onMounted(loadConfig)
   :deep(input) { font-variant-numeric: tabular-nums; }
 }
 .rrf-label { display: flex; align-items: center; gap: 4px; font-size: var(--app-text-md); font-weight: 500; }
-.rrf-help { .settings-title-help(); }
 </style>

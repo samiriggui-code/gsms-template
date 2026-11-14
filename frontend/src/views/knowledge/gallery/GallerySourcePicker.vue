@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { toast } from 'vue-sonner'
 import { SearchIcon, XIcon } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
 import { Spinner } from '@/components/ui/spinner'
@@ -212,9 +213,10 @@ function formatTime(raw: string): string {
   <section class="gs-ui gsp-panel" :aria-label="t(`${NS}.sourceFilterTitle`)">
     <header class="gsp-panel__header">
       <strong>{{ t(`${NS}.sourceFilterTitle`) }}</strong>
-      <button type="button" :disabled="!props.selected.length" @click="onClear">
+      <Button type="button" variant="link" size="xs" class="h-auto px-0 text-muted-foreground hover:text-primary hover:no-underline"
+        :disabled="!props.selected.length" @click="onClear">
         {{ t(`${NS}.sourceFilterClear`) }}
-      </button>
+      </Button>
     </header>
     <div class="gsp-panel__hint">{{ t(`${NS}.sourceFilterSubtitle`) }}</div>
 
@@ -305,19 +307,6 @@ function formatTime(raw: string): string {
     strong {
       font-size: var(--app-text-base);
       font-weight: 600;
-    }
-
-    button {
-      padding: 0;
-      border: 0;
-      background: transparent;
-      color: var(--td-text-color-secondary);
-      font: inherit;
-      font-size: var(--app-text-sm);
-      cursor: pointer;
-
-      &:hover:not(:disabled) { color: var(--td-brand-color); }
-      &:disabled { color: var(--td-text-color-disabled); cursor: default; }
     }
   }
 

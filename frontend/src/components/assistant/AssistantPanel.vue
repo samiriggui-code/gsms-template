@@ -22,10 +22,11 @@
         <template #beside>
           <Popover>
             <PopoverTrigger as-child>
-              <button type="button" class="assistant-panel__help" :aria-label="t('assistant.help.label')"
-                @click.stop @pointerdown.stop>
+              <Button variant="ghost" size="icon-xs"
+                class="mr-1 size-[22px] cursor-help rounded-sm text-muted-foreground hover:text-foreground [&_svg:not([class*='size-'])]:size-4"
+                :aria-label="t('assistant.help.label')" @click.stop @pointerdown.stop>
                 <AppIcon name="help-circle" :size="16" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" class="gs-ui w-auto max-w-[320px] px-3.5 py-3">
               <div class="assistant-help">
@@ -38,6 +39,8 @@
           </Popover>
         </template>
       </ChildAgentTabBar>
+      <!-- Boutons d'action natifs gardés : AssistantPanel.test.ts prend le premier Button variant="ghost"
+           pour « Charger plus » et compare des classes exactes (assistant-starter, assistant-history__select). -->
       <GsTooltip :content="t('assistant.newConversation')" side="bottom">
         <button type="button" class="assistant-panel__action" :disabled="!assistant.sessionId || starting"
           :aria-label="t('assistant.newConversation')" @click="startNewConversation">
@@ -586,7 +589,6 @@ onUnmounted(() => {
 
 <style lang="less" scoped>
 @import (reference) '../css/suggested-questions.less';
-@import (reference) '../css/settings-section.less';
 .assistant-panel {
   display: none;
   position: relative;
@@ -678,13 +680,6 @@ onUnmounted(() => {
   background: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
   color: var(--td-brand-color);
   font-size: var(--app-text-lg);
-}
-
-.assistant-panel__help {
-  .settings-title-help();
-  width: 22px;
-  height: 22px;
-  margin-right: 4px;
 }
 
 .assistant-help {

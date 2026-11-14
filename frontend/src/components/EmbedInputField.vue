@@ -4,17 +4,20 @@
       <div v-for="(att, index) in uploadedAttachments" :key="`${att.file.name}-${index}`" class="embed-file-chip">
         <AppIcon name="file" size="14px" />
         <span class="embed-file-chip__name">{{ att.file.name }}</span>
-        <button type="button" class="embed-file-chip__remove" @click="removeAttachment(index)">
+        <Button variant="ghost" size="icon-xs" class="size-4 p-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
+          :aria-label="t('common.remove')" @click="removeAttachment(index)">
           <AppIcon name="close" size="12px" />
-        </button>
+        </Button>
       </div>
     </div>
     <div v-if="uploadedImages.length" class="embed-input-box__images">
       <div v-for="(img, index) in uploadedImages" :key="img.preview" class="embed-image-thumb">
         <img :src="img.preview" :alt="img.file.name" />
-        <button type="button" class="embed-image-thumb__remove" @click="removeImage(index)">
+        <Button variant="ghost" size="icon-xs"
+          class="embed-image-thumb__remove absolute right-0.5 top-0.5 size-[18px] rounded-full bg-foreground/60 text-background hover:bg-foreground/75 hover:text-background"
+          :aria-label="t('common.remove')" @click="removeImage(index)">
           <AppIcon name="close" size="12px" />
-        </button>
+        </Button>
       </div>
     </div>
     <Textarea
@@ -30,6 +33,7 @@
       @compositionstart="isComposing = true"
       @compositionend="isComposing = false"
     />
+    <!-- Champs fichier natifs gardés : invisibles, ouverts par les boutons image et pièce jointe. -->
     <input
       ref="imageInputRef"
       type="file"
@@ -52,9 +56,8 @@
           <template #content>
             {{ webSearchEnabled ? t('input.webSearch.toggleOff') : t('input.webSearch.toggleOn') }}
           </template>
-          <button
-            type="button"
-            class="embed-control-btn embed-websearch-btn"
+          <Button
+            variant="ghost" size="icon-sm" class="embed-control-btn size-7 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground embed-websearch-btn"
             :class="{ active: webSearchEnabled }"
             :aria-label="t('input.webSearch.label')"
             @click="toggleWebSearch"
@@ -66,49 +69,48 @@
               <line x1="2.94" y1="5.5" x2="15.06" y2="5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
               <line x1="2.94" y1="12.5" x2="15.06" y2="12.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
             </svg>
-          </button>
+          </Button>
         </GsTooltip>
         <GsTooltip v-if="showFileUploadToggle" side="top" :content="t('input.imageUpload.tooltip')">
-          <button
-            type="button"
-            class="embed-control-btn embed-image-btn"
+          <Button
+            variant="ghost" size="icon-sm" class="embed-control-btn size-7 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground embed-image-btn"
             :class="{ active: uploadedImages.length > 0 }"
             :aria-label="t('input.imageUpload.label')"
             @click="triggerImageUpload"
           >
             <AppIcon name="image" size="18px" />
-          </button>
+          </Button>
         </GsTooltip>
         <GsTooltip v-if="showFileUploadToggle" side="top" :content="t('input.fileUpload.tooltip')">
-          <button
-            type="button"
-            class="embed-control-btn embed-file-btn"
+          <Button
+            variant="ghost" size="icon-sm" class="embed-control-btn size-7 rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground embed-file-btn"
             :class="{ active: uploadedAttachments.length > 0 }"
             :aria-label="t('input.fileUpload.label')"
             @click="triggerFileUpload"
           >
             <AppIcon name="attach" size="18px" />
-          </button>
+          </Button>
         </GsTooltip>
       </div>
       <div class="embed-input-box__actions">
         <GsTooltip v-if="isReplying" :content="t('input.stopGeneration')" side="top">
-          <button type="button" class="embed-stop-btn" @click="emit('stop-generation')">
+          <Button variant="secondary" size="icon-sm" class="embed-stop-btn size-7 rounded-sm text-muted-foreground"
+            :aria-label="t('input.stopGeneration')" @click="emit('stop-generation')">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <rect x="5" y="5" width="6" height="6" rx="1" />
             </svg>
-          </button>
+          </Button>
         </GsTooltip>
-        <button
+        <Button
           v-else
-          type="button"
-          class="embed-send-btn"
+          size="icon-sm"
+          class="embed-send-btn size-7 rounded-sm"
           :class="{ disabled: !canSend }"
           :aria-label="t('input.send')"
           @click="submit"
         >
           <img src="@/assets/img/sending-aircraft.svg" :alt="t('input.send')" />
-        </button>
+        </Button>
       </div>
     </div>
   </div>
@@ -117,6 +119,7 @@
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -388,13 +391,6 @@ onUnmounted(() => {
     white-space: nowrap;
   }
 
-  &__remove {
-    border: none;
-    background: transparent;
-    cursor: pointer;
-    padding: 0;
-    color: var(--td-text-color-placeholder);
-  }
 }
 
 .embed-image-thumb {
@@ -410,63 +406,19 @@ onUnmounted(() => {
     height: 100%;
     object-fit: cover;
   }
-
-  &__remove {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 18px;
-    height: 18px;
-    border: none;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.55);
-  }
 }
 
-.embed-control-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  color: var(--td-text-color-secondary);
-  background: transparent;
-  transition: color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-primary);
-  }
-
-  &.active {
-    color: var(--embed-primary, var(--td-brand-color));
-    background: color-mix(in srgb, var(--embed-primary, var(--td-brand-color)) 12%, transparent);
-  }
+// Boutons : Button shadcn. Ne restent ici que les couleurs de marque du canal (--embed-primary).
+.embed-control-btn.active {
+  color: var(--embed-primary, var(--primary));
+  background: color-mix(in srgb, var(--embed-primary, var(--primary)) 12%, transparent);
 }
 
 .embed-send-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  background: var(--embed-primary, var(--td-brand-color));
-  transition: background var(--app-motion-fast) ease, opacity var(--app-motion-fast) ease;
+  background: var(--embed-primary, var(--primary));
 
   &:hover:not(.disabled) {
+    background: var(--embed-primary, var(--primary));
     filter: brightness(0.94);
   }
 
@@ -478,24 +430,6 @@ onUnmounted(() => {
   img {
     width: 16px;
     height: 16px;
-  }
-}
-
-.embed-stop-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  color: var(--td-text-color-secondary);
-  background: var(--td-bg-color-secondarycontainer);
-
-  &:hover {
-    background: var(--td-bg-color-component-hover);
   }
 }
 </style>

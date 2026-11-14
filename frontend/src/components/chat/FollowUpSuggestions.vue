@@ -7,13 +7,14 @@
           <span>{{ t('chat.followUpQuestions') }}</span>
         </span>
         <div class="follow-ups__actions">
-          <button v-if="allowRegenerate" type="button" :disabled="loading" @click="emit('regenerate')">
+          <Button v-if="allowRegenerate" variant="ghost" size="xs" class="gap-1 font-normal text-muted-foreground hover:text-primary"
+            :disabled="loading" @click="emit('regenerate')">
             <AppIcon :name="loading ? 'loading' : 'refresh'" :class="{ 'is-spinning': loading }" />
             <span>{{ t('chat.refreshSuggestedQuestions') }}</span>
-          </button>
-          <button type="button" :aria-label="t('common.close')" @click="dismiss">
+          </Button>
+          <Button variant="ghost" size="icon-xs" class="text-muted-foreground hover:text-primary" :aria-label="t('common.close')" @click="dismiss">
             <AppIcon name="close" />
-          </button>
+          </Button>
         </div>
       </div>
       <div class="follow-ups__list">
@@ -30,6 +31,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { Suggestion } from '@/components/ai-elements/suggestion'
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -99,26 +101,6 @@ const dismiss = () => {
   font-size: var(--app-text-base);
 }
 .follow-ups__actions { display: flex; gap: 4px; }
-.follow-ups__actions button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: background-color var(--app-motion-base), color var(--app-motion-base);
-}
-.follow-ups__actions button:hover:not(:disabled) {
-  background: var(--td-bg-color-container-hover);
-  color: var(--td-brand-color);
-}
-.follow-ups__actions button:disabled {
-  cursor: not-allowed;
-  opacity: .6;
-}
 .follow-ups__list { display: flex; flex-direction: column; gap: 6px; }
 .follow-ups__item {
   display: flex;

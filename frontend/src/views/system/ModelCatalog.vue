@@ -6,9 +6,9 @@
           <div class="section-header__titlewrap">
             <h2>{{ t('modelCatalog.title') }}</h2>
             <GsTooltip side="bottom">
-              <button type="button" class="hint-trigger" :aria-label="t('modelCatalog.howItWorks')">
+              <Button type="button" variant="ghost" size="icon-xs" class="cursor-help text-muted-foreground/70 hover:text-muted-foreground [&_svg:not([class*='size-'])]:size-4" :aria-label="t('modelCatalog.howItWorks')">
                 <AppIcon name="help-circle" :size="16" />
-              </button>
+              </Button>
               <template #content>
                 <div class="hint-popover max-w-[min(420px,calc(100vw-64px))]">
                   <p class="hint-popover__title">{{ t('modelCatalog.howItWorks') }}</p>
@@ -67,10 +67,10 @@
         <Label class="flex items-center gap-2 font-normal catalog-toolbar__check"><Checkbox v-model="onlyModified" />{{ t('modelCatalog.onlyModified') }}<span v-if="modifiedCount" class="catalog-toolbar__count">{{ modifiedCount }}</span></Label>
         <div class="catalog-toolbar__meta">
           <span>{{ t('modelCatalog.summary', { count: filteredRows.length, version: state.version }) }}</span>
-          <button type="button" class="catalog-refresh" :disabled="loading" :title="t('common.refresh')"
+          <Button type="button" variant="ghost" size="icon-xs" class="size-5 text-muted-foreground hover:bg-secondary hover:text-primary disabled:opacity-70" :disabled="loading" :title="t('common.refresh')"
             :aria-label="t('common.refresh')" @click="load">
             <AppIcon :name="loading ? 'loading' : 'refresh'" :class="{ 'catalog-refresh--spin': loading }" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -845,10 +845,6 @@ onMounted(load)
   .settings-list-action();
 }
 
-.hint-trigger {
-  .settings-title-help();
-}
-
 .hint-popover {
   display: flex;
   flex-direction: column;
@@ -926,31 +922,6 @@ onMounted(load)
   color: var(--td-text-color-placeholder);
   font-size: var(--app-text-sm);
   white-space: nowrap;
-}
-
-.catalog-refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: color var(--app-motion-base) ease, background var(--app-motion-base) ease;
-
-  &:hover:not(:disabled) {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.7;
-  }
 }
 
 .catalog-refresh--spin {

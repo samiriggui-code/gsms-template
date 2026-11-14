@@ -45,14 +45,14 @@
             <SheetTitle class="sr-only">{{ previewItem ? previewItem.file_name : $t('agent.artifactDrawer.title') }}</SheetTitle>
             <SheetDescription class="sr-only">{{ $t('agent.artifactDrawer.title') }}</SheetDescription>
             <div v-if="previewItem" class="artifact-drawer-header artifact-drawer-header--preview">
-                <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.previewBack')" :aria-label="$t('agent.artifactDrawer.previewBack')" @click="closePreview" class="artifact-back"><AppIcon name="chevron-left" :size="18" />
+                <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.previewBack')" :aria-label="$t('agent.artifactDrawer.previewBack')" @click="closePreview" class="shrink-0 text-muted-foreground"><AppIcon name="chevron-left" :size="18" />
                     
                 </Button>
                 <div class="artifact-drawer-header-icon">
                     <AppIcon :name="getFileIcon(previewItem.file_name)" />
                 </div>
                 <div class="artifact-drawer-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
-                <Button variant="ghost" size="icon-sm" :disabled="!!downloading[previewItem.index]" :title="$t('agent.artifactDrawer.download')" @click="handleDownload(previewItem)" class="artifact-download"><Spinner v-if="!!downloading[previewItem.index]" /><AppIcon v-else name="download" :size="16" />
+                <Button variant="ghost" size="icon-sm" :disabled="!!downloading[previewItem.index]" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click="handleDownload(previewItem)" class="shrink-0 text-muted-foreground"><Spinner v-if="!!downloading[previewItem.index]" /><AppIcon v-else name="download" :size="16" />
                     
                 </Button>
                 <div ref="previewActions" class="artifact-preview-actions" />
@@ -103,10 +103,10 @@
                         <span>{{ formatDateTime(item.created_at) }}</span>
                     </div>
                 </div>
-                <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.preview')" @click.stop="openPreview(item)" class="artifact-preview-btn"><AppIcon name="browse" :size="16" />
+                <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.preview')" :aria-label="$t('agent.artifactDrawer.preview')" @click.stop="openPreview(item)" class="shrink-0 text-muted-foreground"><AppIcon name="browse" :size="16" />
                     
                 </Button>
-                <Button variant="ghost" size="icon-sm" :disabled="!!downloading[item.index]" :title="$t('agent.artifactDrawer.download')" @click.stop="handleDownload(item)" class="artifact-download"><Spinner v-if="!!downloading[item.index]" /><AppIcon v-else name="download" :size="16" />
+                <Button variant="ghost" size="icon-sm" :disabled="!!downloading[item.index]" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click.stop="handleDownload(item)" class="shrink-0 text-muted-foreground"><Spinner v-if="!!downloading[item.index]" /><AppIcon v-else name="download" :size="16" />
                     
                 </Button>
             </li>
@@ -428,12 +428,6 @@ onUnmounted(() => {
     padding-right: 32px;
 }
 
-.artifact-back {
-    flex-shrink: 0;
-    color: var(--td-text-color-secondary);
-
-}
-
 .artifact-preview-actions {
     flex-shrink: 0;
 }
@@ -555,13 +549,6 @@ onUnmounted(() => {
 
 .artifact-meta-sep {
     opacity: 0.6;
-}
-
-.artifact-preview-btn,
-.artifact-download {
-    flex-shrink: 0;
-    color: var(--td-text-color-secondary);
-
 }
 
 .artifact-preview-resize-overlay {

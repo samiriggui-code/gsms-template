@@ -4,14 +4,15 @@
       <span class="cmdk-group__label">{{ label }}</span>
       <span v-if="count != null" class="cmdk-group__count">({{ count }})</span>
       <span v-if="action" class="cmdk-group__spacer" />
-      <button
+      <Button type="button"
         v-if="action"
-        type="button"
+        variant="ghost"
+        size="xs"
         class="cmdk-group__action"
         @click="$emit('action')"
       >
         {{ action }}
-      </button>
+      </Button>
     </div>
     <div class="cmdk-group__body">
       <slot />
@@ -20,6 +21,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+
 defineProps<{
   label: string
   count?: number
@@ -66,19 +69,16 @@ defineEmits<{
   flex: 1;
 }
 
+// Bouton d'action (Button ghost xs) : pas de capitales héritées de l'en-tête, couleur de marque.
 .cmdk-group__action {
-  border: none;
-  background: transparent;
-  padding: 2px 6px;
-  border-radius: var(--app-radius-xs);
-  font-size: var(--app-text-xs);
-  color: var(--td-brand-color);
-  cursor: pointer;
   text-transform: none;
   letter-spacing: normal;
+  font-weight: 400;
+  color: var(--primary);
 
   &:hover {
-    background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
+    color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
   }
 }
 

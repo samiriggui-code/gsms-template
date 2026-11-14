@@ -65,7 +65,7 @@
               </Label>
             </div>
             <div v-if="!hasAvailableEngine(group.extensions)" class="no-engine-warning">
-              <a class="go-settings" @click.prevent="goToParserSettings">{{ $t('kbSettings.parser.goConfig') }}</a>
+              <Button type="button" variant="link" size="xs" class="h-auto px-0 text-xs" @click.prevent="goToParserSettings">{{ $t('kbSettings.parser.goConfig') }}</Button>
             </div>
           </div>
         </div>
@@ -83,6 +83,7 @@ import { useEditorResourcesStore } from '@/stores/editorResources'
 import { useUIStore } from '@/stores/ui'
 import { storeToRefs } from 'pinia'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -516,17 +517,6 @@ watch(() => props.parserEngineRules, (v) => {
   font-size: var(--app-text-sm);
   color: var(--td-warning-color);
   line-height: 1.4;
-
-  .go-settings {
-    color: var(--td-brand-color);
-    cursor: pointer;
-    white-space: nowrap;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
 }
 
 // ---- 下拉选项样式 ----

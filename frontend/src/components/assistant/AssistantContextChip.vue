@@ -1,5 +1,5 @@
 <template>
-  <div class="assistant-context-chip" :class="{ 'is-detached': !assistant.contextAttached }">
+  <div class="assistant-context-chip gs-ui" :class="{ 'is-detached': !assistant.contextAttached }">
     <AppIcon name="window" class="assistant-context-chip__icon" aria-hidden="true" />
     <span class="assistant-context-chip__label">{{ t(segments.length && !assistant.contextAttached
       ? 'assistant.context.detachedLabel' : 'assistant.context.currentPage') }}</span>
@@ -7,18 +7,21 @@
     <GsTooltip :content="tooltip" side="top">
       <span class="assistant-context-chip__path">{{ segments.join(' / ') || '—' }}</span>
     </GsTooltip>
-    <button v-if="segments.length" type="button" class="assistant-context-chip__toggle"
+    <Button v-if="segments.length" variant="ghost" size="icon-xs"
+      class="size-[22px] shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
       :aria-label="assistant.contextAttached ? t('assistant.context.detach') : tooltip"
       :title="assistant.contextAttached ? t('assistant.context.detach') : tooltip"
       @click.stop="assistant.contextAttached ? assistant.dismissPageContext() : assistant.restorePageContext()">
       <AppIcon :name="assistant.contextAttached ? 'close' : 'add'" :size="12" />
-    </button>
+    </Button>
   </div>
 </template>
 
 <script setup lang="ts">
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
+// Import par défaut : AssistantContextChip.test.ts évalue ce script avec des modules factices.
+import Button from '@/components/ui/button/Button.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAssistantStore } from '@/stores/assistant'
@@ -100,31 +103,5 @@ const tooltip = computed(() => {
 .assistant-context-chip__sep {
   flex-shrink: 0;
   color: var(--td-text-color-placeholder);
-}
-
-.assistant-context-chip__toggle {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: 1px;
-  }
 }
 </style>

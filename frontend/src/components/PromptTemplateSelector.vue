@@ -24,28 +24,31 @@
               {{ $t('promptTemplate.noTemplates') }}
             </div>
             <div v-else class="template-list">
-              <div
+              <Item
                 v-for="template in templates"
                 :key="template.id"
-                class="template-item"
+                as="button"
+                type="button"
+                size="sm"
+                class="template-item w-full flex-col items-stretch gap-0 p-3 text-left hover:bg-accent"
                 @click="selectTemplate(template)"
               >
                 <div class="template-item-header">
                   <span class="template-name">{{ template.name }}</span>
-                  <span v-if="template.default" class="template-tag default-tag">
+                  <Badge v-if="template.default" variant="warning" class="rounded-sm">
                     {{ $t('promptTemplate.default') }}
-                  </span>
-                  <span v-if="template.has_knowledge_base" class="template-tag kb-tag">
+                  </Badge>
+                  <Badge v-if="template.has_knowledge_base" variant="info" class="rounded-sm font-normal">
                     <AppIcon name="folder" :size="12" />
                     {{ $t('promptTemplate.withKnowledgeBase') }}
-                  </span>
-                  <span v-if="template.has_web_search" class="template-tag web-tag">
+                  </Badge>
+                  <Badge v-if="template.has_web_search" variant="success" class="rounded-sm font-normal">
                     <AppIcon name="internet" :size="12" />
                     {{ $t('promptTemplate.withWebSearch') }}
-                  </span>
+                  </Badge>
                 </div>
                 <p class="template-desc">{{ template.description }}</p>
-              </div>
+              </Item>
             </div>
           </div>
         </PopoverContent>
@@ -55,7 +58,9 @@
 </template>
 
 <script setup lang="ts">
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Item } from '@/components/ui/item'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
 import AppIcon from '@/components/gs/AppIcon.vue'
@@ -218,13 +223,13 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: var(--td-text-color-placeholder);
+  color: var(--muted-foreground);
   font-size: var(--app-text-sm);
   height: 26px;
   padding: 0 6px;
 
   &:hover {
-    color: var(--td-brand-color);
+    color: var(--primary);
   }
   
   :deep(svg) {
@@ -238,16 +243,16 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--td-text-color-secondary);
-  border-color: var(--td-component-stroke);
+  color: var(--muted-foreground);
+  border-color: var(--border);
   font-size: var(--app-text-sm);
   height: 26px;
   padding: 0 8px;
   background: var(--td-bg-color-container);
 
   &:hover {
-    color: var(--td-brand-color);
-    border-color: var(--td-brand-color);
+    color: var(--primary);
+    border-color: var(--primary);
     background: var(--td-bg-color-secondarycontainer);
   }
   
@@ -266,21 +271,21 @@ onMounted(() => {
 
 .template-header {
   padding: 12px 16px;
-  border-bottom: 1px solid var(--td-component-stroke);
+  border-bottom: 1px solid var(--border);
   flex-shrink: 0;
 }
 
 .template-title {
   font-size: var(--app-text-base);
   font-weight: 500;
-  color: var(--td-text-color-primary);
+  color: var(--foreground);
 }
 
 .template-loading,
 .template-empty {
   padding: 40px 16px;
   text-align: center;
-  color: var(--td-text-color-placeholder);
+  color: var(--muted-foreground);
   font-size: var(--app-text-md);
 }
 
@@ -291,18 +296,10 @@ onMounted(() => {
 }
 
 .template-item {
-  padding: 12px;
-  border-radius: var(--app-radius-md);
-  cursor: pointer;
-  transition: all var(--app-motion-base) ease;
   margin-bottom: 4px;
-  
+
   &:last-child {
     margin-bottom: 0;
-  }
-  
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
   }
 }
 
@@ -317,37 +314,12 @@ onMounted(() => {
 .template-name {
   font-size: var(--app-text-base);
   font-weight: 500;
-  color: var(--td-text-color-primary);
-}
-
-.template-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 6px;
-  border-radius: var(--app-radius-xs);
-  font-size: var(--app-text-xs);
-  
-  &.kb-tag {
-    background: var(--td-brand-color-light);
-    color: var(--td-brand-color);
-  }
-  
-  &.web-tag {
-    background: var(--td-success-color-light);
-    color: var(--td-brand-color);
-  }
-
-  &.default-tag {
-    background: var(--td-warning-color-light);
-    color: var(--td-warning-color);
-    font-weight: 500;
-  }
+  color: var(--foreground);
 }
 
 .template-desc {
   font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   margin: 0;
   line-height: 1.5;
   display: -webkit-box;

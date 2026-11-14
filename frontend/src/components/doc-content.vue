@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import GsConfirm from '@/components/gs/GsConfirm.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { tagVariant } from '@/lib/tagVariant'
@@ -1751,10 +1752,12 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                 <span class="metadata-item-value">{{ formatMetadataValue(value) }}</span>
               </div>
             </div>
-            <button v-else-if="canEditContent" type="button" class="metadata-empty-action" @click="startMetadataEdit">
+            <Button v-else-if="canEditContent" type="button" variant="ghost" size="sm"
+              class="metadata-add-btn h-7 gap-1.5 px-1 font-normal text-muted-foreground has-[>svg]:px-1"
+              @click="startMetadataEdit">
               <AppIcon name="add" :size="15" />
               <span>{{ $t('knowledgeBase.addMetadataField') }}</span>
-            </button>
+            </Button>
             <span v-else class="metadata-empty">{{ $t('knowledgeBase.noCustomMetadata') }}</span>
           </div>
 
@@ -1772,10 +1775,12 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                 </Button>
               </GsTooltip>
             </div>
-            <button v-if="metadataDraft.length < 20" type="button" class="metadata-add-row" @click="addMetadataRow">
+            <Button v-if="metadataDraft.length < 20" type="button" variant="ghost" size="sm"
+              class="metadata-add-btn h-7 w-fit gap-1.5 px-1 font-normal text-muted-foreground has-[>svg]:px-1"
+              @click="addMetadataRow">
               <AppIcon name="add" :size="15" />
               <span>{{ $t('knowledgeBase.addMetadataField') }}</span>
-            </button>
+            </Button>
             <div class="metadata-actions">
               <Button variant="outline" size="sm" :disabled="metadataSaving" @click="metadataEditing = false; syncMetadataDraft()">
                 {{ $t('common.cancel') }}
@@ -1867,20 +1872,19 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                 {{ $t('knowledgeBase.chunkCount', { count: details.total }) }}
               </span>
             </div>
-            <div class="view-mode-buttons">
-              <Button v-if="canPreview()" size="sm" :variant="viewMode === 'preview' ? 'default' : 'outline'"
-                :aria-pressed="viewMode === 'preview'" @click="viewMode = 'preview'" class="view-mode-btn">
+            <!-- Choix de l'affichage : ToggleGroup à choix unique (une valeur vide est ignorée). -->
+            <ToggleGroup type="single" variant="outline" size="sm" :spacing="1" class="view-mode-buttons"
+              :model-value="viewMode" @update:model-value="(v) => v && (viewMode = v as typeof viewMode)">
+              <ToggleGroupItem v-if="canPreview()" value="preview" class="view-mode-btn">
                 {{ $t('preview.tab') }}
-              </Button>
-              <Button v-if="!canPreview()" size="sm" :variant="viewMode === 'merged' ? 'default' : 'outline'"
-                :aria-pressed="viewMode === 'merged'" @click="viewMode = 'merged'" class="view-mode-btn">
+              </ToggleGroupItem>
+              <ToggleGroupItem v-if="!canPreview()" value="merged" class="view-mode-btn">
                 {{ $t('knowledgeBase.viewMerged') }}
-              </Button>
-              <Button size="sm" :variant="viewMode === 'chunks' ? 'default' : 'outline'"
-                :aria-pressed="viewMode === 'chunks'" @click="viewMode = 'chunks'" class="view-mode-btn">
+              </ToggleGroupItem>
+              <ToggleGroupItem value="chunks" class="view-mode-btn">
                 {{ $t('knowledgeBase.viewChunks') }}
-              </Button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
 
           <!-- 音频播放器（音频文件时固定显示在内容区顶部） -->
@@ -2065,7 +2069,8 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                               <div v-for="(revision, revisionIndex) in chunkHistories[chunk.original.id]" :key="revision.id"
                                 class="chunk-history-popup-item"
                                 :class="{ 'is-selected': selectedChunkRevision[chunk.original.id] === revision.revision }">
-                                <button type="button" class="chunk-history-version-row"
+                                <Button type="button" variant="ghost" class="chunk-history-version-row"
+                                  :aria-expanded="selectedChunkRevision[chunk.original.id] === revision.revision"
                                   @click="selectChunkRevision(chunk.original, revision.revision)">
                                   <span class="chunk-history-version">v{{ revision.revision }}</span>
                                   <span class="chunk-history-time">{{ new Date(revision.edited_at).toLocaleString() }}</span>
@@ -2075,7 +2080,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
                                   </span>
                                   <AppIcon :name="selectedChunkRevision[chunk.original.id] === revision.revision ? 'chevron-up' : 'chevron-down'"
                                     :size="14" class="chunk-history-row-chevron" />
-                                </button>
+                                </Button>
                                 <div v-if="selectedChunkRevision[chunk.original.id] === revision.revision" class="chunk-history-diff">
                                   <div class="chunk-history-diff-head">
                                     <span>{{ $t('knowledgeBase.compareRevisionWithCurrent', {
@@ -2417,27 +2422,9 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   font-size: var(--app-text-md);
 }
 
-.metadata-empty-action,
-.metadata-add-row {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 5px;
-  width: fit-content;
-  min-height: 28px;
-  padding: 0 4px;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  color: var(--td-text-color-secondary);
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--app-text-sm);
-
-  &:hover {
-    color: var(--td-brand-color);
-    background: var(--td-brand-color-light);
-  }
+.metadata-add-btn:hover {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
 }
 
 .metadata-editor {
@@ -2705,8 +2692,6 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
 }
 
 .view-mode-buttons {
-  display: flex;
-  gap: 4px;
   flex-shrink: 0;
 
   .view-mode-btn {
@@ -2862,23 +2847,18 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   }
 }
 
+// Ligne de version (Button ghost) : pleine largeur, alignée à gauche, sans arrondi.
 .chunk-history-version-row {
-  display: flex;
-  align-items: center;
+  justify-content: flex-start;
   gap: 8px;
   width: 100%;
+  height: auto;
   min-height: 40px;
   padding: 8px 14px;
-  border: none;
-  color: var(--td-text-color-secondary);
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
+  border-radius: 0;
+  color: var(--muted-foreground);
+  font-weight: 400;
   text-align: left;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-  }
 }
 
 .chunk-history-version {

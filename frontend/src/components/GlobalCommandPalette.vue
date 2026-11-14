@@ -5,19 +5,22 @@
       @open-auto-focus.prevent="onDialogOpened"
       @escape-key-down="settingsVisible && $event.preventDefault()">
     <DialogTitle class="sr-only">{{ t('commandPalette.placeholder') }}</DialogTitle>
-    <div class="cmdk" @keydown="onKeyDown">
+    <div class="cmdk gs-ui" @keydown="onKeyDown">
       <!-- Input row -->
       <div class="cmdk__input-row">
         <AppIcon name="search" class="cmdk__input-icon" />
-        <span v-if="activeKbScope" class="cmdk__scope-chip" :title="activeKbScope.name">
-          <AppIcon name="folder" :size="12" />
-          <span class="cmdk__scope-chip-name">{{ activeKbScope.name }}</span>
-          <button type="button" class="cmdk__scope-chip-x" :title="t('commandPalette.scope.remove')"
-            :aria-label="t('commandPalette.scope.remove')" @click="clearKbScope">
+        <Badge v-if="activeKbScope" variant="secondary" class="h-[26px] max-w-[220px] gap-1.5 rounded-sm pr-0.5 pl-2 text-sm"
+          :title="activeKbScope.name">
+          <AppIcon name="folder" :size="12" class="text-muted-foreground" />
+          <span class="truncate">{{ activeKbScope.name }}</span>
+          <Button type="button" variant="ghost" size="icon-xs" class="size-5 rounded-sm text-muted-foreground hover:text-foreground"
+            :title="t('commandPalette.scope.remove')" :aria-label="t('commandPalette.scope.remove')"
+            @click="clearKbScope">
             <AppIcon name="close" :size="12" />
-          </button>
-        </span>
-        <input ref="inputRef" v-model="query" type="text" class="cmdk__input"
+          </Button>
+        </Badge>
+        <Input ref="inputCmp" v-model="query" type="text"
+          class="h-auto flex-1 rounded-none border-0 bg-transparent p-0 text-lg shadow-none focus-visible:ring-0 dark:bg-transparent md:text-lg"
           :placeholder="activeKbScope ? t('commandPalette.scope.placeholder') : t('commandPalette.placeholder')"
           autofocus spellcheck="false" @keydown="onInputKeyDown" />
         <span v-if="loading" class="cmdk__input-spinner">
@@ -25,26 +28,28 @@
         </span>
         <Popover v-model:open="settingsVisible">
           <PopoverTrigger as-child>
-          <button type="button" class="cmdk__icon-btn" :class="{ active: settingsVisible }"
+          <Button type="button" variant="ghost" size="icon-sm" class="size-7 text-muted-foreground"
+            :class="{ 'bg-accent text-foreground': settingsVisible }"
             :title="t('commandPalette.retrieval')" :aria-label="t('retrievalSettings.title')"
             aria-haspopup="dialog" :aria-expanded="settingsVisible">
             <AppIcon name="setting" :size="16" />
-          </button>
+          </Button>
           </PopoverTrigger>
           <PopoverContent side="bottom" align="end" class="cmdk-settings-popup z-[3100] w-auto rounded-xl p-0">
             <div class="cmdk-settings-popover" role="dialog" :aria-label="t('retrievalSettings.title')"
               @keydown.stop @keydown.esc.prevent="settingsVisible = false">
-              <button type="button" class="cmdk__icon-btn cmdk-settings-popover__close"
+              <Button type="button" variant="ghost" size="icon-sm" class="cmdk-settings-popover__close size-7 text-muted-foreground"
                 :aria-label="t('commandPalette.hotkey.esc')" @click="settingsVisible = false">
                 <AppIcon name="close" :size="16" />
-              </button>
+              </Button>
               <RetrievalSettings />
             </div>
           </PopoverContent>
         </Popover>
-        <button type="button" class="cmdk__icon-btn" :aria-label="t('commandPalette.hotkey.esc')" @click="handleClose">
+        <Button type="button" variant="ghost" size="icon-sm" class="size-7 text-muted-foreground"
+          :aria-label="t('commandPalette.hotkey.esc')" @click="handleClose">
           <AppIcon name="close" :size="16" />
-        </button>
+        </Button>
       </div>
 
       <!-- Results -->
@@ -80,7 +85,7 @@
                 @primary="openChunk(item)" @hover="selectItemAt($event)">
                 <template #title>
                   <span class="cmdk-chunk-title">{{ item.file.title }}</span>
-                  <span v-if="item.file.kbName" class="cmdk-chunk-kb">{{ item.file.kbName }}</span>
+                  <Badge v-if="item.file.kbName" variant="secondary" class="rounded-sm font-normal">{{ item.file.kbName }}</Badge>
                 </template>
                 <template #subtitle>
                   <span v-html="highlight(item.chunk.matched_content || item.chunk.content)" />
@@ -100,7 +105,7 @@
                   <span>{{ item.group.sessionTitle || t('commandPalette.untitledSession') }}</span>
                 </template>
                 <template #subtitle>
-                  <span class="cmdk-msg-role">{{ item.msg.query_content ? 'Q' : 'A' }}</span>
+                  <Badge variant="secondary" class="mr-1.5 rounded-sm px-1.5 py-0 font-semibold">{{ item.msg.query_content ? 'Q' : 'A' }}</Badge>
                   <span v-html="highlight(item.msg.query_content || item.msg.answer_content)" />
                 </template>
               </ResultItem>
@@ -159,12 +164,12 @@
 
       <!-- Hotkey footer -->
       <div class="cmdk__footer">
-        <span class="cmdk__hotkey"><kbd>↑</kbd><kbd>↓</kbd> {{ t('commandPalette.hotkey.select') }}</span>
-        <span class="cmdk__hotkey"><kbd>↵</kbd> {{ t('commandPalette.hotkey.enter') }}</span>
-        <span class="cmdk__hotkey"><kbd>⌘</kbd><kbd>1</kbd>-<kbd>9</kbd> {{ t('commandPalette.hotkey.cmdNumber')
+        <span class="cmdk__hotkey"><Kbd>↑</Kbd><Kbd>↓</Kbd> {{ t('commandPalette.hotkey.select') }}</span>
+        <span class="cmdk__hotkey"><Kbd>↵</Kbd> {{ t('commandPalette.hotkey.enter') }}</span>
+        <span class="cmdk__hotkey"><Kbd>⌘</Kbd><Kbd>1</Kbd>-<Kbd>9</Kbd> {{ t('commandPalette.hotkey.cmdNumber')
           }}</span>
-        <span class="cmdk__hotkey"><kbd>⌘</kbd><kbd>↵</kbd> {{ t('commandPalette.hotkey.cmdEnter') }}</span>
-        <span class="cmdk__hotkey"><kbd>Esc</kbd> {{ t('commandPalette.hotkey.esc') }}</span>
+        <span class="cmdk__hotkey"><Kbd>⌘</Kbd><Kbd>↵</Kbd> {{ t('commandPalette.hotkey.cmdEnter') }}</span>
+        <span class="cmdk__hotkey"><Kbd>Esc</Kbd> {{ t('commandPalette.hotkey.esc') }}</span>
       </div>
     </div>
 
@@ -189,7 +194,10 @@ import { buildCommands, filterCommands } from './GlobalCommandPalette/commands'
 import ResultGroup from './GlobalCommandPalette/ResultGroup.vue'
 import ResultItem from './GlobalCommandPalette/ResultItem.vue'
 import RetrievalSettings from '@/views/settings/RetrievalSettings.vue'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Kbd } from '@/components/ui/kbd'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { MessageSearchGroupItem } from '@/api/chat-history'
@@ -225,7 +233,9 @@ const {
 })
 
 const settingsVisible = ref(false)
-const inputRef = ref<HTMLInputElement | null>(null)
+// Input shadcn : la ref pointe sur le composant, l'élément <input> est son $el.
+const inputCmp = ref<{ $el: HTMLInputElement } | null>(null)
+const inputRef = computed<HTMLInputElement | null>(() => inputCmp.value?.$el ?? null)
 const scrollRef = ref<HTMLElement | null>(null)
 
 // Selection is identity-based (by item key) rather than positional, so
@@ -691,102 +701,17 @@ onUnmounted(() => {
   align-items: center;
   gap: 8px;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--td-component-stroke);
+  border-bottom: 1px solid var(--border);
 }
 
 .cmdk__input-icon {
-  color: var(--td-text-color-placeholder);
+  color: var(--muted-foreground);
   font-size: var(--app-text-xl);
-}
-
-.cmdk__scope-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 220px;
-  height: 26px;
-  padding: 0 2px 0 8px;
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-primary);
-  border-radius: var(--app-radius-xs);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  flex-shrink: 0;
-
-  :deep(svg:first-child) {
-    color: var(--td-text-color-secondary);
-  }
-}
-
-.cmdk__scope-chip-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cmdk__scope-chip-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: none;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  line-height: 1;
-  padding: 0;
-
-  :deep(svg) {
-    width: 12px;
-    height: 12px;
-    display: block;
-  }
-
-  &:hover {
-    color: var(--td-text-color-primary);
-    background: rgba(0, 0, 0, 0.05);
-  }
-}
-
-.cmdk__input {
-  flex: 1;
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: var(--app-text-lg);
-  color: var(--td-text-color-primary);
-  font-family: inherit;
-
-  &::placeholder {
-    color: var(--td-text-color-placeholder);
-  }
 }
 
 .cmdk__input-spinner {
   display: flex;
   align-items: center;
-}
-
-.cmdk__icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: background 0.1s;
-
-  &:hover,
-  &.active {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-primary);
-  }
 }
 
 .cmdk__results {
@@ -802,7 +727,7 @@ onUnmounted(() => {
   align-items: center;
   gap: 12px;
   padding: 40px 20px 20px;
-  color: var(--td-text-color-placeholder);
+  color: var(--muted-foreground);
   font-size: var(--app-text-md);
 
   p {
@@ -819,9 +744,9 @@ onUnmounted(() => {
   display: flex;
   gap: 16px;
   padding: 8px 14px;
-  border-top: 1px solid var(--td-component-stroke);
+  border-top: 1px solid var(--border);
   font-size: var(--app-text-xs);
-  color: var(--td-text-color-placeholder);
+  color: var(--muted-foreground);
   flex-wrap: wrap;
 }
 
@@ -829,45 +754,11 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-
-  kbd {
-    display: inline-block;
-    padding: 1px 5px;
-    min-width: 16px;
-    font-size: var(--app-text-2xs);
-    font-family: inherit;
-    line-height: 14px;
-    text-align: center;
-    background: var(--td-bg-color-secondarycontainer);
-    border: 1px solid var(--td-component-stroke);
-    border-radius: 3px;
-    color: var(--td-text-color-secondary);
-  }
-}
-
-.cmdk-chunk-kb {
-  font-size: var(--app-text-xs);
-  color: var(--td-text-color-placeholder);
-  padding: 1px 6px;
-  background: var(--td-bg-color-secondarycontainer);
-  border-radius: 3px;
-  font-weight: 400;
 }
 
 .cmdk-chunk-title {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.cmdk-msg-role {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 5px;
-  font-size: var(--app-text-2xs);
-  font-weight: 600;
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  border-radius: 3px;
 }
 </style>
 
@@ -884,5 +775,3 @@ onUnmounted(() => {
   &__close { position: absolute; top: 12px; right: 12px; }
 }
 </style>
-
-

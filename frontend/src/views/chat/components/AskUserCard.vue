@@ -3,13 +3,14 @@
     <div class="prompt-question">{{ question.question }}</div>
 
     <div v-if="options.length" class="prompt-options" role="listbox" :aria-multiselectable="multiSelect">
-      <button v-for="(option, index) in options" :key="option" type="button" role="option" class="prompt-option"
-        :class="{ 'is-selected': isSelected(option) }" :aria-selected="isSelected(option)" :disabled="submitting"
+      <Button v-for="(option, index) in options" :key="option" variant="ghost" role="option"
+        class="group h-auto w-full justify-start gap-2.5 whitespace-normal px-2 py-1.5 text-left font-normal aria-selected:bg-accent"
+        :aria-selected="isSelected(option)" :disabled="submitting"
         @click="toggleOption(option)">
-        <span class="prompt-option-key">{{ optionKey(index) }}</span>
-        <span class="prompt-option-label">{{ option }}</span>
-        <AppIcon v-if="isSelected(option)" class="prompt-option-check" name="check" />
-      </button>
+        <span class="inline-flex size-5 shrink-0 items-center justify-center rounded-sm bg-muted text-xs font-medium text-muted-foreground group-aria-selected:bg-primary group-aria-selected:text-primary-foreground">{{ optionKey(index) }}</span>
+        <span class="min-w-0 flex-1 break-words">{{ option }}</span>
+        <CheckIcon v-if="isSelected(option)" class="shrink-0 text-primary" />
+      </Button>
     </div>
 
     <div v-for="field in fields" :key="field.name" class="ask-field">
@@ -24,12 +25,11 @@
       </NumberField>
       <div v-else-if="field.type === 'multiselect'" class="ask-field-options" role="group"
         :aria-labelledby="`${pendingId}-${field.name}-label`">
-        <label v-for="option in field.options || []" :key="option" class="ask-field-option"
-          :class="{ 'is-selected': fieldHasOption(field.name, option), 'is-disabled': submitting }">
-          <input type="checkbox" :checked="fieldHasOption(field.name, option)" :disabled="submitting"
-            @change="toggleFieldOption(field.name, option)" />
-          <span class="ask-field-option-mark" aria-hidden="true"><CheckIcon :size="12" /></span>
-          <span class="ask-field-option-text">{{ option }}</span>
+        <label v-for="option in field.options || []" :key="option"
+          class="flex min-w-0 cursor-pointer items-center gap-2 rounded-md border border-border bg-background px-2.5 py-2 text-[13px] leading-normal text-foreground transition-colors hover:bg-accent has-[[data-state=checked]]:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+          <Checkbox :model-value="fieldHasOption(field.name, option)" :disabled="submitting"
+            @update:model-value="toggleFieldOption(field.name, option)" />
+          <span class="min-w-0 [overflow-wrap:anywhere]">{{ option }}</span>
         </label>
       </div>
       <GsSelect v-else-if="field.type === 'select'" :model-value="values[field.name] as string | undefined"
@@ -52,12 +52,12 @@
         <span v-else-if="secondsLeft >= 0" class="action-timer" :class="timerClass">{{ countdownText }}</span>
       </div>
       <div class="prompt-footer-actions">
-        <button type="button" class="prompt-btn" :disabled="submitting" @click="submit(true)">
+        <Button variant="ghost" size="sm" class="h-7 font-normal text-muted-foreground" :disabled="submitting" @click="submit(true)">
           {{ $t('agentStream.askUser.decline') }}
-        </button>
-        <button type="button" class="prompt-btn is-primary" :disabled="submitting || !canSubmit" @click="submit(false)">
-          {{ $t('agentStream.askUser.submit') }}<span class="prompt-btn-key" aria-hidden="true">↵</span>
-        </button>
+        </Button>
+        <Button size="sm" class="h-7 gap-0 font-normal" :disabled="submitting || !canSubmit" @click="submit(false)">
+          {{ $t('agentStream.askUser.submit') }}<span class="ml-1.5 text-xs opacity-75" aria-hidden="true">↵</span>
+        </Button>
       </div>
     </div>
   </div>
@@ -70,9 +70,9 @@
         <span class="ask-status" role="status">
           {{ awaitingInDock ? $t('agentStream.promptDock.waiting') : statusLine }}
         </span>
-        <button v-if="awaitingInDock" type="button" class="inline-action is-primary" @click.stop="dock?.focus(pendingId)">
+        <Button v-if="awaitingInDock" variant="link" class="h-auto p-0 text-[13px] font-normal" @click.stop="dock?.focus(pendingId)">
           {{ $t('agentStream.promptDock.handle') }}
-        </button>
+        </Button>
       </div>
     </div>
 
@@ -86,6 +86,8 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { NumberField, NumberFieldContent, NumberFieldInput } from '@/components/ui/number-field'
 import { Textarea } from '@/components/ui/textarea'
@@ -93,7 +95,6 @@ import { toast } from 'vue-sonner'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
 import { computed, inject, reactive, ref } from 'vue'
 import { CheckIcon } from '@lucide/vue'
-import AppIcon from '@/components/gs/AppIcon.vue'
 import GsSelect from '@/components/gs/GsSelect.vue'
 import { useI18n } from 'vue-i18n'
 import { resolveAgentPrompt } from '@/api/mcp-service'
@@ -317,50 +318,6 @@ defineExpose({ handleKey })
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px;
-}
-
-.ask-field-option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-primary);
-  font-size: var(--agent-step-summary-size, 13px);
-  line-height: 1.5;
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
-
-  &:hover:not(.is-disabled) { background: var(--td-bg-color-container-hover); }
-  &.is-selected {
-    background: var(--td-bg-color-secondarycontainer);
-    border-color: var(--td-component-border);
-  }
-  &:has(input:focus-visible) { outline: 2px solid var(--td-brand-color); outline-offset: 1px; }
-  &.is-disabled { opacity: .5; cursor: not-allowed; }
-  input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-}
-
-.ask-field-option-text { min-width: 0; overflow-wrap: anywhere; }
-.ask-field-option-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 15px;
-  height: 15px;
-  border: 1px solid var(--td-component-border);
-  border-radius: var(--app-radius-xs, 3px);
-  color: transparent;
-}
-.is-selected .ask-field-option-mark {
-  background: var(--td-brand-color);
-  border-color: var(--td-brand-color);
-  color: var(--td-text-color-anti);
 }
 
 // Filled, borderless fields, like the option rows and argument editor of the

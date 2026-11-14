@@ -164,18 +164,17 @@
 
           <div class="form-item">
             <label class="form-label required">{{ $t('agentEditor.im.mode') }}</label>
-            <div class="option-chips">
-              <button type="button" class="option-chip"
-                :class="{ 'option-chip--active': formData.mode === 'websocket' }"
-                :disabled="formData.platform === 'mattermost'"
-                @click="formData.mode = 'websocket'">
+            <ToggleGroup type="single" size="sm" :spacing="1" class="flex-wrap rounded-md bg-secondary p-[3px]"
+              :model-value="formData.mode"
+              @update:model-value="(v) => { if (v) formData.mode = v as 'webhook' | 'websocket' | 'longpoll' }">
+              <ToggleGroupItem value="websocket" class="text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs"
+                :disabled="formData.platform === 'mattermost'">
                 {{ formData.platform === 'dingtalk' ? 'Stream' : 'WebSocket' }}
-              </button>
-              <button v-if="formData.platform !== 'dingtalk' && formData.platform !== 'qqbot'" type="button" class="option-chip" :class="{ 'option-chip--active': formData.mode === 'webhook' }"
-                @click="formData.mode = 'webhook'">
+              </ToggleGroupItem>
+              <ToggleGroupItem v-if="formData.platform !== 'dingtalk' && formData.platform !== 'qqbot'" value="webhook" class="text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs">
                 Webhook
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
             <p class="form-desc">
               {{ formData.platform === 'mattermost' ? $t('agentEditor.im.mattermostModeHint') :
                 formData.platform === 'yunzhijia' ? $t('agentEditor.im.yunzhijiaModeHint') :
@@ -185,18 +184,16 @@
 
           <div class="form-item">
             <label class="form-label required">{{ $t('agentEditor.im.outputMode') }}</label>
-            <div class="option-chips">
-              <button type="button" class="option-chip"
-                :class="{ 'option-chip--active': formData.output_mode === 'stream' }"
-                @click="formData.output_mode = 'stream'">
+            <ToggleGroup type="single" size="sm" :spacing="1" class="flex-wrap rounded-md bg-secondary p-[3px]"
+              :model-value="formData.output_mode"
+              @update:model-value="(v) => { if (v) formData.output_mode = v as 'stream' | 'full' }">
+              <ToggleGroupItem value="stream" class="text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs">
                 {{ $t('agentEditor.im.outputStream') }}
-              </button>
-              <button type="button" class="option-chip"
-                :class="{ 'option-chip--active': formData.output_mode === 'full' }"
-                @click="formData.output_mode = 'full'">
+              </ToggleGroupItem>
+              <ToggleGroupItem value="full" class="text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs">
                 {{ $t('agentEditor.im.outputFull') }}
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
         </section>
 
@@ -204,18 +201,17 @@
           <h4 class="setting-drawer__section-title">{{ $t('agentEditor.im.sectionSession') }}</h4>
           <div class="form-item">
             <label class="form-label required">{{ $t('agentEditor.im.sessionMode') }}</label>
-            <div class="option-chips">
-              <button type="button" class="option-chip"
-                :class="{ 'option-chip--active': formData.session_mode === 'user' }"
-                @click="formData.session_mode = 'user'">
+            <ToggleGroup type="single" size="sm" :spacing="1" class="flex-wrap rounded-md bg-secondary p-[3px]"
+              :model-value="formData.session_mode"
+              @update:model-value="(v) => { if (v) formData.session_mode = v as 'user' | 'thread' }">
+              <ToggleGroupItem value="user" class="text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs">
                 {{ $t('agentEditor.im.sessionModeUser') }}
-              </button>
-              <button type="button" class="option-chip"
-                :class="{ 'option-chip--active': formData.session_mode === 'thread' }"
-                :disabled="!platformSupportsThread(formData.platform)" @click="formData.session_mode = 'thread'">
+              </ToggleGroupItem>
+              <ToggleGroupItem value="thread" class="text-xs data-[state=on]:bg-background data-[state=on]:shadow-xs"
+                :disabled="!platformSupportsThread(formData.platform)">
                 {{ $t('agentEditor.im.sessionModeThread') }}
-              </button>
-            </div>
+              </ToggleGroupItem>
+            </ToggleGroup>
             <p class="form-desc">{{ $t('agentEditor.im.sessionModeHint') }}</p>
           </div>
 
@@ -673,6 +669,7 @@ import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, onMounted, watch, onUnmounted, computed } from 'vue';
@@ -1483,45 +1480,6 @@ onUnmounted(() => {
   .doc-link {
     margin-left: 4px;
     color: var(--td-brand-color);
-  }
-}
-
-.option-chips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 3px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-}
-
-.option-chip {
-  border: none;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 1.3;
-  padding: 5px 10px;
-  border-radius: var(--app-radius-sm);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease, box-shadow var(--app-motion-fast) ease;
-  white-space: nowrap;
-
-  &:hover:not(:disabled) {
-    color: var(--td-text-color-primary);
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  &--active {
-    background: var(--td-bg-color-container);
-    color: var(--td-brand-color);
-    font-weight: 500;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
   }
 }
 

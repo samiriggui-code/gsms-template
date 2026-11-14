@@ -7,11 +7,7 @@ import * as stall from '../../utils/knowledgeProcessingStall.ts'
 import { fixture, flush } from '../../test-utils/vueFixture.ts'
 import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 import enUS from '../../i18n/locales/en-US'
-import zhCN from '../../i18n/locales/zh-CN'
-import zhTW from '../../i18n/locales/zh-TW'
-import jaJP from '../../i18n/locales/ja-JP'
-import koKR from '../../i18n/locales/ko-KR'
-import ruRU from '../../i18n/locales/ru-RU'
+import frFR from '../../i18n/locales/fr-FR'
 import { pluralRules } from '../../i18n/pluralizationRules'
 
 const source = readFileSync(new URL('./KnowledgeBase.vue', import.meta.url), 'utf8')
@@ -104,8 +100,8 @@ test('the breadcrumb counts the documents and sub-folders the page can show', as
   // 3 is the recursive document total (2 direct + 1 in the video sub-folder),
   // which is what used to be shown next to a list of only 2.
   assert.notEqual(f.vm.folderContentsCount.documents, 3)
-  // Fed through the real zh-CN bundle, the pair renders as DingTalk does.
-  assert.equal(renderFolderContents('zh-CN', f.vm.folderContentsCount), '2 个文档 / 1 个文件夹')
+  // Fed through the real fr-FR bundle, the pair renders as DingTalk does.
+  assert.equal(renderFolderContents('fr-FR', f.vm.folderContentsCount), '2 documents / 1 dossier')
 })
 
 test('the root breadcrumb counts the root documents and the top-level folders', async t => {
@@ -138,10 +134,10 @@ test('the breadcrumb omits the folder segment when the folder has no sub-folders
   assert.equal(f.vm.showFolderContentsCount, false)
   // The same branch feeds the existing single-number message; rendered for
   // real, it cannot contain a "/ 0 folders" tail.
-  const i18n = createI18n({ legacy: false, locale: 'zh-CN', messages: { 'zh-CN': zhCN } })
+  const i18n = createI18n({ legacy: false, locale: 'fr-FR', messages: { 'fr-FR': frFR } })
   const text = i18n.global.t('knowledgeBase.documentCount', { count: 2 })
-  assert.equal(text, '2 个文档')
-  assert.doesNotMatch(text, /文件夹/)
+  assert.equal(text, '2 documents')
+  assert.doesNotMatch(text, /dossier/)
 })
 
 test('filtering keeps the flat result count and adds no folder number', async t => {
@@ -219,7 +215,7 @@ test('a stale folder path reports no folders instead of crashing', async t => {
 // template feeds them into, so a single-number message cannot come back.
 const FOLDER_CONTENTS = 'knowledgeBase.folderTree.folderContentsCount'
 const locales = {
-  'zh-CN': zhCN, 'zh-TW': zhTW, 'en-US': enUS, 'ja-JP': jaJP, 'ko-KR': koKR, 'ru-RU': ruRU,
+  'fr-FR': frFR, 'en-US': enUS,
 }
 
 function renderFolderContents(
@@ -233,22 +229,14 @@ function renderFolderContents(
 }
 
 test('every locale renders both numbers as "documents / folders"', () => {
-  assert.equal(renderFolderContents('zh-CN'), '2 个文档 / 1 个文件夹')
-  assert.equal(renderFolderContents('zh-TW'), '2 個文件 / 1 個資料夾')
+  assert.equal(renderFolderContents('fr-FR'), '2 documents / 1 dossier')
   assert.equal(renderFolderContents('en-US'), '2 documents / 1 folder')
-  assert.equal(renderFolderContents('ja-JP'), '2 件のドキュメント / 1 個のフォルダ')
-  assert.equal(renderFolderContents('ko-KR'), '문서 2개 / 폴더 1개')
-  assert.equal(renderFolderContents('ru-RU'), 'Документов: 2 / 1 папка')
 })
 
 test('plural locales inflect the folder noun', () => {
   assert.equal(renderFolderContents('en-US', { documents: 2, folders: 2 }), '2 documents / 2 folders')
-  assert.equal(renderFolderContents('ru-RU', { documents: 2, folders: 2 }), 'Документов: 2 / 2 папки')
-  assert.equal(renderFolderContents('ru-RU', { documents: 2, folders: 5 }), 'Документов: 2 / 5 папок')
-  // No plural change in these locales; the number alone changes.
-  assert.equal(renderFolderContents('zh-CN', { documents: 2, folders: 2 }), '2 个文档 / 2 个文件夹')
-  assert.equal(renderFolderContents('ja-JP', { documents: 1, folders: 1 }), '1 件のドキュメント / 1 個のフォルダ')
-  assert.equal(renderFolderContents('ko-KR', { documents: 2, folders: 2 }), '문서 2개 / 폴더 2개')
+  assert.equal(renderFolderContents('fr-FR', { documents: 2, folders: 2 }), '2 documents / 2 dossiers')
+  assert.equal(renderFolderContents('fr-FR', { documents: 2, folders: 5 }), '2 documents / 5 dossiers')
 })
 
 // ── Empty state ─────────────────────────────────────────────────────────────

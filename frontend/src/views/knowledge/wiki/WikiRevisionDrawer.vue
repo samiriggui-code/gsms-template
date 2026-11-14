@@ -51,14 +51,15 @@
               <div v-if="contextHint" class="wiki-rev-detail-sub">{{ contextHint }}</div>
             </div>
             <div class="wiki-rev-detail-controls">
-              <div v-if="viewModeOptions.length > 1" class="wiki-rev-view-switch" role="tablist"
-                :aria-label="t('knowledgeEditor.wikiBrowser.revisionViewModeLabel')">
-                <button v-for="option in viewModeOptions" :key="option.value" type="button"
-                  class="wiki-rev-view-switch-btn" role="tab" :aria-selected="viewMode === option.value"
-                  :class="{ active: viewMode === option.value }" @click="viewMode = option.value">
-                  {{ option.label }}
-                </button>
-              </div>
+              <Tabs v-if="viewModeOptions.length > 1" :model-value="viewMode"
+                @update:model-value="(value) => { const next = viewModeOptions.find((option) => option.value === value); if (next) viewMode = next.value }">
+                <TabsList class="h-auto" :aria-label="t('knowledgeEditor.wikiBrowser.revisionViewModeLabel')">
+                  <TabsTrigger v-for="option in viewModeOptions" :key="option.value" :value="option.value"
+                    class="px-2.5 py-1 text-xs font-normal data-[state=active]:font-medium data-[state=active]:text-primary">
+                    {{ option.label }}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
               <Button v-if="canEdit && selectedRevision" variant="ghost" size="sm"
                 class="text-warning hover:text-warning" :disabled="reverting" @click="askRevert">
                 <Spinner v-if="reverting" /><AppIcon v-else name="rollback" />
@@ -118,6 +119,7 @@ import { diffWikiRevision, type WikiRevisionDiffField, type WikiRevisionSnapshot
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Spinner } from '@/components/ui/spinner'
 import { Button } from '@/components/ui/button'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 type ViewMode = 'incremental' | 'cumulative' | 'raw'
 
@@ -720,38 +722,6 @@ function formatShortTime(iso?: string): string {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-}
-
-.wiki-rev-view-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-}
-
-.wiki-rev-view-switch-btn {
-  padding: 5px 10px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  line-height: 1.4;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-}
-
-.wiki-rev-view-switch-btn:hover {
-  color: var(--td-text-color-primary);
-}
-
-.wiki-rev-view-switch-btn.active {
-  color: var(--td-brand-color);
-  background: var(--td-bg-color-container);
-  font-weight: 500;
 }
 
 .wiki-rev-detail-hint {

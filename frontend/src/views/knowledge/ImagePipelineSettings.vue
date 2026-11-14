@@ -342,10 +342,11 @@ watch(() => props.pipelineId, () => {
            the title opens it as well as the arrow. -->
       <template v-if="advancedFields.length">
         <div class="image-pipeline-section">
-          <button type="button" class="advanced-toggle" @click="advancedOpen = !advancedOpen">
+          <Button type="button" variant="ghost" class="advanced-toggle h-auto gap-1.5 px-0 has-[>svg]:px-0 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+            :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
             <ChevronRightIcon class="toggle-arrow size-4" :class="{ open: advancedOpen }" />
             <span>{{ $t('knowledgeEditor.advanced.multimodal.advancedSettingsLabel') }}</span>
-          </button>
+          </Button>
           <div v-if="advancedOpen" class="advanced-section">
             <div v-for="field in advancedFields" :key="field.key" class="image-pipeline-row">
               <div class="image-pipeline-info">
@@ -396,10 +397,11 @@ watch(() => props.pipelineId, () => {
            this pipeline's explanation. -->
       <template v-if="noteFields.length || hasNotesSlot">
         <div class="image-pipeline-section">
-          <button type="button" class="advanced-toggle" @click="notesOpen = !notesOpen">
+          <Button type="button" variant="ghost" class="advanced-toggle h-auto gap-1.5 px-0 has-[>svg]:px-0 text-sm font-medium text-muted-foreground hover:bg-transparent hover:text-foreground"
+            :aria-expanded="notesOpen" @click="notesOpen = !notesOpen">
             <ChevronRightIcon class="toggle-arrow size-4" :class="{ open: notesOpen }" />
             <span>{{ $t('knowledgeEditor.advanced.multimodal.notesLabel') }}</span>
-          </button>
+          </Button>
           <div v-if="notesOpen" class="advanced-section">
             <div v-for="note in noteFields" :key="note.key" class="image-pipeline-note">
               <label>{{ fieldLabel(note) }}</label>
@@ -519,24 +521,6 @@ watch(() => props.pipelineId, () => {
 // button, same arrow, same collapse — so "advanced" looks and behaves the same
 // wherever a knowledge base shows it. The whole row is the button, which is why
 // the title opens it as well as the arrow.
-.advanced-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  margin: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  color: var(--td-text-color-secondary);
-  user-select: none;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-  }
-}
 
 .toggle-arrow {
   font-size: var(--app-text-xl);

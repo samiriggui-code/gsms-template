@@ -13,10 +13,10 @@
           :class="{ 'focus-bar-shifted': graphDrawerVisible }">
           <DropdownMenu v-if="graphGroupMenu.length">
             <DropdownMenuTrigger as-child>
-              <button type="button" class="graph-focus-name" :title="$t('knowledgeEditor.wikiBrowser.focusGroupSwitch')">
+              <Button type="button" variant="ghost" class="graph-focus-name h-auto" :title="$t('knowledgeEditor.wikiBrowser.focusGroupSwitch')">
                 <span>{{ $t('knowledgeEditor.wikiBrowser.focusGroupViewing', { name: graphFocusGroup.name }) }}</span>
                 <AppIcon name="chevron-up" />
-              </button>
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top">
               <DropdownMenuItem v-for="o in graphGroupMenu" :key="o.value" @select="focusGraphGroup(o.value)">
@@ -27,11 +27,11 @@
           <span v-else class="graph-focus-name" :title="graphFocusGroup.name">
             {{ $t('knowledgeEditor.wikiBrowser.focusGroupViewing', { name: graphFocusGroup.name }) }}
           </span>
-          <button type="button" class="graph-focus-back" @click="exitGraphFocus">
+          <Button type="button" variant="secondary" class="graph-focus-back h-auto" @click="exitGraphFocus">
             <AppIcon name="rollback" />
             <span>{{ $t('knowledgeEditor.wikiBrowser.focusGroupBack') }}</span>
             <kbd>Esc</kbd>
-          </button>
+          </Button>
         </div>
 
         <!-- Graph Search Overlay -->
@@ -70,10 +70,11 @@
             </div>
             <Popover>
               <PopoverTrigger as-child>
-                <div class="wiki-graph-help-trigger" role="button" tabindex="0"
-                  :title="$t('knowledgeEditor.wikiBrowser.helpButtonTitle')">
-                  <AppIcon name="help-circle" />
-                </div>
+                <Button type="button" variant="ghost" size="icon" class="wiki-graph-help-trigger hover:bg-transparent"
+                  :title="$t('knowledgeEditor.wikiBrowser.helpButtonTitle')"
+                  :aria-label="$t('knowledgeEditor.wikiBrowser.helpButtonTitle')">
+                  <AppIcon name="help-circle" class="size-5" />
+                </Button>
               </PopoverTrigger>
               <PopoverContent align="end" class="wiki-graph-help-popup">
                 <div class="wiki-graph-help">
@@ -134,30 +135,30 @@
           </div>
           <div class="legend-divider"></div>
           <div class="legend-actions">
-            <button v-if="graphUnlinkedSlugs.size > 0" type="button" class="legend-action graph-unlinked-toggle"
+            <Button v-if="graphUnlinkedSlugs.size > 0" type="button" variant="ghost" class="legend-action h-auto justify-start p-0 has-[>svg]:p-0 font-normal hover:bg-transparent graph-unlinked-toggle"
               :aria-pressed="showUnlinkedNodes" @click="toggleUnlinkedNodes">
               <span class="legend-action-icon"><AppIcon :name="showUnlinkedNodes ? 'browse-off' : 'browse'" /></span>
               <span>{{ $t(showUnlinkedNodes ? 'knowledgeEditor.wikiBrowser.hideUnlinked' : 'knowledgeEditor.wikiBrowser.showUnlinked', { count: graphUnlinkedSlugs.size }) }}</span>
-            </button>
-            <div class="legend-action" @click="fitGraphToView" title="Fit to View">
+            </Button>
+            <Button type="button" variant="ghost" class="legend-action h-auto justify-start p-0 has-[>svg]:p-0 font-normal hover:bg-transparent" @click="fitGraphToView" title="Fit to View">
               <span class="legend-action-icon"><AppIcon name="focus" /></span>
               <span>{{ $t('knowledgeEditor.wikiBrowser.fitView') || '适应屏幕' }}</span>
-            </div>
-            <div class="legend-action" @click="toggleArrows">
+            </Button>
+            <Button type="button" variant="ghost" class="legend-action h-auto justify-start p-0 has-[>svg]:p-0 font-normal hover:bg-transparent" @click="toggleArrows">
               <span class="legend-action-icon"><AppIcon :name="showArrows ? 'browse-off' : 'browse'" /></span>
               <span>{{ showArrows ? $t('knowledgeEditor.wikiBrowser.hideArrows') :
                 $t('knowledgeEditor.wikiBrowser.showArrows')
               }}</span>
-            </div>
-            <div v-if="graphMode === 'ego' && graphFrontierCount > 0" class="legend-action" @click="growFrontier"
+            </Button>
+            <Button type="button" v-if="graphMode === 'ego' && graphFrontierCount > 0" variant="ghost" class="legend-action h-auto justify-start p-0 has-[>svg]:p-0 font-normal hover:bg-transparent" @click="growFrontier"
               :title="$t('knowledgeEditor.wikiBrowser.growFrontierTitle', { count: graphFrontierCount })">
               <span class="legend-action-icon"><AppIcon name="chart-bubble" /></span>
               <span>{{ $t('knowledgeEditor.wikiBrowser.growFrontier', { count: graphFrontierCount }) }}</span>
-            </div>
-            <div v-if="graphMode === 'ego'" class="legend-action" @click="loadGraph">
+            </Button>
+            <Button type="button" v-if="graphMode === 'ego'" variant="ghost" class="legend-action h-auto justify-start p-0 has-[>svg]:p-0 font-normal hover:bg-transparent" @click="loadGraph">
               <span class="legend-action-icon"><AppIcon name="rollback" /></span>
               <span>{{ $t('knowledgeEditor.wikiBrowser.backToOverview') }}</span>
-            </div>
+            </Button>
           </div>
           <template v-if="graphStatusCard">
             <div class="wiki-graph-status-card">
@@ -285,46 +286,46 @@
                  action lines up with the folder rows below. -->
             <div v-if="visibleTabs.length > 0 || activeGroup" class="wiki-tree-panel">
               <div v-if="visibleTabs.length > 0" class="wiki-tab-bar">
-                <div class="wiki-tab-bar-scroll">
-                  <div v-for="tab in visibleTabs" :key="tab.type"
-                    :class="['wiki-tab', { active: activeTab === tab.type }]" @click="setActiveTab(tab.type)">
-                    <span class="wiki-tab-label">{{ tab.label }}</span>
-                    <span class="wiki-tab-count">{{ tab.total }}</span>
-                  </div>
-                </div>
+                <Tabs class="min-w-0 flex-1 gap-0" :model-value="activeTab"
+                  @update:model-value="(value) => { const tab = visibleTabs.find((item) => item.type === value); if (tab) setActiveTab(tab.type) }">
+                  <TabsList class="wiki-tab-bar-scroll h-auto justify-start rounded-none bg-transparent p-0">
+                    <TabsTrigger v-for="tab in visibleTabs" :key="tab.type" :value="tab.type"
+                      :class="['wiki-tab h-auto flex-none rounded-none border-0 shadow-none data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent', { active: activeTab === tab.type }]">
+                      <span class="wiki-tab-label">{{ tab.label }}</span>
+                      <span class="wiki-tab-count">{{ tab.total }}</span>
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
                 <div class="wiki-tab-bar-actions">
-                  <div class="wiki-view-toggle" role="group"
-                    :aria-label="$t('knowledgeEditor.wikiBrowser.viewModeToggle')">
+                  <!-- Arbre / liste ; une ToggleGroup peut se vider : une valeur vide est ignorée. -->
+                  <ToggleGroup type="single" class="wiki-view-toggle"
+                    :aria-label="$t('knowledgeEditor.wikiBrowser.viewModeToggle')" :model-value="sidebarViewMode"
+                    :disabled="sidebarViewSwitching"
+                    @update:model-value="(value) => { if (value === 'tree' || value === 'list') switchSidebarViewMode(value) }">
                     <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.viewTree')" side="top">
-                      <button type="button" class="wiki-view-toggle-btn"
-                        :class="{ active: sidebarViewMode === 'tree' }" :aria-pressed="sidebarViewMode === 'tree'"
-                        :aria-label="$t('knowledgeEditor.wikiBrowser.viewTree')" :disabled="sidebarViewSwitching"
-                        @click="switchSidebarViewMode('tree')">
+                      <ToggleGroupItem value="tree" :aria-label="$t('knowledgeEditor.wikiBrowser.viewTree')" class="h-[22px] w-6 min-w-0 rounded-sm px-0 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-xs">
                         <AppIcon name="tree-list" />
-                      </button>
+                      </ToggleGroupItem>
                     </GsTooltip>
                     <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.viewList')" side="top">
-                      <button type="button" class="wiki-view-toggle-btn"
-                        :class="{ active: sidebarViewMode === 'list' }" :aria-pressed="sidebarViewMode === 'list'"
-                        :aria-label="$t('knowledgeEditor.wikiBrowser.viewList')" :disabled="sidebarViewSwitching"
-                        @click="switchSidebarViewMode('list')">
+                      <ToggleGroupItem value="list" :aria-label="$t('knowledgeEditor.wikiBrowser.viewList')" class="h-[22px] w-6 min-w-0 rounded-sm px-0 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-xs">
                         <AppIcon name="view-list" />
-                      </button>
+                      </ToggleGroupItem>
                     </GsTooltip>
-                  </div>
+                  </ToggleGroup>
                   <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.newRootFolder')" side="top">
-                    <button type="button" class="wiki-tab-bar-action"
+                    <Button type="button" variant="ghost" size="icon-sm" class="wiki-tab-bar-action size-[26px] shrink-0 text-muted-foreground hover:text-primary"
                       :disabled="sidebarViewMode !== 'tree' || sidebarViewSwitching || sidebarTabSwitching"
                       :aria-label="$t('knowledgeEditor.wikiBrowser.newRootFolder')"
                       @click.stop="startCreateRootFolder">
                       <AppIcon name="folder-add" />
-                    </button>
+                    </Button>
                   </GsTooltip>
                   <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.newPageBtn')" side="top">
-                    <button type="button" class="wiki-tab-bar-action"
+                    <Button type="button" variant="ghost" size="icon-sm" class="wiki-tab-bar-action size-[26px] shrink-0 text-muted-foreground hover:text-primary"
                       :aria-label="$t('knowledgeEditor.wikiBrowser.newPageBtn')" @click.stop="openCreatePageDialog">
                       <AppIcon name="file-add" />
-                    </button>
+                    </Button>
                   </GsTooltip>
                 </div>
               </div>
@@ -341,8 +342,8 @@
                   @drop.prevent="onDropOnDirectory($event, '', [])">
                   <div v-if="creatingRootFolder" class="wiki-directory-item wiki-directory-item--editing"
                     :style="{ '--wiki-tree-depth': 0 }" @click.stop>
-                    <input ref="creatingRootFolderInputRef" v-model="creatingRootFolderName"
-                      class="wiki-directory-rename-input"
+                    <Input ref="creatingRootFolderInputRef" v-model="creatingRootFolderName"
+                      class="wiki-directory-rename-input h-6 min-w-0 flex-1 rounded-sm border-primary px-1.5 py-0 text-[13px] md:text-[13px]"
                       :placeholder="$t('knowledgeEditor.wikiBrowser.folderNamePlaceholder')"
                       @keydown.enter="submitCreateRootFolder" @keydown.esc="cancelCreateRootFolder" />
                     <div class="wiki-tree-trailing wiki-folder-inline-actions">
@@ -364,8 +365,8 @@
                       @dragleave.stop="onDirectoryDragLeave(item.pathKey)"
                       @drop.prevent.stop="onDropOnDirectory($event, item.folderId, item.path)">
                       <AppIcon :name="item.collapsed ? 'chevron-right' : 'chevron-down'" class="wiki-directory-toggle" />
-                      <input v-if="editingFolderId === item.folderId" v-model="editingName"
-                        class="wiki-directory-rename-input"
+                      <Input v-if="editingFolderId === item.folderId" v-model="editingName"
+                        class="wiki-directory-rename-input h-6 min-w-0 flex-1 rounded-sm border-primary px-1.5 py-0 text-[13px] md:text-[13px]"
                         :placeholder="$t('knowledgeEditor.wikiBrowser.folderNamePlaceholder')" @click.stop
                         @keydown.enter="commitRenameFolder(item.folderId, item.label)" @keydown.esc="cancelRenameFolder"
                         @blur="commitRenameFolder(item.folderId, item.label)" />
@@ -574,30 +575,30 @@
                           :actions="readingAssistantActions" />
                         <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.editBtn')"
                           side="top">
-                          <button type="button" class="wiki-action-btn"
+                          <Button type="button" variant="ghost" size="icon" class="wiki-action-btn size-8 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                             :aria-label="$t('knowledgeEditor.wikiBrowser.editBtn')" @click="startEditPage">
                             <AppIcon name="edit" />
-                          </button>
+                          </Button>
                         </GsTooltip>
                         <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.historyBtn')" side="top">
-                          <button type="button" class="wiki-action-btn"
+                          <Button type="button" variant="ghost" size="icon" class="wiki-action-btn size-8 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                             :aria-label="$t('knowledgeEditor.wikiBrowser.historyBtn')" @click="openRevisionDrawer">
                             <AppIcon name="history" />
-                          </button>
+                          </Button>
                         </GsTooltip>
                         <GsTooltip :content="$t('knowledgeEditor.wikiBrowser.viewInGraph')" side="top">
-                          <button type="button" class="wiki-action-btn"
+                          <Button type="button" variant="ghost" size="icon" class="wiki-action-btn size-8 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
                             :aria-label="$t('knowledgeEditor.wikiBrowser.viewInGraph')"
                             @click="emit('view-graph', selectedPage.slug)">
                             <AppIcon name="chart-bubble" />
-                          </button>
+                          </Button>
                         </GsTooltip>
                         <GsTooltip v-if="props.canEdit" :content="$t('knowledgeEditor.wikiBrowser.deletePageBtn')"
                           side="top">
-                          <button type="button" class="wiki-action-btn wiki-action-btn--danger"
+                          <Button type="button" variant="ghost" size="icon" class="wiki-action-btn wiki-action-btn--danger size-8 shrink-0 text-muted-foreground hover:bg-transparent hover:text-foreground hover:text-destructive"
                             :aria-label="$t('knowledgeEditor.wikiBrowser.deletePageBtn')" @click="askDeletePage">
                             <AppIcon name="delete" />
-                          </button>
+                          </Button>
                         </GsTooltip>
                       </template>
                     </div>
@@ -910,6 +911,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Combobox, ComboboxAnchor, ComboboxEmpty, ComboboxGroup, ComboboxInput, ComboboxItem, ComboboxList, ComboboxTrigger } from '@/components/ui/combobox'
 import { Spinner } from '@/components/ui/spinner'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { XIcon } from '@lucide/vue'
 import { Textarea } from '@/components/ui/textarea'
 import { tagVariant } from '@/lib/tagVariant'
@@ -2576,14 +2579,15 @@ const editingName = ref('')
 
 const creatingRootFolder = ref(false)
 const creatingRootFolderName = ref('')
-const creatingRootFolderInputRef = ref<HTMLInputElement | null>(null)
+// Champ shadcn : l'<input> est la racine de l'instance ($el).
+const creatingRootFolderInputRef = ref<{ $el: HTMLInputElement } | null>(null)
 
 function startCreateRootFolder() {
   if (creatingRootFolder.value) return
   creatingRootFolder.value = true
   creatingRootFolderName.value = ''
   nextTick(() => {
-    creatingRootFolderInputRef.value?.focus()
+    creatingRootFolderInputRef.value?.$el?.focus()
   })
 }
 
@@ -5366,67 +5370,6 @@ onUnmounted(() => {
   border: 1px solid var(--td-component-stroke);
 }
 
-.wiki-view-toggle-btn {
-  width: 24px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color var(--app-motion-instant) ease, color var(--app-motion-instant) ease;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-  }
-
-  &.active {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-container);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-  }
-
-  svg {
-    font-size: var(--app-text-lg);
-  }
-}
-
-.wiki-tab-bar-action {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  svg {
-    font-size: var(--app-text-lg);
-  }
-
-  &:hover {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &:disabled {
-    color: var(--td-text-color-placeholder);
-    background: transparent;
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-}
-
 .wiki-tree-trailing {
   display: flex;
   align-items: center;
@@ -5630,19 +5573,6 @@ onUnmounted(() => {
       opacity: 1;
     }
   }
-}
-
-.wiki-directory-rename-input {
-  flex: 1;
-  min-width: 0;
-  height: 24px;
-  border: 1px solid var(--td-brand-color);
-  border-radius: var(--app-radius-xs);
-  padding: 0 6px;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container);
-  outline: none;
 }
 
 .wiki-directory-item--drop {
@@ -6000,34 +5930,6 @@ onUnmounted(() => {
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
-}
-
-.wiki-action-btn {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease;
-
-  svg {
-    font-size: var(--app-text-xl);
-  }
-
-  &:hover {
-    color: var(--td-text-color-primary);
-  }
-
-  &.wiki-action-btn--danger:hover {
-    color: var(--td-error-color);
-  }
 }
 
 .wiki-reader-aliases {
@@ -6615,16 +6517,6 @@ span.graph-focus-name {
       }
     }
   }
-}
-
-.graph-unlinked-toggle {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  color: inherit;
-  text-align: left;
 }
 
 .wiki-graph {

@@ -187,14 +187,15 @@
                   <SelectLabel>{{ t('hiddenIntegrations.autresFournisseurs') }}</SelectLabel>
                   <SelectItem v-for="pt in providerTypeGroups.others" :key="pt.id" :value="pt.id">{{ pt.name }}</SelectItem>
                 </SelectGroup>
-                <button v-if="providerTypeGroups.others.length && !providerTypeOthersForced" type="button" class="provider-others-toggle"
+                <Button v-if="providerTypeGroups.others.length && !providerTypeOthersForced" type="button" variant="ghost"
+                  class="h-auto min-h-10 w-full justify-start rounded-none border-t border-border px-2 text-xs font-normal text-primary hover:text-primary"
                   :aria-expanded="providerTypeOthersOpen"
                   @click="providerTypeOthersExpanded = !providerTypeOthersExpanded">
                   <AppIcon :name="providerTypeOthersOpen ? 'chevron-up' : 'chevron-down'" :size="14" />
                   {{ providerTypeOthersOpen
                     ? t('hiddenIntegrations.masquerAutres')
                     : t('hiddenIntegrations.afficherAutres', { n: providerTypeGroups.others.length }) }}
-                </button>
+                </Button>
               </SelectContent>
             </Select>
           </div>
@@ -1147,28 +1148,5 @@ onMounted(async () => {
 .websearch-drawer--deepseek .setting-drawer__header-icon {
   background: rgba(77, 107, 254, 0.12);
   color: #4D6BFE;
-}
-
-// « Afficher les autres fournisseurs » (config/hiddenFeatures.ts).
-.websearch-type-popup .provider-others-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px;
-  border: 0;
-  border-top: 1px solid var(--td-component-stroke);
-  background: transparent;
-  color: var(--td-brand-color);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  text-align: left;
-  cursor: pointer;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--td-bg-color-container-hover);
-  }
 }
 </style>

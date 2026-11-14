@@ -92,11 +92,12 @@
       </template>
 
       <div class="im-steps">
-        <button
+        <Button
           v-for="(title, i) in stepTitles"
           :key="i"
           type="button"
-          :class="['im-step', { active: wizardStep === i, done: wizardStep > i }]"
+          variant="ghost"
+          :class="['im-step h-auto justify-start rounded-sm p-0 font-normal hover:bg-transparent disabled:opacity-100 dark:hover:bg-transparent', { active: wizardStep === i, done: wizardStep > i }]"
           :disabled="!editing && i > 0"
           @click="goToWizardStep(i)"
         >
@@ -105,7 +106,7 @@
             <template v-else>{{ i + 1 }}</template>
           </span>
           <span class="im-step-title">{{ title }}</span>
-        </button>
+        </Button>
       </div>
 
       <!-- Step 1: configuration -->
@@ -746,26 +747,14 @@ onMounted(() => {
 }
 
 .im-step {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   flex: 1;
   min-width: 0;
+  gap: 6px;
   font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-  padding: 0;
-  border: none;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
+  color: var(--muted-foreground);
 
   &:hover:not(:disabled) {
-    color: var(--td-text-color-secondary);
-  }
-
-  &:disabled {
-    cursor: default;
+    color: var(--foreground);
   }
 }
 
@@ -777,12 +766,12 @@ onMounted(() => {
 }
 
 .im-step.active {
-  color: var(--td-brand-color);
+  color: var(--primary);
   font-weight: 500;
 }
 
 .im-step.done {
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   font-weight: 500;
 }
 
@@ -796,21 +785,21 @@ onMounted(() => {
   justify-content: center;
   font-size: var(--app-text-xs);
   font-weight: 600;
-  border: 1px solid var(--td-component-stroke);
-  color: var(--td-text-color-placeholder);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
   background: transparent;
 }
 
 .im-step.active .im-step-num {
-  background: var(--td-brand-color);
-  color: #fff;
-  border-color: var(--td-brand-color);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
 }
 
 .im-step.done .im-step-num {
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-brand-color);
-  border-color: var(--td-component-stroke);
+  background: var(--secondary);
+  color: var(--primary);
+  border-color: var(--border);
 }
 
 .im-step-check {

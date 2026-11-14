@@ -38,12 +38,14 @@
                     <div class="avatar-popover-content" @click.stop>
                       <p class="avatar-popover-title">{{ $t('organization.avatarPickerHint') }}</p>
                       <div class="avatar-emoji-grid">
-                        <button v-for="emoji in avatarEmojiOptions" :key="emoji" type="button"
-                          class="avatar-emoji-btn"
-                          :class="{ 'is-selected': formData.avatar === 'emoji:' + emoji }"
+                        <Button v-for="emoji in avatarEmojiOptions" :key="emoji" type="button"
+                          variant="outline" size="icon"
+                          class="text-2xl hover:border-primary hover:bg-primary/5"
+                          :class="{ 'border-primary bg-primary/10': formData.avatar === 'emoji:' + emoji }"
+                          :aria-pressed="formData.avatar === 'emoji:' + emoji"
                           @click="selectAvatarEmoji(emoji)">
                           {{ emoji }}
-                        </button>
+                        </Button>
                       </div>
                       <Button variant="ghost" size="sm" v-if="formData.avatar" @click="clearAvatarEmoji" class="avatar-clear-btn">
                         {{ $t('organization.avatarClear') }}
@@ -235,11 +237,11 @@
               <h2>{{ $t('organization.manageMembers') }}</h2>
               <Popover>
                 <PopoverTrigger as-child>
-                <button type="button" class="permissions-trigger-btn"
+                <Button type="button" variant="ghost" size="icon-xs" class="size-[22px] text-muted-foreground hover:bg-secondary hover:text-primary [&_svg:not([class*='size-'])]:size-4"
                   :aria-label="$t('organization.editor.permissionsTitle')"
                   :title="$t('organization.settings.permissionsIconHint')">
                   <AppIcon name="info-circle" :size="16" />
-                </button>
+                </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" class="gs-ui wk-popover org-permissions-popup-overlay" :style="permissionsPopupInnerStyle">
                   <div class="permissions-compact permissions-compact--popover">
@@ -302,11 +304,14 @@
                       <div class="org-upgrade-field">
                         <label class="org-upgrade-field-label">{{ $t('organization.upgrade.selectRole') }}</label>
                         <div class="upgrade-role-pills">
-                          <button v-for="opt in upgradeRoleOptions" :key="opt.value" type="button"
-                            :class="['upgrade-role-pill', { active: upgradeForm.requested_role === opt.value }]"
+                          <Button v-for="opt in upgradeRoleOptions" :key="opt.value" type="button"
+                            :variant="upgradeForm.requested_role === opt.value ? 'outline' : 'secondary'"
+                            size="sm"
+                            :class="upgradeForm.requested_role === opt.value ? 'border-primary bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary' : 'text-muted-foreground hover:text-primary'"
+                            :aria-pressed="upgradeForm.requested_role === opt.value"
                             @click="upgradeForm.requested_role = opt.value as 'editor' | 'admin'">
                             {{ opt.label }}
-                          </button>
+                          </Button>
                         </div>
                       </div>
                       <div class="org-upgrade-field org-upgrade-field--last">
@@ -345,11 +350,12 @@
                           <div v-if="tenantSearchLoading" class="flex justify-center py-2"><Spinner /></div>
                           <div v-else-if="tenantSearchOptions.length" role="listbox"
                             class="mt-1 flex max-h-40 flex-col overflow-y-auto rounded-md border p-1">
-                            <button v-for="o in tenantSearchOptions" :key="o.value" type="button" role="option"
+                            <Button v-for="o in tenantSearchOptions" :key="o.value" type="button" role="option"
+                              variant="ghost" size="sm"
                               :aria-selected="selectedTenantId === o.value"
-                              class="rounded-sm px-2 py-1.5 text-left text-sm hover:bg-muted"
-                              :class="{ 'bg-primary/10 text-primary': selectedTenantId === o.value }"
-                              @click="selectedTenantId = o.value">{{ o.label }}</button>
+                              class="h-auto justify-start rounded-sm px-2 py-1.5 text-left font-normal whitespace-normal hover:bg-muted"
+                              :class="{ 'bg-primary/10 text-primary hover:text-primary': selectedTenantId === o.value }"
+                              @click="selectedTenantId = o.value">{{ o.label }}</Button>
                           </div>
                           <p class="field-hint">{{ $t('organization.addMember.searchTenantHint') }}</p>
                         </div>
@@ -534,11 +540,11 @@
               <h2>{{ $t('organization.share.sharedKnowledgeBase') }}</h2>
               <Popover>
                 <PopoverTrigger as-child>
-                <button type="button" class="permissions-trigger-btn"
+                <Button type="button" variant="ghost" size="icon-xs" class="size-[22px] text-muted-foreground hover:bg-secondary hover:text-primary [&_svg:not([class*='size-'])]:size-4"
                   :aria-label="$t('organization.settings.permissionCalcFormula')"
                   :title="$t('organization.settings.permissionCalcFormula')">
                   <AppIcon name="info-circle" :size="16" />
-                </button>
+                </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" class="gs-ui wk-popover org-permissions-popup-overlay" :style="permissionsHintPopupInnerStyle">
                   <div class="permission-hint-popover">
@@ -619,11 +625,11 @@
               <h2>{{ $t('organization.settings.sharedAgents') }}</h2>
               <Popover>
                 <PopoverTrigger as-child>
-                <button type="button" class="permissions-trigger-btn"
+                <Button type="button" variant="ghost" size="icon-xs" class="size-[22px] text-muted-foreground hover:bg-secondary hover:text-primary [&_svg:not([class*='size-'])]:size-4"
                   :aria-label="$t('organization.settings.sharedAgentsKbHintShort')"
                   :title="$t('organization.settings.sharedAgentsKbHintShort')">
                   <AppIcon name="info-circle" :size="16" />
-                </button>
+                </Button>
                 </PopoverTrigger>
                 <PopoverContent align="start" class="gs-ui wk-popover org-permissions-popup-overlay" :style="permissionsHintPopupInnerStyle">
                   <div class="permission-hint-popover">
@@ -2168,31 +2174,6 @@ watch(addMemberPopupVisible, (visible) => {
   max-width: 280px;
 }
 
-.avatar-popover-content .avatar-emoji-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-container);
-  font-size: var(--app-text-2xl);
-  cursor: pointer;
-  transition: border-color var(--app-motion-base) ease, background var(--app-motion-base) ease;
-}
-
-.avatar-popover-content .avatar-emoji-btn:hover {
-  border-color: var(--td-brand-color);
-  background: color-mix(in srgb, var(--td-brand-color) 6%, transparent);
-}
-
-.avatar-popover-content .avatar-emoji-btn.is-selected {
-  border-color: var(--td-brand-color);
-  background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-}
-
 .avatar-popover-content .avatar-clear-btn {
   margin-top: 10px;
   color: var(--td-text-color-secondary);
@@ -2341,38 +2322,6 @@ watch(addMemberPopupVisible, (visible) => {
     margin: 0;
     line-height: 1.25;
     white-space: nowrap;
-  }
-}
-
-.permissions-trigger-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  line-height: 0;
-  transition: background-color var(--app-motion-base) ease, color var(--app-motion-base) ease;
-
-  :deep(svg) {
-    display: block;
-  }
-
-  &:hover {
-    background-color: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: 1px;
   }
 }
 
@@ -3120,34 +3069,6 @@ watch(addMemberPopupVisible, (visible) => {
     flex-wrap: wrap;
     gap: 8px;
     width: 100%;
-  }
-
-  .upgrade-role-pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 6px 14px;
-    border: none;
-    border-radius: var(--app-radius-sm);
-    background: var(--td-bg-color-secondarycontainer);
-    font: inherit;
-    font-size: var(--app-text-md);
-    line-height: 1.4;
-    color: var(--td-text-color-secondary);
-    cursor: pointer;
-    transition: color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--td-brand-color);
-      background: color-mix(in srgb, var(--td-brand-color) 8%, var(--td-bg-color-secondarycontainer));
-      outline: none;
-    }
-
-    &.active {
-      background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-      color: var(--td-brand-color);
-      font-weight: 500;
-    }
   }
 
   .invite-popup-footer {

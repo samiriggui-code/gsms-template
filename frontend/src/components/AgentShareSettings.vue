@@ -7,10 +7,12 @@
           <!-- Au clic (et au toucher sur téléphone) plutôt qu'au survol. -->
           <Popover>
             <PopoverTrigger as-child>
-              <button type="button" class="share-hint-trigger-btn" :aria-label="$t('agent.shareScope.title')"
+              <Button type="button" variant="ghost" size="icon-xs"
+                class="size-[22px] text-muted-foreground hover:bg-secondary hover:text-primary [&_svg:not([class*='size-'])]:size-4"
+                :aria-label="$t('agent.shareScope.title')"
                 :title="$t('agent.shareScope.title')">
                 <AppIcon name="info-circle" :size="16" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" class="wk-popover share-hint-popup-overlay gs-ui w-auto max-w-[360px]"
               :style="shareHintPopupInnerStyle">

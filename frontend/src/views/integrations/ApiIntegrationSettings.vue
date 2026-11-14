@@ -82,10 +82,10 @@
             <label>{{ $t('tenant.api.docLabel') }}</label>
             <p>
               {{ $t('tenant.api.docDescription') }}
-              <a class="doc-link" @click="openApiDoc">
+              <Button type="button" variant="link" size="sm" class="h-auto gap-0.5 p-0 align-baseline font-normal" @click="openApiDoc">
                 {{ $t('tenant.api.openDoc') }}
-                <AppIcon name="link" class="link-icon" />
-              </a>
+                <AppIcon name="link" />
+              </Button>
             </p>
           </div>
         </div>
@@ -1730,22 +1730,6 @@ onBeforeUnmount(stopPlayground)
   grid-template-columns: 1fr;
 }
 
-.doc-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--td-brand-color);
-  cursor: pointer;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.link-icon {
-  font-size: var(--app-text-md);
-}
 
 .desktop-api-control {
   display: flex;

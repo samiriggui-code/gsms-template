@@ -23,17 +23,17 @@ const t = ((key: string, params?: Record<string, unknown>) => {
 }) as ComposerTranslation
 
 test('operation titles follow the UI locale for live events, history, and status changes', () => {
-  const { global } = createI18n({ legacy: false, locale: 'zh-CN', messages: LOCALE_BUNDLES })
+  const { global } = createI18n({ legacy: false, locale: 'fr-FR', messages: LOCALE_BUNDLES })
   const event = { tool_name: 'run_operation', arguments: { operation: 'model.list' } }
-  assert.equal(getCatalogToolTitle(global.t, event), '执行操作：获取模型列表')
+  assert.equal(getCatalogToolTitle(global.t, event), 'Exécuter une opération：Lister les modèles')
   assert.equal(getCatalogToolTitle(global.t, {
     tool_name: 'run_operation', arguments: { operation: 'automation.validate_trigger' },
-  }), '执行操作：校验运行时间')
+  }), 'Exécuter une opération：Vérifier la planification')
   assert.equal(getCatalogToolTitle(global.t, {
     tool_name: 'run_operation', output: JSON.stringify({ operation: 'agent.list' }),
-  }), '执行操作：获取智能体列表')
+  }), 'Exécuter une opération：Lister les agents')
   for (const status of [{ pending: true }, { success: false }]) {
-    assert.match(getCatalogToolTitle(global.t, { ...event, ...status }), /获取模型列表/)
+    assert.match(getCatalogToolTitle(global.t, { ...event, ...status }), /Lister les modèles/)
   }
   global.locale.value = 'en-US'
   assert.equal(getCatalogToolTitle(global.t, event), 'Run operation：List models')

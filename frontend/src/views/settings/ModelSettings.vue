@@ -6,9 +6,9 @@
           <h2>{{ $t('modelSettings.title') }}</h2>
           <Popover>
             <PopoverTrigger as-child>
-              <button type="button" class="model-title-help" :aria-label="$t('modelSettings.builtinModels.title')">
+              <Button type="button" variant="ghost" size="icon-xs" class="cursor-help text-muted-foreground/70 hover:text-muted-foreground [&_svg:not([class*='size-'])]:size-4" :aria-label="$t('modelSettings.builtinModels.title')">
                 <AppIcon name="help-circle" :size="16" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" class="w-auto">
               <div class="builtin-models-hint" role="note">
@@ -986,10 +986,6 @@ useAssistantDataChange(() => { void loadModels() }, { areas: ['model'] })
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.model-title-help {
-  .settings-title-help();
 }
 
 .model-header-actions {

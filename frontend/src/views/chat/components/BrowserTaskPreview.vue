@@ -7,14 +7,14 @@
         @pointerup="stopDrag" @pointercancel="stopDrag" @lostpointercapture="stopDrag">
         <BrowserIcon class="preview-browser-icon" width="16" height="16" />
         <strong :title="pageAddress || t('localBrowser.controlScope')">{{ pageHost || t('localBrowser.local') }}</strong>
-        <button v-if="!(status.needs_help && status.action === 'tab_borrow')" class="preview-popout"
+        <Button v-if="!(status.needs_help && status.action === 'tab_borrow')" variant="ghost" size="icon-sm" class="size-7 shrink-0 rounded-md text-muted-foreground hover:text-foreground disabled:opacity-40"
           :disabled="!status.connected || !status.task_id || busy || status.stopping"
           :title="t('localBrowser.locateWindow')" :aria-label="t('localBrowser.locateWindow')"
-          @pointerdown.stop @click="act('focus')"><AppIcon name="jump" size="15px" /></button>
-        <button v-if="pipSupported" class="preview-popout" :disabled="pipOpening"
+          @pointerdown.stop @click="act('focus')"><AppIcon name="jump" size="15px" /></Button>
+        <Button v-if="pipSupported" variant="ghost" size="icon-sm" class="size-7 shrink-0 rounded-md text-muted-foreground hover:text-foreground disabled:opacity-40" :disabled="pipOpening"
           :title="t(pipTarget ? 'localBrowser.pipReturn' : 'localBrowser.pipOpen')"
           :aria-label="t(pipTarget ? 'localBrowser.pipReturn' : 'localBrowser.pipOpen')"
-          @pointerdown.stop @click="togglePictureInPicture"><AppIcon :name="pipTarget ? 'fullscreen-exit' : 'fullscreen'" size="15px" /></button>
+          @pointerdown.stop @click="togglePictureInPicture"><AppIcon :name="pipTarget ? 'fullscreen-exit' : 'fullscreen'" size="15px" /></Button>
       </div>
       <section v-if="status.needs_help" class="preview-handoff" role="status" aria-live="polite">
         <strong>{{ t('localBrowser.needHelp') }}</strong>
@@ -25,7 +25,8 @@
           <AppIcon name="jump" />{{ t('localBrowser.locateWindow') }}
         </Button>
       </section>
-      <button v-if="!(status.needs_help && status.action === 'tab_borrow')" class="preview-image" :class="{ 'is-empty': !preview }"
+      <!-- Bouton natif gardé : capture pleine largeur (grille, image, mode PiP) ciblée par .preview-image dans le test navigateur. -->
+      <button v-if="!(status.needs_help && status.action === 'tab_borrow')" type="button" class="preview-image" :class="{ 'is-empty': !preview }"
         :disabled="!status.connected || !status.task_id || busy || status.stopping"
         :aria-label="t('localBrowser.locateWindow')" :title="t('localBrowser.locateWindow')" @click="act('focus')">
         <img v-if="preview" :src="preview" :alt="t('localBrowser.preview')" />
@@ -38,15 +39,15 @@
         <span class="preview-status" :class="{ live: status.connected && !status.paused && !status.stopping && !status.needs_help && !status.idle && !previewStale, attention: status.needs_help || status.paused }"
           :title="statusDetail" role="status"><i /><span>{{ statusLabel }}</span></span>
         <div class="preview-actions">
-          <button v-if="status.connected" class="preview-control"
+          <Button v-if="status.connected" variant="outline" size="xs" class="h-7 shrink-0 gap-1 px-2 text-[13px] font-normal disabled:opacity-40 [&>svg]:text-muted-foreground"
             :aria-label="t(status.paused ? 'localBrowser.resume' : 'localBrowser.pause')"
             :title="t(status.paused ? 'localBrowser.resume' : 'localBrowser.pauseHint')"
             :disabled="busy || status.stopping" @click="act(status.paused ? 'resume' : 'pause')">
             <AppIcon :name="status.paused ? 'play' : 'pause'" size="14px" />{{ t(status.paused ? 'localBrowser.resumeShort' : 'localBrowser.pauseShort') }}
-          </button>
-          <button v-else class="preview-control" @click="openBrowserSettings">{{ t('localBrowser.settingsTitle') }}</button>
-          <button class="preview-control" :title="t('localBrowser.stopHint')" :aria-label="t('localBrowser.stop')"
-            :disabled="busy || status.stopping" @click="act('stop')"><AppIcon name="stop" size="14px" />{{ t('localBrowser.stopShort') }}</button>
+          </Button>
+          <Button v-else variant="outline" size="xs" class="h-7 shrink-0 gap-1 px-2 text-[13px] font-normal disabled:opacity-40 [&>svg]:text-muted-foreground" @click="openBrowserSettings">{{ t('localBrowser.settingsTitle') }}</Button>
+          <Button variant="outline" size="xs" class="h-7 shrink-0 gap-1 px-2 text-[13px] font-normal disabled:opacity-40 [&>svg]:text-muted-foreground" :title="t('localBrowser.stopHint')" :aria-label="t('localBrowser.stop')"
+            :disabled="busy || status.stopping" @click="act('stop')"><AppIcon name="stop" size="14px" />{{ t('localBrowser.stopShort') }}</Button>
         </div>
       </div>
     </aside>
@@ -189,18 +190,6 @@ onBeforeUnmount(() => { alive = false; document.removeEventListener('visibilityc
 .preview-status.live i { background: var(--td-success-color); }
 .preview-status.attention i { background: var(--td-warning-color); }
 .preview-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
-.preview-control, .preview-popout {
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  min-width: 28px; min-height: 28px; padding: 4px; border: 0; border-radius: 6px;
-  font: inherit; font-size: var(--app-text-xs); background: transparent;
-  color: var(--td-text-color-secondary); cursor: pointer; flex-shrink: 0;
-  transition: background-color .16s, color .16s;
-}
-.preview-control { box-sizing: border-box; padding: 4px 8px; border: 1px solid var(--td-component-stroke); font-size: var(--app-text-sm); line-height: 18px; color: var(--td-text-color-primary); }
-.preview-control > svg { flex-shrink: 0; color: var(--td-text-color-secondary); }
-.preview-control:not(:disabled):hover, .preview-popout:not(:disabled):hover { background: var(--td-bg-color-container-hover); color: var(--td-text-color-primary); }
-.preview-control:focus-visible, .preview-popout:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 1px; }
-.preview-control:disabled, .preview-popout:disabled { opacity: .4; cursor: default; }
 .preview-error { margin: 8px 12px; color: var(--td-error-color); font-size: var(--app-text-sm); line-height: 1.5; overflow-wrap: anywhere; }
 .browser-task-preview.is-pip { position: static; width: 100%; max-width: none; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
 .is-pip .preview-heading { cursor: default; flex-shrink: 0; }
@@ -217,5 +206,4 @@ onBeforeUnmount(() => { alive = false; document.removeEventListener('visibilityc
 .browser-task-preview.is-pip.needs-help { width: 100%; }
 @media(max-width:720px) { .browser-task-preview { right: 12px; bottom: 12px; width: 280px; max-width: calc(100% - 24px); } .preview-toolbar { padding-left: 8px; } }
 @media(max-width:480px) { .browser-task-preview.needs-help { width: calc(100% - 24px); max-width: calc(100% - 24px); } .browser-task-preview.is-pip.needs-help { width: 100%; max-width: none; } }
-@media(prefers-reduced-motion: reduce) { .preview-control, .preview-popout { transition: none; } }
 </style>

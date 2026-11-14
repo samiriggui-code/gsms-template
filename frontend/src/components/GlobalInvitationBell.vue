@@ -19,15 +19,15 @@
             {{ t('notifications.pending') }}
             <span class="rounded-full bg-primary/10 px-1.5 text-[11px] leading-4 text-primary">{{ pendingCount }}</span>
           </h3>
-          <button v-if="pendingInvitationCount > 0" type="button" class="gs-notif-row" @click="openInvitations">
+          <Button v-if="pendingInvitationCount > 0" type="button" variant="ghost" class="h-auto w-full items-start justify-start gap-2.5 px-2 py-2.5 text-left font-normal whitespace-normal has-[>svg]:px-2" @click="openInvitations">
             <UserPlus class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
               <span class="truncate text-sm font-medium text-foreground">{{ t('tenantInvitation.inboxTooltip') }}</span>
               <span class="text-xs text-muted-foreground">{{ t('notifications.pendingInvitations', { count: pendingInvitationCount }) }}</span>
             </span>
             <span class="inline-flex shrink-0 items-center gap-0.5 self-center text-xs font-medium text-primary">{{ t('notifications.handle') }}<ChevronRight class="size-3" aria-hidden="true" /></span>
-          </button>
-          <button v-for="item in pending" :key="item.id" type="button" class="gs-notif-row" @click="openPending(item)">
+          </Button>
+          <Button v-for="item in pending" :key="item.id" type="button" variant="ghost" class="h-auto w-full items-start justify-start gap-2.5 px-2 py-2.5 text-left font-normal whitespace-normal has-[>svg]:px-2" @click="openPending(item)">
             <ShieldCheck v-if="item.kind === 'tool_approval'" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <MessageSquare v-else class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
             <span class="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -37,7 +37,7 @@
             <span class="inline-flex shrink-0 items-center gap-0.5 self-center text-xs font-medium text-primary">
               {{ item.kind === 'tool_approval' ? t('notifications.review') : t('notifications.handle') }}<ChevronRight class="size-3" aria-hidden="true" />
             </span>
-          </button>
+          </Button>
         </section>
         <section>
           <h3 class="flex items-center gap-1.5 px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">
@@ -48,7 +48,7 @@
             {{ t('notifications.newItems') }}
           </Button>
           <template v-for="item in items" :key="item.id">
-            <button type="button" class="gs-notif-row" :disabled="busy" @click="open(item)">
+            <Button type="button" variant="ghost" class="h-auto w-full items-start justify-start gap-2.5 px-2 py-2.5 text-left font-normal whitespace-normal has-[>svg]:px-2" :disabled="busy" @click="open(item)">
               <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="item.read_at ? 'bg-transparent' : 'bg-primary'"
                 :aria-label="item.read_at ? undefined : t('notifications.unread')" />
               <span class="flex min-w-0 flex-1 flex-col gap-1">
@@ -62,7 +62,7 @@
                   <time class="shrink-0 tabular-nums" :datetime="item.created_at">{{ formatTime(item.created_at) }}</time>
                 </span>
               </span>
-            </button>
+            </Button>
             <Button v-if="briefTarget(item)" variant="ghost" size="sm" class="mb-1 ml-6 h-7 gap-1.5 px-2 text-xs text-primary"
               :disabled="busy" @click="listen(item)">
               <Volume2 class="size-3.5" aria-hidden="true" />{{ listenLabel }}
@@ -86,12 +86,14 @@
   </Popover>
   <MyInvitationsDialog v-model:visible="dialogVisible" />
   <Teleport to="body">
-    <TransitionGroup name="notification-banner" tag="div" class="notification-banners" aria-live="polite"
+    <TransitionGroup name="notification-banner" tag="div" class="notification-banners gs-ui" aria-live="polite"
       :aria-label="t('notifications.title')" @mouseenter="setBannerHover(true)" @mouseleave="setBannerHover(false)"
       @focusin="setBannerFocus" @focusout="setBannerFocus">
       <article v-for="banner in banners" :key="banner.key" class="notification-banner"
         :class="{ 'is-pending': banner.type === 'pending' }">
-        <button type="button" class="notification-banner__content" :disabled="busy" @click="openBanner(banner)">
+        <Button type="button" variant="ghost"
+          class="h-auto w-full justify-start rounded-[inherit] px-4 pt-3 pb-3.5 text-left font-normal whitespace-normal hover:bg-transparent"
+          :disabled="busy" @click="openBanner(banner)">
           <span class="notification-banner__body">
             <span class="notification-banner__meta">
               <AppIcon class="notification-banner__icon" :class="{
@@ -107,15 +109,16 @@
             <span class="notification-banner__title">{{ banner.item.title }}</span>
             <span v-if="banner.type === 'result' && banner.item.body" class="notification-banner__summary">{{ notificationPreview(banner.item.body) }}</span>
           </span>
-        </button>
-        <button v-if="banner.type === 'result' && briefTarget(banner.item)" type="button"
-          class="notification-listen notification-listen--banner" :disabled="busy"
-          @click="dismissBanner(banner.key); listen(banner.item)">
+        </Button>
+        <Button v-if="banner.type === 'result' && briefTarget(banner.item)" type="button" variant="outline" size="sm"
+          class="mx-4 -mt-1 mb-3 rounded-full border-primary font-semibold text-primary hover:bg-primary/10 hover:text-primary"
+          :disabled="busy" @click="dismissBanner(banner.key); listen(banner.item)">
           <AppIcon name="sound" :size="14" aria-hidden="true" />{{ listenLabel }}
-        </button>
-        <button type="button" class="notification-banner__close" :aria-label="t('common.close')" @click="dismissBanner(banner.key)">
+        </Button>
+        <Button type="button" variant="ghost" size="icon-xs" class="absolute top-2 right-2 text-muted-foreground"
+          :aria-label="t('common.close')" @click="dismissBanner(banner.key)">
           <AppIcon name="close" :size="14" />
-        </button>
+        </Button>
       </article>
     </TransitionGroup>
   </Teleport>
@@ -451,39 +454,25 @@ async function clearRead() {
   position: relative;
   flex-shrink: 0;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--td-bg-color-container) 94%, transparent);
+  background: color-mix(in srgb, var(--popover) 94%, transparent);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
-  color: var(--td-text-color-primary);
+  color: var(--foreground);
   box-shadow: 0 6px 24px rgb(0 0 0 / 9%), 0 1px 3px rgb(0 0 0 / 4%);
   pointer-events: auto;
-  button:focus-visible { outline: 2px solid var(--td-brand-color-focus); outline-offset: 2px; }
-}
-.notification-banner__content {
-  display: flex;
-  width: 100%;
-  padding: 12px 16px 14px;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  &:disabled { cursor: default; }
 }
 .notification-banner__icon {
   flex-shrink: 0;
-  color: var(--td-text-color-secondary);
-  &.is-success { color: var(--td-success-color); }
-  &.is-error { color: var(--td-error-color); }
-  &.is-warning { color: var(--td-warning-color); }
+  color: var(--muted-foreground);
+  &.is-success { color: var(--success); }
+  &.is-error { color: var(--destructive); }
+  &.is-warning { color: var(--warning); }
 }
 .notification-banner__body { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
 .notification-banner__meta { display: flex; align-items: center; gap: 5px; padding-right: 20px; margin-bottom: 4px; }
-.notification-banner__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--td-text-color-secondary); font-size: var(--app-text-xs); line-height: 1.5; }
-.notification-banner__time { margin-left: auto; flex-shrink: 0; color: var(--td-text-color-placeholder); font-size: var(--app-text-xs); font-variant-numeric: tabular-nums; }
-.is-pending .notification-banner__label { color: var(--td-warning-color); }
+.notification-banner__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-foreground); font-size: var(--app-text-xs); line-height: 1.5; }
+.notification-banner__time { margin-left: auto; flex-shrink: 0; color: var(--muted-foreground); font-size: var(--app-text-xs); font-variant-numeric: tabular-nums; }
+.is-pending .notification-banner__label { color: var(--warning); }
 .notification-banner__title {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -498,25 +487,9 @@ async function clearRead() {
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: anywhere;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   font-size: var(--app-text-sm);
   line-height: 1.55;
-}
-.notification-banner__close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  &:hover { color: var(--td-text-color-primary); background: var(--td-bg-color-container-hover); }
 }
 .notification-banner-enter-active,
 .notification-banner-leave-active,
@@ -529,39 +502,4 @@ async function clearRead() {
   .notification-banner-leave-active,
   .notification-banner-move { transition: none; }
 }
-.notification-listen {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--td-brand-color);
-  border-radius: var(--app-radius-pill);
-  background: transparent;
-  color: var(--td-brand-color);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  font-weight: 600;
-  cursor: pointer;
-  &:hover:not(:disabled) { background: var(--td-brand-color-light); }
-  &:disabled { opacity: 0.6; cursor: default; }
-}
-.notification-listen--item { margin: 0 0 8px 12px; }
-.notification-listen--banner { margin: -4px 16px 12px; }
-.gs-notif-row {
-  display: flex;
-  width: 100%;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 8px;
-  border: 0;
-  border-radius: calc(var(--radius) - 2px);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms ease;
-}
-.gs-notif-row:hover { background: var(--accent); }
-.gs-notif-row:focus-visible { outline: 2px solid color-mix(in oklab, var(--ring) 50%, transparent); outline-offset: 1px; }
-.gs-notif-row:disabled { cursor: default; opacity: .6; }
 </style>

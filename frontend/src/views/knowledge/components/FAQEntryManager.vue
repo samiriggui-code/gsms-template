@@ -1,14 +1,14 @@
 <template>
-  <div class="faq-manager">
+  <div class="faq-manager gs-ui">
     <div class="faq-content">
       <!-- Header -->
       <div class="faq-header">
         <div class="faq-header-title">
           <div class="faq-title-row">
             <h2 class="faq-breadcrumb">
-              <button type="button" class="breadcrumb-link" @click="handleNavigateToKbList">
+              <Button type="button" variant="ghost" class="breadcrumb-link -mx-2 -my-1 h-auto gap-1 px-2 py-1 has-[>svg]:px-2 text-muted-foreground hover:bg-background hover:text-primary disabled:text-muted-foreground" @click="handleNavigateToKbList">
                 {{ $t('menu.knowledgeBase') }}
-              </button>
+              </Button>
               <AppIcon name="chevron-right" class="breadcrumb-separator" />
               <KBSwitcherDropdown
                 v-if="knowledgeList.length"
@@ -16,7 +16,7 @@
                 :current-kb-id="props.kbId"
                 @select="(id) => handleKnowledgeDropdownSelect({ value: id })"
               >
-                <button type="button" class="breadcrumb-link dropdown" :disabled="!props.kbId">
+                <Button type="button" variant="ghost" class="breadcrumb-link dropdown pr-1.5 -mx-2 -my-1 h-auto gap-1 px-2 py-1 has-[>svg]:px-2 text-muted-foreground hover:bg-background hover:text-primary disabled:text-muted-foreground" :disabled="!props.kbId">
                   <template v-if="!kbInfo">
                     <Skeleton :style="{ width: '120px', height: '20px' }" />
                   </template>
@@ -24,9 +24,9 @@
                     <span>{{ kbInfo.name }}</span>
                     <AppIcon name="chevron-down" />
                   </template>
-                </button>
+                </Button>
               </KBSwitcherDropdown>
-              <button v-else type="button" class="breadcrumb-link" :disabled="!props.kbId"
+              <Button v-else type="button" variant="ghost" class="breadcrumb-link -mx-2 -my-1 h-auto gap-1 px-2 py-1 has-[>svg]:px-2 text-muted-foreground hover:bg-background hover:text-primary disabled:text-muted-foreground" :disabled="!props.kbId"
                 @click="handleNavigateToCurrentKB">
                 <template v-if="!kbInfo">
                   <Skeleton :style="{ width: '120px', height: '20px' }" />
@@ -34,7 +34,7 @@
                 <template v-else>
                   {{ kbInfo.name }}
                 </template>
-              </button>
+              </Button>
               <AppIcon name="chevron-right" class="breadcrumb-separator" />
               <span class="breadcrumb-current">{{ $t('knowledgeEditor.faq.title') }}</span>
             </h2>
@@ -44,18 +44,20 @@
                 :kb-info="kbInfo"
               />
               <GsTooltip v-if="canManage" :content="$t('knowledgeBase.settings')" side="top">
-                <button type="button" class="kb-settings-button" @click="handleOpenKBSettings">
-                  <AppIcon name="setting" :size="16" />
-                </button>
+                <Button type="button" variant="secondary" size="icon-sm" :aria-label="$t('knowledgeBase.settings')"
+                  class="kb-settings-button size-[30px] rounded-full text-muted-foreground hover:bg-primary/10 hover:text-primary" @click="handleOpenKBSettings">
+                  <AppIcon name="setting" :size="16" class="size-[18px]" />
+                </Button>
               </GsTooltip>
               <!-- 导入结果：默认仅图标，hover / 点击展开详情 -->
               <div v-if="showImportResultBadge" class="faq-import-host"
                 :class="{ 'is-expanded': importResultExpanded }">
-                <button type="button" class="faq-import-trigger"
+                <Button type="button" variant="ghost" size="icon-xs"
+                  class="faq-import-trigger size-auto p-0.5 text-success hover:bg-transparent hover:text-success hover:opacity-75"
                   :aria-label="$t('faqManager.import.recentResult')"
                   @click.stop="importResultExpanded = !importResultExpanded">
-                  <AppIcon name="check-circle-filled" :size="16" />
-                </button>
+                  <AppIcon name="check-circle-filled" :size="16" class="size-4" />
+                </Button>
                 <div class="faq-import-panel">
                   <div class="faq-import-strip faq-import-strip--result faq-import-strip--panel">
                     <span class="faq-import-strip__text">{{ importResultSummary }}</span>
@@ -67,10 +69,11 @@
                       {{ $t('faqManager.import.downloadReasons') }}
                     </Button>
                     <span class="faq-import-strip__time">{{ formatImportTime(importResult!.imported_at) }}</span>
-                    <button type="button" class="faq-import-strip__close" :aria-label="$t('common.close')"
-                      @click="closeImportResult">
+                    <Button type="button" variant="ghost" size="icon-xs"
+                      class="faq-import-strip__close size-5 rounded-sm text-muted-foreground hover:text-foreground"
+                      :aria-label="$t('common.close')" @click="closeImportResult">
                       <AppIcon name="close" :size="14" />
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -116,22 +119,23 @@
                 @load-more="loadTags()" @manage="openTagManageDrawer" />
             </div>
             <div class="faq-filter-bar__trailing">
-              <div class="faq-view-toggle" role="group" :aria-label="$t('knowledgeBase.viewModeToggle')">
+              <!-- Vue grille / liste ; une ToggleGroup peut se vider : une valeur vide est ignorée. -->
+              <ToggleGroup type="single" class="faq-view-toggle mr-1 rounded-sm bg-secondary p-0.5"
+                :aria-label="$t('knowledgeBase.viewModeToggle')" :model-value="viewMode"
+                @update:model-value="(value) => { if (value === 'grid' || value === 'list') viewMode = value }">
                 <GsTooltip :content="$t('knowledgeBase.viewModeGrid')" side="top">
-                  <button type="button" :class="{ active: viewMode === 'grid' }"
-                    :aria-label="$t('knowledgeBase.viewModeGrid')" :aria-pressed="viewMode === 'grid'"
-                    @click="viewMode = 'grid'">
+                  <ToggleGroupItem value="grid" :aria-label="$t('knowledgeBase.viewModeGrid')"
+                    class="h-[26px] w-7 min-w-0 rounded-sm px-0 text-muted-foreground hover:bg-transparent hover:text-primary data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-xs">
                     <AppIcon name="view-module" :size="16" />
-                  </button>
+                  </ToggleGroupItem>
                 </GsTooltip>
                 <GsTooltip :content="$t('knowledgeBase.viewModeList')" side="top">
-                  <button type="button" :class="{ active: viewMode === 'list' }"
-                    :aria-label="$t('knowledgeBase.viewModeList')" :aria-pressed="viewMode === 'list'"
-                    @click="viewMode = 'list'">
+                  <ToggleGroupItem value="list" :aria-label="$t('knowledgeBase.viewModeList')"
+                    class="h-[26px] w-7 min-w-0 rounded-sm px-0 text-muted-foreground hover:bg-transparent hover:text-primary data-[state=on]:bg-background data-[state=on]:text-primary data-[state=on]:shadow-xs">
                     <AppIcon name="view-list" :size="16" />
-                  </button>
+                  </ToggleGroupItem>
                 </GsTooltip>
-              </div>
+              </ToggleGroup>
               <!-- 新建：新建条目 / 导入 -->
               <template v-if="faqCreateOptions.length">
                 <GsTooltip :content="$t('knowledgeEditor.faq.createGroup')" side="top">
@@ -197,25 +201,24 @@
                         {{ entry.standard_question }}
                       </div>
                       <div class="faq-card-actions">
-                        <Popover v-if="canManage" v-model:open="entry.showMore">
-                          <PopoverTrigger as-child>
-                            <div class="card-more-btn" @click.stop>
-                              <img class="more-icon" src="@/assets/img/more.png" alt="" />
-                            </div>
-                          </PopoverTrigger>
-                          <PopoverContent align="end" class="w-auto">
-                            <div class="popup-menu" @click.stop>
-                              <div class="popup-menu-item" @click.stop="handleMenuEdit(entry)">
-                                <AppIcon class="menu-icon" name="edit" />
-                                <span>{{ $t('common.edit') }}</span>
-                              </div>
-                              <div class="popup-menu-item delete" @click.stop="handleMenuDelete(entry)">
-                                <AppIcon class="menu-icon" name="delete" />
-                                <span>{{ $t('common.delete') }}</span>
-                              </div>
-                            </div>
-                          </PopoverContent>
-                        </Popover>
+                        <DropdownMenu v-if="canManage" v-model:open="entry.showMore">
+                          <DropdownMenuTrigger as-child>
+                            <Button type="button" variant="ghost" size="icon-sm" class="card-more-btn size-7 text-muted-foreground"
+                              :aria-label="$t('knowledgeBase.columnActions')" @click.stop>
+                              <AppIcon name="more" :size="16" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" class="gs-ui min-w-36">
+                            <DropdownMenuItem @select="handleMenuEdit(entry)">
+                              <AppIcon name="edit" />
+                              <span>{{ $t('common.edit') }}</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem variant="destructive" @select="handleMenuDelete(entry)">
+                              <AppIcon name="delete" />
+                              <span>{{ $t('common.delete') }}</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
                       </div>
                     </div>
                   </div>
@@ -224,7 +227,8 @@
                   <div class="faq-card-body">
                     <!-- Similar Questions Section -->
                     <div v-if="entry.similar_questions?.length" class="faq-section similar">
-                      <div class="faq-section-label clickable"
+                      <Button type="button" variant="ghost" class="faq-section-label clickable h-auto w-full justify-start"
+                        :aria-expanded="!entry.similarCollapsed"
                         @click.stop="entry.similarCollapsed = !entry.similarCollapsed">
                         <span>{{ $t('knowledgeEditor.faq.similarQuestions') }}</span>
                         <span class="section-count">
@@ -232,7 +236,7 @@
                         </span>
                         <AppIcon :name="entry.similarCollapsed ? 'chevron-right' : 'chevron-down'"
                           class="collapse-icon" />
-                      </div>
+                      </Button>
                       <Transition name="slide-down">
                         <div v-if="!entry.similarCollapsed" class="faq-tags">
                           <FAQTagTooltip v-for="question in entry.similar_questions" :key="question" :content="question"
@@ -247,7 +251,8 @@
 
                     <!-- Negative Questions Section -->
                     <div v-if="entry.negative_questions?.length" class="faq-section negative">
-                      <div class="faq-section-label clickable"
+                      <Button type="button" variant="ghost" class="faq-section-label clickable h-auto w-full justify-start"
+                        :aria-expanded="!entry.negativeCollapsed"
                         @click.stop="entry.negativeCollapsed = !entry.negativeCollapsed">
                         <span>{{ $t('knowledgeEditor.faq.negativeQuestions') }}</span>
                         <span class="section-count">
@@ -255,7 +260,7 @@
                         </span>
                         <AppIcon :name="entry.negativeCollapsed ? 'chevron-right' : 'chevron-down'"
                           class="collapse-icon" />
-                      </div>
+                      </Button>
                       <Transition name="slide-down">
                         <div v-if="!entry.negativeCollapsed" class="faq-tags">
                           <FAQTagTooltip v-for="question in entry.negative_questions" :key="question"
@@ -270,7 +275,8 @@
 
                     <!-- Answers Section -->
                     <div class="faq-section answers">
-                      <div class="faq-section-label clickable"
+                      <Button type="button" variant="ghost" class="faq-section-label clickable h-auto w-full justify-start"
+                        :aria-expanded="!entry.answersCollapsed"
                         @click.stop="entry.answersCollapsed = !entry.answersCollapsed">
                         <span>{{ $t('knowledgeEditor.faq.answers') }}</span>
                         <span v-if="entry.answers?.length" class="section-count">
@@ -278,7 +284,7 @@
                         </span>
                         <AppIcon :name="entry.answersCollapsed ? 'chevron-right' : 'chevron-down'"
                           class="collapse-icon" />
-                      </div>
+                      </Button>
                       <Transition name="slide-down">
                         <div v-if="!entry.answersCollapsed" class="faq-tags">
                           <FAQTagTooltip v-for="answer in entry.answers" :key="answer" :content="answer" type="answer"
@@ -338,11 +344,12 @@
                       @update:model-value="(checked) => handleCardSelect(entry.id, checked === true)" />
                   </div>
                   <div class="faq-list-main">
-                    <button type="button" class="faq-list-question" :aria-expanded="!!entry.expanded"
+                    <Button type="button" variant="ghost" class="faq-list-question h-auto max-w-full justify-start gap-2 p-0 has-[>svg]:p-0 text-left text-[15px] leading-normal font-semibold whitespace-normal text-foreground hover:bg-transparent"
+                      :aria-expanded="!!entry.expanded"
                       :aria-controls="`faq-list-details-${entry.id}`" @click.stop="entry.expanded = !entry.expanded">
                       <span>{{ entry.standard_question }}</span>
-                      <AppIcon :name="entry.expanded ? 'chevron-up' : 'chevron-down'" :size="14" />
-                    </button>
+                      <AppIcon :name="entry.expanded ? 'chevron-up' : 'chevron-down'" :size="14" class="size-3.5" />
+                    </Button>
                     <div class="faq-list-tag" @click.stop>
                       <DropdownMenu v-if="canEdit && tagList.length">
                         <DropdownMenuTrigger as-child>
@@ -377,25 +384,23 @@
                       side="top">
                       <Switch :model-value="entry.is_enabled" :disabled="!!entryStatusLoading[entry.id] || !canEdit" :aria-label="entry.is_enabled ? $t('knowledgeEditor.faq.statusEnabled') : $t('knowledgeEditor.faq.statusDisabled')" @update:model-value="(value: boolean) => handleEntryStatusChange(entry, value)" />
                     </GsTooltip>
-                    <Popover v-if="canManage" v-model:open="entry.showMore">
-                      <PopoverTrigger as-child>
-                        <button type="button" class="card-more-btn faq-list-more" :aria-label="$t('knowledgeBase.columnActions')">
+                    <DropdownMenu v-if="canManage" v-model:open="entry.showMore">
+                      <DropdownMenuTrigger as-child>
+                        <Button type="button" variant="ghost" size="icon-sm" class="card-more-btn faq-list-more size-7 text-muted-foreground" :aria-label="$t('knowledgeBase.columnActions')">
                           <AppIcon name="more" :size="16" />
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent align="end" class="w-auto">
-                        <div class="popup-menu" @click.stop>
-                          <div class="popup-menu-item" @click.stop="handleMenuEdit(entry)">
-                            <AppIcon class="menu-icon" name="edit" />
-                            <span>{{ $t('common.edit') }}</span>
-                          </div>
-                          <div class="popup-menu-item delete" @click.stop="handleMenuDelete(entry)">
-                            <AppIcon class="menu-icon" name="delete" />
-                            <span>{{ $t('common.delete') }}</span>
-                          </div>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" class="gs-ui min-w-36">
+                        <DropdownMenuItem @select="handleMenuEdit(entry)">
+                          <AppIcon name="edit" />
+                          <span>{{ $t('common.edit') }}</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" @select="handleMenuDelete(entry)">
+                          <AppIcon name="delete" />
+                          <span>{{ $t('common.delete') }}</span>
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                   <div v-if="entry.expanded" :id="`faq-list-details-${entry.id}`" class="faq-list-details" @click.stop>
                     <div v-for="section in [
@@ -596,17 +601,15 @@
       </SheetContent>
     </Sheet>
 
-    <!-- Import Dialog -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="importVisible" class="faq-import-overlay" @click.self="importVisible = false">
-          <div class="faq-import-modal">
-            <!-- 关闭按钮 -->
-            <button class="close-btn" @click="importVisible = false" :aria-label="$t('general.close')">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-            </button>
+    <!-- Import Dialog (fenêtre shadcn : un clic hors de la fenêtre la ferme, comme avant) -->
+    <Dialog v-model:open="importVisible">
+      <DialogContent class="gs-ui faq-import-modal gap-0 p-0 sm:max-w-[600px]" :show-close-button="false"
+        :mobile-sheet="false" :aria-describedby="undefined">
+            <DialogTitle class="sr-only">{{ $t('knowledgeEditor.faqImport.title') }}</DialogTitle>
+            <Button type="button" variant="secondary" size="icon" class="absolute top-5 right-5 z-10 text-muted-foreground hover:text-foreground"
+              @click="importVisible = false" :aria-label="$t('general.close')">
+              <XIcon class="size-5" />
+            </Button>
 
             <div class="faq-import-container">
               <div class="faq-import-header">
@@ -700,23 +703,18 @@
                 </Button>
               </div>
             </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+      </DialogContent>
+    </Dialog>
 
-    <!-- Batch Tag Dialog -->
-    <Teleport to="body">
-      <Transition name="modal">
-        <div v-if="batchTagDialogVisible" class="batch-tag-overlay" @click.self="batchTagDialogVisible = false">
-          <div class="batch-tag-modal">
-            <!-- 关闭按钮 -->
-            <button class="batch-tag-close-btn" @click="batchTagDialogVisible = false"
-              :aria-label="$t('general.close')">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-              </svg>
-            </button>
+    <!-- Batch Tag Dialog (fenêtre shadcn) -->
+    <Dialog v-model:open="batchTagDialogVisible">
+      <DialogContent class="gs-ui batch-tag-modal gap-0 p-0 sm:max-w-[480px]" :show-close-button="false"
+        :mobile-sheet="false" :aria-describedby="undefined">
+            <DialogTitle class="sr-only">{{ $t('knowledgeEditor.faq.batchUpdateTag') }}</DialogTitle>
+            <Button type="button" variant="secondary" size="icon" class="absolute top-5 right-5 z-10 text-muted-foreground hover:text-foreground"
+              @click="batchTagDialogVisible = false" :aria-label="$t('general.close')">
+              <XIcon class="size-5" />
+            </Button>
 
             <div class="batch-tag-container">
               <div class="batch-tag-header">
@@ -750,10 +748,8 @@
                 </Button>
               </div>
             </div>
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+      </DialogContent>
+    </Dialog>
 
     <!-- Search Test Drawer -->
     <Sheet v-model:open="searchDrawerVisible">
@@ -929,11 +925,11 @@ import KbTagManageDrawer from './KbTagManageDrawer.vue'
 import { useUIStore } from '@/stores/ui'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Badge } from '@/components/ui/badge'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
@@ -2977,43 +2973,6 @@ watch(() => entries.value.map(e => ({
   }
 }
 
-.faq-view-toggle {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px;
-  margin-right: 4px;
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-secondarycontainer);
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--app-radius-xs);
-    background: transparent;
-    color: var(--td-text-color-placeholder);
-    cursor: pointer;
-
-    &:hover {
-      color: var(--td-brand-color);
-    }
-
-    &.active {
-      background: var(--td-bg-color-container);
-      color: var(--td-brand-color);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--td-brand-color);
-      outline-offset: 2px;
-    }
-  }
-}
 
 .faq-entry-list {
   overflow: hidden;
@@ -3069,39 +3028,8 @@ watch(() => entries.value.map(e => ({
   min-width: 0;
 }
 
-.faq-list-question {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-primary);
-  font: inherit;
-  font-size: var(--app-text-lg);
-  font-weight: 600;
-  line-height: 1.5;
-  text-align: left;
-  cursor: pointer;
-
-  span {
-    overflow-wrap: anywhere;
-  }
-
-  :deep(svg) {
-    flex-shrink: 0;
-    color: var(--td-text-color-placeholder);
-  }
-
-  &:hover {
-    color: var(--td-brand-color);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 3px;
-  }
+.faq-list-question span {
+  overflow-wrap: anywhere;
 }
 
 .faq-list-tag {
@@ -3157,12 +3085,6 @@ watch(() => entries.value.map(e => ({
   margin-left: 8px;
 }
 
-.faq-list-more {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-}
 
 .faq-list-details {
   flex: 1 1 100%;
@@ -3305,43 +3227,16 @@ watch(() => entries.value.map(e => ({
     color: var(--td-text-color-primary);
   }
 
+  // Bouton shadcn (ghost) : il garde la police du titre.
   .breadcrumb-link {
-    border: none;
-    background: transparent;
-    padding: 4px 8px;
-    margin: -4px -8px;
     font: inherit;
-    color: var(--td-text-color-secondary);
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border-radius: var(--app-radius-sm);
-    transition: all var(--app-motion-instant) ease;
 
-    &:hover:not(:disabled) {
-      color: var(--td-success-color);
-      background: var(--td-bg-color-container);
+    &.dropdown :deep(svg) {
+      transition: transform var(--app-motion-instant) ease;
     }
 
-    &:disabled {
-      cursor: not-allowed;
-      color: var(--td-text-color-placeholder);
-    }
-
-    &.dropdown {
-      padding-right: 6px;
-
-      :deep(svg) {
-        font-size: var(--app-text-base);
-        transition: transform var(--app-motion-instant) ease;
-      }
-
-      &:hover:not(:disabled) {
-        :deep(svg) {
-          transform: translateY(1px);
-        }
-      }
+    &.dropdown:hover:not(:disabled) :deep(svg) {
+      transform: translateY(1px);
     }
   }
 
@@ -3379,23 +3274,6 @@ watch(() => entries.value.map(e => ({
   position: relative;
   flex-shrink: 0;
 
-  .faq-import-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    background: transparent;
-    padding: 2px;
-    margin: 0;
-    color: var(--td-success-color);
-    cursor: pointer;
-    line-height: 1;
-    transition: opacity var(--app-motion-fast) ease;
-
-    &:hover {
-      opacity: 0.75;
-    }
-  }
 
   .faq-import-panel {
     position: absolute;
@@ -3502,27 +3380,6 @@ watch(() => entries.value.map(e => ({
     font-size: var(--app-text-sm);
   }
 
-  &__close {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 20px;
-    height: 20px;
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: var(--app-radius-xs);
-    background: transparent;
-    color: var(--td-text-color-placeholder);
-    cursor: pointer;
-    transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-    &:hover {
-      background: rgba(0, 0, 0, 0.06);
-      color: var(--td-text-color-secondary);
-    }
-  }
 
   &--result {
     .faq-import-strip__icon {
@@ -3576,34 +3433,6 @@ watch(() => entries.value.map(e => ({
   }
 }
 
-.kb-settings-button {
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: var(--td-bg-color-secondarycontainer);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  transition: all var(--app-motion-base) ease;
-  padding: 0;
-
-  &:hover:not(:disabled) {
-    background: var(--td-success-color-light);
-    color: var(--td-brand-color);
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.4;
-  }
-
-  :deep(svg) {
-    font-size: var(--app-text-2xl);
-  }
-}
 
 // 滚动容器
 .faq-scroll-container {
@@ -4177,52 +4006,12 @@ watch(() => entries.value.map(e => ({
 }
 
 // 导入对话框样式 - 与创建知识库弹窗风格一致
-.faq-import-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  backdrop-filter: blur(4px);
-}
-
 .faq-import-modal {
-  position: relative;
-  width: 100%;
-  max-width: 600px;
   max-height: 90vh;
-  background: var(--td-bg-color-container);
   border-radius: var(--app-radius-xl);
-  box-shadow: 0 6px 28px rgba(15, 23, 42, 0.08);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-
-  .close-btn {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: var(--td-bg-color-secondarycontainer);
-    border-radius: var(--app-radius-sm);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--td-text-color-secondary);
-    transition: all var(--app-motion-base) ease;
-    z-index: 10;
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer);
-      color: var(--td-text-color-primary);
-    }
-  }
 }
 
 .faq-import-container {
@@ -4960,32 +4749,6 @@ watch(() => entries.value.map(e => ({
   width: 100%;
 }
 
-// 导入弹窗动画
-.modal-enter-active,
-.modal-leave-active {
-  transition: opacity var(--app-motion-base) ease;
-}
-
-.modal-enter-active .faq-import-modal,
-.modal-leave-active .faq-import-modal,
-.modal-enter-active .batch-tag-modal,
-.modal-leave-active .batch-tag-modal {
-  transition: transform var(--app-motion-base) ease, opacity var(--app-motion-base) ease;
-}
-
-.modal-enter-from,
-.modal-leave-to {
-  opacity: 0;
-}
-
-.modal-enter-from .faq-import-modal,
-.modal-leave-to .faq-import-modal,
-.modal-enter-from .batch-tag-modal,
-.modal-leave-to .batch-tag-modal {
-  transform: scale(0.95);
-  opacity: 0;
-}
-
 // Tag 样式优化
 .answer-tag {
   background: var(--td-brand-color)1a;
@@ -5339,51 +5102,11 @@ watch(() => entries.value.map(e => ({
 }
 
 // 批量标签弹窗样式 - 与导入对话框风格一致
-.batch-tag-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  backdrop-filter: blur(4px);
-}
-
 .batch-tag-modal {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  background: var(--td-bg-color-container);
   border-radius: var(--app-radius-xl);
-  box-shadow: 0 6px 28px rgba(15, 23, 42, 0.08);
   overflow: hidden;
   display: flex;
   flex-direction: column;
-
-  .batch-tag-close-btn {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    width: 32px;
-    height: 32px;
-    border: none;
-    background: var(--td-bg-color-secondarycontainer);
-    border-radius: var(--app-radius-sm);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--td-text-color-secondary);
-    transition: all var(--app-motion-base) ease;
-    z-index: 10;
-
-    &:hover {
-      background: var(--td-bg-color-secondarycontainer);
-      color: var(--td-text-color-primary);
-    }
-  }
 }
 
 .batch-tag-container {

@@ -14,6 +14,7 @@
         </div>
 
         <div v-else-if="!loading" class="channel-grid">
+          <!-- Cartes natives gardées : leur habillage vient de css/channel-panel-list.less, partagé avec IMChannelPanel. -->
           <button v-for="ch in channels" :key="ch.id" type="button" class="channel-card channel-card--clickable"
             @click="openDrawer(ch)">
             <div class="channel-card__badge">
@@ -78,14 +79,16 @@
       </template>
 
       <div class="im-steps">
-        <button v-for="(title, i) in stepTitles" :key="i" type="button"
-          :class="['im-step', { active: wizardStep === i, done: wizardStep > i }]" @click="goToWizardStep(i)">
+        <Button v-for="(title, i) in stepTitles" :key="i" variant="ghost"
+          class="h-auto min-w-0 flex-1 justify-start gap-1.5 p-0 text-[13px] font-normal hover:bg-transparent dark:hover:bg-transparent"
+          :class="['im-step', { active: wizardStep === i, done: wizardStep > i }]"
+          :aria-current="wizardStep === i ? 'step' : undefined" @click="goToWizardStep(i)">
           <span class="im-step-num">
             <AppIcon v-if="wizardStep > i" name="check" class="im-step-check" />
             <template v-else>{{ i + 1 }}</template>
           </span>
           <span class="im-step-title">{{ title }}</span>
-        </button>
+        </Button>
       </div>
 
       <!-- Step 1: Channel -->
@@ -254,6 +257,7 @@
             </label>
             <p class="form-desc">{{ $t('embedPublish.followThemeDesc') }}</p>
             <div v-if="form.primary_color" class="flex items-center gap-2">
+              <!-- Sélecteur de couleur natif gardé : pas d'équivalent shadcn. -->
               <input v-model="form.primary_color" type="color" :disabled="!isAdmin"
                 class="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-1 disabled:cursor-not-allowed"
                 :aria-label="$t('embedPublish.primaryColor')" />
@@ -266,10 +270,11 @@
             <label class="form-label">{{ $t('embedPublish.widgetPreview') }}</label>
             <div class="widget-preview" :class="`pos-${form.widget_position}`">
               <div class="preview-surface">
-                <button type="button" class="preview-launcher"
+                <!-- Aperçu décoratif du lanceur : simple pastille, pas un contrôle. -->
+                <span class="preview-launcher"
                   :style="{ background: form.primary_color || defaultPrimaryColor }" aria-hidden="true">
                   <AppIcon name="chat" />
-                </button>
+                </span>
               </div>
             </div>
           </div>
@@ -1170,23 +1175,12 @@ const toggleEnabled = async (ch: EmbedChannel, enabled: boolean) => {
   padding-bottom: 12px;
 }
 
+// Étapes : Button shadcn (ghost) ; ce bloc garde seulement les couleurs d'état.
 .im-step {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-  padding: 0;
-  border: none;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
+  color: var(--muted-foreground);
 
   &:hover {
-    color: var(--td-text-color-secondary);
+    color: var(--foreground);
   }
 }
 
@@ -1224,7 +1218,7 @@ const toggleEnabled = async (ch: EmbedChannel, enabled: boolean) => {
 
 .im-step.active .im-step-num {
   background: var(--td-brand-color);
-  color: #fff;
+  color: var(--primary-foreground);
   border-color: var(--td-brand-color);
 }
 
@@ -1570,7 +1564,7 @@ const toggleEnabled = async (ch: EmbedChannel, enabled: boolean) => {
   height: 36px;
   border: none;
   border-radius: 50%;
-  color: #fff;
+  color: var(--primary-foreground);
   font-size: var(--app-text-xl);
   line-height: 1;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);

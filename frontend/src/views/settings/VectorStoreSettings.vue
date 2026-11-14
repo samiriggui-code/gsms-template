@@ -272,14 +272,17 @@
             <h4 class="setting-drawer__section-title">{{ t('vectorStoreSettings.advancedIndexConfig') }}</h4>
 
             <!-- 折叠/展开开关：保留之前的可选展示行为，但样式更轻量 -->
-            <button
+            <Button
               type="button"
-              class="advanced-toggle"
+              variant="ghost"
+              size="sm"
+              class="-ml-2 gap-1 self-start font-normal text-muted-foreground hover:text-primary"
+              :aria-expanded="showAdvanced"
               @click="showAdvanced = !showAdvanced"
             >
               <AppIcon :name="showAdvanced ? 'chevron-down' : 'chevron-right'" />
               <span>{{ showAdvanced ? t('common.collapse', '收起') : t('common.expand', '展开') }}</span>
-            </button>
+            </Button>
 
             <template v-if="showAdvanced">
               <div
@@ -992,26 +995,6 @@ onMounted(async () => {
   font-size: var(--app-text-sm);
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   word-break: break-all;
-}
-
-// ---- 高级索引展开/收起按钮 ----
-.advanced-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 0;
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-  background: transparent;
-  border: none;
-  font-family: inherit;
-  cursor: pointer;
-  user-select: none;
-  align-self: flex-start;
-
-  &:hover { color: var(--td-brand-color); }
-
-  svg { font-size: var(--app-text-base); }
 }
 
 // ---- Number input：去原生 spinner（与 MCP 高级配置同款）----

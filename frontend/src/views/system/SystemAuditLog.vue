@@ -5,9 +5,11 @@
         <h2>{{ t('system.globalSettings.audit.tabLabel') }}</h2>
         <p class="section-description">{{ t('system.globalSettings.audit.description') }}</p>
       </div>
-      <button
+      <Button
         type="button"
-        class="rq-refresh"
+        variant="ghost"
+        size="icon-xs"
+        class="size-5 text-muted-foreground hover:bg-secondary hover:text-primary disabled:opacity-70"
         :disabled="auditLoading"
         :title="t('system.globalSettings.audit.refresh')"
         :aria-label="t('system.globalSettings.audit.refresh')"
@@ -16,7 +18,7 @@
         <AppIcon
           :name="auditLoading ? 'loading' : 'refresh'"
           :class="{ 'rq-refresh-spin': auditLoading }" />
-      </button>
+      </Button>
     </header>
 
     <div class="audit-page-body">
@@ -646,41 +648,6 @@ onUnmounted(() => {
   font-size: var(--app-text-3xl);
   font-weight: 600;
   color: var(--td-text-color-primary);
-}
-
-.rq-refresh {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: color var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1), background var(--app-motion-base) cubic-bezier(0.16, 1, 0.3, 1);
-
-  :deep(svg) {
-    width: var(--app-text-sm);
-    height: var(--app-text-sm);
-  }
-
-  &:hover:not(:disabled) {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  &:active:not(:disabled) {
-    background: var(--td-bg-color-secondarycontainer);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.7;
-  }
 }
 
 .rq-refresh-spin {

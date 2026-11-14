@@ -1,29 +1,36 @@
 <template>
   <Popover v-if="running.length" v-model:open="open">
     <PopoverTrigger as-child>
-      <button
-        type="button"
-        class="chip-count gs-ui"
+      <Button
+        variant="ghost"
+        size="sm"
+        class="gs-ui h-7 shrink-0 gap-1.5 px-2.5 font-medium text-muted-foreground hover:text-foreground aria-expanded:bg-accent aria-expanded:text-foreground"
         :aria-expanded="open"
         :aria-label="$t('chat.backgroundWork.running', { count: running.length }, running.length)"
       >
-        <span class="chip-badge" aria-hidden="true" />
+        <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
         <span>{{ $t('chat.backgroundWork.running', { count: running.length }, running.length) }}</span>
-      </button>
+      </Button>
     </PopoverTrigger>
     <PopoverContent side="top" align="start" class="gs-ui w-auto p-1.5">
-      <div class="work-card" role="list">
-        <div v-for="item in running" :key="item.work_id" class="work-row" role="listitem">
-          <button type="button" class="work-main" @click="openOutput(item.work_id)">
-            <span class="work-title">{{ item.title || item.work_id }}</span>
-            <span v-if="elapsed(item)" class="work-duration">{{ elapsed(item) }}</span>
-          </button>
-          <button
-            type="button"
-            class="work-stop"
+      <div class="flex max-h-[280px] w-[min(320px,72vw)] flex-col gap-1 overflow-auto" role="list">
+        <div v-for="item in running" :key="item.work_id" class="flex items-center gap-2" role="listitem">
+          <Button
+            variant="ghost"
+            size="sm"
+            class="h-auto min-w-0 flex-1 items-baseline justify-start gap-2 px-2 py-1.5 text-left font-normal"
+            @click="openOutput(item.work_id)"
+          >
+            <span class="truncate">{{ item.title || item.work_id }}</span>
+            <span v-if="elapsed(item)" class="shrink-0 text-muted-foreground tabular-nums">{{ elapsed(item) }}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            class="h-7 shrink-0 px-2 font-normal text-muted-foreground"
             :disabled="cancelling.has(item.work_id)"
             @click="onCancel(item.work_id)"
-          >{{ $t('chat.backgroundWork.stop') }}</button>
+          >{{ $t('chat.backgroundWork.stop') }}</Button>
         </div>
       </div>
     </PopoverContent>
@@ -31,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { BackgroundWorkItem } from '@/api/chat/background-work'
@@ -105,111 +113,3 @@ function elapsed(item: BackgroundWorkItem): string {
   return formatDuration(now.value - start)
 }
 </script>
-
-<style lang="less" scoped>
-.chip-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  height: 28px;
-  margin: 0;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-md);
-  font-weight: 500;
-  line-height: 18px;
-  cursor: pointer;
-  transition: background var(--app-motion-instant), color var(--app-motion-instant);
-
-  &:hover,
-  &[aria-expanded='true'] {
-    background: var(--td-bg-color-secondarycontainer-hover);
-    color: var(--td-text-color-primary);
-  }
-}
-
-.chip-badge {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.work-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: min(320px, 72vw);
-  max-height: 280px;
-  overflow: auto;
-}
-
-.work-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.work-main {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: var(--td-radius-medium);
-  background: transparent;
-  color: var(--td-text-color-primary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 18px;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer-hover);
-  }
-}
-
-.work-title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.work-duration {
-  flex-shrink: 0;
-  color: var(--td-text-color-placeholder);
-  font-variant-numeric: tabular-nums;
-}
-
-.work-stop {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--td-radius-medium);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 18px;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer-hover);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.45;
-  }
-}
-</style>

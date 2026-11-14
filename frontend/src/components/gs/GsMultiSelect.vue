@@ -9,6 +9,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CheckIcon, ChevronsUpDownIcon, XIcon } from '@lucide/vue'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
   Combobox,
   ComboboxAnchor,
@@ -69,10 +70,10 @@ const onEnter = () => {
           :class="cn('flex min-h-9 w-full cursor-pointer flex-wrap items-center gap-1 rounded-md border border-input bg-transparent px-2 py-1 text-sm shadow-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50', props.class)">
           <Badge v-for="v in model" :key="String(v)" variant="secondary" class="gap-1 pr-1">
             <span class="max-w-[160px] truncate">{{ labelOf(v) }}</span>
-            <button type="button" class="rounded-sm opacity-70 hover:opacity-100" :aria-label="t('common.clear')"
-              :disabled="disabled" @click.stop="remove(v)">
+            <Button type="button" variant="ghost" size="icon-xs" class="size-4 rounded-sm opacity-70 hover:bg-transparent hover:opacity-100"
+              :aria-label="t('common.clear')" :disabled="disabled" @click.stop="remove(v)">
               <XIcon class="size-3" />
-            </button>
+            </Button>
           </Badge>
           <span v-if="!model?.length" class="px-1 text-muted-foreground">{{ placeholder ?? '' }}</span>
           <ChevronsUpDownIcon class="ml-auto size-4 shrink-0 opacity-50" />

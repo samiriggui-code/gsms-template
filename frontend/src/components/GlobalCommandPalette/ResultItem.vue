@@ -1,6 +1,10 @@
 <template>
-  <button
+  <!-- Ligne de résultat : Item shadcn rendu en bouton. La navigation clavier reste celle de la palette
+       (index sélectionné tenu par l'hôte), d'où un Item et non un CommandItem. -->
+  <Item
+    as="button"
     type="button"
+    size="sm"
     :class="['cmdk-item', { 'cmdk-item--selected': selected }]"
     :data-cmdk-index="index"
     @click="$emit('primary')"
@@ -17,9 +21,9 @@
         <slot name="title">
           <span>{{ title }}</span>
         </slot>
-        <span v-if="badge" :class="['cmdk-item__badge', `cmdk-item__badge--${badgeVariant || 'default'}`]">
+        <Badge v-if="badge" :variant="badgeVariantMap[badgeVariant || 'default']" class="cmdk-item__badge">
           {{ badge }}
-        </span>
+        </Badge>
         <span v-if="score != null" class="cmdk-item__score">{{ (score * 100).toFixed(0) }}%</span>
       </div>
       <div v-if="$slots.subtitle || subtitle" class="cmdk-item__subtitle">
@@ -31,15 +35,18 @@
     <div class="cmdk-item__actions">
       <slot name="actions" />
       <span v-if="shortcut" class="cmdk-item__shortcut">
-        <kbd>⌘</kbd><kbd>{{ shortcut }}</kbd>
+        <Kbd>⌘</Kbd><Kbd>{{ shortcut }}</Kbd>
       </span>
     </div>
-  </button>
+  </Item>
 </template>
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
+import { Badge } from '@/components/ui/badge'
+import { Item } from '@/components/ui/item'
+import { Kbd } from '@/components/ui/kbd'
 
 /**
  * A single result row inside the command palette.
@@ -59,6 +66,12 @@ defineProps<{
   shortcut?: number | string
 }>()
 
+const badgeVariantMap = {
+  vector: 'info',
+  keyword: 'warning',
+  default: 'secondary',
+} as const
+
 const emit = defineEmits<{
   (e: 'primary'): void
   (e: 'hover', index: number): void
@@ -71,24 +84,21 @@ const onHover = (e: MouseEvent) => {
 </script>
 
 <style lang="less" scoped>
+// Ajustements de l'Item shadcn : alignement en haut, sans retour à la ligne, texte à gauche.
 .cmdk-item {
-  display: flex;
   align-items: flex-start;
+  flex-wrap: nowrap;
   gap: 10px;
   width: 100%;
   padding: 8px 12px;
-  border-radius: var(--app-radius-md);
-  border: none;
-  background: transparent;
   cursor: pointer;
   text-align: left;
   font: inherit;
-  color: var(--td-text-color-primary);
-  transition: background 0.1s ease;
+  color: var(--foreground);
 }
 
 .cmdk-item--selected {
-  background: var(--td-bg-color-secondarycontainer);
+  background: var(--accent);
 }
 
 .cmdk-item__icon {
@@ -98,7 +108,7 @@ const onHover = (e: MouseEvent) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   margin-top: 2px;
 }
 
@@ -120,33 +130,13 @@ const onHover = (e: MouseEvent) => {
 }
 
 .cmdk-item__badge {
-  font-size: var(--app-text-2xs);
-  padding: 1px 5px;
-  border-radius: 3px;
-  font-weight: 500;
-  flex-shrink: 0;
-  line-height: 1.4;
-
-  &--vector {
-    background: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-    color: var(--td-brand-color);
-  }
-
-  &--keyword {
-    background: rgba(255, 152, 0, 0.1);
-    color: var(--td-warning-color);
-  }
-
-  &--default {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-secondary);
-  }
+  padding: 0 6px;
 }
 
 .cmdk-item__score {
   margin-left: auto;
   font-size: var(--app-text-xs);
-  color: var(--td-text-color-placeholder);
+  color: var(--muted-foreground);
   flex-shrink: 0;
 }
 
@@ -154,7 +144,7 @@ const onHover = (e: MouseEvent) => {
   margin-top: 2px;
   font-size: var(--app-text-sm);
   line-height: 18px;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -174,23 +164,8 @@ const onHover = (e: MouseEvent) => {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: var(--app-text-2xs);
-  color: var(--td-text-color-placeholder);
   opacity: 0.55;
   transition: opacity 0.1s;
-
-  kbd {
-    display: inline-block;
-    padding: 0 4px;
-    min-width: 14px;
-    font-family: inherit;
-    line-height: 14px;
-    text-align: center;
-    background: var(--td-bg-color-secondarycontainer);
-    border: 1px solid var(--td-component-stroke);
-    border-radius: 3px;
-    color: var(--td-text-color-secondary);
-  }
 }
 
 .cmdk-item--selected .cmdk-item__shortcut {

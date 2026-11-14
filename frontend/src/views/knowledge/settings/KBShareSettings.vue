@@ -6,10 +6,10 @@
           <h2 class="share-panel-title">{{ $t('organization.share.title') }}</h2>
           <Popover>
             <PopoverTrigger as-child>
-              <button type="button" class="share-hint-trigger-btn" :aria-label="$t('knowledgeEditor.share.hintTitle')"
-                :title="$t('knowledgeEditor.share.hintTitle')">
+              <Button type="button" variant="ghost" size="icon-xs" class="text-muted-foreground hover:text-primary"
+                :aria-label="$t('knowledgeEditor.share.hintTitle')" :title="$t('knowledgeEditor.share.hintTitle')">
                 <AppIcon name="info-circle" size="16" />
-              </button>
+              </Button>
             </PopoverTrigger>
             <PopoverContent align="start" class="w-[min(400px,calc(100vw-24px))] max-h-[min(280px,65vh)] overflow-hidden p-0">
               <div class="share-hint-popover">

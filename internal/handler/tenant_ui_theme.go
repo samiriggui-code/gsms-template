@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"encoding/base64"
 	"net/http"
+	"regexp"
 
 	"github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/logger"
@@ -66,8 +68,19 @@ func (h *TenantHandler) saveUITheme(c *gin.Context, tenant *types.Tenant) {
 		return
 	}
 	var prevSite *types.UIThemeSite
+	var prevBrand *types.UIThemeBrand
 	if tenant.UIThemeConfig != nil {
 		prevSite = tenant.UIThemeConfig.Site
+		prevBrand = tenant.UIThemeConfig.Brand
+	}
+	if cfg.Brand == nil {
+		cfg.Brand = prevBrand
+	} else if msg := validateUIThemeBrand(cfg.Brand); msg != "" {
+		_ = c.Error(errors.NewBadRequestError(msg))
+		return
+	}
+	if cfg.Brand.Empty() {
+		cfg.Brand = nil
 	}
 	// Absent from the request (the Assistant, a theme change): keep the choice.
 	// The route is for workspace admins, like the theme itself.
@@ -92,6 +105,38 @@ func (h *TenantHandler) saveUITheme(c *gin.Context, tenant *types.Tenant) {
 		h.releaseSiteTheme(c, updated.ID, cfg.Site)
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": updated.EffectiveUITheme()})
+}
+
+// uploadedBrandImage matches an image resized in the browser and sent as a
+// data URL. SVG is excluded: it can carry script.
+var uploadedBrandImage = regexp.MustCompile(`^data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$`)
+
+const (
+	maxBrandLogoBytes = 200 << 10
+	maxBrandIconBytes = 64 << 10
+)
+
+func validBrandImage(v string, maxBytes int) bool {
+	if v == "" {
+		return true
+	}
+	m := uploadedBrandImage.FindStringSubmatch(v)
+	if m == nil {
+		return false
+	}
+	raw, err := base64.StdEncoding.DecodeString(m[2])
+	return err == nil && len(raw) > 0 && len(raw) <= maxBytes
+}
+
+// validateUIThemeBrand returns a message when the uploaded logo or icon cannot be stored.
+func validateUIThemeBrand(b *types.UIThemeBrand) string {
+	if !validBrandImage(b.Logo, maxBrandLogoBytes) {
+		return "logo must be a PNG, JPEG or WebP image of at most 200 KB"
+	}
+	if !validBrandImage(b.Icon, maxBrandIconBytes) {
+		return "icon must be a PNG, JPEG or WebP image of at most 64 KB"
+	}
+	return ""
 }
 
 // releaseSiteTheme takes the pages dressed by workspace keep away from every

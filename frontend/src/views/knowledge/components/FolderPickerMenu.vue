@@ -1,9 +1,11 @@
 <template>
-  <div class="folder-picker">
-    <div v-if="showBack" class="folder-picker__header" @click.stop="emit('back')">
+  <div class="folder-picker gs-ui">
+    <Button v-if="showBack" type="button" variant="ghost"
+      class="mb-0.5 h-auto w-full justify-start gap-1.5 rounded-none border-b px-2.5 py-1.5 has-[>svg]:px-2.5 text-sm font-normal"
+      @click.stop="emit('back')">
       <AppIcon name="chevron-left" :size="16" />
       <span>{{ t('knowledgeBase.moveToFolder.action') }}</span>
-    </div>
+    </Button>
 
     <div ref="listRef" class="folder-picker__list">
       <template v-for="row in renderRows" :key="row.key">
@@ -18,9 +20,11 @@
         >
           <AppIcon :name="row.isRoot ? 'folder-open' : 'folder'" class="folder-picker__icon" />
           <span class="folder-picker__name">{{ row.label }}</span>
-          <button
+          <Button
             type="button"
-            class="folder-picker__add"
+            variant="ghost"
+            size="icon-xs"
+            class="folder-picker__add -mr-0.5 size-[22px] text-muted-foreground hover:bg-muted hover:text-primary"
             :title="row.isRoot
               ? t('knowledgeBase.moveToFolder.newFolderAddRoot')
               : t('knowledgeBase.moveToFolder.newFolderAddUnder', { folder: row.label })"
@@ -30,7 +34,7 @@
             @click.stop="startCreatingUnder(row.path)"
           >
             <AppIcon name="folder-add" />
-          </button>
+          </Button>
           <AppIcon v-if="effectiveCurrentPath === row.path" name="check" class="folder-picker__current" />
         </div>
 
@@ -41,10 +45,10 @@
           @click.stop
         >
           <AppIcon name="folder" class="folder-picker__icon" />
-          <input
+          <Input
             ref="newFolderInputRef"
             v-model.trim="newFolderName"
-            class="folder-picker__input"
+            class="h-6 min-w-0 flex-1 rounded-sm border-primary px-1.5 py-0 text-[13px] md:text-[13px]"
             :placeholder="t('knowledgeBase.moveToFolder.newFolderPlaceholder')"
             @keydown.enter.stop="commitNewFolder"
             @keydown.esc.stop="cancelCreating"
@@ -58,6 +62,8 @@
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { folderOptionFromPath, joinFolderPath, normalizeFolderPath, sortFolderOptions } from '../folderTree'
@@ -103,7 +109,14 @@ const { t } = useI18n()
 
 const creatingUnder = ref<string | null>(null)
 const newFolderName = ref('')
-const newFolderInputRef = ref<HTMLInputElement | null>(null)
+// Champ shadcn dans un v-for : la ref peut être un tableau d'instances ; l'<input> est leur racine ($el).
+const newFolderInputRef = ref<unknown>(null)
+function focusNewFolderInput() {
+  const refValue = newFolderInputRef.value
+  const instance = (Array.isArray(refValue) ? refValue[0] : refValue) as { $el?: HTMLElement } | HTMLElement | null | undefined
+  const el = instance && '$el' in instance ? instance.$el : instance
+  ;(el as HTMLElement | null | undefined)?.focus?.()
+}
 const listRef = ref<HTMLElement | null>(null)
 const localCreatedPaths = ref<string[]>([])
 const selectedPath = ref<string | null>(null)
@@ -166,7 +179,7 @@ watch(
   async (value) => {
     if (value === null) return
     await nextTick()
-    newFolderInputRef.value?.focus()
+    focusNewFolderInput()
   },
 )
 
@@ -241,26 +254,6 @@ const commitNewFolder = async () => {
   --folder-picker-indent: 12px;
   min-width: 208px;
   max-width: 280px;
-}
-
-.folder-picker__header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  margin-bottom: 2px;
-  border-bottom: 1px solid var(--td-component-stroke);
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-base);
-  font-weight: 400;
-  line-height: 20px;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-    background: var(--td-bg-color-container-hover);
-  }
 }
 
 .folder-picker__list {
@@ -341,27 +334,9 @@ const commitNewFolder = async () => {
 }
 
 .folder-picker__add {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin-right: -2px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
   opacity: 0;
   pointer-events: none;
-  cursor: pointer;
   transition: opacity var(--app-motion-fast) ease, color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-component);
-  }
 }
 
 .folder-picker__current {
@@ -370,17 +345,4 @@ const commitNewFolder = async () => {
   color: var(--td-text-color-placeholder);
 }
 
-.folder-picker__input {
-  flex: 1;
-  min-width: 0;
-  height: 24px;
-  padding: 0 6px;
-  border: 1px solid var(--td-brand-color);
-  border-radius: var(--app-radius-xs);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-md);
-  outline: none;
-}
 </style>

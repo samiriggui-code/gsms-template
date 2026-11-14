@@ -12,6 +12,8 @@ import * as schedule from '../../utils/automationSchedule.ts'
 const named = (name: string) => vue.defineComponent({ name, setup: (_p, { slots }) => () => slots.default?.() })
 const uiNamed = {
   '@/components/gs/GsConfirm.vue': { default: named('GsConfirm') },
+  '@/components/ui/button': { Button: named('Button') },
+  '@/components/ui/switch': { Switch: named('Switch') },
   '@/components/ui/popover': { Popover: named('Popover'), PopoverTrigger: named('PopoverTrigger'), PopoverContent: named('PopoverContent') },
   '@/components/ui/number-field': {
     NumberField: named('NumberField'), NumberFieldContent: named('NumberFieldContent'),
@@ -181,8 +183,9 @@ test('task content fades only while more text remains below the scroll position'
   await vue.nextTick()
   const scrollNode = () => nodes(render()).find(node =>
     String(node.props?.class).includes('automation-detail__instruction-scroll'))
-  const toggle = () => nodes(render()).find(node =>
-    node.props?.class === 'automation-detail__instruction-toggle')
+  // Bouton « déplier / replier » : Button shadcn repéré par son libellé accessible.
+  const toggle = () => nodes(render()).find(node => typeName(node) === 'Button'
+    && ['common.expand', 'common.collapse'].includes(node.props?.['aria-label']))
   assert.equal(vm.instructionHasMore, true)
   assert.match(scrollNode().props.class, /instruction-scroll--more/)
   assert.doesNotMatch(scrollNode().props.class, /instruction-scroll--expanded/)
@@ -395,7 +398,7 @@ test('run history groups by the automation timezone and drawer run requires conf
   assert.equal(vm.runTime(vm.runs[0].scheduled_at), '00:30')
   const popup = nodes(render()).find(node => typeName(node) === 'GsConfirm')
   assert.ok(popup)
-  const trigger = nodes(popup).find(node => node.type === 'button')
+  const trigger = nodes(popup).find(node => typeName(node) === 'Button')
   assert.equal(trigger.props['aria-label'], 'automation.actions.runNow')
   trigger.props.onClick?.()
   assert.equal(runCalls, 0)
@@ -416,7 +419,7 @@ test('grant popup preserves history and dismisses when starting a run or reopeni
   assert.equal(vm.grantsVisible, true)
   await vm.loadGrants()
   assert.equal(vm.grantsVisible, true, 'loading grants must not dismiss their popup')
-  const trigger = nodes(render()).find(node => node.type === 'button' && node.props?.class?.includes('automation-detail__grants-trigger'))
+  const trigger = nodes(render()).find(node => typeName(node) === 'Button' && node.props?.class?.includes('automation-detail__grants-trigger'))
   assert.ok(trigger.props.class.includes('is-attention'), 'candidates remain visible from the trigger')
   assert.equal(trigger.props['aria-expanded'], true)
   assert.ok(nodes(render()).some(node => node.props?.class === 'automation-detail__history'))
@@ -438,8 +441,9 @@ for (const file of ['./AutomationList.vue', './AutomationDetail.vue']) {
       resumeAutomation: async () => { resumeCalls++; return { data: { ...item, enabled: true } } },
     }, { visible: false, automation: item })
     await flush()
-    const resumeButton = () => nodes(render()).find(node => node.type === 'button'
-      && (node.props?.role === 'switch' || node.props?.['aria-label'] === 'automation.actions.resume'))
+    // Liste : Switch shadcn d'activation ; détail : Button « reprendre ».
+    const resumeButton = () => nodes(render()).find(node => typeName(node) === 'Switch'
+      || (typeName(node) === 'Button' && node.props?.['aria-label'] === 'automation.actions.resume'))
     assert.equal(resumeButton(), undefined)
     assert.ok(nodes(render()).some(node => typeName(node) === 'GsConfirm'
       && node.props?.['confirm-text'] === 'automation.actions.runNow'))

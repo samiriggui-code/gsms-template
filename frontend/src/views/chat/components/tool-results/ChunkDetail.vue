@@ -26,9 +26,10 @@
 
     <div class="info-section">
       <div class="action-buttons">
-        <button class="action-button" @click="copyToClipboard">
-          📋 {{ $t('chat.copyContent') }}
-        </button>
+        <Button variant="outline" size="xs" class="text-muted-foreground hover:border-primary hover:text-primary" @click="copyToClipboard">
+          <CopyIcon aria-hidden="true" />
+          {{ $t('chat.copyContent') }}
+        </Button>
       </div>
     </div>
   </div>
@@ -36,6 +37,8 @@
 
 <script setup lang="ts">
 import type { ChunkDetailData } from '@/types/tool-results';
+import { CopyIcon } from '@lucide/vue';
+import { Button } from '@/components/ui/button';
 import { useI18n } from 'vue-i18n';
 import { copyToClipboard as copyTextToClipboard } from '@/utils/clipboard';
 

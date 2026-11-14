@@ -1,15 +1,18 @@
 <template>
-  <button class="child-task-row" :class="{ 'is-running': task.status === 'running' }" type="button" :disabled="!task.sessionId || disabled" @click="$emit('open', task)">
+  <Button variant="ghost"
+    class="child-task-row h-auto min-h-6 w-full justify-start gap-3 rounded-sm p-0 text-left font-normal hover:bg-transparent disabled:opacity-100 dark:hover:bg-transparent"
+    :class="{ 'is-running': task.status === 'running' }" :disabled="!task.sessionId || disabled" @click="$emit('open', task)">
     <ChatTimelineIcon class="child-task-icon" name="agent" :active="task.status === 'running' && !motionPaused" />
     <span class="child-task-name" :class="{ 'is-running': task.status === 'running' }">{{ task.displayName || t('agentStream.collaboration.unnamed') }}</span>
     <span class="child-task-activity" :class="task.status">{{ activity }}</span>
     <ChatTimelineIcon class="child-task-chevron" name="chevron-right" width="14" height="14" />
-  </button>
+  </Button>
 </template>
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
+import { Button } from '@/components/ui/button'
 import type { CollaborationTaskView } from '@/utils/collaborationDisplay'
 const props = defineProps<{ task: CollaborationTaskView; disabled?: boolean; motionPaused?: boolean; toolLabel: (name: string) => string }>()
 defineEmits<{ open: [task: CollaborationTaskView] }>()
@@ -24,27 +27,15 @@ const activity = computed(() => {
 })
 </script>
 <style scoped lang="less">
+// Racine : Button shadcn (ghost) ; ne restent ici que la couleur d'étape et les effets sur les enfants.
 .child-task-row {
   position: relative;
   isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 24px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  font: inherit;
-  color: var(--agent-step-color, var(--td-text-color-secondary));
-  cursor: pointer;
+  color: var(--agent-step-color, var(--muted-foreground));
   &:hover:not(:disabled) {
-    .child-task-name, .child-task-icon { color: var(--td-text-color-primary); }
+    .child-task-name, .child-task-icon { color: var(--foreground); }
     .child-task-chevron { opacity: 1; transform: translateX(1px); }
   }
-  &:disabled { cursor: default; }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; border-radius: var(--app-radius-sm, 4px); }
 }
 .child-task-icon {
   width: 18px;
@@ -102,6 +93,7 @@ const activity = computed(() => {
 .child-task-chevron {
   flex-shrink: 0;
   width: 14px;
+  height: 14px;
   margin-left: -6px;
   color: var(--td-text-color-placeholder);
   opacity: 0;

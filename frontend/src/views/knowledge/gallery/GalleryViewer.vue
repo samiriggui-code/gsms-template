@@ -6,6 +6,7 @@ import { copyWithToast } from '@/utils/clipboard'
 import { renderDocumentPreviewMarkdown } from '@/utils/documentPreviewMarkdown'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
+import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { Badge } from '@/components/ui/badge'
 import { tagVariant } from '@/lib/tagVariant'
@@ -342,47 +343,47 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
           <div class="igv-tools">
             <GsTooltip :content="t(`${NS}.zoomOut`)">
-              <button type="button" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.zoomOut`)" @click="zoomOut">
+              <Button type="button" variant="ghost" size="icon-sm" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.zoomOut`)" @click="zoomOut">
                 <AppIcon name="zoom-out" />
-              </button>
+              </Button>
             </GsTooltip>
             <GsTooltip :content="t(`${NS}.zoomReset`)">
-              <button type="button" class="igv-tool igv-tool--text" :disabled="!loaded" @click="resetView">{{ zoomPercent }}</button>
+              <Button type="button" variant="ghost" size="sm" class="igv-tool igv-tool--text" :disabled="!loaded" @click="resetView">{{ zoomPercent }}</Button>
             </GsTooltip>
             <GsTooltip :content="t(`${NS}.zoomIn`)">
-              <button type="button" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.zoomIn`)" @click="zoomIn">
+              <Button type="button" variant="ghost" size="icon-sm" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.zoomIn`)" @click="zoomIn">
                 <AppIcon name="zoom-in" />
-              </button>
+              </Button>
             </GsTooltip>
             <GsTooltip :content="t(`${NS}.actualSize`)">
-              <button type="button" class="igv-tool igv-tool--text" :disabled="!loaded" @click="zoomActual">1:1</button>
+              <Button type="button" variant="ghost" size="sm" class="igv-tool igv-tool--text" :disabled="!loaded" @click="zoomActual">1:1</Button>
             </GsTooltip>
             <GsTooltip :content="t(`${NS}.rotate`)">
-              <button type="button" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.rotate`)" @click="rotate">
+              <Button type="button" variant="ghost" size="icon-sm" class="igv-tool" :disabled="!loaded" :aria-label="t(`${NS}.rotate`)" @click="rotate">
                 <AppIcon name="rotation" />
-              </button>
+              </Button>
             </GsTooltip>
             <span class="igv-tools__sep" />
             <GsTooltip :content="t(`${NS}.download`)">
-              <button type="button" class="igv-tool" :disabled="!src" :aria-label="t(`${NS}.download`)" @click="download">
+              <Button type="button" variant="ghost" size="icon-sm" class="igv-tool" :disabled="!src" :aria-label="t(`${NS}.download`)" @click="download">
                 <AppIcon name="download" />
-              </button>
+              </Button>
             </GsTooltip>
             <GsTooltip :content="t(`${NS}.openOriginal`)">
-              <button type="button" class="igv-tool" :disabled="!src" :aria-label="t(`${NS}.openOriginal`)" @click="openOriginal">
+              <Button type="button" variant="ghost" size="icon-sm" class="igv-tool" :disabled="!src" :aria-label="t(`${NS}.openOriginal`)" @click="openOriginal">
                 <AppIcon name="jump" />
-              </button>
+              </Button>
             </GsTooltip>
             <GsTooltip :content="t(`${NS}.toggleInfo`)">
-              <button type="button" class="igv-tool" :class="{ 'is-on': showInfo }" :aria-pressed="showInfo" :aria-label="t(`${NS}.toggleInfo`)" @click="toggleInfo">
+              <Button type="button" variant="ghost" size="icon-sm" class="igv-tool" :class="{ 'is-on': showInfo }" :aria-pressed="showInfo" :aria-label="t(`${NS}.toggleInfo`)" @click="toggleInfo">
                 <AppIcon name="info-circle" />
-              </button>
+              </Button>
             </GsTooltip>
             <span class="igv-tools__sep" />
             <GsTooltip :content="t(`${NS}.viewerClose`)">
-              <button type="button" class="igv-tool" :aria-label="t(`${NS}.viewerClose`)" @click="emit('close')">
+              <Button type="button" variant="ghost" size="icon-sm" class="igv-tool" :aria-label="t(`${NS}.viewerClose`)" @click="emit('close')">
                 <AppIcon name="close" />
-              </button>
+              </Button>
             </GsTooltip>
           </div>
         </header>
@@ -417,26 +418,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           </div>
           <Spinner v-else-if="!loaded || loading" class="igv-state" />
 
-          <button type="button" class="igv-nav igv-nav--prev" :disabled="!hasPrev || loading" :aria-label="t(`${NS}.prev`)" @click.stop="prev">
-            <AppIcon name="chevron-left" :size="24" />
-          </button>
-          <button type="button" class="igv-nav igv-nav--next" :disabled="!hasNext || loading" :aria-label="t(`${NS}.next`)" @click.stop="next">
-            <AppIcon name="chevron-right" :size="24" />
-          </button>
+          <Button type="button" variant="ghost" size="icon-lg" class="igv-nav igv-nav--prev rounded-full" :disabled="!hasPrev || loading" :aria-label="t(`${NS}.prev`)" @click.stop="prev">
+            <AppIcon name="chevron-left" :size="24" class="size-6" />
+          </Button>
+          <Button type="button" variant="ghost" size="icon-lg" class="igv-nav igv-nav--next rounded-full" :disabled="!hasNext || loading" :aria-label="t(`${NS}.next`)" @click.stop="next">
+            <AppIcon name="chevron-right" :size="24" class="size-6" />
+          </Button>
         </div>
 
         <div v-if="items.length > 1" ref="stripEl" class="igv-strip">
-          <button
+          <Button
             v-for="(img, i) in items"
             :key="img.id"
             type="button"
+            variant="ghost"
             class="igv-strip__item"
             :class="{ 'is-current': i === index }"
             :aria-label="img.caption || String(i + 1)"
             @click="emit('select', i)"
           >
             <img v-if="thumbUrls[img.id]" :src="thumbUrls[img.id]" alt="" draggable="false" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -445,20 +447,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <section class="igv-section" :class="{ 'is-collapsed': !captionExpanded }">
             <div class="igv-section__head">
               <h3>
-                <button
+                <Button
                   type="button"
-                  class="igv-section__toggle"
-                  :aria-expanded="captionExpanded"
+                  variant="ghost"
+                  class="igv-section__toggle h-auto justify-between gap-2 p-0 has-[>svg]:p-0 text-left text-inherit hover:bg-transparent hover:text-primary"
                   :aria-controls="`${sectionId}-caption`"
                   @click="captionExpanded = !captionExpanded"
                 >
                   <span>{{ t(`${NS}.caption`) }}</span>
-                  <AppIcon :name="captionExpanded ? 'chevron-down' : 'chevron-right'" :size="14" aria-hidden="true" />
-                </button>
+                  <AppIcon :name="captionExpanded ? 'chevron-down' : 'chevron-right'" :size="14" class="size-3.5 text-muted-foreground" aria-hidden="true" />
+                </Button>
               </h3>
-              <button v-if="current.caption" type="button" class="igv-copy" :title="t(`${NS}.copy`)" :aria-label="`${t(`${NS}.copy`)} ${t(`${NS}.caption`)}`" @click="copyText(current.caption)">
+              <Button v-if="current.caption" type="button" variant="ghost" size="icon-xs" class="igv-copy text-muted-foreground hover:text-primary" :title="t(`${NS}.copy`)" :aria-label="`${t(`${NS}.copy`)} ${t(`${NS}.caption`)}`" @click="copyText(current.caption)">
                 <AppIcon name="file-copy" :size="14" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <div v-show="captionExpanded" :id="`${sectionId}-caption`">
               <div v-if="current.caption" class="igv-markdown" v-html="captionHtml" />
@@ -469,20 +471,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <section class="igv-section" :class="{ 'is-collapsed': !ocrExpanded }">
             <div class="igv-section__head">
               <h3>
-                <button
+                <Button
                   type="button"
-                  class="igv-section__toggle"
-                  :aria-expanded="ocrExpanded"
+                  variant="ghost"
+                  class="igv-section__toggle h-auto justify-between gap-2 p-0 has-[>svg]:p-0 text-left text-inherit hover:bg-transparent hover:text-primary"
                   :aria-controls="`${sectionId}-ocr`"
                   @click="ocrExpanded = !ocrExpanded"
                 >
                   <span>{{ t(`${NS}.ocr`) }}</span>
-                  <AppIcon :name="ocrExpanded ? 'chevron-down' : 'chevron-right'" :size="14" aria-hidden="true" />
-                </button>
+                  <AppIcon :name="ocrExpanded ? 'chevron-down' : 'chevron-right'" :size="14" class="size-3.5 text-muted-foreground" aria-hidden="true" />
+                </Button>
               </h3>
-              <button v-if="current.ocr_text" type="button" class="igv-copy" :title="t(`${NS}.copy`)" :aria-label="`${t(`${NS}.copy`)} ${t(`${NS}.ocr`)}`" @click="copyText(current.ocr_text)">
+              <Button v-if="current.ocr_text" type="button" variant="ghost" size="icon-xs" class="igv-copy text-muted-foreground hover:text-primary" :title="t(`${NS}.copy`)" :aria-label="`${t(`${NS}.copy`)} ${t(`${NS}.ocr`)}`" @click="copyText(current.ocr_text)">
                 <AppIcon name="file-copy" :size="14" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <div v-show="ocrExpanded" :id="`${sectionId}-ocr`">
               <div v-if="current.ocr_text" class="igv-markdown" v-html="ocrHtml" />
@@ -506,10 +508,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <dl class="igv-props">
             <dt>{{ t(`${NS}.source`) }}</dt>
             <dd>
-              <button type="button" class="igv-source" :title="t(`${NS}.openSource`)" @click="emit('open-source', current.knowledge_id)">
-                <AppIcon name="file" :size="14" />
+              <Button type="button" variant="link" class="igv-source h-auto max-w-full gap-1 p-0 has-[>svg]:p-0" :title="t(`${NS}.openSource`)" @click="emit('open-source', current.knowledge_id)">
+                <AppIcon name="file" :size="14" class="size-3.5" />
                 <span>{{ current.source_name || current.knowledge_id }}</span>
-              </button>
+              </Button>
             </dd>
             <template v-if="natural">
               <dt>{{ t(`${NS}.dimensions`) }}</dt>
@@ -607,41 +609,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   }
 }
 
+// Fond de scène toujours sombre : les boutons (Button ghost) gardent les couleurs de la scène.
 .igv-tool {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
   color: var(--igv-chrome-fg);
-  font: inherit;
-  font-size: var(--app-text-xl);
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease;
 
   &--text {
     min-width: 48px;
-    font-size: var(--app-text-sm);
     font-variant-numeric: tabular-nums;
   }
 
   &:hover:not(:disabled),
   &.is-on {
     background: var(--igv-chrome-hover);
+    color: var(--igv-chrome-fg);
   }
 
   &:disabled {
     opacity: 0.35;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--app-focus-border);
-    outline-offset: 1px;
   }
 }
 
@@ -690,25 +674,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 .igv-nav {
   position: absolute;
   top: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  margin-top: -22px;
   width: 44px;
   height: 44px;
-  margin-top: -22px;
-  border: 0;
-  border-radius: var(--app-radius-pill);
   background: rgb(255 255 255 / 10%);
   color: var(--igv-chrome-fg);
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease, opacity var(--app-motion-fast) ease;
 
   &--prev { left: 16px; }
   &--next { right: 16px; }
 
-  &:hover:not(:disabled) { background: rgb(255 255 255 / 20%); }
-  &:disabled { opacity: 0.2; cursor: default; }
-  &:focus-visible { outline: 2px solid var(--app-focus-border); outline-offset: 2px; }
+  &:hover:not(:disabled) { background: rgb(255 255 255 / 20%); color: var(--igv-chrome-fg); }
+  &:disabled { opacity: 0.2; }
 }
 
 .igv-strip {
@@ -730,7 +706,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     overflow: hidden;
     background: rgb(255 255 255 / 8%);
     opacity: 0.5;
-    cursor: pointer;
     transition: opacity var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
 
     img {
@@ -740,14 +715,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       object-fit: cover;
     }
 
-    &:hover { opacity: 0.85; }
+    &:hover { opacity: 0.85; background: rgb(255 255 255 / 8%); }
 
     &.is-current {
       opacity: 1;
-      border-color: var(--td-brand-color);
+      border-color: var(--primary);
     }
-  }
-}
+  }}
 
 .igv-info {
   --igv-info-padding-x: 16px;
@@ -835,50 +809,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   &.is-collapsed > &__head { margin-bottom: 0; }
 
   &__toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     flex: 1;
     min-width: 0;
-    gap: 8px;
-    padding: 0;
-    border: 0;
-    border-radius: var(--app-radius-xs);
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-
-    svg { flex-shrink: 0; color: var(--td-text-color-secondary); }
-    &:hover { color: var(--td-brand-color); }
-    &:focus-visible { outline: 2px solid var(--app-focus-border); outline-offset: 2px; }
   }
 }
 
-.igv-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--td-brand-color);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &:focus-visible { outline: 2px solid var(--app-focus-border); outline-offset: 2px; }
-}
 
 .igv-text {
   margin: 0;
@@ -955,25 +890,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 
 .igv-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--td-brand-color);
-  font: inherit;
-  cursor: pointer;
-
   span {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  &:hover span { text-decoration: underline; }
 }
 
 @media (max-width: 900px) {

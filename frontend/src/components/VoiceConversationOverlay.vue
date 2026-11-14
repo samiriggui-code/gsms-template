@@ -7,12 +7,13 @@
       <span class="voice-pill__text">
         {{ awaitingInput ? $t('voice.conversation.pausedForApproval') : $t('voice.conversation.pausedReady') }}
       </span>
-      <button type="button" class="voice-pill__resume" :disabled="awaitingInput" @click="resume">
+      <Button class="h-9 shrink-0 rounded-full px-3 font-semibold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+        :disabled="awaitingInput" @click="resume">
         {{ $t('voice.conversation.resume') }}
-      </button>
-      <button type="button" class="voice-pill__close" :aria-label="$t('voice.conversation.end')" @click="close">
+      </Button>
+      <Button variant="ghost" size="icon" class="shrink-0 rounded-full text-muted-foreground" :aria-label="$t('voice.conversation.end')" @click="close">
         <X class="size-[18px]" />
-      </button>
+      </Button>
     </div>
 
     <div v-else-if="active" class="voice-overlay gs-ui" role="dialog" aria-modal="true"
@@ -20,10 +21,11 @@
       :data-state="machine.state" :style="{ '--voice-level': level.toFixed(3) }">
       <header class="voice-overlay__top">
         <span class="voice-overlay__title">{{ $t('voice.conversation.title') }}</span>
-        <button ref="closeRef" type="button" class="voice-round voice-round--ghost"
+        <!-- Boutons ronds : Button shadcn, taille et couleurs gardées par .voice-round (cibles tactiles ≥ 44 px). -->
+        <Button ref="closeRef" variant="ghost" size="icon" class="voice-round voice-round--ghost"
           :aria-label="$t('voice.conversation.backToText')" @click="close">
           <ChevronDown class="size-[22px]" />
-        </button>
+        </Button>
       </header>
 
       <main class="voice-overlay__stage">
@@ -45,6 +47,7 @@
         <template v-else>
           <!-- Orbe ElevenLabs UI (WebGL), aux couleurs du thème ; elle écoute, réfléchit et parle
                selon l'état de la conversation. Sans WebGL, un disque dégradé en jetons la remplace. -->
+          <!-- Orbe natif gardé : grand bouton visuel (WebGL), aucun équivalent shadcn. -->
           <button type="button" class="voice-orb" :class="`is-${machine.state}`" :aria-label="orbLabel"
             data-testid="voice-conversation-orb" @click="tapOrb">
             <span class="voice-orb__ring" aria-hidden="true"></span>
@@ -59,16 +62,16 @@
       </main>
 
       <footer class="voice-overlay__bottom">
-        <button type="button" class="voice-round" :class="{ 'is-on': muted }"
+        <Button variant="outline" size="icon" class="voice-round" :class="{ 'is-on': muted }"
           :aria-pressed="muted" :aria-label="muted ? $t('voice.conversation.unmute') : $t('voice.conversation.mute')"
           :disabled="machine.state === 'error'" @click="toggleMute">
           <MicOff v-if="muted" class="size-[22px]" aria-hidden="true" />
           <Mic v-else class="size-[22px]" aria-hidden="true" />
-        </button>
-        <button type="button" class="voice-round voice-round--end" :aria-label="$t('voice.conversation.end')"
+        </Button>
+        <Button variant="destructive" size="icon" class="voice-round voice-round--end" :aria-label="$t('voice.conversation.end')"
           data-testid="voice-conversation-end" @click="close">
           <X class="size-6" />
-        </button>
+        </Button>
       </footer>
     </div>
   </Teleport>
@@ -118,7 +121,7 @@ const orbState = computed(() => {
 })
 const orbInput = computed(() => (machine.value.state === 'listening' ? Math.min(1, level.value * 1.4) : 0))
 const orbOutput = computed(() => (machine.value.state === 'speaking' ? Math.min(1, level.value * 1.4) : 0))
-const closeRef = ref<HTMLButtonElement | null>(null)
+const closeRef = ref<InstanceType<typeof Button> | null>(null)
 const paused = computed(() => machine.value.state === 'paused')
 
 const statusLabel = computed(() => {
@@ -186,7 +189,8 @@ watch(
   async (shown) => {
     if (!shown) return
     await nextTick()
-    closeRef.value?.focus({ preventScroll: true })
+    const closeButton = closeRef.value?.$el as HTMLButtonElement | undefined
+    closeButton?.focus({ preventScroll: true })
   },
 )
 
@@ -445,42 +449,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-width: 0;
   font-size: var(--app-text-md);
   line-height: 1.35;
-}
-
-.voice-pill__resume {
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 0 var(--app-space-3);
-  border: 0;
-  border-radius: var(--app-radius-pill);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font: inherit;
-  font-size: var(--app-text-md);
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    background: var(--muted);
-    color: var(--muted-foreground);
-    cursor: not-allowed;
-  }
-}
-
-.voice-pill__close {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted-foreground);
-  cursor: pointer;
-
-  &:hover { background: var(--accent); }
 }
 
 @media (max-width: 480px) {

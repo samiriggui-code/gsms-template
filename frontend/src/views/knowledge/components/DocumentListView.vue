@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import GsRadioMark from '@/components/gs/GsRadioMark.vue'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Spinner } from '@/components/ui/spinner'
 import { tagVariant } from '@/lib/tagVariant'
 import AppIcon from '@/components/gs/AppIcon.vue'
@@ -284,29 +284,30 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 </script>
 
 <template>
-  <div class="doc-list-view" :class="{ 'is-loading': loading }">
+  <div class="doc-list-view gs-ui" :class="{ 'is-loading': loading }">
     <section v-if="subFolderRows.length" class="doc-section">
       <h3 class="doc-section-header">
         <span>{{ t('knowledgeBase.folderTree.folderSection') }}</span>
         <span class="doc-section-count">{{ subFolderRows.length }}</span>
       </h3>
       <nav class="doc-folder-strip" :aria-label="t('knowledgeBase.folderTree.folderSection')">
-        <button
+        <Button
           v-for="folder in subFolderRows"
           :key="`folder:${folder.path}`"
           type="button"
-          class="doc-folder-tile"
+          variant="secondary"
+          class="doc-folder-tile h-auto justify-start whitespace-normal font-normal"
           :data-folder-path="folder.path"
           :title="folder.path"
           @click="openFolder(folder)"
         >
-          <AppIcon name="folder" class="doc-folder-tile__icon" :size="20" />
+          <AppIcon name="folder" class="doc-folder-tile__icon size-5" :size="20" />
           <span class="doc-folder-tile__name">{{ folder.name }}</span>
           <span class="doc-folder-tile__count"
             :title="t('knowledgeBase.folderTree.countHint', { direct: folder.document_count, total: folder.total_count })">
             {{ t('knowledgeBase.folderTree.folderCardCount', { count: folder.total_count }) }}
           </span>
-        </button>
+        </Button>
       </nav>
     </section>
 
@@ -339,8 +340,8 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
             :file-name="item.file_type ? `document.${item.file_type.toLowerCase()}` : (item.original_file_name || item.file_name)" />
           <div class="row-file-text">
             <div class="row-title-line">
-              <button type="button" class="row-file-name" :title="item.description ? `${item.file_name}\n${item.description}` : item.file_name"
-                @click.stop="emit('open', item)">{{ item.file_name }}</button>
+              <Button type="button" variant="link" class="row-file-name h-auto block truncate p-0 text-sm font-medium text-foreground" :title="item.description ? `${item.file_name}\n${item.description}` : item.file_name"
+                @click.stop="emit('open', item)">{{ item.file_name }}</Button>
             </div>
             <span class="row-file-meta">
               <span class="row-source"><AppIcon :name="getSourceInfo(item).icon" />{{ getSourceInfo(item).label }}</span>
@@ -351,11 +352,12 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
               <span class="meta-sep" aria-hidden="true">·</span>
               <span :title="t('knowledgeBase.columnUpdatedAt')">{{ formatTime(item.updated_at) }}</span>
             </span>
-            <button v-if="showFolderPath && item.folder_path" type="button" class="row-file-folder"
+            <Button v-if="showFolderPath && item.folder_path" type="button" variant="link"
+              class="row-file-folder h-auto gap-1 p-0 has-[>svg]:p-0 text-xs font-normal text-muted-foreground hover:text-primary hover:no-underline"
               :title="item.folder_path" @click.stop="emit('open-folder', item.folder_path)">
-              <AppIcon name="folder" />
+              <AppIcon name="folder" class="size-[13px]" />
               <span>{{ item.folder_path }}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -366,15 +368,18 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
             @changed="emit('tags-changed', $event)">
             <div class="row-tag-trigger">
               <div v-if="item.tags?.length" class="row-tags">
-                <button v-for="tag in item.tags.slice(0, 5)" :key="tag.id" type="button" class="row-tag"
-                  :disabled="!canEdit" :title="tag.name">{{ tag.name }}</button>
-                <button v-if="item.tags.length > 5" type="button" class="row-tag row-tag--overflow"
-                  :disabled="!canEdit" :title="item.tags.slice(5).map(tag => tag.name).join(', ')">+{{ item.tags.length - 5 }}</button>
+                <Button v-for="tag in item.tags.slice(0, 5)" :key="tag.id" type="button" variant="secondary" size="xs"
+                  class="row-tag block h-auto truncate rounded-[5px] px-[7px] py-0.5 text-xs leading-[18px] font-normal text-muted-foreground hover:text-foreground disabled:opacity-100"
+                  :disabled="!canEdit" :title="tag.name">{{ tag.name }}</Button>
+                <Button v-if="item.tags.length > 5" type="button" variant="ghost" size="xs"
+                  class="row-tag h-auto rounded-[5px] px-[7px] py-0.5 text-xs leading-[18px] font-normal text-muted-foreground disabled:opacity-100"
+                  :disabled="!canEdit" :title="item.tags.slice(5).map(tag => tag.name).join(', ')">+{{ item.tags.length - 5 }}</Button>
               </div>
-              <button v-else-if="canEdit" type="button" class="row-tag-add">
+              <Button v-else-if="canEdit" type="button" variant="outline" size="xs"
+                class="row-tag-add h-auto gap-1 rounded-[5px] border-dashed bg-transparent px-[7px] py-0.5 has-[>svg]:px-[7px] text-xs leading-[18px] font-normal text-muted-foreground shadow-none">
                 <AppIcon name="add" :size="12" />
                 {{ t('knowledgeBase.tagAddAction') }}
-              </button>
+              </Button>
             </div>
           </KnowledgeTagPopover>
         </div>
@@ -392,10 +397,11 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 
         <div class="cell cell-actions" role="cell" v-if="canEdit" @click.stop>
           <Popover :open="moreOpen === item.id" @update:open="(v: boolean) => onMoreVisible(item.id, v)">
-<PopoverTrigger as-child><button class="row-more-btn" :class="{ active: moreOpen === item.id }" type="button"
+<PopoverTrigger as-child><Button variant="ghost" size="icon-sm" class="row-more-btn size-7 rounded-[5px] text-muted-foreground hover:bg-border"
+              :class="{ 'active bg-border text-foreground': moreOpen === item.id }" type="button"
               :aria-label="`${item.file_name} · ${t('knowledgeBase.columnActions')}`" :aria-expanded="moreOpen === item.id">
               <AppIcon name="more" :size="16" />
-            </button></PopoverTrigger>
+            </Button></PopoverTrigger>
 <PopoverContent align="end" class="gs-ui w-auto p-1 card-more">
               <!-- Move: folder picker (must win over the normal menu while open) -->
               <div v-if="folderPickerItemId === item.id" class="card-menu move-menu">
@@ -410,10 +416,11 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 
               <!-- Normal menu -->
               <div v-else-if="moveMenuMode === 'normal'" class="card-menu">
-                <button type="button" class="card-menu-item row-tag-menu-action" @click.stop="moreOpen = null; tagEditorId = item.id">
+                <!-- Garde la classe partagée card-menu-item pour s'aligner sur DocumentActionMenu. -->
+                <Button type="button" variant="ghost" class="card-menu-item row-tag-menu-action h-auto justify-start font-normal" @click.stop="moreOpen = null; tagEditorId = item.id">
                   <AppIcon name="discount" class="icon" />
                   <span>{{ t('knowledgeBase.tagEditDialogHeading') }}</span>
-                </button>
+                </Button>
                 <DocumentActionMenu
                   :item="item"
                   :can-download="canDownload"
@@ -433,10 +440,10 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 
               <!-- Move: target KB list -->
               <div v-else-if="moveMenuMode === 'targets'" class="card-menu move-menu">
-                <div class="move-menu-header" @click.stop="emit('move-back')">
+                <Button type="button" variant="ghost" class="move-menu-header h-auto w-full justify-start rounded-none" @click.stop="emit('move-back')">
                   <AppIcon name="chevron-left" :size="16" />
                   <span>{{ $t('knowledgeBase.moveToKnowledgeBase') }}</span>
-                </div>
+                </Button>
                 <div v-if="moveTargetsLoading" class="move-menu-loading">
                   <Spinner />
                 </div>
@@ -444,42 +451,44 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
                   {{ $t('knowledgeBase.moveNoTargets') }}
                 </div>
                 <template v-else>
-                  <div v-for="kb in moveTargetKbs" :key="kb.id" class="card-menu-item"
+                  <Button v-for="kb in moveTargetKbs" :key="kb.id" type="button" variant="ghost"
+                    class="card-menu-item h-auto justify-start font-normal"
                     @click.stop="emit('move-select-target', kb)">
                     <AppIcon class="icon" name="root-list" />
                     <span class="move-target-name">{{ kb.name }}</span>
                     <span v-if="kb.knowledge_count !== undefined" class="move-target-count">{{ kb.knowledge_count }}</span>
-                  </div>
+                  </Button>
                 </template>
               </div>
 
               <!-- Move: confirm with mode selection -->
               <div v-else-if="moveMenuMode === 'confirm'" class="card-menu move-menu">
-                <div class="move-menu-header" @click.stop="emit('move-back')">
+                <Button type="button" variant="ghost" class="move-menu-header h-auto w-full justify-start rounded-none" @click.stop="emit('move-back')">
                   <AppIcon name="chevron-left" :size="16" />
                   <span>{{ $t('knowledgeBase.moveConfirmTitle') }}</span>
-                </div>
+                </Button>
                 <div class="move-confirm-body">
                   <div class="move-target-info">
                     <AppIcon name="arrow-right" :size="14" />
                     <span>{{ moveSelectedTargetName }}</span>
                   </div>
-                  <div class="move-mode-item" :class="{ active: moveMode === 'reuse_vectors' }"
-                    @click.stop="emit('update:moveMode', 'reuse_vectors')">
-                    <GsRadioMark :checked="moveMode === 'reuse_vectors'" />
-                    <div class="move-mode-text">
-                      <span class="move-mode-label">{{ $t('knowledgeBase.moveModeReuseVectors') }}</span>
-                      <span class="move-mode-desc">{{ $t('knowledgeBase.moveModeReuseVectorsDesc') }}</span>
-                    </div>
-                  </div>
-                  <div class="move-mode-item" :class="{ active: moveMode === 'reparse' }"
-                    @click.stop="emit('update:moveMode', 'reparse')">
-                    <GsRadioMark :checked="moveMode === 'reparse'" />
-                    <div class="move-mode-text">
-                      <span class="move-mode-label">{{ $t('knowledgeBase.moveModeReparse') }}</span>
-                      <span class="move-mode-desc">{{ $t('knowledgeBase.moveModeReparseDesc') }}</span>
-                    </div>
-                  </div>
+                  <RadioGroup class="contents" :model-value="moveMode"
+                    @update:model-value="(value) => { if (value === 'reuse_vectors' || value === 'reparse') emit('update:moveMode', value) }">
+                    <label class="move-mode-item" :class="{ active: moveMode === 'reuse_vectors' }" @click.stop>
+                      <RadioGroupItem value="reuse_vectors" class="mt-0.5" />
+                      <div class="move-mode-text">
+                        <span class="move-mode-label">{{ $t('knowledgeBase.moveModeReuseVectors') }}</span>
+                        <span class="move-mode-desc">{{ $t('knowledgeBase.moveModeReuseVectorsDesc') }}</span>
+                      </div>
+                    </label>
+                    <label class="move-mode-item" :class="{ active: moveMode === 'reparse' }" @click.stop>
+                      <RadioGroupItem value="reparse" class="mt-0.5" />
+                      <div class="move-mode-text">
+                        <span class="move-mode-label">{{ $t('knowledgeBase.moveModeReparse') }}</span>
+                        <span class="move-mode-desc">{{ $t('knowledgeBase.moveModeReparseDesc') }}</span>
+                      </div>
+                    </label>
+                  </RadioGroup>
                   <div class="move-confirm-actions">
                     <Button variant="outline" size="sm" @click.stop="emit('move-back')">{{
                       $t('common.cancel') }}</Button>
@@ -592,32 +601,15 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 }
 
 .doc-folder-tile {
-  display: flex;
-  align-items: center;
   gap: 10px;
   min-width: 0;
   min-height: 48px;
   padding: 10px 12px;
-  border: 1px solid transparent;
   border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-  color: inherit;
-  font: inherit;
   text-align: left;
-  cursor: pointer;
-  transition: background-color var(--app-motion-base) ease;
-
-  &:hover {
-    background: color-mix(in srgb, var(--td-text-color-primary) 12%, var(--td-bg-color-secondarycontainer));
-  }
 
   &:hover .doc-folder-tile__icon {
-    color: var(--td-text-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--app-focus-border);
-    outline-offset: 2px;
+    color: var(--foreground);
   }
 }
 
@@ -726,23 +718,6 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
   gap: 4px;
 }
 
-.row-file-name {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  line-height: 1.4;
-  text-align: left;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  font-family: inherit;
-  cursor: pointer;
-  color: var(--td-text-color-primary);
-}
-
 .row-file-meta {
   display: flex;
   align-items: center;
@@ -757,34 +732,14 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 }
 
 .row-file-folder {
-  display: inline-flex;
-  align-items: center;
   align-self: flex-start;
-  gap: 4px;
   max-width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-sm);
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-brand-color);
-  }
 
   span {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  svg {
-    flex: 0 0 auto;
-    font-size: var(--app-text-md);
   }
 }
 
@@ -809,48 +764,6 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 .row-tag {
   flex: 0 0 auto;
   max-width: min(180px, 100%);
-  box-sizing: border-box;
-  padding: 2px 7px;
-  border: 0;
-  border-radius: 5px;
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 18px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-  &:disabled { cursor: default; }
-  &:not(:disabled):hover { color: var(--td-text-color-primary); background: var(--td-bg-color-container-hover); }
-  &--overflow { background: transparent; color: var(--td-text-color-placeholder); }
-}
-.row-tag-add {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
-  border: 1px dashed var(--td-component-stroke);
-  border-radius: 5px;
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  line-height: 18px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-  &:hover {
-    color: var(--td-text-color-secondary);
-    border-color: var(--td-component-stroke);
-    background: var(--td-bg-color-container-hover);
-  }
-}
-.row-tag-menu-action {
-  width: 100%; border: 0; background: transparent; text-align: left; font-family: inherit; cursor: pointer;
-  &:hover { background: var(--td-bg-color-container-hover); }
 }
 .row-status-tag :deep(svg) {
   margin-right: 2px;
@@ -861,28 +774,11 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 }
 
 .row-more-btn {
-  width: 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  border-radius: 5px;
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
   opacity: 0;
   transition: opacity var(--app-motion-fast) ease, background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
 
-  &:hover {
-    background: var(--td-component-stroke);
-    color: var(--td-text-color-primary);
-  }
-
   &.active {
     opacity: 1;
-    background: var(--td-component-stroke);
-    color: var(--td-text-color-primary);
   }
 }
 
@@ -893,15 +789,6 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
 }
 .meta-sep { opacity: 0.6; }
 .doc-list-row.selected { background: var(--app-selection-bg); }
-.row-file-name:focus-visible,
-.row-file-folder:focus-visible,
-.row-more-btn:focus-visible,
-.row-tag:focus-visible,
-.row-tag-add:focus-visible {
-  outline: 2px solid var(--app-focus-border);
-  outline-offset: 3px;
-  border-radius: var(--app-radius-xs);
-}
 @container doc-card-area (max-width: 720px) {
   .doc-list-header, .doc-list-row {
     grid-template-columns: 24px minmax(0, 1fr) 100px 28px;

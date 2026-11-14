@@ -46,15 +46,15 @@
             </div>
             <div class="setting-control">
               <div class="integration-inline">
-                <button type="button" class="integration-inline__stat integration-inline__link" @click="gotoIntegrations('im')">
+                <Button type="button" variant="link" size="sm" class="h-auto gap-0.5 p-0 text-[length:var(--app-text-md)] leading-none font-normal hover:no-underline hover:opacity-85" @click="gotoIntegrations('im')">
                   <span>{{ $t('integrations.tabs.im') }} · {{ agentIMChannelCount }}</span>
-                  <AppIcon name="chevron-right" :size="14" />
-                </button>
+                  <AppIcon name="chevron-right" :size="14" class="size-3.5" />
+                </Button>
                 <span class="integration-inline__sep" aria-hidden="true">|</span>
-                <button type="button" class="integration-inline__stat integration-inline__link" @click="gotoIntegrations('embed')">
+                <Button type="button" variant="link" size="sm" class="h-auto gap-0.5 p-0 text-[length:var(--app-text-md)] leading-none font-normal hover:no-underline hover:opacity-85" @click="gotoIntegrations('embed')">
                   <span>{{ $t('integrations.tabs.embed') }} · {{ agentEmbedChannelCount }}</span>
-                  <AppIcon name="chevron-right" :size="14" />
-                </button>
+                  <AppIcon name="chevron-right" :size="14" class="size-3.5" />
+                </Button>
               </div>
             </div>
           </div>
@@ -165,14 +165,15 @@
 
             <nav v-if="promptNavItems.length > 1" class="prompts-outline"
               :aria-label="$t('agentEditor.promptNav.ariaLabel')">
-              <button v-for="item in promptNavItems" :key="item.key" type="button"
-                class="prompts-outline__pill"
-                :class="{ 'prompts-outline__pill--active': activePromptAnchor === item.key }"
-                @click="activePromptAnchor = item.key">
-                <span>{{ item.label }}</span>
-                <span v-if="item.customized" class="prompts-outline__dot"
-                  :title="$t('agentEditor.intentPrompts.customized')" />
-              </button>
+              <ToggleGroup type="single" :spacing="2" :model-value="activePromptAnchor" class="flex-wrap"
+                @update:model-value="(v) => { if (v) activePromptAnchor = String(v) }">
+                <ToggleGroupItem v-for="item in promptNavItems" :key="item.key" :value="item.key"
+                  class="h-auto gap-1.5 bg-secondary px-3 py-1.5 text-[length:var(--app-text-md)] leading-[1.4] font-normal text-muted-foreground hover:bg-primary/10 hover:text-primary data-[state=on]:font-medium">
+                  <span>{{ item.label }}</span>
+                  <span v-if="item.customized" class="prompts-outline__dot"
+                    :title="$t('agentEditor.intentPrompts.customized')" />
+                </ToggleGroupItem>
+              </ToggleGroup>
             </nav>
           </div>
 
@@ -190,8 +191,8 @@
               <div class="placeholder-tags">
                 <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
                 <GsTooltip v-for="placeholder in availablePlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
-                  <span class="placeholder-tag" @click="handlePlaceholderClick('system', placeholder.name)"
-                    v-text="'{{' + placeholder.name + '}}'"></span>
+                  <Button type="button" variant="secondary" size="xs" class="placeholder-tag h-auto shrink-0 rounded-sm border border-transparent px-1.5 py-px font-mono text-xs font-normal text-foreground select-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:bg-primary/20"
+                    @click="handlePlaceholderClick('system', placeholder.name)">{{ placeholderToken(placeholder.name) }}</Button>
                 </GsTooltip>
                 <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
               </div>
@@ -250,8 +251,8 @@
               <div class="placeholder-tags">
                 <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
                 <GsTooltip v-for="placeholder in contextTemplatePlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
-                  <span class="placeholder-tag" @click="handlePlaceholderClick('context', placeholder.name)"
-                    v-text="'{{' + placeholder.name + '}}'"></span>
+                  <Button type="button" variant="secondary" size="xs" class="placeholder-tag h-auto shrink-0 rounded-sm border border-transparent px-1.5 py-px font-mono text-xs font-normal text-foreground select-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:bg-primary/20"
+                    @click="handlePlaceholderClick('context', placeholder.name)">{{ placeholderToken(placeholder.name) }}</Button>
                 </GsTooltip>
                 <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
               </div>
@@ -296,26 +297,27 @@
                   {{ $t('agentEditor.intentPrompts.empty') }}
                 </div>
                 <template v-else>
-                  <div class="intent-toggle-group" role="tablist"
-                    :aria-label="$t('agentEditor.intentPrompts.intentLabel')">
-                    <Button variant="outline" size="sm" :disabled="props.readOnly" v-for="template in intentPromptTemplates" :key="template.id" :class="{ 'intent-toggle-btn--active': selectedIntent === template.id }" @click="selectedIntent = template.id" class="intent-toggle-btn">
+                  <ToggleGroup type="single" variant="outline" size="sm" :spacing="2" :model-value="selectedIntent"
+                    :disabled="props.readOnly" class="intent-toggle-group" :aria-label="$t('agentEditor.intentPrompts.intentLabel')"
+                    @update:model-value="(v) => { if (v) selectedIntent = String(v) }">
+                    <ToggleGroupItem v-for="template in intentPromptTemplates" :key="template.id" :value="template.id"
+                      class="intent-toggle-btn data-[state=on]:border-primary data-[state=on]:font-medium">
                       <span class="intent-toggle-label">
                         {{ template.name || template.id }}
                         <GsTooltip v-if="isIntentCustomized(template.id)" :content="$t('agentEditor.intentPrompts.customized')" side="top">
                           <span class="intent-toggle-dot" />
                         </GsTooltip>
                       </span>
-                    </Button>
-                  </div>
+                    </ToggleGroupItem>
+                  </ToggleGroup>
                   <p v-if="currentIntentTemplateDesc" class="intent-active-desc">{{ currentIntentTemplateDesc
                   }}</p>
 
                   <div v-if="placeholderData.system_prompt.length > 0" class="placeholder-tags">
                     <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
                     <GsTooltip v-for="placeholder in placeholderData.system_prompt" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
-                      <span class="placeholder-tag"
-                        @click="handlePlaceholderClick('intent', placeholder.name)"
-                        v-text="'{{' + placeholder.name + '}}'" />
+                      <Button type="button" variant="secondary" size="xs" class="placeholder-tag h-auto shrink-0 rounded-sm border border-transparent px-1.5 py-px font-mono text-xs font-normal text-foreground select-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:bg-primary/20"
+                    @click="handlePlaceholderClick('intent', placeholder.name)">{{ placeholderToken(placeholder.name) }}</Button>
                     </GsTooltip>
                     <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                   </div>
@@ -359,9 +361,8 @@
                 <div class="placeholder-tags" v-if="rewriteSystemPlaceholders.length > 0">
                   <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
                   <GsTooltip v-for="placeholder in rewriteSystemPlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
-                    <span class="placeholder-tag"
-                      @click="handlePlaceholderClick('rewriteSystem', placeholder.name)"
-                      v-text="'{{' + placeholder.name + '}}'"></span>
+                    <Button type="button" variant="secondary" size="xs" class="placeholder-tag h-auto shrink-0 rounded-sm border border-transparent px-1.5 py-px font-mono text-xs font-normal text-foreground select-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:bg-primary/20"
+                    @click="handlePlaceholderClick('rewriteSystem', placeholder.name)">{{ placeholderToken(placeholder.name) }}</Button>
                   </GsTooltip>
                   <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                 </div>
@@ -400,9 +401,8 @@
                 <div class="placeholder-tags" v-if="rewritePlaceholders.length > 0">
                   <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
                   <GsTooltip v-for="placeholder in rewritePlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
-                    <span class="placeholder-tag"
-                      @click="handlePlaceholderClick('rewriteUser', placeholder.name)"
-                      v-text="'{{' + placeholder.name + '}}'"></span>
+                    <Button type="button" variant="secondary" size="xs" class="placeholder-tag h-auto shrink-0 rounded-sm border border-transparent px-1.5 py-px font-mono text-xs font-normal text-foreground select-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:bg-primary/20"
+                    @click="handlePlaceholderClick('rewriteUser', placeholder.name)">{{ placeholderToken(placeholder.name) }}</Button>
                   </GsTooltip>
                   <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                 </div>
@@ -474,9 +474,8 @@
                 <div class="placeholder-tags" v-if="fallbackPlaceholders.length > 0">
                   <span class="placeholder-label">{{ $t('agentEditor.placeholders.available') }}</span>
                   <GsTooltip v-for="placeholder in fallbackPlaceholders" :key="placeholder.name" :content="placeholder.description + $t('agentEditor.placeholders.clickToInsert')" side="top">
-                    <span class="placeholder-tag"
-                      @click="handlePlaceholderClick('fallback', placeholder.name)"
-                      v-text="'{{' + placeholder.name + '}}'"></span>
+                    <Button type="button" variant="secondary" size="xs" class="placeholder-tag h-auto shrink-0 rounded-sm border border-transparent px-1.5 py-px font-mono text-xs font-normal text-foreground select-none hover:border-primary/40 hover:bg-primary/10 hover:text-primary active:bg-primary/20"
+                    @click="handlePlaceholderClick('fallback', placeholder.name)">{{ placeholderToken(placeholder.name) }}</Button>
                   </GsTooltip>
                   <span class="placeholder-hint">{{ $t('agentEditor.placeholders.hint') }}</span>
                 </div>
@@ -766,10 +765,10 @@
                 :options="[{ label: $t('agentEditor.imageUpload.storageDefault'), value: '' },
                   ...imageStorageOptions.map((opt) => ({ value: opt.value, disabled: opt.disabled,
                     label: opt.disabled ? `${opt.label} · ${$t('agentEditor.imageUpload.notConfigured')}` : opt.label }))]" />
-              <a href="javascript:void(0)" class="go-settings-link"
+              <Button type="button" variant="link" size="sm" class="h-auto p-0 text-xs font-normal"
                 @click.prevent="uiStore.openSettings('storage')">
                 {{ $t('agentEditor.imageUpload.goStorageSettings') }}
-              </a>
+              </Button>
             </div>
           </div>
 
@@ -2515,6 +2514,8 @@ const isIntentCustomized = (intentId: string) => {
 };
 
 const activePromptAnchor = ref('system');
+// Libellé d'une variable insérable, « {{nom}} » (écrit ici : le gabarit ne peut pas contenir « {{ » littéral).
+const placeholderToken = (name: string) => `{{${name}}}`;
 
 const hasAnyIntentCustomized = computed(() =>
   intentPromptTemplates.value.some((item) => isIntentCustomized(item.id)),
@@ -4544,35 +4545,6 @@ const handleSave = async () => {
   margin-top: 14px;
   min-width: 0;
 
-  &__pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 5px 12px;
-    border: none;
-    border-radius: var(--app-radius-sm);
-    background: var(--td-bg-color-secondarycontainer);
-    font: inherit;
-    font-size: var(--app-text-md);
-    line-height: 1.4;
-    color: var(--td-text-color-secondary);
-    cursor: pointer;
-    transition: color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-    &:hover,
-    &:focus-visible {
-      color: var(--td-brand-color);
-      background: color-mix(in srgb, var(--td-brand-color) 8%, var(--td-bg-color-secondarycontainer));
-      outline: none;
-    }
-
-    &--active {
-      background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-      color: var(--td-brand-color);
-      font-weight: 500;
-    }
-  }
-
   &__dot {
     width: 6px;
     height: 6px;
@@ -4825,49 +4797,11 @@ const handleSave = async () => {
   flex-wrap: wrap;
   justify-content: flex-end;
 
-  &__stat {
-    font-size: var(--app-text-md);
-    color: var(--td-text-color-secondary);
-
-    &.integration-inline__link {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      padding: 0;
-      border: none;
-      background: transparent;
-      line-height: 1;
-      color: var(--td-brand-color);
-      cursor: pointer;
-
-      &:hover {
-        opacity: 0.85;
-      }
-    }
-  }
-
   &__sep {
     color: var(--td-component-stroke);
     font-size: var(--app-text-sm);
   }
 
-  &__link {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    margin-left: 4px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    font-size: var(--app-text-md);
-    line-height: 1;
-    color: var(--td-brand-color);
-    cursor: pointer;
-
-    &:hover {
-      opacity: 0.85;
-    }
-  }
 }
 
 .select-option-with-tag {
@@ -4878,16 +4812,6 @@ const handleSave = async () => {
   gap: 8px;
 }
 
-.go-settings-link {
-  font-size: var(--app-text-sm);
-  color: var(--td-brand-color);
-  margin-top: 0;
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
 
 // 名称输入框带头像预览
 .name-input-wrapper {
@@ -5437,11 +5361,6 @@ const handleSave = async () => {
 .empty-hint {
   color: var(--td-text-color-placeholder);
   font-style: italic;
-
-  .go-settings-link {
-    display: inline-block;
-    font-style: normal;
-  }
 }
 
 // textarea 与模板选择器容器
@@ -5469,20 +5388,6 @@ const handleSave = async () => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.intent-toggle-group :deep(.intent-toggle-btn--active) {
-  background-color: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-  border-color: var(--td-brand-color);
-  color: var(--td-brand-color);
-  font-weight: 500;
-
-  &:hover,
-  &:focus-visible {
-    background-color: color-mix(in srgb, var(--td-brand-color) 14%, transparent);
-    border-color: var(--td-brand-color);
-    color: var(--td-brand-color);
-  }
 }
 
 .intent-toggle-btn {
@@ -5559,31 +5464,6 @@ const handleSave = async () => {
     flex-shrink: 0;
   }
 
-  .placeholder-tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 5px;
-    border-radius: 3px;
-    font-family: var(--app-font-family-mono);
-    font-size: var(--app-text-xs);
-    color: var(--td-text-color-primary);
-    background-color: var(--td-bg-color-secondarycontainer);
-    cursor: pointer;
-    transition: all var(--app-motion-base);
-    user-select: none;
-    border: 1px solid transparent;
-    flex-shrink: 0;
-
-    &:hover {
-      color: var(--td-brand-color);
-      background-color: var(--td-brand-color-light);
-      border-color: var(--td-brand-color-focus);
-    }
-
-    &:active {
-      background-color: var(--td-brand-color-focus);
-    }
-  }
 }
 
 .placeholder-popup-wrapper {

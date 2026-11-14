@@ -25,28 +25,22 @@
                 <div class="landing-step-title">{{ $t(`integrations.cli.${step.key}Title`) }}</div>
                 <p class="landing-step-desc">{{ $t(`integrations.cli.${step.key}Desc`) }}</p>
                 <template v-if="step.key === 'install'">
-                  <div v-if="availablePlatforms.length" class="cli-platforms" role="radiogroup"
-                    :aria-label="$t('integrations.cli.platformLabel')">
-                    <Button
-                      v-for="p in availablePlatforms"
-                      :key="p"
-                      size="sm"
-                      :variant="p === platform ? 'default' : 'outline'"
-                      role="radio"
-                      :aria-checked="p === platform"
-                      @click="platform = p"
-                    >
+                  <ToggleGroup v-if="availablePlatforms.length" type="single" variant="outline" size="sm" :spacing="1.5"
+                    :model-value="platform" class="cli-platforms flex-wrap" :aria-label="$t('integrations.cli.platformLabel')"
+                    @update:model-value="(v) => { if (v) platform = v as CLIPlatform }">
+                    <ToggleGroupItem v-for="p in availablePlatforms" :key="p" :value="p"
+                      class="data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">
                       {{ $t(`integrations.cli.platforms.${p}`) }}
-                    </Button>
-                  </div>
+                    </ToggleGroupItem>
+                  </ToggleGroup>
                   <p v-else-if="downloadsLoaded" class="landing-step-desc cli-unavailable">
                     {{ $t('integrations.cli.noBinaries') }}
                   </p>
-                  <a v-if="availablePlatforms.includes(platform)" class="cli-download-link"
-                    :href="downloadUrl" download>
-                    <AppIcon name="download" :size="16" />
+                  <Button v-if="availablePlatforms.includes(platform)" as="a" variant="link" size="sm"
+                    class="mb-2 h-auto gap-1.5 p-0 text-xs font-normal" :href="downloadUrl" download>
+                    <AppIcon name="download" :size="16" class="size-4" />
                     {{ $t('integrations.cli.downloadFor', { platform: $t(`integrations.cli.platforms.${platform}`) }) }}
-                  </a>
+                  </Button>
                 </template>
                 <div class="landing-step-embed code-toolbar">
                   <pre class="code-toolbar__code">{{ step.command }}</pre>
@@ -80,6 +74,7 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useApiBaseUrlDisplay } from '@/composables/useApiBaseUrlDisplay'
@@ -153,24 +148,7 @@ const openDocs = () => {
 
 <style lang="less" scoped>
 .cli-platforms {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
   margin: 8px 0;
-}
-
-.cli-download-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-size: var(--app-text-sm);
-  color: var(--td-brand-color);
-  text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 .cli-unavailable {

@@ -16,10 +16,18 @@ test('result titles and descriptions render untrusted names as text', async () =
     }),
     methods: { onHover() {} },
   })
-  app.component('TIcon', { template: '<span />' })
+  // Composants shadcn et icônes remplacés par des stubs qui rendent leur slot : le test porte sur
+  // l'échappement du texte fourni par le serveur, pas sur le rendu des composants d'UI.
+  const passthrough = { props: ['as'], template: '<div><slot /></div>' }
+  for (const name of ['Item', 'Badge', 'Kbd']) app.component(name, passthrough)
+  for (const name of ['AppIcon', 'ResourceIcon', 'TIcon']) app.component(name, { template: '<span />' })
   const html = await renderToString(app)
   assert.ok(!html.includes('<img'))
   assert.ok(!html.includes('<svg'))
   assert.ok(html.includes('&lt;img'))
   assert.ok(html.includes('&lt;svg'))
+})
+
+test('result row never injects raw HTML', () => {
+  assert.doesNotMatch(descriptor.template!.content, /v-html/)
 })

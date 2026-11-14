@@ -1012,23 +1012,27 @@ onBeforeUnmount(() => {
               <div class="toolbar-group">
                 <template v-for="btn in group.buttons" :key="btn.key">
                   <GsTooltip :content="btn.tooltip" side="top">
-                    <button
+                    <Button
                       type="button"
-                      class="toolbar-btn"
+                      variant="ghost"
+                      size="icon-sm"
+                      class="toolbar-btn size-7 text-muted-foreground hover:text-foreground active:translate-y-px"
                       :aria-label="btn.tooltip"
                       @mousedown.prevent
                       @click="handleToolbarAction(btn.action)"
                     >
                       <AppIcon :name="btn.icon" :size="18" />
-                    </button>
+                    </Button>
                   </GsTooltip>
                 </template>
                 <DropdownMenu v-if="group.menu">
                   <DropdownMenuTrigger as-child>
-                    <button type="button" class="toolbar-menu-btn" @mousedown.prevent>
+                    <Button type="button" variant="ghost" size="sm"
+                      class="toolbar-menu-btn h-7 gap-0.5 pr-1.5 pl-2 has-[>svg]:pr-1.5 has-[>svg]:pl-2 text-xs text-muted-foreground hover:text-foreground"
+                      @mousedown.prevent>
                       <span>{{ group.menu.label }}</span>
-                      <AppIcon name="chevron-down" class="toolbar-menu-btn__caret" />
-                    </button>
+                      <AppIcon name="chevron-down" class="toolbar-menu-btn__caret size-3" />
+                    </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" class="gs-ui min-w-[132px]" @close-auto-focus.prevent>
                     <DropdownMenuItem v-for="opt in group.menu.options" :key="String(opt.value)"
@@ -1055,23 +1059,30 @@ onBeforeUnmount(() => {
                   </div>
                 </div>
               </template>
-              <button
+              <Button
                 type="button"
-                class="toolbar-shortcuts"
+                variant="ghost"
+                size="icon-sm"
+                class="toolbar-shortcuts size-[26px] cursor-help text-muted-foreground"
                 :aria-label="$t('manualEditor.shortcuts.title')"
                 @mousedown.prevent
               >
                 <AppIcon name="keyboard" />
-              </button>
+              </Button>
             </GsTooltip>
             <div class="view-switch" role="group" :aria-label="$t('manualEditor.view.groupLabel')">
               <GsTooltip v-for="option in viewOptions" :key="option.value" :content="option.tooltip" side="top">
                 <!-- aria-disabled, not disabled: a disabled button swallows hover,
                      and the tooltip is the only place that explains why split is off. -->
-                <button
+                <Button
                   type="button"
-                  class="view-switch__btn"
-                  :class="{ 'is-active': activeView === option.value, 'is-disabled': option.disabled }"
+                  variant="ghost"
+                  size="xs"
+                  class="view-switch__btn h-6 gap-1 rounded-sm px-2 has-[>svg]:px-2 text-xs text-muted-foreground"
+                  :class="{
+                    'is-active bg-background text-foreground shadow-xs hover:bg-background': activeView === option.value,
+                    'is-disabled cursor-not-allowed opacity-50 hover:bg-transparent hover:text-muted-foreground': option.disabled,
+                  }"
                   :aria-disabled="option.disabled"
                   :aria-pressed="activeView === option.value"
                   @mousedown.prevent
@@ -1079,7 +1090,7 @@ onBeforeUnmount(() => {
                 >
                   <AppIcon :name="option.icon" />
                   <span class="view-switch__label">{{ option.label }}</span>
-                </button>
+                </Button>
               </GsTooltip>
             </div>
           </div>
@@ -1330,106 +1341,13 @@ onBeforeUnmount(() => {
   border: 1px solid var(--td-component-stroke);
 }
 
-.view-switch__btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover:not(.is-disabled) {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-primary);
-  }
-
-  &.is-active {
-    background: var(--td-bg-color-container);
-    color: var(--td-text-color-primary);
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  }
-
-  &.is-disabled {
-    color: var(--td-text-color-disabled);
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-brand-color) 25%, transparent);
-  }
-}
-
-/* 快捷键速查：和视图切换同处工具栏右端，省掉一整条状态栏 */
-.toolbar-shortcuts {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-md);
-  cursor: help;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-secondary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-brand-color) 25%, transparent);
-  }
-}
-
 .toolbar-group {
   display: flex;
   align-items: center;
   gap: 2px;
 }
 
-.toolbar-menu-btn {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 28px;
-  padding: 0 6px 0 8px;
-  border: none;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-primary);
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-brand-color) 25%, transparent);
-  }
-}
-
 .toolbar-menu-btn__caret {
-  font-size: var(--app-text-sm);
   opacity: 0.7;
 }
 
@@ -1438,46 +1356,6 @@ onBeforeUnmount(() => {
   height: 18px;
   background: var(--td-component-stroke);
   margin: 0 4px;
-}
-
-.toolbar-btn {
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: var(--app-radius-sm);
-  color: var(--td-text-color-secondary);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  svg {
-    color: var(--td-text-color-secondary);
-    width: 16px;
-    height: 16px;
-  }
-}
-
-.toolbar-btn:hover {
-  background: var(--td-bg-color-container-hover);
-  color: var(--td-text-color-primary);
-
-  svg {
-    color: var(--td-text-color-primary);
-  }
-}
-
-.toolbar-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--td-brand-color) 25%, transparent);
-}
-
-.toolbar-btn:active {
-  background: var(--td-bg-color-container-active);
-  transform: translateY(0.5px);
 }
 
 .editor-body {

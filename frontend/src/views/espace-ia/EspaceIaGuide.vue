@@ -5,11 +5,11 @@
         <AppIcon :name="icon" :size="16" class="eia-guide__icon" aria-hidden="true" />
         <span>{{ title }}</span>
       </h3>
-      <button type="button" class="eia-guide__toggle" :aria-expanded="!collapsed" :aria-controls="bodyId"
-        @click="toggle">
+      <Button type="button" variant="ghost" size="sm" class="shrink-0 gap-1 px-2 text-xs text-muted-foreground"
+        :aria-expanded="!collapsed" :aria-controls="bodyId" @click="toggle">
         {{ collapsed ? t('espaceIa.guide.show') : t('espaceIa.guide.hide') }}
-        <AppIcon :name="collapsed ? 'chevron-down' : 'chevron-up'" :size="14" aria-hidden="true" />
-      </button>
+        <AppIcon :name="collapsed ? 'chevron-down' : 'chevron-up'" :size="14" class="size-3.5" aria-hidden="true" />
+      </Button>
     </div>
     <div v-show="!collapsed" :id="bodyId" class="eia-guide__body">
       <p v-if="intro" class="eia-guide__intro">{{ intro }}</p>
@@ -20,6 +20,7 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 /**
  * Encadré d'aide des pages de l'Espace IA (palette de l'application : jetons --td-* et --app-*). Replié ou
  * déplié selon le dernier choix de la personne sur ce navigateur ; sans stockage, il reste déplié.
@@ -92,24 +93,6 @@ function toggle() {
 }
 
 .eia-guide__icon { flex-shrink: 0; color: var(--td-brand-color); }
-
-.eia-guide__toggle {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  cursor: pointer;
-
-  &:hover { background: var(--td-bg-color-container-hover); color: var(--td-text-color-primary); }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; }
-}
 
 .eia-guide__body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 

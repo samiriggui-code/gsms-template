@@ -3,9 +3,9 @@
     :class="collapsed ? 'flex-col items-center' : 'items-center'">
     <DropdownMenu v-model:open="menuVisible">
       <DropdownMenuTrigger as-child>
-        <button type="button" data-guide="user-menu" :aria-label="t('sidebarFooter.accountMenu')"
-          class="flex min-w-0 items-center gap-2.5 rounded-lg text-left text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-sidebar-accent"
-          :class="collapsed ? 'size-10 justify-center p-0' : 'flex-1 px-2 py-1.5'">
+        <Button type="button" variant="ghost" data-guide="user-menu" :aria-label="t('sidebarFooter.accountMenu')"
+          class="h-auto min-w-0 gap-2.5 rounded-lg text-left font-normal text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground data-[state=open]:bg-sidebar-accent"
+          :class="collapsed ? 'size-10 justify-center p-0 has-[>svg]:p-0' : 'flex-1 justify-start px-2 py-1.5 has-[>svg]:px-2'">
           <Avatar class="size-8 shrink-0">
             <AvatarImage v-if="userAvatar" :src="userAvatar" :alt="$t('common.avatar')" />
             <AvatarFallback class="bg-primary text-sm font-medium text-primary-foreground">{{ userInitial }}</AvatarFallback>
@@ -14,13 +14,14 @@
             <span class="truncate text-sm font-medium">{{ primaryLine }}</span>
             <span class="truncate text-xs text-muted-foreground">{{ secondaryLine }}</span>
           </span>
-        </button>
+        </Button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent :side="collapsed ? 'right' : 'top'" align="start" :side-offset="8"
         class="w-[min(18rem,calc(100vw-1.5rem))] rounded-xl p-1.5">
         <div class="flex items-center gap-2.5 px-2 py-2">
-          <button type="button" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          <Button type="button" variant="ghost"
+            class="h-auto min-w-0 flex-1 justify-start gap-2.5 p-0 text-left font-normal hover:bg-transparent"
             @click="handleQuickNav('userprofile')">
             <Avatar class="size-9 shrink-0">
               <AvatarImage v-if="userAvatar" :src="userAvatar" :alt="$t('common.avatar')" />
@@ -30,7 +31,7 @@
               <span class="truncate text-sm font-medium text-foreground">{{ userName }}</span>
               <span v-if="userEmail" class="truncate text-xs text-muted-foreground">{{ userEmail }}</span>
             </span>
-          </button>
+          </Button>
           <Button variant="ghost" size="icon" class="size-8 shrink-0 text-muted-foreground"
             :aria-label="$t('newUserGuide.reopen')" :title="$t('newUserGuide.reopen')" @click="reopenGuide">
             <CircleHelp class="size-4" aria-hidden="true" />

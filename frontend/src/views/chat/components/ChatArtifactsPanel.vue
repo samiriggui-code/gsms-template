@@ -1,15 +1,15 @@
 <template>
   <div class="gs-ui chat-artifacts-panel">
     <div v-if="previewItem" class="artifact-panel-header">
-      <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.previewBack')" :aria-label="$t('agent.artifactDrawer.previewBack')" @click="closePreview" class="artifact-back"><AppIcon name="chevron-left" :size="18" />
+      <Button variant="ghost" size="icon-sm" :title="$t('agent.artifactDrawer.previewBack')" :aria-label="$t('agent.artifactDrawer.previewBack')" @click="closePreview" class="shrink-0 text-muted-foreground"><AppIcon name="chevron-left" :size="18" />
         
       </Button>
       <ArtifactFileIcon class="artifact-panel-header-icon" :file-name="previewItem.file_name" />
       <div class="artifact-panel-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
-      <Button variant="ghost" size="icon-sm" :disabled="isDownloading(previewItem)" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click="handleDownload(previewItem)" class="artifact-download"><Spinner v-if="isDownloading(previewItem)" /><AppIcon v-else name="download" :size="16" />
+      <Button variant="ghost" size="icon-sm" :disabled="isDownloading(previewItem)" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click="handleDownload(previewItem)" class="size-[30px] shrink-0 rounded-[7px] text-muted-foreground hover:bg-accent hover:text-foreground"><Spinner v-if="isDownloading(previewItem)" /><AppIcon v-else name="download" :size="16" />
         
       </Button>
-      <Button variant="ghost" size="icon-sm" :disabled="isDeleting(previewItem)" :title="$t('agent.artifactDrawer.delete')" :aria-label="$t('agent.artifactDrawer.delete')" @click="handleDelete(previewItem)" class="artifact-download artifact-delete"><Spinner v-if="isDeleting(previewItem)" /><AppIcon v-else name="delete" :size="16" />
+      <Button variant="ghost" size="icon-sm" :disabled="isDeleting(previewItem)" :title="$t('agent.artifactDrawer.delete')" :aria-label="$t('agent.artifactDrawer.delete')" @click="handleDelete(previewItem)" class="size-[30px] shrink-0 rounded-[7px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Spinner v-if="isDeleting(previewItem)" /><AppIcon v-else name="delete" :size="16" />
         
       </Button>
       <div ref="previewActions" class="artifact-preview-actions" />
@@ -38,21 +38,18 @@
     </div>
     <template v-else>
       <div class="artifact-filters">
-        <div class="artifact-scope" role="group" :aria-label="$t('chat.sandbox.artifactScope')">
-          <button
-            v-if="focusedMessageId"
-            type="button"
-            :aria-pressed="scope === 'current'"
-            @click="scope = 'current'"
-          >
+        <ToggleGroup type="single" variant="outline" size="sm" class="self-start" :model-value="scope"
+          :aria-label="$t('chat.sandbox.artifactScope')"
+          @update:model-value="(v) => { if (v) scope = v as typeof scope }">
+          <ToggleGroupItem v-if="focusedMessageId" value="current" class="gap-2 px-3">
             {{ $t('chat.sandbox.artifactsCurrent') }}
-            <span>{{ currentItems.length }}</span>
-          </button>
-          <button type="button" :aria-pressed="scope === 'all'" @click="scope = 'all'">
+            <span class="text-[13px] tabular-nums opacity-70">{{ currentItems.length }}</span>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="all" class="gap-2 px-3">
             {{ $t('chat.sandbox.artifactsAll') }}
-            <span>{{ items.length }}</span>
-          </button>
-        </div>
+            <span class="text-[13px] tabular-nums opacity-70">{{ items.length }}</span>
+          </ToggleGroupItem>
+        </ToggleGroup>
         <GsSearchInput v-model="searchQuery" class="artifact-search" :placeholder="$t('chat.sandbox.artifactsSearch')"
           :aria-label="$t('chat.sandbox.artifactsSearch')" />
       </div>
@@ -73,7 +70,8 @@
           :data-artifact-index="item.index"
           @click="openPreview(item)"
         >
-          <button type="button" class="artifact-open" :title="$t('agent.artifactDrawer.preview')">
+          <Button variant="ghost" class="h-auto min-w-0 flex-1 justify-start gap-3 rounded-sm p-0 text-left text-[length:inherit] font-normal text-inherit hover:bg-transparent dark:hover:bg-transparent"
+            :title="$t('agent.artifactDrawer.preview')">
             <ArtifactFileIcon :file-name="item.file_name" />
             <span class="artifact-body">
               <span class="artifact-name" :title="item.file_name">{{ item.file_name }}</span>
@@ -83,11 +81,11 @@
                 <span>{{ formatArtifactDateTime(item.created_at) }}</span>
               </span>
             </span>
-          </button>
-          <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click.stop="handleDownload(item)" class="artifact-download"><Spinner v-if="isDownloading(item)" /><AppIcon v-else name="download" :size="16" />
+          </Button>
+          <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('agent.artifactDrawer.download')" :aria-label="$t('agent.artifactDrawer.download')" @click.stop="handleDownload(item)" class="size-[30px] shrink-0 rounded-[7px] text-muted-foreground hover:bg-accent hover:text-foreground"><Spinner v-if="isDownloading(item)" /><AppIcon v-else name="download" :size="16" />
             
           </Button>
-          <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('agent.artifactDrawer.delete')" :aria-label="$t('agent.artifactDrawer.delete')" @click.stop="handleDelete(item)" class="artifact-download artifact-delete"><Spinner v-if="isDeleting(item)" /><AppIcon v-else name="delete" :size="16" />
+          <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('agent.artifactDrawer.delete')" :aria-label="$t('agent.artifactDrawer.delete')" @click.stop="handleDelete(item)" class="size-[30px] shrink-0 rounded-[7px] text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Spinner v-if="isDeleting(item)" /><AppIcon v-else name="delete" :size="16" />
             
           </Button>
         </li>
@@ -101,6 +99,7 @@ import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { toast } from 'vue-sonner'
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -316,7 +315,6 @@ async function handleDownload(item: SessionArtifactItem) {
 </script>
 
 <style scoped lang="less">
-@import '@/components/css/artifact-filter-tabs.less';
 
 .chat-artifacts-panel {
   flex: 1;
@@ -335,12 +333,6 @@ async function handleDownload(item: SessionArtifactItem) {
   padding: 8px 12px;
   border-bottom: 1px solid var(--td-component-stroke);
   flex-shrink: 0;
-}
-
-.artifact-back {
-  flex-shrink: 0;
-  color: var(--td-text-color-secondary);
-
 }
 
 .artifact-preview-actions {
@@ -433,24 +425,6 @@ async function handleDownload(item: SessionArtifactItem) {
   padding: 16px 12px 12px;
 }
 
-.artifact-scope {
-  .artifact-filter-tabs();
-  align-self: flex-start;
-
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-
-    span {
-      color: inherit;
-      opacity: 0.7;
-      font-size: var(--app-text-sm);
-      font-variant-numeric: tabular-nums;
-    }
-  }
-}
-
 .artifact-search {
   border-radius: 7px;
 }
@@ -458,27 +432,6 @@ async function handleDownload(item: SessionArtifactItem) {
 .artifact-body {
   flex: 1;
   min-width: 0;
-}
-
-.artifact-open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--td-text-color-secondary);
-    outline-offset: 4px;
-  }
 }
 
 .artifact-name {
@@ -505,34 +458,5 @@ async function handleDownload(item: SessionArtifactItem) {
 
 .artifact-meta-sep {
   opacity: 0.6;
-}
-
-.artifact-download {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  color: var(--td-text-color-secondary);
-  transition: background-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:not(:disabled):hover {
-    background: color-mix(in srgb, var(--td-text-color-primary) 10%, var(--td-bg-color-container));
-    color: var(--td-text-color-primary);
-  }
-
-  &:not(:disabled):active {
-    background: color-mix(in srgb, var(--td-text-color-primary) 16%, var(--td-bg-color-container));
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-text-color-secondary);
-    outline-offset: 2px;
-  }
-
-  &.artifact-delete:not(:disabled):hover {
-    background: var(--td-error-color-1);
-    color: var(--td-error-color);
-  }
-
 }
 </style>

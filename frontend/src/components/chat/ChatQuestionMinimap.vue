@@ -9,6 +9,7 @@
     @mouseleave="handleMouseLeave"
     @focusout="handleFocusOut"
   >
+    <!-- Rail natif gardé : graduations positionnées et effet « montagne » au survol, sans équivalent shadcn. -->
     <button
       class="question-minimap__rail"
       type="button"
@@ -49,7 +50,7 @@
       :style="{ top: `${peakYPx}px` }"
       @keydown.esc.stop.prevent="closePanel"
     >
-      <button type="button" class="question-minimap__preview" @click="handleQuestionClick(peakTurn.id)">
+      <Button variant="ghost" class="block h-auto w-full whitespace-normal rounded-none px-3.5 py-3 text-left font-normal" @click="handleQuestionClick(peakTurn.id)">
         <span class="question-minimap__meta">
           <AppIcon name="chat" size="13px" aria-hidden="true" />
           <span class="question-minimap__position">{{ t('chat.questionMinimapPosition', { current: peakIndex + 1, total: anchoredQuestions.length }) }}</span>
@@ -57,13 +58,14 @@
         </span>
         <span class="question-minimap__question">{{ questionText(peakTurn) }}</span>
         <span v-if="answerText(peakTurn)" class="question-minimap__answer">{{ answerText(peakTurn) }}</span>
-      </button>
+      </Button>
     </section>
   </nav>
 </template>
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { computed, onBeforeUnmount, onMounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChatQuestionMinimap } from '@/composables/useChatQuestionMinimap'
@@ -427,21 +429,6 @@ onBeforeUnmount(() => {
 
 .question-minimap__panel::-webkit-scrollbar {
   display: none;
-}
-
-.question-minimap__preview {
-  display: block;
-  width: 100%;
-  padding: 12px 14px;
-  border: 0;
-  text-align: left;
-  font-family: var(--app-font-family);
-  background: transparent;
-  cursor: pointer;
-  transition: background-color var(--app-motion-fast) ease;
-
-  &:hover { background: var(--td-bg-color-container-hover); }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: -3px; border-radius: var(--app-radius-lg); }
 }
 
 .question-minimap__meta {

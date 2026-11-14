@@ -22,7 +22,23 @@ type UIThemeConfig struct {
 	// this theme. A single workspace dresses each page of the site. In a
 	// request, nil keeps the current choice.
 	Site *UIThemeSite `json:"site,omitempty"`
+	// Brand is the workspace's own logo and icon, shown in place of the
+	// GsKnora ones. In a request, nil keeps the current images.
+	Brand *UIThemeBrand `json:"brand,omitempty"`
 }
+
+// UIThemeBrand holds images uploaded by the workspace admin, resized in the
+// browser and sent as data URLs (PNG, JPEG or WebP; SVG is refused because it
+// can carry script). An empty field means the GsKnora default.
+type UIThemeBrand struct {
+	// Logo replaces the GsKnora logo (menu, sign-in page).
+	Logo string `json:"logo,omitempty"`
+	// Icon replaces the browser tab icon and the small square logo.
+	Icon string `json:"icon,omitempty"`
+}
+
+// Empty reports whether no image is set.
+func (b *UIThemeBrand) Empty() bool { return b == nil || (b.Logo == "" && b.Icon == "") }
 
 // UIThemeSite lists the pages of the shipped site dressed with the theme.
 type UIThemeSite struct {

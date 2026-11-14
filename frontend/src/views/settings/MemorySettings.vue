@@ -1,16 +1,18 @@
 <template>
-  <div class="memory-settings">
+  <div class="gs-ui memory-settings">
     <div class="section-header">
       <div class="section-header-titlewrap">
         <h2>{{ t('memorySettings.title') }}</h2>
         <HoverCard :open-delay="150" :close-delay="100">
-          <HoverCardTrigger as-child><button
+          <HoverCardTrigger as-child><Button
             type="button"
-            class="usage-trigger-btn"
+            variant="ghost"
+            size="icon-xs"
+            class="cursor-help text-muted-foreground/70 hover:text-muted-foreground [&_svg:not([class*='size-'])]:size-4"
             :aria-label="t('memorySettings.usage.iconHint')"
           >
             <AppIcon name="help-circle" :size="16" />
-          </button></HoverCardTrigger>
+          </Button></HoverCardTrigger>
           <HoverCardContent align="start" class="gs-ui memory-usage-popup-overlay w-[380px] max-w-[calc(100vw-24px)] p-0">
             <div class="usage-popup">
               <div class="usage-popup-title">{{ t('memorySettings.usage.title') }}</div>
@@ -810,10 +812,6 @@ onMounted(async () => {
   margin-bottom: 8px;
 
   h2 { margin: 0; }
-}
-
-.usage-trigger-btn {
-  .settings-title-help();
 }
 
 .notice {

@@ -17,26 +17,22 @@
         <Menu></Menu>
         <div v-if="uiStore.platformMobile" class="platform-mobile-column">
             <header class="platform-mobile-header gs-ui">
-                <button
+                <Button
                     ref="mobileNavOpenBtn"
                     type="button"
-                    class="platform-mobile-header__menu"
+                    variant="outline"
+                    size="icon-lg"
+                    class="platform-mobile-header__menu rounded-full bg-card text-foreground transition-[background-color,transform] active:scale-[0.96]"
                     :aria-label="uiStore.sidebarCollapsed ? t('menu.expandSidebar') : t('common.close')"
                     @click="uiStore.sidebarCollapsed ? uiStore.openMobileSidebar() : uiStore.closeMobileSidebar()"
                 >
-                    <svg v-if="uiStore.sidebarCollapsed" viewBox="0 0 20 20" width="22" height="22" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <line x1="3" y1="5.5" x2="17" y2="5.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                        <line x1="3" y1="10" x2="17" y2="10" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                        <line x1="3" y1="14.5" x2="17" y2="14.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                    </svg>
-                    <svg v-else viewBox="0 0 20 20" width="20" height="20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M5 5L15 15M15 5L5 15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-                    </svg>
-                </button>
-                <button type="button" class="platform-mobile-header__brand" @click="router.push('/platform/knowledge-bases')">
+                    <MenuIcon v-if="uiStore.sidebarCollapsed" class="size-[22px]" :stroke-width="1.75" aria-hidden="true" />
+                    <XIcon v-else class="size-5" :stroke-width="1.75" aria-hidden="true" />
+                </Button>
+                <Button type="button" variant="outline" class="platform-mobile-header__brand h-10 gap-2 rounded-full bg-card pr-3.5 pl-2 text-[length:var(--app-text-md)] font-semibold text-foreground" @click="router.push('/platform/knowledge-bases')">
                     <BrandLogo class="h-7 w-7" />
                     <span>Global-IT-SS</span>
-                </button>
+                </Button>
             </header>
             <div v-if="isRouterAlive" class="platform-route-outlet">
                 <RouterView />
@@ -67,6 +63,8 @@
 </template>
 <script setup lang="ts">
 import BrandLogo from '@/components/gs/BrandLogo.vue'
+import { Button } from '@/components/ui/button'
+import { MenuIcon, XIcon } from '@lucide/vue'
 import Menu from '@/components/menu.vue'
 import { ref, onMounted, onUnmounted, nextTick, provide, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router'
@@ -94,7 +92,8 @@ const route = useRoute();
 const router = useRouter();
 const commandPaletteStore = useCommandPaletteStore();
 const uiStore = useUIStore();
-const mobileNavOpenBtn = ref<HTMLButtonElement | null>(null)
+// Composant Button : l'élément <button> est dans $el.
+const mobileNavOpenBtn = ref<{ $el?: HTMLElement } | null>(null)
 let ismask = ref(false)
 const { t } = useI18n();
 
@@ -123,7 +122,7 @@ const handleGlobalKeyDown = (e: KeyboardEvent) => {
 }
 
 const focusMobileNavOpen = () => {
-    nextTick(() => mobileNavOpenBtn.value?.focus())
+    nextTick(() => mobileNavOpenBtn.value?.$el?.focus())
 }
 
 const onMobileSidebarBackdropClick = () => {
@@ -382,45 +381,7 @@ onUnmounted(() => {
         z-index: 1200;
     }
 
-    .platform-mobile-header__menu {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        padding: 0;
-        border: 1px solid var(--border);
-        border-radius: 9999px;
-        background: var(--card);
-        color: var(--foreground);
-        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06);
-        cursor: pointer;
-        transition: background-color 150ms ease, transform 150ms ease;
-
-        &:hover {
-            background: var(--accent);
-        }
-
-        &:active {
-            transform: scale(0.96);
-        }
-    }
-
     .platform-mobile-header__brand {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        height: 40px;
-        padding: 0 14px 0 8px;
-        border: 1px solid var(--border);
-        border-radius: 9999px;
-        background: var(--card);
-        color: var(--foreground);
-        font-size: var(--app-text-md);
-        font-weight: 600;
-        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06);
-        cursor: pointer;
-
         img {
             display: block;
             width: 24px;

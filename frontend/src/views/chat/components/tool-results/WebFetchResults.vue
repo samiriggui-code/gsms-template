@@ -99,9 +99,9 @@
               <div v-else class="content-preview">
                 {{ truncate(item.raw_content) }}
               </div>
-              <button class="action-button" @click.stop="toggleRaw(index)">
+              <Button variant="outline" size="xs" class="mt-1.5 text-muted-foreground hover:border-primary hover:text-primary" @click.stop="toggleRaw(index)">
                 {{ isRawExpanded(index) ? $t('chat.collapseRaw') : $t('chat.expandRaw') }}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -113,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import { Button } from '@/components/ui/button';
 import AppIcon from '@/components/gs/AppIcon.vue';
 import { computed, ref, watch } from 'vue';
 import type { WebFetchResultsData, WebFetchResultItem } from '@/types/tool-results';
@@ -331,10 +332,6 @@ const indexKey = (index: number, item: WebFetchResultItem): string => {
   color: var(--td-text-color-placeholder);
   margin-left: 4px;
   font-weight: normal;
-}
-
-.action-button {
-  margin-top: 6px;
 }
 
 .info-section-title.error {

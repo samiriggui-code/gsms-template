@@ -42,20 +42,21 @@
           <DialogDescription>{{ $t('userProfile.page.photo.galleryDesc') }}</DialogDescription>
         </DialogHeader>
         <div class="grid max-h-[60vh] grid-cols-5 gap-3 overflow-y-auto p-1 sm:grid-cols-6">
-          <button
+          <Button type="button"
             v-for="path in LIBRARY"
             :key="path"
-            type="button"
+            variant="ghost"
             :class="cn(
-              'aspect-square overflow-hidden rounded-full border-2 border-transparent bg-muted transition hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              'aspect-square size-auto overflow-hidden rounded-full border-2 border-transparent bg-muted p-0 transition hover:scale-105 hover:bg-muted',
               path === current && 'border-primary ring-2 ring-primary/30',
             )"
             :aria-label="$t('avatarPicker.choose')"
+            :aria-pressed="path === current"
             :disabled="saving"
             @click="pick(path)"
           >
             <img :src="path" alt="" loading="lazy" class="size-full object-cover" />
-          </button>
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

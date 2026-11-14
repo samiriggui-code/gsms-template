@@ -20,18 +20,20 @@
     </div>
 
     <div v-if="expanded" class="memory-detail-content">
-      <div v-for="memory in memories" :key="memory.id" class="memory-row">
+      <div v-for="memory in memories" :key="memory.id" class="memory-row group/memory">
         <span class="memory-kind">{{ memoryKindLabel(memory.kind) }}</span>
         <span class="memory-text">{{ memory.content }}</span>
-        <button
-          type="button"
-          class="memory-forget"
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          class="ml-auto shrink-0 text-muted-foreground opacity-0 transition-opacity hover:bg-transparent hover:text-destructive focus-visible:text-destructive focus-visible:opacity-100 group-hover/memory:opacity-100 disabled:opacity-50 dark:hover:bg-transparent"
           :disabled="forgettingId === memory.id"
           :title="t('chat.memoryForget')"
+          :aria-label="t('chat.memoryForget')"
           @click.stop="emit('forget', memory)"
         >
           <AppIcon name="delete" />
-        </button>
+        </Button>
       </div>
       <p class="memory-hint">{{ t('chat.memoryHint') }}</p>
     </div>
@@ -41,6 +43,7 @@
 <script setup lang="ts">
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Button } from '@/components/ui/button'
 import { useI18n } from 'vue-i18n'
 
 type Memory = { id: string; kind: string; content: string }
@@ -173,41 +176,6 @@ const memoryKindLabel = (kind: string) => {
   flex: 1 1 auto;
   min-width: 0;
   word-break: break-word;
-}
-
-.memory-forget {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-md);
-  line-height: 1;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:focus-visible {
-    opacity: 1;
-    color: var(--td-error-color);
-  }
-
-  &:hover:not(:disabled) {
-    color: var(--td-error-color);
-  }
-
-  &:disabled {
-    cursor: default;
-    opacity: 0.5;
-  }
-}
-
-// Revealing the control on hover keeps the list readable as a list, while
-// still putting delete one click away from the memory it belongs to.
-.memory-row:hover .memory-forget {
-  opacity: 1;
 }
 
 .memory-hint {

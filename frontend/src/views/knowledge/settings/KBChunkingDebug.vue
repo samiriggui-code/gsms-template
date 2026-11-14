@@ -163,9 +163,10 @@
               class="chunk-card"
               :class="{ expanded: expandedChunks.has(c.seq) }"
             >
-              <button
+              <Button
                 type="button"
-                class="chunk-meta"
+                variant="ghost"
+                class="chunk-meta h-auto w-full justify-start gap-3 rounded-none bg-muted px-3.5 py-2.5 has-[>svg]:px-3.5 text-left text-xs font-normal text-muted-foreground hover:bg-accent"
                 :aria-expanded="expandedChunks.has(c.seq)"
                 @click="toggleChunk(c.seq)"
               >
@@ -179,7 +180,7 @@
                   {{ c.context_header }}
                 </span>
                 <ChevronDownIcon class="chunk-toggle size-4" :class="{ open: expandedChunks.has(c.seq) }" />
-              </button>
+              </Button>
               <div class="chunk-body" :class="{ collapsed: !expandedChunks.has(c.seq) }">
                 <pre class="chunk-text">{{ c.content }}</pre>
               </div>
@@ -620,30 +621,6 @@ const tierTheme = (tier: StrategyTier) => {
   &.expanded {
     border-color: var(--td-brand-color-light-active);
     box-shadow: 0 0 0 1px var(--td-brand-color-light) inset;
-  }
-}
-
-.chunk-meta {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin: 0;
-  padding: 10px 14px;
-  background: var(--td-bg-color-container-hover);
-  border: none;
-  cursor: pointer;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-secondary);
-  text-align: left;
-
-  &:hover {
-    background: var(--td-bg-color-component-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: -2px;
   }
 }
 

@@ -5,9 +5,9 @@
         <div class="section-header__titlewrap">
           <h2>{{ t('platformApiKeys.title') }}</h2>
           <GsTooltip side="bottom">
-            <button type="button" class="hint-trigger" :aria-label="t('platformApiKeys.title')">
+            <Button type="button" variant="ghost" size="icon-xs" class="cursor-help text-muted-foreground/70 hover:text-muted-foreground [&_svg:not([class*='size-'])]:size-4" :aria-label="t('platformApiKeys.title')">
               <AppIcon name="help-circle" :size="16" />
-            </button>
+            </Button>
             <template #content>
               <div class="security-hint" role="note">{{ t('platformApiKeys.securityNotice') }}</div>
             </template>
@@ -63,13 +63,15 @@
                     {{ chip.label }}
                   </span>
                   <Popover v-if="hiddenCapabilityCount(key) > 0">
-<PopoverTrigger as-child><button
+<PopoverTrigger as-child><Button
                       type="button"
+                      variant="ghost"
+                      size="xs"
                       class="api-key-capability-chip api-key-capability-chip--more"
                       :aria-label="t('platformApiKeys.viewAllCapabilities')"
                     >
                       {{ t('platformApiKeys.capabilityMore', { count: hiddenCapabilityCount(key) }) }}
-                    </button></PopoverTrigger>
+                    </Button></PopoverTrigger>
 <PopoverContent align="start" class="gs-ui w-auto p-1 platform-api-key-capability-popup-overlay">
                       <div class="api-key-capability-popup">
                         <div class="api-key-capability-popup__title">{{ t('platformApiKeys.capability') }}</div>
@@ -378,10 +380,6 @@ onMounted(reload)
   gap: 6px;
 
   h2 { margin: 0; }
-}
-
-.hint-trigger {
-  .settings-title-help();
 }
 
 .security-hint {

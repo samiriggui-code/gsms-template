@@ -6,9 +6,9 @@
           <h2>{{ $t('tenantMember.title') }}</h2>
           <HoverCard :open-delay="100" :close-delay="150">
             <HoverCardTrigger as-child>
-            <button type="button" class="permissions-trigger-btn" :aria-label="$t('tenantMember.permissions.title')">
+            <Button type="button" variant="ghost" size="icon-xs" class="cursor-help text-muted-foreground/70 hover:text-muted-foreground [&_svg:not([class*='size-'])]:size-4" :aria-label="$t('tenantMember.permissions.title')">
               <AppIcon name="help-circle" :size="16" />
-            </button>
+            </Button>
             </HoverCardTrigger>
             <HoverCardContent side="bottom" align="start"
               class="gs-ui wk-popover permissions-popup-overlay overflow-hidden p-0" :style="permissionsPopupInnerStyle">
@@ -121,8 +121,8 @@
                     {{ $t('tenantInvitation.shareLink.resultBody') }}
                   </p>
                   <div class="share-link-row">
-                    <input class="share-link-row__input"
-                      :value="absoluteInviteURL(shareLinkResult.invite_url || '')"
+                    <Input class="h-8 flex-auto bg-background font-mono text-xs"
+                      :model-value="absoluteInviteURL(shareLinkResult.invite_url || '')"
                       readonly @click="($event.target as HTMLInputElement).select()" />
                     <Button variant="outline" size="sm" @click="copyText(absoluteInviteURL(shareLinkResult.invite_url || ''))" class="border-primary text-primary hover:text-primary"><AppIcon name="copy" />
                       
@@ -405,11 +405,11 @@
                   <template v-for="row in auditEntries" :key="row.id">
                   <TableRow class="audit-row" @click="toggleAuditRow(row.id)">
                     <TableCell class="audit-expand-cell">
-                      <button type="button" class="audit-expand-btn" :aria-expanded="auditExpandedRowKeys.includes(row.id)"
+                      <Button type="button" variant="ghost" size="icon-xs" class="text-muted-foreground" :aria-expanded="auditExpandedRowKeys.includes(row.id)"
                         :aria-label="formatAuditAction(row.action)" @click.stop="toggleAuditRow(row.id)">
                         <ChevronRightIcon class="size-4 transition-transform"
                           :class="{ 'rotate-90': auditExpandedRowKeys.includes(row.id) }" />
-                      </button>
+                      </Button>
                     </TableCell>
                     <TableCell>
                         <div class="audit-time">
@@ -1712,7 +1712,6 @@ watch(
   background-color: transparent;
 }
 
-.permissions-trigger-btn { .settings-title-help(); }
 
 .members-list-wrap {
   display: flex;
@@ -1907,19 +1906,6 @@ watch(
     padding-right: 0;
   }
 
-  .audit-expand-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2px;
-    border: 0;
-    border-radius: var(--app-radius-sm);
-    background: transparent;
-    color: var(--td-text-color-secondary);
-    cursor: pointer;
-
-    &:focus-visible { outline: 2px solid var(--td-brand-color); }
-  }
 }
 
 .permissions-compact {
@@ -2133,22 +2119,6 @@ watch(
   margin-top: 8px;
 }
 
-.share-link-row__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 7px 10px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-page);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-primary);
-  outline: none;
-}
-
-.share-link-row__input:focus {
-  border-color: var(--td-brand-color);
-}
 
 /* Inline tag for share-link rows in the pending invitations list,
  * so they read as "this row is a share link" instead of looking like

@@ -5,10 +5,7 @@ import { createI18n } from 'vue-i18n'
 
 import type { ImageAttrSchema, ImageAttrSpec } from '@/api/knowledge-base'
 import enUS from '../i18n/locales/en-US.ts'
-import jaJP from '../i18n/locales/ja-JP.ts'
-import koKR from '../i18n/locales/ko-KR.ts'
-import ruRU from '../i18n/locales/ru-RU.ts'
-import zhCN from '../i18n/locales/zh-CN.ts'
+import frFR from '../i18n/locales/fr-FR.ts'
 import { imageAttrConditionDisplay, imageAttrDisplay, imageAttrKeyBase } from './imageAttrDisplay.ts'
 
 const SPEC: ImageAttrSpec = {
@@ -68,20 +65,20 @@ test('falls back to the registry wording when nothing is translated', () => {
 
 test('prefers the translation overlay, keyed by attribute name', () => {
   // Keys escape the dots in the attribute name (see imageAttrKeyBase).
-  const zh: Record<string, string> = {
-    'imageAttr.contain_text.label': '图中文字量',
-    'imageAttr.contain_text.values.block.label': '成段正文',
-    'imageAttr.contain_text.values.block.description': '成段正文 —— 截图、表格或文档页面',
+  const fr: Record<string, string> = {
+    'imageAttr.contain_text.label': 'Texte dans l\'image',
+    'imageAttr.contain_text.values.block.label': 'Bloc de texte',
+    'imageAttr.contain_text.values.block.description': 'Bloc de texte — capture, tableau ou page de document',
   }
-  const display = imageAttrDisplay(SPEC, (key) => zh[key] ?? key, (key) => key in zh)
+  const display = imageAttrDisplay(SPEC, (key) => fr[key] ?? key, (key) => key in fr)
 
-  assert.equal(display.label, '图中文字量')
+  assert.equal(display.label, 'Texte dans l\'image')
   // Untranslated pieces keep the registry wording instead of exposing the key.
   assert.equal(display.description, 'How much body text the picture carries.')
   assert.equal(display.values[0].label, 'no text at all')
-  assert.equal(display.values[2].label, '成段正文')
+  assert.equal(display.values[2].label, 'Bloc de texte')
   // The same split applies to a value's longer text.
-  assert.equal(display.values[2].description, '成段正文 —— 截图、表格或文档页面')
+  assert.equal(display.values[2].description, 'Bloc de texte — capture, tableau ou page de document')
   assert.equal(display.values[0].description, 'the image carries no text at all')
 })
 
@@ -117,18 +114,18 @@ test('a presence attribute without an explicit value list offers true/false', ()
 })
 
 test('renders a policy condition in words next to its raw pair', () => {
-  const zh: Record<string, string> = {
-    'imageAttr.contain_text.label': '图中文字量',
-    'imageAttr.contain_text.values.block.label': '成段正文',
+  const fr: Record<string, string> = {
+    'imageAttr.contain_text.label': 'Texte dans l\'image',
+    'imageAttr.contain_text.values.block.label': 'Bloc de texte',
   }
   const condition = imageAttrConditionDisplay(
     { prop: 'contain.text', is: 'block' },
     SCHEMA,
-    (key) => zh[key] ?? key,
-    (key) => key in zh,
+    (key) => fr[key] ?? key,
+    (key) => key in fr,
   )
 
-  assert.equal(condition.label, '图中文字量 = 成段正文')
+  assert.equal(condition.label, 'Texte dans l\'image = Bloc de texte')
   assert.equal(condition.raw, 'contain.text = block')
 })
 
@@ -164,11 +161,8 @@ test('an unknown attribute or value degrades to its raw form', () => {
 // Each bundle is wired with a literal locale key, the same shape the app's own
 // createI18n call uses, so the messages argument keeps a checkable type.
 const MESSAGES_BY_LOCALE = {
-  'zh-CN': { 'zh-CN': zhCN },
+  'fr-FR': { 'fr-FR': frFR },
   'en-US': { 'en-US': enUS },
-  'ja-JP': { 'ja-JP': jaJP },
-  'ko-KR': { 'ko-KR': koKR },
-  'ru-RU': { 'ru-RU': ruRU },
 }
 
 type TestLocale = keyof typeof MESSAGES_BY_LOCALE
@@ -231,25 +225,33 @@ test('every shipped locale translates every OCR condition key', () => {
 })
 
 test('the panel actually renders the translated text, not the registry fallback', () => {
-  const { t, te } = translator('zh-CN')
+  const { t, te } = translator('fr-FR')
 
   for (const spec of SCHEMA.attributes) {
+    const base = imageAttrKeyBase(spec.name)
     const display = imageAttrDisplay(spec, t, te)
 
-    assert.match(display.label, /[\u4e00-\u9fa5]/, `${spec.name}: label is not Chinese`)
-    assert.match(display.description, /[\u4e00-\u9fa5]/, `${spec.name}: description is not Chinese`)
+    assert.equal(display.label, t(`${base}.label`), `${spec.name}: label is not the French text`)
+    assert.notEqual(display.label, spec.label, `${spec.name}: label is the registry fallback`)
+    assert.equal(display.description, t(`${base}.description`), `${spec.name}: description is not the French text`)
+    assert.notEqual(display.description, spec.description, `${spec.name}: description is the registry fallback`)
     for (const value of display.values) {
-      assert.match(
+      const registryValue = spec.values?.find((item) => item.value === value.value)
+      assert.equal(
         value.label,
-        /[\u4e00-\u9fa5]/,
-        `${spec.name}.${value.value}: value is not Chinese`,
+        t(`${base}.values.${value.value}.label`),
+        `${spec.name}.${value.value}: value is not the French text`,
       )
+      if (registryValue) {
+        assert.notEqual(value.label, registryValue.label, `${spec.name}.${value.value}: value is the registry fallback`)
+      }
     }
   }
 
   for (const cond of SCHEMA.default_actions.ocr.on) {
+    const base = imageAttrKeyBase(cond.prop)
     const display = imageAttrConditionDisplay(cond, SCHEMA, t, te)
-    assert.match(display.label, /[\u4e00-\u9fa5]/, `${cond.prop}=${cond.is}: condition is not Chinese`)
+    assert.ok(display.label.includes(t(`${base}.label`)), `${cond.prop}=${cond.is}: condition is not French`)
     // The raw pair stays alongside, so the panel still lines up with the trace.
     assert.equal(display.raw, `${cond.prop} = ${cond.is}`)
   }

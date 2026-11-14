@@ -8,12 +8,12 @@
         <span v-if="secondsLeft >= 0" class="action-timer" :class="timerClass">{{ formatCountdown(secondsLeft) }}</span>
       </div>
       <div class="prompt-footer-actions">
-        <button type="button" class="prompt-btn" :disabled="canceling || authorizing" @click="skip">
+        <Button variant="ghost" size="sm" class="h-7 font-normal text-muted-foreground" :disabled="canceling || authorizing" @click="skip">
           {{ $t('agentStream.mcpOAuth.skip') }}
-        </button>
-        <button type="button" class="prompt-btn is-primary" :disabled="authorizing || canceling" @click="authorize">
-          {{ $t('agentStream.mcpOAuth.authorize') }}<span class="prompt-btn-key" aria-hidden="true">↵</span>
-        </button>
+        </Button>
+        <Button size="sm" class="h-7 gap-0 font-normal" :disabled="authorizing || canceling" @click="authorize">
+          {{ $t('agentStream.mcpOAuth.authorize') }}<span class="ml-1.5 text-xs opacity-75" aria-hidden="true">↵</span>
+        </Button>
       </div>
     </div>
   </div>
@@ -30,9 +30,9 @@
         <template v-if="awaitingInDock">
           <span class="status-label">{{ $t('agentStream.promptDock.waiting') }}</span>
           <span class="inline-dot">·</span>
-          <button type="button" class="inline-action is-primary" @click.stop="dock?.focus(pendingId)">
+          <Button variant="link" class="h-auto p-0 text-[13px] font-normal" @click.stop="dock?.focus(pendingId)">
             {{ $t('agentStream.promptDock.handle') }}
-          </button>
+          </Button>
         </template>
         <span v-else class="status-label">{{ statusLine }}</span>
       </div>
@@ -42,6 +42,7 @@
 
 <script setup lang="ts">
 import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
 import ChatTimelineIcon from '@/components/ChatTimelineIcon.vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'

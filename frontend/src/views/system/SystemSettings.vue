@@ -36,9 +36,9 @@
       <div class="section-description">
         <p>{{ activeSectionDescription }}</p>
         <GsTooltip side="bottom">
-          <button type="button" class="hint-trigger" :aria-label="t('system.globalSettings.priorityHint.disclosure')">
+          <Button type="button" variant="ghost" size="icon-xs" class="size-5 cursor-help text-muted-foreground hover:bg-transparent hover:text-primary focus-visible:text-primary [&_svg:not([class*='size-'])]:size-4" :aria-label="t('system.globalSettings.priorityHint.disclosure')">
             <AppIcon name="info-circle" :size="16" />
-          </button>
+          </Button>
           <template #content>
             <div class="hint-popover max-w-[420px]">
               <p class="hint-popover__scope">{{ t('system.globalSettings.description') }}</p>
@@ -69,14 +69,15 @@
     <template v-else>
       <div class="settings-tabbar">
         <div class="settings-tabs" role="tablist" :aria-label="t('system.globalSettings.title')">
-          <button v-for="tab in sectionTabs" :id="`system-settings-tab-${tab.key}`" :key="tab.key"
-            type="button" role="tab" class="settings-tab" :data-section="tab.key"
+          <Button v-for="tab in sectionTabs" :id="`system-settings-tab-${tab.key}`" :key="tab.key"
+            type="button" variant="ghost" role="tab" :data-section="tab.key"
+            class="relative h-11 shrink-0 gap-1.5 rounded-none px-0.5 text-base font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:rounded-sm aria-selected:text-foreground aria-selected:[&>svg]:text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-primary dark:hover:bg-transparent"
             :aria-selected="activeSettingsSection === tab.key" :tabindex="activeSettingsSection === tab.key ? 0 : -1"
             :aria-controls="tab.key === 'users' ? 'system-settings-users' : 'system-settings-values'"
             @click="showPanel(tab.key)" @keydown="onTabKeydown($event, tab.key)">
             <AppIcon :name="tab.icon" :size="16" />
             <span>{{ tab.label }}</span>
-          </button>
+          </Button>
         </div>
         <div id="system-users-toolbar" class="settings-toolbar" v-show="activeSettingsSection === 'users'" />
       </div>
@@ -923,24 +924,6 @@ onUnmounted(() => {
   margin-left: 8px;
 }
 
-.hint-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: help;
-  line-height: 1;
-
-  &:hover,
-  &:focus-visible {
-    color: var(--td-brand-color);
-  }
-}
-
 .hint-popover {
   display: flex;
   flex-direction: column;
@@ -993,46 +976,6 @@ onUnmounted(() => {
 }
 
 .settings-toolbar { flex-shrink: 0; }
-
-.settings-tab {
-  position: relative;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease;
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
-    border-radius: var(--app-radius-pill);
-    background: transparent;
-  }
-  &:hover { color: var(--td-text-color-primary); }
-  &[aria-selected='true'] {
-    color: var(--td-text-color-primary);
-    > svg { color: var(--td-brand-color); }
-    &::after { background: var(--td-brand-color); }
-  }
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: -2px;
-    border-radius: var(--app-radius-sm);
-  }
-}
 
 .settings-section-panel { min-width: 0; }
 

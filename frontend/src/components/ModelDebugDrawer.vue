@@ -25,21 +25,24 @@
       <section class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('modelSettings.debug.groupModel') }}</h4>
         <div v-if="availableModelTypes.length > 1" class="form-item">
-          <div class="model-type-options" role="radiogroup" :aria-label="$t('modelSettings.debug.modelType')">
-            <button
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            :spacing="2"
+            class="flex-wrap"
+            :model-value="selectedModelType"
+            :aria-label="$t('modelSettings.debug.modelType')"
+            @update:model-value="(v) => { if (v) selectModelType(v as DebugModelType) }"
+          >
+            <ToggleGroupItem
               v-for="option in availableModelTypes"
               :key="option.value"
-              type="button"
-              class="model-type-option"
-              :class="{ 'is-active': selectedModelType === option.value }"
-              role="radio"
-              :aria-checked="selectedModelType === option.value"
-              @click="selectModelType(option.value)"
+              :value="option.value"
             >
-              <AppIcon :name="option.icon" class="model-type-option__icon" />
-              <span class="model-type-option__label">{{ option.label }}</span>
-            </button>
-          </div>
+              <AppIcon :name="option.icon" class="shrink-0 text-base" />
+              <span class="whitespace-nowrap">{{ option.label }}</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
         </div>
         <div class="form-item">
           <label class="form-label">{{ $t('modelSettings.debug.model') }}</label>
@@ -179,17 +182,20 @@
           <div v-if="history.length > 1" class="form-item">
             <label class="form-label">{{ $t('modelSettings.debug.history') }}</label>
             <div class="history-list">
-              <button
+              <Button
                 v-for="run in history"
                 :key="run.id"
                 type="button"
-                class="history-item"
-                :class="{ 'history-item--active': result === run.result }"
+                variant="outline"
+                size="sm"
+                class="h-auto gap-2 px-2.5 py-1 text-xs font-normal shadow-none hover:border-primary hover:bg-primary/5"
+                :class="{ 'border-primary bg-primary/5': result === run.result }"
+                :aria-pressed="result === run.result"
                 @click="result = run.result"
               >
-                <span class="history-item__label">{{ run.label }}</span>
-                <span class="history-item__meta">{{ run.result.elapsed_ms }} ms</span>
-              </button>
+                <span class="font-medium text-foreground">{{ run.label }}</span>
+                <span class="text-muted-foreground">{{ run.result.elapsed_ms }} ms</span>
+              </Button>
             </div>
           </div>
 
@@ -623,54 +629,6 @@ onBeforeUnmount(() => {
   }
 }
 
-.model-type-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.model-type-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  min-height: 32px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-md);
-  line-height: 1.4;
-  cursor: pointer;
-  transition: border-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-  &__icon {
-    font-size: var(--app-text-lg);
-    flex-shrink: 0;
-  }
-
-  &__label {
-    white-space: nowrap;
-  }
-
-  &:hover:not(.is-active) {
-    border-color: var(--td-brand-color-3);
-    color: var(--td-text-color-primary);
-  }
-
-  &.is-active {
-    border-color: var(--td-brand-color);
-    background: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-    color: var(--td-brand-color);
-    font-weight: 500;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 2px;
-  }
-}
-
 .model-option {
   display: flex;
   align-items: center;
@@ -732,35 +690,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-
-.history-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 10px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
-  cursor: pointer;
-  font: inherit;
-  font-size: var(--app-text-sm);
-
-  &__label {
-    color: var(--td-text-color-primary);
-    font-weight: 500;
-  }
-
-  &__meta {
-    color: var(--td-text-color-placeholder);
-  }
-
-  &:hover,
-  &--active {
-    border-color: var(--td-brand-color);
-    background: color-mix(in srgb, var(--td-brand-color) 6%, var(--td-bg-color-container));
-  }
 }
 
 .result-banner {

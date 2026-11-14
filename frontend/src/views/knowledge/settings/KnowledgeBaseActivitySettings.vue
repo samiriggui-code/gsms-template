@@ -3,9 +3,11 @@
     <div class="section-header">
       <div class="kb-activity-title-row">
         <h3 class="section-title">{{ t('knowledgeEditor.activity.title') }}</h3>
-        <button
+        <Button
           type="button"
-          class="suggested-questions-refresh"
+          variant="ghost"
+          size="icon-sm"
+          class="text-muted-foreground hover:text-foreground"
           :disabled="loading"
           :title="t('knowledgeEditor.activity.refresh')"
           :aria-label="t('knowledgeEditor.activity.refresh')"
@@ -13,9 +15,9 @@
         >
           <AppIcon
             :name="loading ? 'loading' : 'refresh'"
-            :class="{ 'sq-refresh-spin': loading }"
+            :class="{ 'animate-spin': loading }"
           />
-        </button>
+        </Button>
         <AssistantActionButton v-if="entries.length" icon-only
           :label="t('assistant.actions.summarizeActivity', { count: entries.length })"
           :query="activityAssistantQuery" :disabled="loading" />
@@ -23,9 +25,9 @@
       <p class="section-desc">{{ t('knowledgeEditor.activity.description') }}</p>
       <div v-if="hasActiveFilters" class="kb-activity-filter-bar">
         <span>{{ filterSummaryText }}</span>
-        <button type="button" class="kb-activity-clear-filters" @click="clearFilters">
+        <Button type="button" variant="link" class="h-auto p-0 text-[13px] leading-5" @click="clearFilters">
           {{ t('knowledgeEditor.activity.clearFilters') }}
-        </button>
+        </Button>
       </div>
     </div>
 
@@ -49,41 +51,36 @@
                   <TableHead class="w-[132px]">
                     <div class="kb-activity-col-header">
                       <span>{{ t('knowledgeEditor.activity.columns.action') }}</span>
-                  <Popover v-model:open="actionFilterOpen">
-                    <PopoverTrigger as-child>
-                      <button
+                  <DropdownMenu v-model:open="actionFilterOpen">
+                    <DropdownMenuTrigger as-child>
+                      <Button
                         type="button"
-                        class="kb-activity-filter-trigger"
-                        :class="{ active: Boolean(action) }"
+                        variant="ghost"
+                        size="icon-xs"
+                        class="size-[22px] rounded-sm text-muted-foreground"
+                        :class="{ 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary': Boolean(action) }"
                         :aria-label="t('knowledgeEditor.activity.columns.action')"
                         @click.stop
                       >
                         <AppIcon name="filter" size="14" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent align="start" class="w-auto p-0">
-                      <div class="kb-activity-filter-menu">
-                        <div class="kb-activity-filter-options">
-                          <button
-                            v-for="item in actionFilterList"
-                            :key="item.value || '__all__'"
-                            type="button"
-                            class="kb-activity-filter-option"
-                            :class="{ active: (action ?? '') === item.value }"
-                            @click="selectActionFilter(item.value)"
-                          >
-                            <span class="kb-activity-filter-option-label">{{ item.label }}</span>
-                            <AppIcon
-                              v-if="(action ?? '') === item.value"
-                              name="check"
-                              class="kb-activity-filter-option-check"
-                              size="14"
-                            />
-                          </button>
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" class="max-h-[min(360px,60vh)] max-w-[280px] min-w-40 overflow-y-auto">
+                      <DropdownMenuRadioGroup
+                        :model-value="(action ?? '') || '__all__'"
+                        @update:model-value="(value) => selectActionFilter(value === '__all__' ? '' : String(value ?? ''))"
+                      >
+                        <DropdownMenuRadioItem
+                          v-for="item in actionFilterList"
+                          :key="item.value || '__all__'"
+                          :value="item.value || '__all__'"
+                          :class="{ 'text-primary': (action ?? '') === item.value }"
+                        >
+                          <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+                        </DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                     </div>
                   </TableHead>
                   <TableHead class="min-w-[180px]">{{ t('knowledgeEditor.activity.columns.target') }}</TableHead>
@@ -91,41 +88,36 @@
                   <TableHead class="w-[108px] text-center">
                     <div class="kb-activity-col-header kb-activity-col-header--center">
                       <span>{{ t('knowledgeEditor.activity.columns.outcome') }}</span>
-                  <Popover v-model:open="outcomeFilterOpen">
-                    <PopoverTrigger as-child>
-                      <button
+                  <DropdownMenu v-model:open="outcomeFilterOpen">
+                    <DropdownMenuTrigger as-child>
+                      <Button
                         type="button"
-                        class="kb-activity-filter-trigger"
-                        :class="{ active: Boolean(outcome) }"
+                        variant="ghost"
+                        size="icon-xs"
+                        class="size-[22px] rounded-sm text-muted-foreground"
+                        :class="{ 'bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary': Boolean(outcome) }"
                         :aria-label="t('knowledgeEditor.activity.columns.outcome')"
                         @click.stop
                       >
                         <AppIcon name="filter" size="14" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent align="end" class="w-auto p-0">
-                      <div class="kb-activity-filter-menu">
-                        <div class="kb-activity-filter-options">
-                          <button
-                            v-for="item in outcomeFilterList"
-                            :key="item.value || '__all__'"
-                            type="button"
-                            class="kb-activity-filter-option"
-                            :class="{ active: (outcome ?? '') === item.value }"
-                            @click="selectOutcomeFilter(item.value)"
-                          >
-                            <span class="kb-activity-filter-option-label">{{ item.label }}</span>
-                            <AppIcon
-                              v-if="(outcome ?? '') === item.value"
-                              name="check"
-                              class="kb-activity-filter-option-check"
-                              size="14"
-                            />
-                          </button>
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" class="max-h-[min(360px,60vh)] max-w-[280px] min-w-40 overflow-y-auto">
+                      <DropdownMenuRadioGroup
+                        :model-value="(outcome ?? '') || '__all__'"
+                        @update:model-value="(value) => selectOutcomeFilter(value === '__all__' ? '' : String(value ?? ''))"
+                      >
+                        <DropdownMenuRadioItem
+                          v-for="item in outcomeFilterList"
+                          :key="item.value || '__all__'"
+                          :value="item.value || '__all__'"
+                          :class="{ 'text-primary': (outcome ?? '') === item.value }"
+                        >
+                          <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
+                        </DropdownMenuRadioItem>
+                      </DropdownMenuRadioGroup>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                     </div>
                   </TableHead>
                 </TableRow>
@@ -269,7 +261,13 @@ import AppIcon from '@/components/gs/AppIcon.vue'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { tagVariant } from '@/lib/tagVariant'
@@ -842,20 +840,6 @@ onUnmounted(() => detachInfiniteScroll())
   padding: 24px 0;
 }
 
-.kb-activity-clear-filters {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--td-brand-color);
-  font-size: var(--app-text-md);
-  line-height: 20px;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
 .kb-activity-col-header {
   display: inline-flex;
   align-items: center;
@@ -866,91 +850,6 @@ onUnmounted(() => detachInfiniteScroll())
     justify-content: center;
     width: 100%;
   }
-}
-
-.kb-activity-filter-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-    color: var(--td-text-color-secondary);
-  }
-
-  &.active {
-    color: var(--td-brand-color);
-    background: var(--app-selection-bg);
-  }
-}
-
-.kb-activity-filter-menu {
-  min-width: 160px;
-  max-width: 280px;
-  max-height: min(360px, 60vh);
-  display: flex;
-  flex-direction: column;
-  padding: 6px;
-  overflow: hidden;
-}
-
-.kb-activity-filter-options {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  scrollbar-width: thin;
-}
-
-.kb-activity-filter-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-base);
-  font-weight: 400;
-  line-height: 20px;
-  cursor: pointer;
-  text-align: left;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.active {
-    background: var(--app-selection-bg);
-    color: var(--td-brand-color);
-  }
-}
-
-.kb-activity-filter-option-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kb-activity-filter-option-check {
-  flex: 0 0 auto;
-  color: var(--td-brand-color);
 }
 
 .kb-activity-branch {

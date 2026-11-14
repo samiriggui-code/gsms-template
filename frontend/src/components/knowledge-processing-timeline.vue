@@ -4,6 +4,7 @@ import GsConfirm from '@/components/gs/GsConfirm.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { tagVariant } from '@/lib/tagVariant'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
@@ -1556,7 +1557,7 @@ const processConfigLines = computed<string[]>(() => {
 </script>
 
 <template>
-  <div class="kp-timeline" :class="{ 'kp-compact': compact }">
+  <div class="kp-timeline gs-ui" :class="{ 'kp-compact': compact }">
     <!-- =========================================================
          COMPACT MODE — used by the card hover popover. Untouched.
          ========================================================= -->
@@ -1603,11 +1604,11 @@ const processConfigLines = computed<string[]>(() => {
               <!-- Au clic (et au toucher sur téléphone) plutôt qu'au survol. -->
               <Popover>
                 <PopoverTrigger as-child>
-                  <button type="button" class="kp-icon-btn"
+                  <Button type="button" variant="ghost" size="icon-sm" class="kp-icon-btn size-7 text-muted-foreground"
                     :title="t('knowledgeStages.processConfig.title')"
                     :aria-label="t('knowledgeStages.processConfig.title')">
                     <AppIcon name="info-circle" :size="16" />
-                  </button>
+                  </Button>
                 </PopoverTrigger>
                 <PopoverContent align="end" class="gs-ui w-auto max-w-[340px]">
                   <div class="kp-proccfg-pop">
@@ -1616,7 +1617,7 @@ const processConfigLines = computed<string[]>(() => {
                   </div>
                 </PopoverContent>
               </Popover>
-              <button type="button" class="kp-icon-btn" :class="{
+              <Button type="button" variant="ghost" size="icon-sm" class="kp-icon-btn size-7 text-muted-foreground" :class="{
                 'kp-icon-btn-spin': refreshing,
                 'kp-icon-btn-autoflow': isLive && !refreshing,
               }" :disabled="loading || refreshing"
@@ -1624,23 +1625,23 @@ const processConfigLines = computed<string[]>(() => {
                 :aria-label="isLive ? t('knowledgeStages.autoRefreshOn') : t('knowledgeStages.refresh')"
                 @click="onManualRefresh">
                 <AppIcon name="refresh" :size="16" />
-              </button>
+              </Button>
               <GsConfirm v-if="canCancelParse" :content="t('knowledgeBase.cancelParseConfirmBody', { title: props.docTitle || props.knowledgeId })" @confirm="onCancelParseConfirm" :confirm-text="t('knowledgeBase.cancelParse')" destructive>
-                <button type="button" class="kp-icon-btn kp-icon-btn-danger"
+                <Button type="button" variant="ghost" size="icon-sm" class="kp-icon-btn kp-icon-btn-danger size-7 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   :class="{ 'kp-icon-btn-spin': cancelling }" :disabled="cancelling"
                   :title="t('knowledgeBase.cancelParse')" :aria-label="t('knowledgeBase.cancelParse')"
                   @click.stop>
                   <AppIcon :name="cancelling ? 'loading' : 'close-circle'" :size="15" />
-                </button>
+                </Button>
               </GsConfirm>
               <Button variant="outline" size="sm" v-if="showToolbarRetry" @click="onRetry" class="text-destructive hover:text-destructive">
                 <AppIcon name="refresh" :size="14" />
                 <span style="margin-left: 4px">{{ t('knowledgeStages.retry') }}</span>
               </Button>
-              <button v-if="showClose" type="button" class="kp-icon-btn" :aria-label="t('knowledgeStages.close')"
+              <Button v-if="showClose" type="button" variant="ghost" size="icon-sm" class="kp-icon-btn size-7 text-muted-foreground" :aria-label="t('knowledgeStages.close')"
                 :title="t('knowledgeStages.close')" @click="emit('close')">
                 <AppIcon name="close" :size="16" />
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -1653,12 +1654,14 @@ const processConfigLines = computed<string[]>(() => {
           </div>
 
           <div v-if="attemptTabs.length > 0" class="kp-attempts">
-            <button v-for="tab in attemptTabs" :key="tab.n" type="button" class="kp-attempt"
-              :class="{ 'kp-attempt-active': tab.active }" @click="onAttemptChange(tab.n)">
+            <Button v-for="tab in attemptTabs" :key="tab.n" type="button" :variant="tab.active ? 'default' : 'outline'" size="xs"
+              class="kp-attempt h-auto gap-1 px-2.5 py-1 text-xs font-normal shadow-none"
+              :class="{ 'kp-attempt-active': tab.active, 'bg-card text-muted-foreground': !tab.active }"
+              :aria-pressed="tab.active" @click="onAttemptChange(tab.n)">
               <span class="kp-attempt-num kp-mono">#{{ tab.n }}</span>
               <span class="kp-attempt-glyph" :class="attemptGlyph(tab.status).cls">{{ attemptGlyph(tab.status).ch
                 }}</span>
-            </button>
+            </Button>
           </div>
 
           <div v-if="shownStall(data?.stall_state, stalledMin) === 'queued'" class="kp-stall kp-stall-queued"
@@ -1680,10 +1683,12 @@ const processConfigLines = computed<string[]>(() => {
               </div>
             </div>
             <GsConfirm v-if="canCancelParse" :content="t('knowledgeBase.cancelParseConfirmBody', { title: props.docTitle || props.knowledgeId })" @confirm="onCancelParseConfirm" :confirm-text="t('knowledgeBase.cancelParse')" destructive>
-              <button type="button" class="kp-stall-btn" :disabled="cancelling" @click.stop>
-                <AppIcon :name="cancelling ? 'loading' : 'close-circle'" :size="14" />
+              <Button type="button" variant="outline" size="sm"
+                class="kp-stall-btn h-7 shrink-0 gap-1 border-warning px-3 text-xs font-normal text-warning hover:bg-warning hover:text-white"
+                :disabled="cancelling" @click.stop>
+                <AppIcon :name="cancelling ? 'loading' : 'close-circle'" :size="14" class="size-3.5" />
                 <span>{{ t('knowledgeBase.cancelParse') }}</span>
-              </button>
+              </Button>
             </GsConfirm>
           </div>
 
@@ -1692,10 +1697,12 @@ const processConfigLines = computed<string[]>(() => {
               <span class="kp-err-glyph" aria-hidden="true">!</span>
               <span class="kp-err-where">{{ errorHeadline }}</span>
               <span v-if="data.last_error.error_code" class="kp-err-code kp-mono">{{ data.last_error.error_code }}</span>
-              <button type="button" class="kp-err-copy" :title="t('knowledgeStages.copyError')"
+              <Button type="button" variant="ghost" size="icon-xs"
+                class="kp-err-copy size-[22px] shrink-0 text-destructive opacity-70 hover:bg-destructive/10 hover:text-destructive hover:opacity-100"
+                :title="t('knowledgeStages.copyError')"
                 :aria-label="t('knowledgeStages.copyError')" @click="copyValue(data.last_error)">
                 <AppIcon name="copy" :size="14" />
-              </button>
+              </Button>
             </div>
             <div v-if="data.last_error.error_message" class="kp-err-message">{{ data.last_error.error_message }}</div>
             <div v-if="localizedErrorSuggestion(data.last_error.error_code)" class="kp-err-hint">
@@ -1705,10 +1712,12 @@ const processConfigLines = computed<string[]>(() => {
               <AssistantActionButton :label="t('assistant.actions.diagnose')"
                 :query="t('assistant.prompts.documentFailure', { title: docTitle || knowledgeId, id: knowledgeId })"
                 :selection="{ field: errorHeadline, text: [data.last_error.error_code, data.last_error.error_message].filter(Boolean).join('\n') }" />
-              <button v-if="data.parse_status === 'failed'" type="button" class="kp-err-btn" @click="onRetry">
-                <AppIcon name="refresh" :size="14" />
+              <Button v-if="data.parse_status === 'failed'" type="button" variant="outline" size="sm"
+                class="kp-err-btn h-7 gap-1 border-destructive px-3 text-xs font-normal text-destructive hover:bg-destructive hover:text-white"
+                @click="onRetry">
+                <AppIcon name="refresh" :size="14" class="size-3.5" />
                 <span>{{ t('knowledgeStages.retry') }}</span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1753,11 +1762,12 @@ const processConfigLines = computed<string[]>(() => {
                 <div class="kp-cell-name">
                   <div class="kp-name-inner">
                     <span v-for="d in row.depth" :key="d" class="kp-name-guide" aria-hidden="true" />
-                    <button v-if="row.hasChildren && !row.isRoot" type="button" class="kp-tree-toggle"
+                    <Button v-if="row.hasChildren && !row.isRoot" type="button" variant="ghost" size="icon-xs"
+                      class="kp-tree-toggle -my-[3px] size-[22px] shrink-0 text-muted-foreground hover:text-foreground"
                       :aria-expanded="isRowExpanded(row.key)" :aria-label="treeToggleAriaLabel(row)"
                       @click="toggleTree(row, $event)">
-                      <AppIcon :name="isRowExpanded(row.key) ? 'chevron-down' : 'chevron-right'" :size="14" />
-                    </button>
+                      <AppIcon :name="isRowExpanded(row.key) ? 'chevron-down' : 'chevron-right'" :size="14" class="size-3.5" />
+                    </Button>
                     <span v-else class="kp-tree-toggle-spacer" />
                     <span class="kp-status-dot"
                       :class="['kp-dot-' + row.node.status, { 'kp-dot-placeholder': isPlaceholder(row.node) }]" />
@@ -1842,31 +1852,27 @@ const processConfigLines = computed<string[]>(() => {
                 </span>
               </div>
               <div class="kp-detail-actions">
-                <button type="button" class="kp-icon-btn" :title="t('knowledgeStages.copyDetails')"
-                  @click.stop="copySpan(selectedRow.node)">
-                  <AppIcon name="copy" :size="18" />
-                </button>
-                <button type="button" class="kp-icon-btn" :title="t('knowledgeStages.close')" @click="closeDetail">
-                  <AppIcon name="close" :size="18" />
-                </button>
+                <Button type="button" variant="ghost" size="icon-sm" class="kp-icon-btn size-7 text-muted-foreground" :title="t('knowledgeStages.copyDetails')"
+                  :aria-label="t('knowledgeStages.copyDetails')" @click.stop="copySpan(selectedRow.node)">
+                  <AppIcon name="copy" :size="18" class="size-[18px]" />
+                </Button>
+                <Button type="button" variant="ghost" size="icon-sm" class="kp-icon-btn size-7 text-muted-foreground" :title="t('knowledgeStages.close')"
+                  :aria-label="t('knowledgeStages.close')" @click="closeDetail">
+                  <AppIcon name="close" :size="18" class="size-[18px]" />
+                </Button>
               </div>
             </div>
 
-            <div class="kp-tabs">
-              <button type="button" class="kp-tab" :class="{ 'kp-tab-active': detailTab === 'overview' }"
-                @click="detailTab = 'overview'">{{ t('knowledgeStages.tab.overview') }}</button>
-              <button type="button" class="kp-tab"
-                :class="{ 'kp-tab-active': detailTab === 'input', 'kp-tab-empty': !tabHasContent('input') }"
-                @click="detailTab = 'input'">{{ t('knowledgeStages.detail.input') }}</button>
-              <button type="button" class="kp-tab"
-                :class="{ 'kp-tab-active': detailTab === 'output', 'kp-tab-empty': !tabHasContent('output') }"
-                @click="detailTab = 'output'">{{ t('knowledgeStages.detail.output') }}</button>
-              <button v-if="tabHasContent('metadata')" type="button" class="kp-tab"
-                :class="{ 'kp-tab-active': detailTab === 'metadata' }" @click="detailTab = 'metadata'">{{
-                  t('knowledgeStages.detail.metadata') }}</button>
-              <button type="button" class="kp-tab" :class="{ 'kp-tab-active': detailTab === 'raw' }"
-                @click="detailTab = 'raw'">{{ t('knowledgeStages.tab.raw') }}</button>
-            </div>
+            <Tabs class="flex-none gap-0" :model-value="detailTab"
+              @update:model-value="(value) => { if (value === 'overview' || value === 'input' || value === 'output' || value === 'metadata' || value === 'raw') detailTab = value }">
+              <TabsList class="kp-tabs h-auto w-full justify-start rounded-none border-b bg-card p-0 px-5">
+                <TabsTrigger value="overview" class="relative flex-none rounded-none border-0 px-3.5 pt-2 pb-2.5 text-[13px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-3.5 after:-bottom-px after:h-0.5 after:rounded-t-sm hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent">{{ t('knowledgeStages.tab.overview') }}</TabsTrigger>
+                <TabsTrigger value="input" class="relative flex-none rounded-none border-0 px-3.5 pt-2 pb-2.5 text-[13px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-3.5 after:-bottom-px after:h-0.5 after:rounded-t-sm hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent" :class="{ 'kp-tab-empty': !tabHasContent('input') }">{{ t('knowledgeStages.detail.input') }}</TabsTrigger>
+                <TabsTrigger value="output" class="relative flex-none rounded-none border-0 px-3.5 pt-2 pb-2.5 text-[13px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-3.5 after:-bottom-px after:h-0.5 after:rounded-t-sm hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent" :class="{ 'kp-tab-empty': !tabHasContent('output') }">{{ t('knowledgeStages.detail.output') }}</TabsTrigger>
+                <TabsTrigger v-if="tabHasContent('metadata')" value="metadata" class="relative flex-none rounded-none border-0 px-3.5 pt-2 pb-2.5 text-[13px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-3.5 after:-bottom-px after:h-0.5 after:rounded-t-sm hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent">{{ t('knowledgeStages.detail.metadata') }}</TabsTrigger>
+                <TabsTrigger value="raw" class="relative flex-none rounded-none border-0 px-3.5 pt-2 pb-2.5 text-[13px] font-normal text-muted-foreground shadow-none after:absolute after:inset-x-3.5 after:-bottom-px after:h-0.5 after:rounded-t-sm hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:after:bg-primary dark:data-[state=active]:border-transparent dark:data-[state=active]:bg-transparent">{{ t('knowledgeStages.tab.raw') }}</TabsTrigger>
+              </TabsList>
+            </Tabs>
 
             <div class="kp-detail-body">
               <!-- Overview tab -->
@@ -1923,10 +1929,11 @@ const processConfigLines = computed<string[]>(() => {
                       <span class="kp-kv-key">{{ entry.label }}</span>
                       <span class="kp-kv-val" :class="{ 'kp-mono': entry.mono, 'kp-kv-truncate': entry.copyable }">
                         <span class="kp-kv-text">{{ entry.value }}</span>
-                        <button v-if="entry.copyable" type="button" class="kp-kv-copy"
-                          :title="t('knowledgeStages.copy')" @click.stop="copyValue(entry.value)">
+                        <Button v-if="entry.copyable" type="button" variant="ghost" size="icon-xs"
+                          class="kp-kv-copy size-[22px] shrink-0 text-muted-foreground hover:text-primary"
+                          :title="t('knowledgeStages.copy')" :aria-label="t('knowledgeStages.copy')" @click.stop="copyValue(entry.value)">
                           <AppIcon name="copy" :size="14" />
-                        </button>
+                        </Button>
                       </span>
                     </div>
                   </div>
@@ -1993,11 +2000,11 @@ const processConfigLines = computed<string[]>(() => {
                   <div class="kp-section">
                     <div class="kp-section-bar">
                       <span class="kp-section-title">{{ t('knowledgeStages.detail.' + detailTab) }}</span>
-                      <button type="button" class="kp-section-action"
+                      <Button type="button" variant="outline" size="xs" class="kp-section-action h-auto gap-1 px-2 py-[3px] text-xs font-normal text-muted-foreground shadow-none hover:border-primary hover:bg-primary hover:text-primary-foreground"
                         @click="copyValue((selectedRow.node as any)[detailTab])">
                         <AppIcon name="copy" :size="14" />
                         <span>{{ t('knowledgeStages.copy') }}</span>
-                      </button>
+                      </Button>
                     </div>
 
                     <div v-if="isObjectWithKeys((selectedRow.node as any)[detailTab])" class="kp-kv">
@@ -2018,7 +2025,9 @@ const processConfigLines = computed<string[]>(() => {
                             <pre class="kp-json kp-mono">{{ prettyJSON(entry.raw) }}</pre>
                           </div>
                           <div v-else class="kp-kv-collapsible">
-                            <button type="button" class="kp-kv-toggle"
+                            <Button type="button" variant="ghost"
+                              class="kp-kv-toggle h-auto flex-wrap items-baseline justify-start gap-2 p-0 text-left text-xs font-normal whitespace-normal text-muted-foreground hover:bg-transparent"
+                              :aria-expanded="isJsonExpanded(detailTab, entry.key)"
                               @click.stop="toggleJsonKey(detailTab, entry.key)">
                               <span class="kp-kv-summary kp-mono">{{ entry.display }}</span>
                               <span class="kp-kv-toggle-label">{{
@@ -2026,7 +2035,7 @@ const processConfigLines = computed<string[]>(() => {
                                   ? t('knowledgeStages.detail.hideJson')
                                   : t('knowledgeStages.detail.showJson')
                               }}</span>
-                            </button>
+                            </Button>
                             <pre v-if="isJsonExpanded(detailTab, entry.key)"
                               class="kp-json kp-mono">{{ prettyJSON(entry.raw) }}</pre>
                           </div>
@@ -2043,10 +2052,10 @@ const processConfigLines = computed<string[]>(() => {
                 <div class="kp-section">
                   <div class="kp-section-bar">
                     <span class="kp-section-title">{{ t('knowledgeStages.tab.raw') }}</span>
-                    <button type="button" class="kp-section-action" @click="copyValue(selectedRow.node)">
+                    <Button type="button" variant="outline" size="xs" class="kp-section-action h-auto gap-1 px-2 py-[3px] text-xs font-normal text-muted-foreground shadow-none hover:border-primary hover:bg-primary hover:text-primary-foreground" @click="copyValue(selectedRow.node)">
                       <AppIcon name="copy" :size="14" />
                       <span>{{ t('knowledgeStages.copy') }}</span>
-                    </button>
+                    </Button>
                   </div>
                   <pre class="kp-json kp-mono kp-json-large">{{ prettyJSON(selectedRow.node) }}</pre>
                 </div>
@@ -2235,38 +2244,8 @@ const processConfigLines = computed<string[]>(() => {
   color: var(--td-warning-color);
 }
 
-.kp-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  border-radius: var(--td-radius-default);
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-}
-
-.kp-icon-btn:hover:not(:disabled) {
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-primary);
-}
-
-.kp-icon-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
-}
-
-/* Stop-parse control — stays a quiet placeholder icon until hover, then
-   reveals its destructive intent with the error tint. Matches the other
-   header icon buttons rather than shouting with a full outline button. */
-.kp-icon-btn-danger:hover:not(:disabled) {
-  background: var(--td-error-color-light);
-  color: var(--td-error-color);
-}
-
+/* Boutons d'icône : Button shadcn (ghost) ; l'arrêt du traitement prend la
+   teinte d'erreur au survol (classes Tailwind dans le gabarit). */
 .kp-icon-btn-spin :deep(svg) {
   animation: wk-spin 0.9s linear infinite;
 }
@@ -2313,40 +2292,6 @@ const processConfigLines = computed<string[]>(() => {
   margin-top: 10px;
   overflow-x: auto;
   padding-bottom: 2px;
-}
-
-.kp-attempt {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border: 1px solid var(--td-component-border);
-  border-radius: var(--td-radius-default);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  line-height: 1.4;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-}
-
-.kp-attempt:not(.kp-attempt-active):hover {
-  background: var(--td-bg-color-secondarycontainer);
-  border-color: var(--td-text-color-placeholder);
-  color: var(--td-text-color-primary);
-}
-
-.kp-attempt-active {
-  background: var(--td-brand-color);
-  color: var(--td-text-color-anti);
-  border-color: var(--td-brand-color);
-}
-
-.kp-attempt-active:hover {
-  background: var(--td-brand-color);
-  color: var(--td-text-color-anti);
-  border-color: var(--td-brand-color);
 }
 
 .kp-attempt-active .kp-attempt-glyph,
@@ -2511,12 +2456,7 @@ const processConfigLines = computed<string[]>(() => {
   opacity: 0.45;
 }
 
-.kp-row-expandable:hover .kp-tree-toggle {
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container-hover);
-}
-
-/* Name cell */
+.kp-row-expandable:hover /* Name cell */
 .kp-cell-name {
   min-width: 0;
 }
@@ -2541,25 +2481,13 @@ const processConfigLines = computed<string[]>(() => {
 }
 
 .kp-tree-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-  color: var(--td-text-color-placeholder);
-  width: 22px;
-  height: 22px;
-  margin: -3px 0;
   transition: color var(--app-motion-instant) ease, background var(--app-motion-fast) ease;
-  flex-shrink: 0;
-  border-radius: var(--td-radius-default);
 }
 
-.kp-tree-toggle:hover {
-  color: var(--td-text-color-primary);
-  background: var(--td-bg-color-container-hover);
+/* Survol de la ligne : le chevron se révèle (bouton shadcn ghost). */
+.kp-row-expandable:hover .kp-tree-toggle {
+  color: var(--foreground);
+  background: var(--accent);
 }
 
 .kp-tree-toggle-spacer {
@@ -3011,27 +2939,6 @@ const processConfigLines = computed<string[]>(() => {
   white-space: nowrap;
 }
 
-.kp-err-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
-  border: none;
-  background: transparent;
-  color: var(--td-error-color);
-  opacity: 0.7;
-  border-radius: var(--td-radius-default);
-  cursor: pointer;
-  transition: opacity var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-}
-
-.kp-err-copy:hover {
-  opacity: 1;
-  background: color-mix(in srgb, var(--td-error-color) 12%, transparent);
-}
-
 /* The actual diagnostic, promoted from 11px grey to the card's primary
    line. Stays mono because it is verbatim backend output, and stays
    selectable because people paste it into bug reports. */
@@ -3063,26 +2970,6 @@ const processConfigLines = computed<string[]>(() => {
 /* Recovery, not destruction — hence the outline rather than a solid
    danger fill. It also replaces v1's brand-green outline button, which
    sat in the toolbar glowing green against a red failure. */
-.kp-err-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--td-error-color);
-  border-radius: var(--td-radius-default);
-  background: var(--td-bg-color-container);
-  color: var(--td-error-color-7);
-  font-size: var(--app-text-sm);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-}
-
-.kp-err-btn:hover {
-  background: var(--td-error-color);
-  color: var(--td-text-color-anti);
-}
-
 /* Same card shape as .kp-last-error in the warning tone: the run may still
    finish, so this nudges rather than alarms. */
 .kp-stall {
@@ -3131,32 +3018,6 @@ const processConfigLines = computed<string[]>(() => {
   font-size: var(--app-text-sm);
   line-height: 1.5;
   color: var(--td-text-color-secondary);
-}
-
-.kp-stall-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--td-warning-color);
-  border-radius: var(--td-radius-default);
-  background: var(--td-bg-color-container);
-  color: var(--td-warning-color-7);
-  font-size: var(--app-text-sm);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-}
-
-.kp-stall-btn:hover:not(:disabled) {
-  background: var(--td-warning-color);
-  color: var(--td-text-color-anti);
-}
-
-.kp-stall-btn:disabled {
-  cursor: default;
-  opacity: 0.6;
 }
 
 /* ============== DETAIL PANEL ==============
@@ -3290,51 +3151,8 @@ const processConfigLines = computed<string[]>(() => {
 }
 
 /* Tabs */
-.kp-tabs {
-  flex: 0 0 auto;
-  display: flex;
-  gap: 0;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--td-component-stroke);
-  background: var(--td-bg-color-container);
-}
-
-.kp-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 9px 14px 10px;
-  border: none;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-md);
-  cursor: pointer;
-  position: relative;
-  transition: color var(--app-motion-fast) ease;
-}
-
-.kp-tab:hover {
-  color: var(--td-text-color-primary);
-}
-
-.kp-tab-active {
-  color: var(--td-text-color-primary);
-  font-weight: 600;
-}
-
-.kp-tab-active::after {
-  content: "";
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--td-brand-color);
-  border-radius: 2px 2px 0 0;
-}
-
-.kp-tab-empty {
-  color: var(--td-text-color-placeholder);
+.kp-tab-empty:not([data-state="active"]) {
+  opacity: 0.7;
 }
 
 .kp-detail-body {
@@ -3391,30 +3209,6 @@ const processConfigLines = computed<string[]>(() => {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-}
-
-.kp-section-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--td-component-border);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xs);
-  padding: 3px 8px;
-  border-radius: var(--td-radius-default);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
-}
-
-.kp-section-action:hover {
-  background: var(--td-brand-color);
-  color: var(--td-text-color-anti);
-  border-color: var(--td-brand-color);
-}
-
-.kp-section-action:hover :deep(svg) {
-  color: var(--td-text-color-anti);
 }
 
 /* KV grid — TDesign description list aesthetic. White card on the gray
@@ -3510,25 +3304,6 @@ const processConfigLines = computed<string[]>(() => {
   font-family: var(--app-font-family);
 }
 
-.kp-kv-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border: none;
-  background: transparent;
-  color: var(--td-text-color-placeholder);
-  cursor: pointer;
-  border-radius: var(--td-radius-small);
-  flex-shrink: 0;
-}
-
-.kp-kv-copy:hover {
-  background: var(--td-bg-color-container-hover);
-  color: var(--td-brand-color);
-}
-
 .kp-mono {
   font-family: var(--app-font-family-mono);
   font-size: var(--app-text-xs);
@@ -3564,20 +3339,6 @@ const processConfigLines = computed<string[]>(() => {
 .kp-kv-summary-static {
   color: var(--td-text-color-placeholder);
   font-size: var(--app-text-xs);
-}
-
-.kp-kv-toggle {
-  border: none;
-  background: transparent;
-  padding: 0;
-  text-align: left;
-  cursor: pointer;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  flex-wrap: wrap;
 }
 
 .kp-kv-summary {

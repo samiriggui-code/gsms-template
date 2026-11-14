@@ -1,45 +1,42 @@
 <template>
-  <Popover v-model:open="open">
-    <PopoverTrigger as-child>
+  <DropdownMenu v-model:open="open">
+    <DropdownMenuTrigger as-child>
       <slot />
-    </PopoverTrigger>
-    <PopoverContent align="start" class="gs-ui w-auto p-0">
-      <div class="kb-switcher-card">
-        <div class="kb-switcher-list">
-          <button
-            v-for="item in sortedList"
-            :key="item.id"
-            type="button"
-            class="kb-switcher-row"
-            :class="{ active: item.id === currentKbId }"
-            @click="handleSelect(item.id)"
-          >
-            <AppIcon
-              :name="iconFor(item.type)"
-              class="kb-switcher-row-icon"
-              :size="16"
-            />
-            <span class="kb-switcher-row-name" :title="item.name">{{ item.name }}</span>
-            <AppIcon
-              v-if="item.id === currentKbId"
-              name="check"
-              class="kb-switcher-row-check"
-              :size="14"
-            />
-          </button>
-          <div v-if="!sortedList.length" class="kb-switcher-empty">
-            {{ t('common.noData') }}
-          </div>
-        </div>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="start"
+      class="gs-ui flex max-h-[min(60vh,420px)] min-w-[220px] max-w-[320px] flex-col gap-px p-1.5">
+      <DropdownMenuItem
+        v-for="item in sortedList"
+        :key="item.id"
+        class="gap-2 px-2.5 py-1.5"
+        :class="{ 'bg-primary/10 text-primary focus:bg-primary/10 focus:text-primary': item.id === currentKbId }"
+        @select="(event: Event) => handleSelect(item.id, event)"
+      >
+        <AppIcon
+          :name="iconFor(item.type)"
+          class="shrink-0"
+          :class="item.id === currentKbId ? 'text-primary' : 'text-muted-foreground'"
+          :size="16"
+        />
+        <span class="min-w-0 flex-1 truncate" :title="item.name">{{ item.name }}</span>
+        <AppIcon
+          v-if="item.id === currentKbId"
+          name="check"
+          class="shrink-0 text-primary"
+          :size="14"
+        />
+      </DropdownMenuItem>
+      <div v-if="!sortedList.length" class="p-4 text-center text-xs text-muted-foreground">
+        {{ t('common.noData') }}
       </div>
-    </PopoverContent>
-  </Popover>
+    </DropdownMenuContent>
+  </DropdownMenu>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useI18n } from 'vue-i18n'
 
 interface KBEntry {
@@ -77,86 +74,13 @@ const iconFor = (type?: string): string => {
   return 'folder'
 }
 
-const handleSelect = (id: string): void => {
-  if (id === props.currentKbId) return
+// La base courante ne se re-sélectionne pas : le menu reste ouvert, comme avant.
+const handleSelect = (id: string, event?: Event): void => {
+  if (id === props.currentKbId) {
+    event?.preventDefault()
+    return
+  }
   open.value = false
   emit('select', id)
 }
 </script>
-
-<style scoped lang="less">
-.kb-switcher-card {
-  min-width: 220px;
-  max-width: 320px;
-  /* Mirror the info popover's cap so both header surfaces stay inside
-     the viewport on shorter laptops. */
-  max-height: min(60vh, 420px);
-  display: flex;
-  flex-direction: column;
-  padding: 6px;
-  overflow: hidden;
-}
-
-.kb-switcher-list {
-  flex: 1 1 auto;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.kb-switcher-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 10px;
-  border: none;
-  border-radius: var(--app-radius-xs);
-  background: transparent;
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-base);
-  font-weight: 400;
-  line-height: 20px;
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-  text-align: left;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.active {
-    background: var(--app-selection-bg);
-    color: var(--td-brand-color);
-  }
-}
-
-.kb-switcher-row-icon {
-  flex: 0 0 auto;
-  color: var(--td-text-color-placeholder);
-
-  .kb-switcher-row.active & {
-    color: var(--td-brand-color);
-  }
-}
-
-.kb-switcher-row-name {
-  flex: 1 1 auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.kb-switcher-row-check {
-  flex: 0 0 auto;
-  color: var(--td-brand-color);
-}
-
-.kb-switcher-empty {
-  padding: 16px;
-  text-align: center;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-}
-</style>

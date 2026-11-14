@@ -26,18 +26,18 @@
             {{ t('chat.suggestedQuestions') }}
           </p>
           <div v-if="suggestedLoading && suggestedQuestions.length === 0" class="embed-suggested__grid">
-            <div v-for="n in 4" :key="`sq-skel-${n}`" class="embed-suggested__card embed-suggested__card--skeleton" />
+            <Skeleton v-for="n in 4" :key="`sq-skel-${n}`" class="h-10 w-full rounded-lg" />
           </div>
           <div v-else-if="suggestedQuestions.length > 0" class="embed-suggested__grid">
-            <button
+            <Button
               v-for="item in suggestedQuestions"
               :key="item.question"
-              type="button"
-              class="embed-suggested__card"
+              variant="outline"
+              class="h-auto w-full justify-start whitespace-normal rounded-lg bg-card px-3 py-2.5 text-left font-normal shadow-xs"
               @click="handleSuggestedClick(item.question)"
             >
               <span class="embed-suggested__text">{{ item.question }}</span>
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -124,6 +124,8 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import {
   ensureEmbedMessageSuggestions,
   getEmbedMessageSuggestions,
@@ -465,38 +467,10 @@ watch(
     gap: 8px;
   }
 
-  &__card {
-    display: block;
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid var(--td-component-stroke);
-    border-radius: var(--app-radius-lg);
-    background: var(--td-bg-color-container);
-    text-align: left;
-    cursor: pointer;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    transition: border-color var(--app-motion-fast) ease, box-shadow var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-    &:hover {
-      border-color: color-mix(in srgb, var(--td-text-color-primary) 10%, var(--td-component-stroke));
-      background: color-mix(in srgb, var(--td-text-color-primary) 4%, var(--td-bg-color-container));
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-    }
-
-    &--skeleton {
-      height: 40px;
-      cursor: default;
-      background: linear-gradient(90deg, #f0f0f0 25%, #e6e6e6 50%, #f0f0f0 75%);
-      background-size: 200% 100%;
-      animation: sk-shimmer 1.2s ease-in-out infinite;
-      border: none;
-    }
-  }
-
   &__text {
     font-size: var(--app-text-md);
     line-height: 1.45;
-    color: var(--td-text-color-primary);
+    color: var(--foreground);
   }
 }
 

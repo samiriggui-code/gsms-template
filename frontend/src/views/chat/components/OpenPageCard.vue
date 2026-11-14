@@ -1,5 +1,7 @@
 <template>
-  <button type="button" class="open-page-card gs-ui" :disabled="!location" :title="actionLabel" @click.stop="activate" @keydown.stop>
+  <Item as="button" type="button" variant="outline"
+    class="open-page-card gs-ui mt-2 w-[360px] max-w-full cursor-pointer flex-col flex-nowrap items-stretch gap-0 bg-muted p-0 text-left text-inherit shadow-xs hover:bg-accent disabled:cursor-default disabled:hover:bg-muted"
+    :disabled="!location" :title="actionLabel" @click.stop="activate" @keydown.stop>
     <span class="open-page-card__main">
       <span class="open-page-card__icon" aria-hidden="true"><AppIcon :name="icon" size="18px" /></span>
       <span class="open-page-card__body">
@@ -22,12 +24,14 @@
         <AppIcon name="info-circle" class="open-page-card__hint-icon" />{{ t('agentStream.openPage.draftHint') }}
       </span>
     </span>
-  </button>
+  </Item>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
+// Import par défaut : OpenPageCard.test.ts évalue ce script avec des modules factices.
+import Item from '@/components/ui/item/Item.vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAssistantStore } from '@/stores/assistant'
@@ -102,45 +106,14 @@ function activate() {
 </script>
 
 <style lang="less" scoped>
+// Racine : Item shadcn (bouton). Ne restent ici que les effets sur les enfants.
 .open-page-card {
-  appearance: none;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: 360px;
-  max-width: 100%;
-  margin-top: 8px;
-  padding: 0;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-secondarycontainer);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  font: inherit;
-  text-align: left;
-  color: inherit;
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, border-color var(--app-motion-fast) ease;
-
-  &:hover:not(:disabled) {
-    background: var(--td-bg-color-secondarycontainer-hover);
-    border-color: var(--td-component-border);
-
-    .open-page-card__go {
-      color: var(--td-text-color-primary);
-    }
+  &:hover:not(:disabled) .open-page-card__go {
+    color: var(--foreground);
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    cursor: default;
-
-    .open-page-card__go {
-      visibility: hidden;
-    }
+  &:disabled .open-page-card__go {
+    visibility: hidden;
   }
 }
 

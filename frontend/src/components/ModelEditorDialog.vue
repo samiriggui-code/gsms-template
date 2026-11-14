@@ -49,21 +49,24 @@
 
       <section v-if="!isEdit" class="setting-drawer__section">
         <h4 class="setting-drawer__section-title">{{ $t('model.editor.sectionType') }}</h4>
-        <div class="model-type-options" role="radiogroup" :aria-label="$t('model.editor.typeLabel')">
-          <button
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          :spacing="2"
+          class="flex-wrap"
+          :model-value="activeModelType"
+          :aria-label="$t('model.editor.typeLabel')"
+          @update:model-value="(v) => { if (v) selectModelType(v as EditorModelType) }"
+        >
+          <ToggleGroupItem
             v-for="opt in modelTypeChoices"
             :key="opt.value"
-            type="button"
-            class="model-type-option"
-            :class="{ 'is-active': activeModelType === opt.value }"
-            role="radio"
-            :aria-checked="activeModelType === opt.value"
-            @click="selectModelType(opt.value)"
+            :value="opt.value"
           >
-            <AppIcon :name="opt.icon" class="model-type-option__icon" />
-            <span class="model-type-option__label">{{ opt.label }}</span>
-          </button>
-        </div>
+            <AppIcon :name="opt.icon" class="shrink-0 text-base" />
+            <span class="whitespace-nowrap">{{ opt.label }}</span>
+          </ToggleGroupItem>
+        </ToggleGroup>
       </section>
 
       <!--
@@ -77,32 +80,28 @@
             Section title already says 「模型来源」，所以这里不再重复 label，
             直接把分段控件作为 section 的首个内容呈现，避免「双标题」感。
           -->
-          <div class="source-options" role="radiogroup" :aria-label="$t('model.editor.sourceLabel')">
-            <button
-              type="button"
-              class="source-option"
-              :class="{ 'is-active': formData.source === 'remote' }"
-              role="radio"
-              :aria-checked="formData.source === 'remote'"
-              @click="formData.source = 'remote'"
-            >
-              <AppIcon name="cloud" class="source-option__icon" />
-              <span class="source-option__label">{{ $t('model.editor.sourceRemote') }}</span>
-            </button>
-            <button
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            :spacing="2"
+            class="flex-wrap"
+            :model-value="formData.source"
+            :aria-label="$t('model.editor.sourceLabel')"
+            @update:model-value="(v) => { if (v) formData.source = v as typeof formData.source }"
+          >
+            <ToggleGroupItem value="remote">
+              <AppIcon name="cloud" class="shrink-0 text-base" />
+              <span class="whitespace-nowrap">{{ $t('model.editor.sourceRemote') }}</span>
+            </ToggleGroupItem>
+            <ToggleGroupItem
               v-if="activeModelType !== 'rerank' && activeModelType !== 'tts'"
-              type="button"
-              class="source-option"
-              :class="{ 'is-active': formData.source === 'local', 'is-disabled': ollamaServiceStatus === false }"
+              value="local"
               :disabled="ollamaServiceStatus === false"
-              role="radio"
-              :aria-checked="formData.source === 'local'"
-              @click="formData.source = 'local'"
             >
-              <AppIcon name="server" class="source-option__icon" />
-              <span class="source-option__label">{{ $t('model.editor.sourceLocal') }}</span>
-            </button>
-          </div>
+              <AppIcon name="server" class="shrink-0 text-base" />
+              <span class="whitespace-nowrap">{{ $t('model.editor.sourceLocal') }}</span>
+            </ToggleGroupItem>
+          </ToggleGroup>
 
           <!-- Ollama不可用时的提示信息 -->
           <div v-if="shouldShowOllamaUnavailableTip(formData.source, activeModelType, ollamaServiceStatus)"
@@ -242,14 +241,15 @@
                     </ComboboxItem>
                   </ComboboxGroup>
                 </div>
-                <button v-if="providerGroups.others.length && !providerOthersForced" type="button" class="provider-others-toggle"
+                <Button v-if="providerGroups.others.length && !providerOthersForced" type="button" variant="ghost"
+                  class="h-auto min-h-10 w-full justify-start rounded-none border-t border-border px-2 text-xs font-normal text-primary hover:text-primary"
                   :aria-expanded="providerOthersOpen"
                   @click="providerOthersExpanded = !providerOthersExpanded">
                   <AppIcon :name="providerOthersOpen ? 'chevron-up' : 'chevron-down'" :size="14" />
                   {{ providerOthersOpen
                     ? $t('hiddenIntegrations.masquerAutres')
                     : $t('hiddenIntegrations.afficherAutres', { n: providerGroups.others.length }) }}
-                </button>
+                </Button>
               </ComboboxList>
             </Combobox>
             <p v-if="vendorDocLink" class="form-desc provider-doc-link">
@@ -620,10 +620,10 @@
           thinking_control 兼容选择。默认折叠，绝大多数用户无需触碰。
         -->
         <template v-if="formData.source === 'remote' && formData.provider !== 'weknoracloud'">
-          <button type="button" class="advanced-toggle" :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
-            <AppIcon name="chevron-right" class="toggle-arrow" :class="{ open: advancedOpen }" />
+          <Button type="button" variant="ghost" size="sm" class="-ml-2 text-muted-foreground hover:text-foreground" :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
+            <AppIcon name="chevron-right" class="transition-transform duration-150" :class="{ 'rotate-90': advancedOpen }" />
             <span>{{ $t('model.editor.advanced.toggle') }}</span>
-          </button>
+          </Button>
 
           <template v-if="advancedOpen">
             <!--
@@ -682,6 +682,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, reactive, watch, computed, onMounted, onUnmounted, nextTick } from 'vue'
@@ -2351,73 +2352,6 @@ const handleCancel = () => {
   }
 }
 
-.model-type-options,
-.source-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-// 「模型类型」和「模型来源」都是单选，就用同一种按钮。模型来源原本是灰底轨道
-// 的 segmented：#e7e7e7 的轨道在浅色表单里是一整块深灰，白色药丸又浮不起来，
-// 而且紧挨着的模型类型是另一套长相。取消轨道后两组自然成为一族。
-.model-type-option,
-.source-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: inherit;
-  padding: 6px 12px;
-  min-height: 32px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-md);
-  line-height: 1.4;
-  cursor: pointer;
-  transition: border-color var(--app-motion-fast) ease, color var(--app-motion-fast) ease, background var(--app-motion-fast) ease;
-
-  &__icon {
-    font-size: var(--app-text-lg);
-    flex-shrink: 0;
-  }
-
-  &__label {
-    white-space: nowrap;
-  }
-
-  &:hover:not(.is-active) {
-    border-color: var(--td-brand-color-3);
-    color: var(--td-text-color-primary);
-  }
-
-  // 选中态与下面的「模型来源」分段一致：白底 + 主题色描边 + 主题色文字。
-  // 原先还铺了一层 10% 的主题色底，五个按钮里那一块是整屏最重的色块，而且
-  // 和下拉里刚去掉的整行绿底是同一个毛病。
-  &.is-active {
-    border-color: var(--td-brand-color);
-    background: var(--td-bg-color-container);
-    color: var(--td-brand-color);
-    font-weight: 500;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 2px;
-  }
-}
-
-
-
-.source-option {
-  // 外观来自上面那条共用规则；这里只补禁用态（Ollama 未就绪 / rerank 不支持）。
-  &.is-disabled {
-    cursor: not-allowed;
-    opacity: 0.45;
-  }
-}
-
 // API 测试区域 — 弱卡片化：用浅底 + dashed 边把"操作 + 反馈"框成一块，
 // 让用户视觉上把它当成一个独立的"动作单元"，而不是又一个普通字段。
 // （历史样式保留：仅当某个分支仍以 inline 方式渲染测试块时使用；当前 RemoteAPI
@@ -2875,42 +2809,6 @@ const handleCancel = () => {
   }
 }
 
-// 高级折叠：与知识库分块设置里的 advanced-toggle 保持同一视觉
-.advanced-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 0;
-  margin: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--app-text-md);
-  font-weight: 500;
-  color: var(--td-text-color-secondary);
-  user-select: none;
-
-  &:hover {
-    color: var(--td-text-color-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color-focus);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  .toggle-arrow {
-    font-size: var(--app-text-base);
-    transition: transform 0.15s ease;
-
-    &.open {
-      transform: rotate(90deg);
-    }
-  }
-}
-
 .compat-textarea {
   :deep(textarea) {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -3094,29 +2992,6 @@ const handleCancel = () => {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-  }
-
-  // « Afficher les autres fournisseurs » (config/hiddenFeatures.ts).
-  .provider-others-toggle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    min-height: 40px;
-    padding: 8px;
-    border: 0;
-    border-top: 1px solid var(--td-component-stroke);
-    background: transparent;
-    color: var(--td-brand-color);
-    font: inherit;
-    font-size: var(--app-text-sm);
-    text-align: left;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: var(--td-bg-color-container-hover);
     }
   }
 }
