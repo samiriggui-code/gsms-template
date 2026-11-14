@@ -5,12 +5,12 @@
             <ThemedIllustration name="1" class="mb-2" width="260px" height="170px" />
             <h1 class="m-0 text-center text-2xl font-semibold tracking-tight text-foreground md:text-3xl"
                 style="--wails-draggable: drag">{{ welcomeTitle }}</h1>
-            <SuggestedQuestions class="max-w-[960px] px-4" :items="suggestedQuestions" :loading="sqLoading"
-                :skeleton="sqInitialLoad" :render-key="sqRenderKey" @select="handleSuggestedQuestionClick"
-                @refresh="fetchSuggestedQuestions(true)" />
             <div class="create-chat-composer flex w-full flex-col items-stretch gap-2">
                 <InputField ref="inputFieldRef" @send-msg="sendMsg"></InputField>
             </div>
+            <SuggestedQuestions class="max-w-[960px] px-4" :items="suggestedQuestions" :loading="sqLoading"
+                :skeleton="sqInitialLoad" :render-key="sqRenderKey" @select="handleSuggestedQuestionClick"
+                @refresh="fetchSuggestedQuestions(true)" />
         </div>
     </div>
 

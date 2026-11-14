@@ -3021,12 +3021,12 @@ defineExpose({
           <DictationButton :disabled="composerLocked" @text="appendDictation" />
           <VoiceConversationButton :disabled="composerLocked" :scope="voiceScope" />
           <GsTooltip v-if="isReplying && (!canSteer || !query.trim())" :content="$t('input.stopGeneration')" side="top">
-            <Button type="button" size="icon-sm" @click="handleStop" class="stop-btn rounded-full" :aria-label="$t('input.stopGeneration')">
+            <Button type="button" size="icon-sm" @click="handleStop" class="stop-btn rounded-lg" :aria-label="$t('input.stopGeneration')">
               <Square class="size-3 fill-current" />
             </Button>
           </GsTooltip>
           <GsTooltip v-else :content="`${isReplying && canSteer ? $t('input.steerAfter') : $t('input.send')} · Enter`">
-            <Button type="button" size="icon-sm" @click="createSession(query)" class="send-btn rounded-full" data-guide="chat-send"
+            <Button type="button" size="icon-sm" @click="createSession(query)" class="send-btn rounded-lg" data-guide="chat-send"
               :disabled="!query.trim() || composerLocked"
               :aria-label="isReplying && canSteer ? $t('input.steerAfter') : $t('input.send')">
               <AppIcon name="arrow-up" />
