@@ -183,7 +183,14 @@ var toolDisplayNames = map[string]string{
 	agenttools.ToolDataSchema:                "Voir la structure des données",
 	agenttools.ToolWebSearch:                 "Rechercher sur le web",
 	agenttools.ToolWebFetch:                  "Récupérer une page web",
+	agenttools.LegacyToolExecuteSkillScript:  "Exécuter un script de compétence",
+	agenttools.LegacyToolReadSkill:           "Lire une compétence",
 	agenttools.ToolReadFile:                  "Lire un fichier",
+	agenttools.ToolListSandboxFiles:          "Lister les fichiers du bac à sable",
+	agenttools.LegacyToolReadSandboxFile:     "Lire un fichier du bac à sable",
+	agenttools.ToolWriteSandboxFile:          "Écrire un fichier du bac à sable",
+	agenttools.ToolEditSandboxFile:           "Modifier un fichier du bac à sable",
+	agenttools.ToolShellExec:                 "Exécuter une commande dans le bac à sable",
 }
 
 // toolHintSensitiveArgs lists tools whose arguments should NOT be shown in hints
@@ -541,7 +548,7 @@ func (e *AgentEngine) runToolCallAnswered(
 		Data: event.AgentToolCallData{
 			ToolCallID: tc.ID,
 			ToolName:   executionName,
-			Arguments:  executionArgs,
+			Arguments:  agenttools.SanitizeSandboxFileCallArgs(executionName, executionArgs),
 			Iteration:  iteration,
 			Hint:       toolHint,
 		},

@@ -16,12 +16,13 @@ import (
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/application/access"
-	"github.com/Tencent/WeKnora/internal/application/service"
 	"github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/event"
 	"github.com/Tencent/WeKnora/internal/infrastructure/docparser"
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/models/api"
+	"github.com/Tencent/WeKnora/internal/sandbox"
+	"github.com/Tencent/WeKnora/internal/sandbox/admission"
 	"github.com/Tencent/WeKnora/internal/storageurl"
 	"github.com/Tencent/WeKnora/internal/stream"
 	"github.com/Tencent/WeKnora/internal/tracing/langfuse"
@@ -770,7 +771,7 @@ func (h *Handler) setupSSEStream(reqCtx *qaRequestContext, generateTitle bool, m
 	// The session's sandbox stays bound to the session owner even when the
 	// borrowed tenant above drives everything else, because DeleteSession tears
 	// that sandbox down from a request that only knows the session's tenant.
-	baseCtx = types.WithSessionOwnerTenantID(baseCtx, reqCtx.session.TenantID)
+	baseCtx = types.WithSandboxTenantID(baseCtx, reqCtx.session.TenantID)
 	// Attachment analysis and title generation run before the QA service.
 	// Give all asynchronous work the same business conversation identity.
 	baseCtx = types.WithSessionID(baseCtx, reqCtx.session.ID)
@@ -789,8 +790,18 @@ func (h *Handler) setupSSEStream(reqCtx *qaRequestContext, generateTitle bool, m
 
 	eventBus := event.NewEventBus()
 	asyncCtx, cancelCause := context.WithCancelCause(logger.CloneContext(baseCtx))
-	// Detach HTTP cancellation.
+	// Detach HTTP cancellation, but keep the turn's lease-loss signal: once
+	// admission is lost another session may rebuild the shared machine.
+	propagateLeaseLoss := func() {
+		if cause := context.Cause(baseCtx); stderrors.Is(cause, admission.ErrLeaseLost) {
+			cancelCause(cause)
+		}
+	}
+	stopLeaseWatch := context.AfterFunc(baseCtx, propagateLeaseLoss)
+	// An already-lost lease must cancel QA before any async work starts.
+	propagateLeaseLoss()
 	cancel := func() {
+		stopLeaseWatch()
 		cancelCause(context.Canceled)
 	}
 
@@ -1217,7 +1228,7 @@ func (h *Handler) rejectIfSessionRewinding(ctx context.Context, sessionID string
 	if err == nil {
 		return nil
 	}
-	if stderrors.Is(err, service.ErrSessionRewindLocked) {
+	if stderrors.Is(err, sandbox.ErrSessionRewindLocked) {
 		return errors.NewConflictError("session rewind is in progress")
 	}
 	return errors.NewInternalServerError(err.Error())
@@ -1229,13 +1240,17 @@ func (h *Handler) holdQATurn(ctx context.Context, reqCtx *qaRequestContext) (con
 		return ctx, noop, true
 	}
 	type sessionTurnHolder interface {
-		HoldTurn(context.Context, string) (context.Context, func(), error)
+		HoldSandboxTurn(context.Context, string, string) (context.Context, func(), error)
 	}
 	holder, ok := h.sessionService.(sessionTurnHolder)
 	if !ok {
 		return ctx, noop, true
 	}
-	turnCtx, release, err := holder.HoldTurn(ctx, reqCtx.sessionID)
+	configID := ""
+	if reqCtx.customAgent != nil {
+		configID = reqCtx.customAgent.Config.SandboxConfigID
+	}
+	turnCtx, release, err := holder.HoldSandboxTurn(ctx, reqCtx.sessionID, configID)
 	if err == nil {
 		// The QA service reads this off the built request and skips its own
 		// hold, so the send path opens and closes the lease exactly once.
@@ -1243,7 +1258,7 @@ func (h *Handler) holdQATurn(ctx context.Context, reqCtx *qaRequestContext) (con
 	}
 	if err != nil {
 		if reqCtx.c != nil && !reqCtx.skipSSE {
-			if stderrors.Is(err, service.ErrSessionRewindLocked) {
+			if stderrors.Is(err, sandbox.ErrSessionRewindLocked) || stderrors.Is(err, sandbox.ErrSessionTurnActive) {
 				_ = reqCtx.c.Error(errors.NewConflictError("session rewind is in progress"))
 			} else {
 				_ = reqCtx.c.Error(errors.NewInternalServerError(err.Error()))
@@ -2015,7 +2030,7 @@ func appendQuickAnswerReasoning(msg *types.Message, content string) {
 
 // completeQuickAnswerTurn finishes a KnowledgeQA (fast-answer) turn.
 // EventAgentComplete must run before the GORM write: handleComplete attaches
-// artifacts to the in-memory message, and
+// SandboxCheckpoint (and artifacts) to the in-memory message, and
 // completeAssistantMessage is the only persist on this path.
 func (h *Handler) completeQuickAnswerTurn(
 	ctx context.Context, streamCtx *sseStreamContext, query, userMessageID string,

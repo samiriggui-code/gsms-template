@@ -12,6 +12,7 @@ import (
 
 	"github.com/Tencent/WeKnora/internal/agent/collaboration"
 	"github.com/Tencent/WeKnora/internal/agent/compaction"
+	"github.com/Tencent/WeKnora/internal/agent/skills"
 	agenttoken "github.com/Tencent/WeKnora/internal/agent/token"
 	agenttools "github.com/Tencent/WeKnora/internal/agent/tools"
 	"github.com/Tencent/WeKnora/internal/common"
@@ -20,6 +21,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/modelcontext"
 	"github.com/Tencent/WeKnora/internal/models/chat"
+	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/tracing/langfuse"
 	"github.com/Tencent/WeKnora/internal/types"
 )
@@ -44,6 +46,7 @@ type AgentEngine struct {
 	knowledgeBasesInfo   []*KnowledgeBaseInfo    // Detailed knowledge base information for prompt
 	selectedDocs         []*SelectedDocumentInfo // User-selected documents (via @ mention)
 	pinnedMCPServices    []*PinnedMCPServiceInfo // User @mentioned MCP services for this turn
+	pinnedSkills         []*PinnedSkillInfo      // User @mentioned skills for this turn
 	questionOrigin       *QuestionOriginInfo     // Source of a picked suggested question, if any
 	pageContext          *PageContextInfo        // Page the user has open, if any
 	assistantName        string                  // Workspace name for the assistant, if renamed
@@ -51,6 +54,7 @@ type AgentEngine struct {
 	systemPromptTemplate string                  // System prompt template (optional, uses default if empty)
 	memoryPrompt         string                  // Long-term memory envelope appended to the system prompt
 	runNote              string                  // How this run was started; see SetRunNote
+	skillsManager        *skills.Manager         // Skills manager for Progressive Disclosure (optional)
 	appConfig            *appconfig.Config       // Application config for prompt template resolution (optional)
 	imageDescriber       ImageDescriberFunc      // VLM function for describing images in tool results (optional)
 	imageDescribeSlots   chan struct{}           // Bounds VLM calls across parallel tool calls
@@ -86,7 +90,9 @@ type AgentEngine struct {
 	steerOverruns     int  // how many times this turn has already used the extra round
 	// backgroundRun, when set, supplies background-work notices and reminders
 	// at the same two boundaries as steer. Nil disables them.
-	backgroundRun BackgroundRun
+	backgroundRun   BackgroundRun
+	workspaceLayout sandbox.WorkspaceLayout
+	desktopEnabled  bool
 	// suspendable lets a user prompt end the run so it can be resumed later;
 	// suspendRequest is saved with the run for that (see EnableSuspension).
 	suspendable    bool
@@ -175,20 +181,57 @@ func (e *AgentEngine) SetAssistantName(name string) {
 	e.assistantName = name
 }
 
-// SetPinnedMentions sets per-turn @mention scope for MCP services.
-func (e *AgentEngine) SetPinnedMentions(mcpServices []*PinnedMCPServiceInfo) {
+// SetPinnedMentions sets per-turn @mention scope for MCP services and skills.
+func (e *AgentEngine) SetPinnedMentions(mcpServices []*PinnedMCPServiceInfo, skills []*PinnedSkillInfo) {
 	e.pinnedMCPServices = mcpServices
+	e.pinnedSkills = skills
+}
+
+// SetWorkspaceLayout injects the session's real workspace into the system
+// prompt. Host sessions must pass the user directory so the model does not
+// keep listing /workspace.
+func (e *AgentEngine) SetWorkspaceLayout(layout sandbox.WorkspaceLayout) {
+	if e == nil {
+		return
+	}
+	e.workspaceLayout = layout
+}
+
+// SetDesktopEnabled tells the system prompt that the session's sandbox has a
+// graphical desktop the user can watch.
+func (e *AgentEngine) SetDesktopEnabled(enabled bool) {
+	if e == nil {
+		return
+	}
+	e.desktopEnabled = enabled
 }
 
 func (e *AgentEngine) systemPromptOptions(ctx context.Context) *BuildSystemPromptOptions {
 	opts := &BuildSystemPromptOptions{
-		Language:       types.LanguageNameFromContext(ctx),
-		Config:         e.appConfig,
-		MemoryPrompt:   e.memoryPrompt,
-		ProtocolPrompt: e.modelContext.ProtocolPrompt(),
+		Language:         types.LanguageNameFromContext(ctx),
+		Config:           e.appConfig,
+		SkillInstallMode: e.config.SkillInstallMode(),
+		MemoryPrompt:     e.memoryPrompt,
+		ProtocolPrompt:   e.modelContext.ProtocolPrompt(),
+		WorkspaceLayout:  e.workspaceLayout,
+		DesktopEnabled:   e.desktopEnabled,
+	}
+	if e.skillsManager != nil && e.skillsManager.IsEnabled() {
+		opts.SkillsMetadata = e.skillsManager.GetAllMetadata()
 	}
 	if e.toolRegistry != nil {
 		opts.SelectedTools = e.toolRegistry.ListTools()
+		if _, err := e.toolRegistry.GetTool("local_browser"); err == nil {
+			metadata := make([]*skills.SkillMetadata, 0, len(opts.SkillsMetadata))
+			for _, item := range opts.SkillsMetadata {
+				if item != nil && item.Name != "browser" && item.Name != "browser-skill" {
+					metadata = append(metadata, item)
+				}
+			}
+			opts.SkillsMetadata = metadata
+		}
+		_, err := e.toolRegistry.GetTool(agenttools.ToolShellExec)
+		opts.ShellExecEnabled = err == nil
 	}
 	return opts
 }
@@ -221,6 +264,32 @@ func (e *AgentEngine) SetMemoryPrompt(prompt string) {
 	e.memoryPrompt = prompt
 }
 
+// NewAgentEngineWithSkills creates a new agent engine with skills support
+func NewAgentEngineWithSkills(
+	config *types.AgentConfig,
+	chatModel chat.Chat,
+	toolRegistry *agenttools.ToolRegistry,
+	eventBus *event.EventBus,
+	knowledgeBasesInfo []*KnowledgeBaseInfo,
+	selectedDocs []*SelectedDocumentInfo,
+	sessionID string,
+	systemPromptTemplate string,
+	skillsManager *skills.Manager,
+) *AgentEngine {
+	engine := NewAgentEngine(
+		config,
+		chatModel,
+		toolRegistry,
+		eventBus,
+		knowledgeBasesInfo,
+		selectedDocs,
+		sessionID,
+		systemPromptTemplate,
+	)
+	engine.skillsManager = skillsManager
+	return engine
+}
+
 // SetAppConfig sets the application config for prompt template resolution.
 // This allows the engine to read default prompts from config/prompt_templates/ YAML files.
 func (e *AgentEngine) SetAppConfig(cfg *appconfig.Config) {
@@ -250,6 +319,16 @@ func (e *AgentEngine) describeToolImages(ctx context.Context, result *types.Tool
 	if result.Data != nil {
 		result.Data["image_descriptions"] = result.ImageDescriptions
 	}
+}
+
+// SetSkillsManager sets the skills manager for the engine
+func (e *AgentEngine) SetSkillsManager(manager *skills.Manager) {
+	e.skillsManager = manager
+}
+
+// GetSkillsManager returns the skills manager
+func (e *AgentEngine) GetSkillsManager() *skills.Manager {
+	return e.skillsManager
 }
 
 // estimateCurrentTokens returns the best estimate of the current context token

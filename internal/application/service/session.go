@@ -6,12 +6,15 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/Tencent/WeKnora/internal/application/repository"
 	chatpipeline "github.com/Tencent/WeKnora/internal/application/service/chat_pipeline"
+	"github.com/Tencent/WeKnora/internal/application/service/sandboxalloc"
 	"github.com/Tencent/WeKnora/internal/config"
 	apperrors "github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/event"
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/models/chat"
+	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/google/uuid"
@@ -154,11 +157,32 @@ type sessionService struct {
 	webSearchProviderRepo interfaces.WebSearchProviderRepository // Repository for web search provider entities
 	kbShareService        interfaces.KBShareService              // Service for KB sharing operations
 	suggestionRepo        interfaces.MessageSuggestionRepository
+	sandboxMgr            sandbox.Manager // Default sandbox backend; used to reclaim per-session MicroVMs on delete
+	sandboxResolver       sandbox.TenantSandboxResolver
+	sandboxPinner         *SessionSandboxPinner
+	sandboxPolicy         WorkspaceSandboxPolicy
+	hostSandbox           sandbox.Manager
+	hostDesktop           bool
+	hostSkillTree         HostSkillTree
 	memoryService         interfaces.MemoryService // Service for cross-session long-term memory
-	busyGate              *SessionBusyGate
+	// sandboxConfigRepo and tenantSkillRepo answer "which installed skills can
+	// this turn actually invoke". They are repositories rather than
+	// TenantSkillService because that service depends on this one.
+	sandboxConfigRepo repository.TenantSandboxConfigRepository
+	tenantSkillRepo   repository.TenantSkillRepository
+	// forkSnapshots retires provider snapshots when a forked session is deleted
+	// before its sandbox is provisioned. Nil uses NewResolverForkSnapshotDeleter
+	// from sandboxResolver/sandboxMgr.
+	forkSnapshots ForkSnapshotDeleter
+	busyGate      *SessionBusyGate
 	// deletedSessionsHook releases collaboration state of deleted conversations.
 	deletedSessionsHook func(context.Context, uint64, string, []string)
-	background          *BackgroundWork
+	// workspaceCleaner retires sessions on delete and removes a user-mode
+	// session's directory from the shared machine. Nil (Lite, host, or no
+	// remote resolver) keeps the historical delete path and writes no
+	// allocation rows.
+	workspaceCleaner *sandboxalloc.WorkspaceCleaner
+	background       *BackgroundWork
 	// auditLog records the guardrails that fire on questions and answers.
 	auditLog interfaces.AuditLogService
 	// usage reads what the workspace spent this month, for its budget.
@@ -180,7 +204,14 @@ func NewSessionService(cfg *config.Config,
 	webSearchProviderRepo interfaces.WebSearchProviderRepository,
 	kbShareService interfaces.KBShareService,
 	suggestionRepo interfaces.MessageSuggestionRepository,
+	sandboxMgr sandbox.Manager,
+	sandboxResolver sandbox.TenantSandboxResolver,
+	sandboxPinner *SessionSandboxPinner,
+	sandboxPolicy WorkspaceSandboxPolicy,
+	hostSandbox HostSandboxManager,
 	memoryService interfaces.MemoryService,
+	sandboxConfigRepo repository.TenantSandboxConfigRepository,
+	tenantSkillRepo repository.TenantSkillRepository,
 	busyGate *SessionBusyGate,
 	backgroundWork *BackgroundWork,
 	auditLog interfaces.AuditLogService,
@@ -201,7 +232,16 @@ func NewSessionService(cfg *config.Config,
 		webSearchProviderRepo: webSearchProviderRepo,
 		kbShareService:        kbShareService,
 		suggestionRepo:        suggestionRepo,
+		sandboxMgr:            sandboxMgr,
+		sandboxResolver:       sandboxResolver,
+		sandboxPinner:         sandboxPinner,
+		sandboxPolicy:         sandboxPolicy,
+		hostSandbox:           hostSandbox.Manager,
+		hostDesktop:           hostSandbox.Desktop,
+		hostSkillTree:         hostSandbox.SkillTree,
 		memoryService:         memoryService,
+		sandboxConfigRepo:     sandboxConfigRepo,
+		tenantSkillRepo:       tenantSkillRepo,
 		busyGate:              busyGate,
 		background:            backgroundWork,
 		auditLog:              auditLog,
@@ -520,6 +560,11 @@ func (s *sessionService) DeleteSession(ctx context.Context, id string) (deleteEr
 		return err
 	}
 
+	handled, err := s.userWorkspaceSessions(ctx, []string{id})
+	if err != nil {
+		return fmt.Errorf("read sandbox workspace: %w", err)
+	}
+
 	finishBackgroundDelete, err := s.beginBackgroundDelete(ctx, []*types.Session{session})
 	if err != nil {
 		return fmt.Errorf("stop background work before deleting session: %w", err)
@@ -562,8 +607,19 @@ func (s *sessionService) DeleteSession(ctx context.Context, id string) (deleteEr
 		}
 	}
 
+	if !handled[id] {
+		s.destroyBoundSandbox(ctx, id)
+	}
 	// Delete session from repository
-	rows, err := s.sessionRepo.Delete(ctx, tenantID, session.UserID, id)
+	var rows int64
+	if s.workspaceCleaner != nil {
+		var count int
+		handled, count, err = s.workspaceCleaner.DeleteSessions(
+			ctx, tenantID, map[string][]string{session.UserID: {id}})
+		rows = int64(count)
+	} else {
+		rows, err = s.sessionRepo.Delete(ctx, tenantID, session.UserID, id)
+	}
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"session_id": id,
@@ -575,7 +631,9 @@ func (s *sessionService) DeleteSession(ctx context.Context, id string) (deleteEr
 		return apperrors.ErrSessionNotFound
 	}
 
+	s.releaseForkSnapshot(ctx, session)
 	s.notifyDeletedSessions(ctx, tenantID, session.UserID, []string{id})
+	s.runUserWorkspaceCleanups(ctx, handled)
 	return nil
 }
 
@@ -619,6 +677,11 @@ func (s *sessionService) BatchDeleteSessions(ctx context.Context, ids []string) 
 		return apperrors.ErrSessionNotFound
 	}
 
+	handled, err := s.userWorkspaceSessions(ctx, visibleIDs)
+	if err != nil {
+		return fmt.Errorf("read sandbox workspace: %w", err)
+	}
+
 	finishBackgroundDelete, err := s.beginBackgroundDelete(ctx, visible)
 	if err != nil {
 		return fmt.Errorf("stop background work before deleting session: %w", err)
@@ -649,8 +712,19 @@ func (s *sessionService) BatchDeleteSessions(ctx context.Context, ids []string) 
 		// DeleteSession for the rationale.
 	}
 
+	// Tear down sandboxes while session rows (and pins) are still readable.
+	// A session on a shared machine keeps that machine; only its directory
+	// is removed after the rows are gone.
+	for _, id := range visibleIDs {
+		if handled[id] {
+			continue
+		}
+		s.destroyBoundSandbox(ctx, id)
+	}
+
 	// Batch delete sessions from repository
-	if err := s.deleteSessionBatch(ctx, tenantID, idsByOwner); err != nil {
+	handled, err = s.deleteSessionBatch(ctx, tenantID, idsByOwner)
+	if err != nil {
 		return err
 	}
 	if s.suggestionRepo != nil {
@@ -661,9 +735,11 @@ func (s *sessionService) BatchDeleteSessions(ctx context.Context, ids []string) 
 		}
 	}
 
+	s.releaseForkSnapshots(ctx, visible)
 	for ownerID, ownerIDs := range idsByOwner {
 		s.notifyDeletedSessions(ctx, tenantID, ownerID, ownerIDs)
 	}
+	s.runUserWorkspaceCleanups(ctx, handled)
 	return nil
 }
 
@@ -687,6 +763,10 @@ func (s *sessionService) DeleteAllSessions(ctx context.Context) (deleteErr error
 		}
 		ids = append(ids, session.ID)
 		idsByOwner[session.UserID] = append(idsByOwner[session.UserID], session.ID)
+	}
+	handled, err := s.userWorkspaceSessions(ctx, ids)
+	if err != nil {
+		return fmt.Errorf("read sandbox workspace: %w", err)
 	}
 	finishBackgroundDelete, err := s.beginBackgroundDelete(ctx, sessions)
 	if err != nil {
@@ -719,9 +799,21 @@ func (s *sessionService) DeleteAllSessions(ctx context.Context) (deleteErr error
 		// DeleteSession for the rationale.
 	}
 
-	// Delete only the listed ids. A session inserted after the list
+	// Tear down sandboxes while session rows (and pins) are still readable.
+	for _, session := range sessions {
+		if session == nil || session.ID == "" {
+			continue
+		}
+		if handled[session.ID] {
+			continue
+		}
+		s.destroyBoundSandbox(ctx, session.ID)
+	}
+
+	// Retire and delete only the listed ids. A session inserted after the list
 	// stays, instead of DeleteAllByTenantID removing every current row.
-	if err := s.deleteSessionBatch(ctx, tenantID, idsByOwner); err != nil {
+	handled, err = s.deleteSessionBatch(ctx, tenantID, idsByOwner)
+	if err != nil {
 		return err
 	}
 	if s.suggestionRepo != nil {
@@ -735,23 +827,84 @@ func (s *sessionService) DeleteAllSessions(ctx context.Context) (deleteErr error
 		}
 	}
 
+	s.releaseForkSnapshots(ctx, sessions)
 	for ownerID, ownerIDs := range idsByOwner {
 		s.notifyDeletedSessions(ctx, tenantID, ownerID, ownerIDs)
+	}
+	// One detached goroutine: reclaim empty machines before directory cleanup.
+	// Cleanup holds a machine admission member, so starting it first makes
+	// reclaim see the machine as busy and leave it until retention.
+	// A machine another session still occupies fails the in-lock check and
+	// stays; its retired directories are cleaned afterwards. A reclaimed
+	// machine has no registry row, and execute completes those tasks.
+	if s.workspaceCleaner != nil && userID != "" {
+		ids := make([]string, 0, len(handled))
+		for id := range handled {
+			ids = append(ids, id)
+		}
+		bg := context.WithoutCancel(ctx)
+		go func() {
+			machines, err := s.workspaceCleaner.OwnerMachines(bg, tenantID, userID)
+			if err != nil {
+				logger.Warnf(bg, "Failed to list user sandboxes of %s: %v", userID, err)
+			} else {
+				s.workspaceCleaner.ReclaimOwnerMachines(bg, machines)
+			}
+			if len(ids) > 0 {
+				s.workspaceCleaner.RunCleanups(bg, ids)
+			}
+		}()
+	} else {
+		s.runUserWorkspaceCleanups(ctx, handled)
 	}
 	logger.Infof(ctx, "All sessions deleted for tenant %d", tenantID)
 	return nil
 }
 
-// deleteSessionBatch deletes every listed owner's sessions.
+// WithWorkspaceCleaner enables user-mode session teardown.
+func (s *sessionService) WithWorkspaceCleaner(c *sandboxalloc.WorkspaceCleaner) {
+	s.workspaceCleaner = c
+}
+
+// userWorkspaceSessions identifies shared machines before legacy teardown.
+// This lookup does not retire anything; retirement commits with row deletion.
+func (s *sessionService) userWorkspaceSessions(ctx context.Context, ids []string) (map[string]bool, error) {
+	if s.workspaceCleaner == nil || len(ids) == 0 {
+		return nil, nil
+	}
+	return s.workspaceCleaner.UserSessions(ctx, ids)
+}
+
+// deleteSessionBatch commits every listed owner's deletion and retirement
+// together. Lite/host retain their existing repository-only deletion path.
 func (s *sessionService) deleteSessionBatch(
 	ctx context.Context, tenantID uint64, idsByOwner map[string][]string,
-) error {
+) (map[string]bool, error) {
+	if s.workspaceCleaner != nil {
+		handled, _, err := s.workspaceCleaner.DeleteSessions(ctx, tenantID, idsByOwner)
+		return handled, err
+	}
 	for ownerID, ids := range idsByOwner {
 		if _, err := s.sessionRepo.BatchDelete(ctx, tenantID, ownerID, ids); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return nil
+	return nil, nil
+}
+
+// runUserWorkspaceCleanups deletes released directories after the rows are
+// gone. It waits for each session's operations to drain, so it runs detached
+// from the request; anything left is retried by the user machine GC (T13).
+func (s *sessionService) runUserWorkspaceCleanups(ctx context.Context, handled map[string]bool) {
+	if s.workspaceCleaner == nil || len(handled) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(handled))
+	for id := range handled {
+		ids = append(ids, id)
+	}
+	bg := context.WithoutCancel(ctx)
+	go s.workspaceCleaner.RunCleanups(bg, ids)
 }
 
 // beginBackgroundDelete closes feature submission gates while rows and pins
@@ -783,13 +936,116 @@ func (s *sessionService) beginBackgroundDelete(ctx context.Context, sessions []*
 
 // notifyBackgroundDelete lets background features stop their work for a
 // session about to be deleted, then clears its activity items and notices.
-// Call it while the session row is still readable.
+// Call it before destroyBoundSandbox, while features can still reach the
+// sandbox, and while the session row is still readable.
 func (s *sessionService) notifyBackgroundDelete(ctx context.Context, session *types.Session) error {
 	if s.background == nil || s.background.Listeners == nil || session == nil {
 		return nil
 	}
 	return s.background.Listeners.NotifyDelete(context.WithoutCancel(ctx),
 		interfaces.SessionRef{TenantID: session.TenantID, SessionID: session.ID})
+}
+
+// destroyBoundSandbox tears down the sandbox MicroVM bound to sessionID, if
+// the configured sandbox backend supports session-scoped instances.
+//
+// Only SessionBoundManager implements the DestroySession method, which every
+// session-scoped backend resolves to (Cube, E2B, Docker). For Disabled
+// the type assertion fails and the call is a no-op — that backend holds no
+// resources keyed on session ID.
+//
+// Errors are logged but never propagated: sandbox teardown must not block
+// session deletion. Call this while the session row is still live so the
+// sandbox_config_id pin resolves to the correct named backend.
+func (s *sessionService) destroyBoundSandbox(ctx context.Context, sessionID string) {
+	if sessionID == "" {
+		return
+	}
+	if releaser, ok := s.hostSandbox.(sandbox.SessionStateReleaser); ok {
+		releaser.ReleaseSessionState(ctx, sessionID)
+	}
+	// Resolve the workspace's own manager: the sandbox to release lives on
+	// whichever backend that workspace is configured for, not necessarily the
+	// process-wide default.
+	sessionTenantID, _ := types.TenantIDFromContext(ctx)
+	pin, err := sandboxConfigForExistingSandbox(ctx, s.sandboxPinner, sessionID)
+	if err != nil {
+		logger.Warnf(ctx, "Failed to read sandbox pin for session %s cleanup: %v", sessionID, err)
+		return
+	}
+	// An empty pin normally means there is nothing to destroy, but sessions
+	// whose sandbox predates the pin column also read as empty. Falling through
+	// to the default manager keeps those reachable: DestroySession is a cheap
+	// binding lookup that no-ops when the session truly has no sandbox, whereas
+	// skipping would abandon a paused instance that keeps billing.
+	//
+	// The workspace comes from the pin. This runs from a plain DELETE whose
+	// only tenant is the session's own, but a shared agent's sandbox was
+	// created on the LENDING workspace's config: resolving that here as the
+	// session owner finds nothing and abandons a paused MicroVM that keeps
+	// billing with nobody holding its id.
+	//
+	// Pass nil policy so the workspace kill switch cannot strand an already
+	// created sandbox: disabling script execution must still allow teardown.
+	mgr, err := resolveTenantSandboxForConfig(
+		ctx, s.sandboxResolver, s.sandboxMgr,
+		pin.TenantOr(sessionTenantID), pin.ConfigID, nil,
+	)
+	if err != nil {
+		logger.Warnf(ctx, "Failed to resolve sandbox for session %s cleanup: %v", sessionID, err)
+		return
+	}
+	if mgr == nil {
+		return
+	}
+	if mgr.GetType() == sandbox.SandboxTypeHost {
+		// Deleting a chat is not deleting the user's directory.
+		return
+	}
+	destroyer, ok := mgr.(interface {
+		DestroySession(context.Context, string) error
+	})
+	if !ok {
+		return
+	}
+	if err := destroyer.DestroySession(ctx, sessionID); err != nil {
+		logger.Warnf(ctx, "Failed to destroy sandbox for session %s: %v", sessionID, err)
+		return
+	}
+	if s.sandboxPinner != nil {
+		if err := s.sandboxPinner.Clear(ctx, sessionID); err != nil {
+			logger.Warnf(ctx, "Failed to clear sandbox pin for session %s: %v", sessionID, err)
+		}
+	}
+}
+
+func (s *sessionService) releaseForkSnapshot(ctx context.Context, session *types.Session) {
+	if s == nil || session == nil {
+		return
+	}
+	snapshots := s.forkSnapshots
+	if snapshots == nil {
+		snapshots = NewResolverForkSnapshotDeleter(s.sandboxResolver, s.sandboxMgr)
+	}
+	releaseForkSnapshotOnDelete(ctx, s.sessionRepo, snapshots, session)
+}
+
+func (s *sessionService) releaseForkSnapshots(ctx context.Context, sessions []*types.Session) {
+	seen := make(map[string]struct{}, len(sessions))
+	for _, session := range sessions {
+		if session == nil || session.ForkBootstrap == nil {
+			continue
+		}
+		snapshotID := strings.TrimSpace(session.ForkBootstrap.SnapshotID)
+		if snapshotID == "" {
+			continue
+		}
+		if _, ok := seen[snapshotID]; ok {
+			continue
+		}
+		seen[snapshotID] = struct{}{}
+		s.releaseForkSnapshot(ctx, session)
+	}
 }
 
 // GenerateTitle generates a title for the current conversation content
@@ -979,36 +1235,130 @@ func (s *sessionService) GenerateTitleAsync(
 	}()
 }
 
-// holdTurn marks a chat turn as running on sessionID so a rewind cannot
-// delete its messages mid-turn. A rewind in progress fails the turn. The
-// returned closer must be called.
-func (s *sessionService) holdTurn(ctx context.Context, sessionID string) (context.Context, func(), error) {
+// holdSandboxTurn opens a chat-turn lease on the session's remote sandbox so
+// a skill-image change mid-turn cannot rebuild the VM between tool calls.
+// The first resolve of this turn may still pick up a stale mark from the
+// previous turn. The returned closer must be called.
+//
+// A rewind in progress is a hard failure: the agent must not start on a
+// workspace that git reset is about to rewrite. Every other lease error
+// degrades to "no lease" and lets the turn run, as it did before rewind
+// existed — a Redis blip on the lease script must not reject the user's
+// message, and rewind reads the same Redis to decide it is busy, so it
+// cannot silently proceed while this store is unreachable either.
+func (s *sessionService) holdSandboxTurn(
+	ctx context.Context, sessionID, configID string,
+) (context.Context, func(), error) {
 	noop := func() {}
-	if strings.TrimSpace(sessionID) == "" || s.busyGate == nil {
+	if strings.TrimSpace(sessionID) == "" {
 		return ctx, noop, nil
 	}
-	release, err := s.busyGate.HoldSend(sessionID)
+	releaseGate, err := s.busyGate.HoldSend(sessionID)
 	if err != nil {
 		return ctx, noop, err
 	}
-	return ctx, release, nil
+	begin := func(mgr sandbox.Manager) (context.Context, func(), error) {
+		if mgr == nil {
+			return ctx, nil, nil
+		}
+		holder, ok := mgr.(sandbox.SessionTurnHolder)
+		if !ok {
+			return ctx, nil, nil
+		}
+		turnCtx, end, err := holder.BeginSessionTurn(ctx, sessionID)
+		if err != nil {
+			logger.Warnf(ctx, "[sandbox] begin turn for session %s failed: %v", sessionID, err)
+			if stderrors.Is(err, sandbox.ErrSessionRewindLocked) {
+				return ctx, nil, err
+			}
+			return ctx, nil, nil
+		}
+		if turnCtx == nil {
+			turnCtx = ctx
+		}
+		if end == nil {
+			end = noop
+		}
+		return turnCtx, end, nil
+	}
+
+	turnCtx, end, err := begin(s.sandboxMgr)
+	if err != nil {
+		releaseGate()
+		return ctx, noop, err
+	}
+	if end != nil {
+		return turnCtx, func() {
+			end()
+			releaseGate()
+		}, nil
+	}
+
+	tenantID, _ := types.TenantIDFromContext(ctx)
+	if s.sandboxResolver == nil || tenantID == 0 {
+		return ctx, releaseGate, nil
+	}
+	mgr, _, err := resolveSandboxForExecution(
+		ctx, s.sandboxResolver, s.sandboxMgr, s.sandboxPinner,
+		tenantID, sessionID, configID, s.sandboxPolicy,
+		withLiteHostSandbox(s.hostSandbox), withLiteDesktop(s.hostDesktop),
+	)
+	if err != nil {
+		logger.Warnf(ctx, "[sandbox] resolve config %s to begin turn of session %s failed: %v",
+			configID, sessionID, err)
+		return ctx, releaseGate, nil
+	}
+	turnCtx, end, err = begin(mgr)
+	if err != nil {
+		releaseGate()
+		return ctx, noop, err
+	}
+	if end == nil {
+		return ctx, releaseGate, nil
+	}
+	return turnCtx, func() {
+		end()
+		releaseGate()
+	}, nil
 }
 
 // RejectSendIfRewinding fails when rewind currently holds sessionID, so
-// knowledge-chat cannot persist a new turn on a session that is about to
-// delete those messages.
+// knowledge-chat (no sandbox turn lease) cannot persist a new turn on a
+// session that is about to delete those messages.
 func (s *sessionService) RejectSendIfRewinding(ctx context.Context, sessionID string) error {
 	if strings.TrimSpace(sessionID) == "" {
 		return nil
 	}
 	if s.busyGate != nil && s.busyGate.RewindHeld(sessionID) {
-		return ErrSessionRewindLocked
+		return sandbox.ErrSessionRewindLocked
 	}
-	return nil
+	type rewindLockReader interface {
+		HasRewindLock(context.Context, string) (bool, error)
+	}
+	check := func(mgr sandbox.Manager) error {
+		if mgr == nil {
+			return nil
+		}
+		reader, ok := mgr.(rewindLockReader)
+		if !ok {
+			return nil
+		}
+		held, err := reader.HasRewindLock(ctx, sessionID)
+		if err != nil {
+			return err
+		}
+		if held {
+			return sandbox.ErrSessionRewindLocked
+		}
+		return nil
+	}
+	return check(s.sandboxMgr)
 }
 
-// HoldTurn is the exported turn hold so HTTP send can take it before
-// persisting messages, matching rewind's busy check.
-func (s *sessionService) HoldTurn(ctx context.Context, sessionID string) (context.Context, func(), error) {
-	return s.holdTurn(ctx, sessionID)
+// HoldSandboxTurn is the exported turn-lease entry so HTTP send can take the
+// lease before persisting messages, matching rewind's busy check.
+func (s *sessionService) HoldSandboxTurn(
+	ctx context.Context, sessionID, configID string,
+) (context.Context, func(), error) {
+	return s.holdSandboxTurn(ctx, sessionID, configID)
 }

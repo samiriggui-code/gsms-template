@@ -257,7 +257,7 @@ items, total, err := c.ListMemoryItems(ctx, "active", 50, 0)
 skills, available, err := c.ListSkills(ctx, "sandbox-config-id")
 ```
 
-Création utilisateur admin système : pas de méthode dédiée — `Raw` ou HTTP ([API système](../04-api/02-api-system.md), [mémoire](../04-api/02-api-memory.md)).
+Création utilisateur admin système : pas de méthode dédiée — `Raw` ou HTTP ([API système](../04-api/02-api-system.md), [mémoire](../04-api/02-api-memory.md), [sandbox/skills](../04-api/02-api-sandbox-skills.md)).
 
 ## Dialogue en flux (SSE)
 

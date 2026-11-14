@@ -176,6 +176,11 @@ echo "[prepare] 4/6 拉取并启动默认 5 个常驻容器 (frontend/app/docrea
 docker compose pull
 docker compose up -d
 
+# 提前 pull sandbox 镜像 (Agent Skills 运行时由 app 按需 docker run, 非常驻)
+# 不预拉的话, 用户首次跑 Skill 会卡在下载
+echo "[prepare] 4.5/6 预拉 sandbox 镜像 (Agent Skills 用, 非常驻)"
+docker compose --profile full pull sandbox || true
+
 # 其他向量库 / 可观测组件 (qdrant, milvus, weaviate, doris, neo4j, langfuse-*, minio, dex)
 # 不预拉, 体积可省 5-15GB. 用户如需启用:
 #   cd /opt/WeKnora && docker compose --profile <name> up -d
@@ -184,7 +189,9 @@ docker compose up -d
 # 默认关闭, 保留回滚路径; 制作镜像前显式打开以减小体积。
 #
 # 注意: 不用 `docker image prune -af`!
-# 只清理旧 tag, 不碰当前版本与基础设施镜像。
+# sandbox 镜像在 compose 里只 pull 不 up (Agent Skills 由 app 按需 docker run),
+# 没有任何容器引用它, 一旦 `prune -a` 会把当前版本的 sandbox 一起删掉,
+# 反而违背 prepare.sh 4.5 步预拉 sandbox 的目的。
 # 这里精确按 tag 比对, 只删 wechatopenai/weknora-* 仓库下、tag 不等于当前
 # WEKNORA_VERSION 的镜像, 基础设施镜像 (paradedb / redis) 不动。
 if [[ "${PRUNE_OLD_IMAGES,,}" == "true" || "${PRUNE_OLD_IMAGES}" == "1" ]]; then

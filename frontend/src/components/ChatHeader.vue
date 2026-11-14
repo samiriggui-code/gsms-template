@@ -42,6 +42,11 @@
       <AppIcon name="time" size="12px" />
       <span>{{ t('chatHeader.automationTask') }}</span>
     </span>
+    <span
+      v-if="!titleEditing && workspaceLabel"
+      class="chat-header__workspace min-w-0 max-w-[140px] flex-[0_1_auto] truncate px-1.5 text-xs leading-5 font-normal text-muted-foreground"
+      :title="workspaceLabel"
+    >{{ workspaceLabel }}</span>
     <Popover v-if="!titleEditing" v-model:open="menuVisible" @update:open="onMenuVisibleChange">
       <PopoverTrigger as-child>
         <Button
@@ -147,6 +152,8 @@ import {
 import { normalizeSessionTitleDraft, SESSION_TITLE_MAX_LENGTH } from './sessionTitleEdit'
 import { buildSessionMarkdown, collectAllSessionMessages } from '@/utils/sessionMarkdown'
 import { useSessionTitleMotion } from '@/composables/useSessionTitleMotion'
+import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
+import { hostWorkspaceHeaderText, shouldRenderHostProjectSettings } from '@/utils/hostWorkspace'
 
 interface ChatHeaderSession {
   id: string
@@ -155,6 +162,7 @@ interface ChatHeaderSession {
   kind?: string
   tenant_id?: number | string
   is_pinned?: boolean
+  host_workspace_dir?: string
 }
 
 type MenuMode = 'menu' | 'delete' | 'grants'
@@ -164,6 +172,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+const deploymentCapabilities = useDeploymentCapabilitiesStore()
 const busyAction = ref('')
 const menuVisible = ref(false)
 const menuMode = ref<MenuMode>('menu')
@@ -188,6 +197,13 @@ watch(() => [props.session?.id, props.session?.kind] as const, async ([id, kind]
 }, { immediate: true })
 const titleTextRef = ref<HTMLElement | null>(null)
 useSessionTitleMotion(titleTextRef, () => props.session?.id, () => displayTitle.value)
+const workspaceLabel = computed(() => {
+  if (!props.session) return ''
+  if (!shouldRenderHostProjectSettings(deploymentCapabilities.isSupported('settings.sandbox.host'))) {
+    return ''
+  }
+  return hostWorkspaceHeaderText(props.session.host_workspace_dir, t('chatHeader.temporaryWorkspace'))
+})
 const menuOverlayClass = computed(() => (
   menuMode.value === 'menu'
     ? 'gs-ui card-more chat-header-menu-popup w-auto min-w-[148px] rounded-lg p-1'

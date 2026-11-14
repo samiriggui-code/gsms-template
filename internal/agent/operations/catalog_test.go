@@ -117,11 +117,28 @@ func TestNewCatalogRejectsUnsafeDeclarations(t *testing.T) {
 		"delete a message":   "may only read",
 		"delete an artifact": "may only read",
 	}
-	// The retired sandbox and skill areas stay closed.
-	cases["sandbox skills"] = readOp("x.get", "/api/v1/sandbox-configs/:id/skills", routeParams("/api/v1/sandbox-configs/:id/skills")...)
-	cases["skills"] = readOp("x.get", "/api/v1/skills")
-	reasons["sandbox skills"] = "outside the areas"
-	reasons["skills"] = "outside the areas"
+	// A sandbox config is reachable only for its installed skills, and never
+	// the installer conversation a user is watching.
+	for _, route := range []struct{ method, path, reason string }{
+		{http.MethodGet, "/api/v1/sandbox-configs/:id", "outside the areas"},
+		{http.MethodPut, "/api/v1/sandbox-configs/:id", "outside the areas"},
+		{http.MethodGet, "/api/v1/sandbox-configs/:id/sandboxes", "outside the areas"},
+		{http.MethodPut, "/api/v1/sandbox-configs/workspace-policy", "outside the areas"},
+		{http.MethodPost, "/api/v1/sandbox-configs/templates/query", "outside the areas"},
+		{http.MethodGet, "/api/v1/sandbox-configs/:id/skills/:skillId/guidance", `reaches "guidance"`},
+		{http.MethodPost, "/api/v1/sandbox-configs/:id/skills/:skillId/guidance", `reaches "guidance"`},
+		{http.MethodGet, "/api/v1/sandbox-configs/:id/skills/:skillId/install-events", `reaches "install-events"`},
+		{http.MethodGet, "/api/v1/sandbox-configs/:id/skills/:skillId/transcript", `reaches "transcript"`},
+	} {
+		op := readOp("skill.admin", route.path, routeParams(route.path)...)
+		op.Method = route.method
+		if route.method != http.MethodGet {
+			op.Risk = RiskWrite
+			op.Target = &Target{Operation: "skill.get", Label: "name"}
+		}
+		cases[route.method+" "+route.path] = op
+		reasons[route.method+" "+route.path] = route.reason
+	}
 	for name, op := range cases {
 		t.Run(name, func(t *testing.T) {
 			_, err := NewCatalog(op)
@@ -147,15 +164,41 @@ func routeParams(route string) []Param {
 	return params
 }
 
+func TestNewCatalogAdmitsInstalledSkillRoutes(t *testing.T) {
+	routes := []struct{ method, path string }{
+		{http.MethodGet, "/api/v1/sandbox-configs/:id/skills"},
+		{http.MethodGet, "/api/v1/sandbox-configs/:id/skills/:skillId"},
+		{http.MethodPatch, "/api/v1/sandbox-configs/:id/skills/:skillId"},
+		{http.MethodGet, "/api/v1/skills/catalog/:id"},
+	}
+	for _, route := range routes {
+		t.Run(route.method+" "+route.path, func(t *testing.T) {
+			op := readOp("skill.x", route.path, routeParams(route.path)...)
+			op.Method = route.method
+			if route.method != http.MethodGet {
+				op.Risk = RiskWrite
+				op.Target = &Target{Operation: "skill.get", Label: "title"}
+			}
+			get := readOp("skill.get", "/api/v1/sandbox-configs/:id/skills/:skillId",
+				routeParams("/api/v1/sandbox-configs/:id/skills/:skillId")...)
+			if op.ID == get.ID {
+				op.ID = "skill.other"
+			}
+			_, err := NewCatalog(op, get)
+			assert.NoError(t, err)
+		})
+	}
+}
+
 func TestAlwaysConfirmAsksAtEveryLevel(t *testing.T) {
-	install := Operation{ID: "mcp_service.create", Risk: RiskWrite, AlwaysConfirm: true}
+	install := Operation{ID: "skill.install", Risk: RiskWrite, AlwaysConfirm: true}
 	update := Operation{ID: "agent.update", Risk: RiskWrite}
 	auto := Access{Level: types.AssistantAccessAutoWrite}
 	assert.True(t, auto.NeedsApproval(install))
 	assert.False(t, auto.NeedsApproval(update))
 
 	op := Operation{
-		ID: "x.delete", Summary: "s", Risk: RiskDestructive, Method: http.MethodPost,
+		ID: "skill.uninstall", Summary: "s", Risk: RiskDestructive, Method: http.MethodPost,
 		Route: "/api/v1/knowledge-bases", LabelParam: "", AlwaysConfirm: true,
 		Target: &Target{Operation: "x.get", Label: "title"},
 	}
@@ -670,13 +713,57 @@ func TestBuildNumberParams(t *testing.T) {
 	}
 }
 
-func TestBuiltinAgentProjection(t *testing.T) {
+func TestBuiltinSkillList(t *testing.T) {
+	op, ok := Builtin().Get("skill.list")
+	require.True(t, ok)
+	assert.Equal(t, types.TenantRoleViewer, op.Role)
+	require.Len(t, op.Params, 1)
+	param, ok := op.Param("sandbox_config_id")
+	require.True(t, ok)
+	assert.Equal(t, InQuery, param.In)
+	assert.True(t, param.Required)
+	assert.True(t, param.AllowEmpty)
+	_, err := op.Build(nil)
+	require.Error(t, err)
+	for _, id := range []string{`"cfg-1"`, `"host"`, `""`} {
+		_, err = op.Build(map[string]json.RawMessage{"sandbox_config_id": json.RawMessage(id)})
+		require.NoError(t, err)
+	}
+	for _, hidden := range []string{"agent_id", "agent_source_tenant_id"} {
+		_, err = op.Build(map[string]json.RawMessage{
+			"sandbox_config_id": json.RawMessage(`"cfg-1"`),
+			hidden:              json.RawMessage(`"secret"`),
+		})
+		require.Error(t, err)
+	}
+	assert.Equal(t, []Field{{From: "description", As: "description"}, {From: "name", As: "name"}}, op.Result.Fields)
+	assert.Equal(t, []Field{{From: "skills_available", As: "skills_available"}}, op.Result.Meta)
+	for _, tc := range []struct{ body, want string }{
+		{
+			`{"success":true,"data":[{"id":"row-1","name":"ppt-generator","description":"Make slides",
+			"env_values":{"TOKEN":"secret"},"source":"https://private","headers":{"Authorization":"secret"}}],
+			"skills_available":true,"tenant_id":1}`,
+			`{"data":[{"name":"ppt-generator","description":"Make slides"}],"meta":{"skills_available":true}}`,
+		},
+		{`{"success":true,"data":[],"skills_available":false}`, `{"data":[],"meta":{"skills_available":false}}`},
+	} {
+		projected, err := op.Project([]byte(tc.body))
+		require.NoError(t, err)
+		out, err := json.Marshal(projected)
+		require.NoError(t, err)
+		assert.JSONEq(t, tc.want, string(out))
+	}
+	_, ok = Builtin().Get("skill.get")
+	assert.False(t, ok)
+}
+
+func TestBuiltinAgentSandboxProjection(t *testing.T) {
 	for _, id := range []string{"agent.get", "agent.list"} {
 		op, ok := Builtin().Get(id)
 		require.True(t, ok)
 		data := `{"id":"a1","config":{"sandbox_config_id":"cfg-1","api_key":"secret",
 			"headers":{"Authorization":"secret"},"extensions":{"url":"https://private"}}}`
-		want := `{"agent_id":"a1"}`
+		want := `{"agent_id":"a1","sandbox_config_id":"cfg-1"}`
 		if id == "agent.list" {
 			data = "[" + data + "]"
 			want = `[{"agent_id":"a1"}]`
@@ -686,6 +773,27 @@ func TestBuiltinAgentProjection(t *testing.T) {
 		out, err := json.Marshal(projected)
 		require.NoError(t, err)
 		assert.JSONEq(t, `{"data":`+want+`}`, string(out))
+	}
+}
+
+func TestBuiltinAgentSkillParams(t *testing.T) {
+	op, ok := Builtin().Get("agent.update")
+	require.True(t, ok)
+	mode, ok := op.Param("agent_mode")
+	require.True(t, ok)
+	assert.Equal(t, []string{"quick-answer", "smart-reasoning"}, mode.Enum)
+	skills, ok := op.Param("skills_selection_mode")
+	require.True(t, ok)
+	assert.Equal(t, []string{"all", "selected", "none"}, skills.Enum)
+	names, ok := op.Param("selected_skills")
+	require.True(t, ok)
+	assert.Equal(t, TypeStringList, names.Type)
+	assert.Equal(t, 50, names.MaxItems)
+	for _, value := range []any{"not-a-list", make([]string, 51)} {
+		raw, err := json.Marshal(value)
+		require.NoError(t, err)
+		_, err = op.Build(map[string]json.RawMessage{"agent_id": json.RawMessage(`"a1"`), "selected_skills": raw})
+		require.Error(t, err)
 	}
 }
 

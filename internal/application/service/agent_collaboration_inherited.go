@@ -18,26 +18,30 @@ import (
 type (
 	childSourceKey struct{}
 	childSource    struct {
-		Agent   *types.CustomAgent
-		ModelID string
+		Agent           *types.CustomAgent
+		ModelID         string
+		SandboxConfigID string
 	}
 )
 
 // inheritedAgentConfig supplements AgentConfig's JSON with the authorized
-// runtime scope. Do not serialize credentials or attachment paths into a
-// child snapshot.
+// runtime scope. Do not serialize credentials, skill environment values,
+// attachment paths or session-owned sandbox state into a child snapshot.
 type inheritedAgentConfig struct {
 	ToolNames                     []string            `json:"tool_names"`
 	Config                        types.AgentConfig   `json:"config"`
 	ModelID                       string              `json:"model_id"`
 	SearchTargets                 types.SearchTargets `json:"search_targets"`
 	WritableKBIDs                 []string            `json:"writable_kb_ids"`
+	SandboxConfigID               string              `json:"sandbox_config_id"`
+	SkillNames                    []string            `json:"skill_names"`
 	OperationsAgentID             string              `json:"operations_agent_id"`
 	AssistantName                 string              `json:"assistant_name"`
 	ProductDocs                   bool                `json:"product_docs"`
 	LocalBrowserEnabled           bool                `json:"local_browser_enabled"`
 	AttachmentParseWaitTimeoutSec int                 `json:"attachment_parse_wait_timeout_sec"`
 	PinnedMCPServiceIDs           []string            `json:"pinned_mcp_service_ids"`
+	PinnedSkillNames              []string            `json:"pinned_skill_names"`
 }
 
 func (c delegatedConfig) modelID() string {
@@ -51,16 +55,24 @@ func inheritedChildSnapshot(ctx context.Context, cfg *types.AgentConfig, toolNam
 	source, ok := ctx.Value(childSourceKey{}).(childSource)
 	tenant, _ := types.TenantIDFromContext(ctx)
 	if !ok || source.Agent == nil || source.ModelID == "" || source.Agent.TenantID != tenant ||
-		!source.Agent.IsAgentMode() || cfg.SharedAgentReadOnly {
+		!source.Agent.IsAgentMode() || cfg.SharedAgentReadOnly || cfg.SkillInstallMode() {
 		return "", errors.New("current execution cannot create an inherited worker")
 	}
 	inherited := &inheritedAgentConfig{
 		Config: *cfg, ModelID: source.ModelID, ToolNames: toolNames, SearchTargets: cfg.SearchTargets,
-		WritableKBIDs:     cfg.WritableKBIDs,
+		WritableKBIDs: cfg.WritableKBIDs, SandboxConfigID: cfg.SandboxConfigID,
 		OperationsAgentID: cfg.OperationsAgentID, AssistantName: cfg.AssistantName,
 		ProductDocs: cfg.ProductDocs, LocalBrowserEnabled: cfg.LocalBrowserEnabled,
 		AttachmentParseWaitTimeoutSec: cfg.AttachmentParseWaitTimeoutSec,
-		PinnedMCPServiceIDs:           cfg.PinnedMCPServiceIDs,
+		PinnedMCPServiceIDs:           cfg.PinnedMCPServiceIDs, PinnedSkillNames: cfg.PinnedSkillNames,
+	}
+	if source.SandboxConfigID != "" {
+		inherited.SandboxConfigID = source.SandboxConfigID
+	}
+	for _, skill := range cfg.TenantSkills {
+		if skill != nil {
+			inherited.SkillNames = append(inherited.SkillNames, skill.Name)
+		}
 	}
 	// Marshal immediately: later changes to parent config cannot change queued work.
 	saved := delegatedConfig{
@@ -107,6 +119,7 @@ func (s *sessionService) restoreInheritedConfig(
 	snapshot := saved.Inherited
 	cfg := snapshot.Config
 	cfg.SearchTargets = snapshot.SearchTargets
+	cfg.SandboxConfigID = snapshot.SandboxConfigID
 	cfg.OperationsAgentID = snapshot.OperationsAgentID
 	cfg.AssistantName = snapshot.AssistantName
 	cfg.AssistantAccess = saved.level(tenant)
@@ -114,6 +127,7 @@ func (s *sessionService) restoreInheritedConfig(
 	cfg.LocalBrowserEnabled = snapshot.LocalBrowserEnabled
 	cfg.AttachmentParseWaitTimeoutSec = snapshot.AttachmentParseWaitTimeoutSec
 	cfg.PinnedMCPServiceIDs = snapshot.PinnedMCPServiceIDs
+	cfg.PinnedSkillNames = snapshot.PinnedSkillNames
 	// Independent conversations keep their own follow-up history even if the
 	// source template disables history for ordinary end-user conversations.
 	cfg.MultiTurnEnabled = true
@@ -146,6 +160,23 @@ func (s *sessionService) restoreInheritedConfig(
 	}
 	if cfg.AssistantAccess == types.AssistantAccessReadOnly {
 		cfg.WritableKBIDs = nil
+	}
+	// Resolve credentials and enabled skill bodies afresh, then intersect with
+	// the pinned names. New installations never expand a running child's scope.
+	var skills []*types.TenantSkillEntity
+	if cfg.SkillsEnabled && len(snapshot.SkillNames) > 0 {
+		if s.hostDesktop {
+			_, skills = hostSkillsForRun(ctx, s.tenantSkillRepo, s.hostSkillTree, tenant.ID)
+		} else {
+			sessionID, _ := types.SessionIDFromContext(ctx)
+			_, skills = skillsForRun(ctx, s.sandboxPinner, s.sandboxConfigRepo, s.tenantSkillRepo,
+				tenant.ID, sessionID, cfg.SandboxConfigID)
+		}
+	}
+	for _, skill := range skills {
+		if skill != nil && slices.Contains(snapshot.SkillNames, skill.Name) {
+			cfg.TenantSkills = append(cfg.TenantSkills, skill)
+		}
 	}
 	return &cfg, nil
 }

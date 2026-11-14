@@ -51,11 +51,19 @@ var contextCloneAcrossDetach = map[ContextKey]bool{
 	// it would only lose activity attribution on detached goroutines.
 	AuditAPIKeyContextKey: true,
 
-	// Session scope. SessionTenantID re-scopes session/message lookups.
+	// Session scope. SessionTenantID re-scopes session/message lookups, while
+	// SandboxTenantID keys the session→sandbox binding to the session owner
+	// even when a shared agent borrowed another tenant. Dropping the latter
+	// would silently re-key every binding onto the borrowed tenant, because
+	// setupSSEStream builds its async context through CloneContext, and
+	// abandon a paused MicroVM that keeps billing.
 	SessionIDContextKey:       true,
 	SessionTenantIDContextKey: true,
-	// The session owner keys session-scoped files under a shared agent.
-	SessionOwnerTenantIDContextKey: true,
+	SandboxTenantIDContextKey: true,
+	// The request's own admission members. Not a grant: it only exempts
+	// members this turn holds itself, by unique token, from a rebuild check.
+	// Dropping it would make detached QA work wait on its own turn.
+	SandboxAdmissionExemptContextKey: true,
 
 	// Embed callers: the anonymous visitor id isolates embed OAuth, so losing
 	// it would merge visitors together.

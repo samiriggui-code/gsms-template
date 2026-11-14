@@ -15,11 +15,26 @@ import (
 	"github.com/Tencent/WeKnora/internal/application/attachment"
 	"github.com/Tencent/WeKnora/internal/application/repository"
 	"github.com/Tencent/WeKnora/internal/infrastructure/docparser"
+	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type stagingSessionFileStore struct{}
+
+func (stagingSessionFileStore) ListSessionFiles(context.Context, string, string) ([]sandbox.RemoteDirEntry, error) {
+	return nil, nil
+}
+
+func (stagingSessionFileStore) StatSessionFile(context.Context, string, string) (*sandbox.RemoteStatEntry, error) {
+	return nil, nil
+}
+
+func (stagingSessionFileStore) ReadSessionFile(context.Context, string, string) ([]byte, error) {
+	return nil, nil
+}
 
 func sessionDocument(id, fileType, status string, tokens int, content string) *types.TemporaryDocument {
 	return &types.TemporaryDocument{
@@ -95,6 +110,49 @@ func TestTemporaryDocumentOutlineIsBounded(t *testing.T) {
 	assert.Empty(t, temporaryDocumentOutline("no headings here\n#hashtag"))
 }
 
+func TestStageSessionAttachmentsWritesParsedTextBesideBinary(t *testing.T) {
+	db := stagingTempDocDB(t)
+	resourceRef := "local://tenant/attachment-1"
+	require.NoError(t, db.Create(&types.TemporaryDocument{
+		ID: "doc-1", TenantID: 7, SessionID: "session-1", ResourceRef: resourceRef,
+		FileName: "report.pdf", FileType: ".pdf", FileSize: 7,
+		Status: types.TemporaryDocumentStatusReady, Content: "# Report\nparsed text",
+		ExpiresAt: time.Now().Add(time.Hour),
+	}).Error)
+	manager := &stagingSandboxManager{sandboxType: sandbox.SandboxTypeCube}
+	service := &agentService{
+		db:              db,
+		sandboxMgr:      manager,
+		fileService:     &stagingFileService{files: map[string][]byte{resourceRef: []byte("%PDF-17")}},
+		sandboxResolver: stubSandboxResolver{mgr: manager},
+	}
+	ctx := context.WithValue(context.Background(), types.TenantIDContextKey, uint64(7))
+	layout := sandbox.RemoteWorkspaceLayout()
+	// Normal sends persist the storage URL before the agent stages inputs.
+	attachments := types.MessageAttachments{{
+		ID: "doc-1", URL: resourceRef, FileName: "report.pdf",
+		FileType: ".pdf", FileSize: 7,
+	}}
+
+	staged, err := service.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7, attachments, layout)
+
+	require.NoError(t, err)
+	require.Len(t, staged, 1)
+	require.Equal(t, staged[0].Path+parsedSidecarSuffix, staged[0].ParsedPath)
+	assert.Equal(t, "# Report\nparsed text", string(manager.files[staged[0].ParsedPath]))
+	prompt := buildSandboxAttachmentsPrompt(staged, layout)
+	assert.Contains(t, prompt, `parsed_text_path="`+staged[0].ParsedPath+`"`)
+	assert.Contains(t, prompt, `attachment_path="`+types.AttachmentPath("doc-1")+`"`)
+	assert.Contains(t, prompt, "Use read_file at attachment_path")
+
+	// A second pass keeps the sidecar instead of deleting it as stale.
+	manager.writes = nil
+	_, err = service.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7, attachments, layout)
+	require.NoError(t, err)
+	assert.Empty(t, manager.writes)
+	assert.Empty(t, manager.removes)
+}
+
 func TestSentAttachmentRemainsReadableAfterExpiryAndFork(t *testing.T) {
 	db := stagingTempDocDB(t)
 	require.NoError(t, db.AutoMigrate(&types.Session{}, &types.Message{}))
@@ -128,7 +186,7 @@ func TestSentAttachmentRemainsReadableAfterExpiryAndFork(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, removed, "unused uploads must still expire")
 	store := &agentSessionAttachments{messages: messages, documents: repo, tenantID: 7, sessionID: fork.ID}
-	reader := tools.NewReadFileTool().WithAttachments(attachment.NewReader(store, 0, nil))
+	reader := tools.NewReadFileTool(nil).WithAttachments(attachment.NewReader(store, 0, nil))
 	args, err := json.Marshal(tools.ReadFileInput{Path: types.AttachmentPath(document.ID)})
 	require.NoError(t, err)
 	result, err := reader.Execute(context.Background(), args)
@@ -242,6 +300,63 @@ func TestAttachmentSourceAndImagesAvoidProviderExpiry(t *testing.T) {
 
 // A document still parsing at turn start has no parsed sidecar yet, but the
 // prompt must still route reading through the attachment, not the raw bytes.
+func TestStageSessionAttachmentsRoutesUnparsedDocumentsToAttachmentPath(t *testing.T) {
+	db := stagingTempDocDB(t)
+	resourceRef := "local://tenant/fresh"
+	require.NoError(t, db.Create(&types.TemporaryDocument{
+		ID: "doc-1", TenantID: 7, SessionID: "session-1", ResourceRef: resourceRef,
+		FileName: "brief.docx", FileType: ".docx", FileSize: 4,
+		Status: types.TemporaryDocumentStatusProcessing, ExpiresAt: time.Now().Add(time.Hour),
+	}).Error)
+	manager := &stagingSandboxManager{sandboxType: sandbox.SandboxTypeCube}
+	service := &agentService{
+		db:              db,
+		sandboxMgr:      manager,
+		fileService:     &stagingFileService{files: map[string][]byte{resourceRef: []byte("PK\x03\x04")}},
+		sandboxResolver: stubSandboxResolver{mgr: manager},
+	}
+	ctx := context.WithValue(context.Background(), types.TenantIDContextKey, uint64(7))
+	layout := sandbox.RemoteWorkspaceLayout()
+
+	staged, err := service.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7,
+		types.MessageAttachments{{ID: "doc-1", FileName: "brief.docx", FileType: ".docx", FileSize: 4}}, layout)
+
+	require.NoError(t, err)
+	require.Len(t, staged, 1)
+	assert.Empty(t, staged[0].ParsedPath)
+	assert.Equal(t, types.AttachmentPath("doc-1"), staged[0].AttachmentPath)
+	prompt := buildSandboxAttachmentsPrompt(staged, layout)
+	assert.Contains(t, prompt, `attachment_path="`+types.AttachmentPath("doc-1")+`"`)
+	assert.Contains(t, prompt, "Use read_file at attachment_path")
+	assert.NotContains(t, prompt, "parsed_text_path")
+}
+
+func TestStageSessionAttachmentsSkipsParsedTextForPlainText(t *testing.T) {
+	db := stagingTempDocDB(t)
+	resourceRef := "local://tenant/notes"
+	require.NoError(t, db.Create(&types.TemporaryDocument{
+		ID: "doc-1", TenantID: 7, SessionID: "session-1", ResourceRef: resourceRef,
+		FileName: "notes.md", FileType: ".md", FileSize: 5,
+		Status: types.TemporaryDocumentStatusReady, Content: "notes", ExpiresAt: time.Now().Add(time.Hour),
+	}).Error)
+	manager := &stagingSandboxManager{sandboxType: sandbox.SandboxTypeCube}
+	service := &agentService{
+		db:              db,
+		sandboxMgr:      manager,
+		fileService:     &stagingFileService{files: map[string][]byte{resourceRef: []byte("notes")}},
+		sandboxResolver: stubSandboxResolver{mgr: manager},
+	}
+	ctx := context.WithValue(context.Background(), types.TenantIDContextKey, uint64(7))
+
+	staged, err := service.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7,
+		types.MessageAttachments{{ID: "doc-1", FileName: "notes.md", FileType: ".md", FileSize: 5}},
+		sandbox.RemoteWorkspaceLayout())
+
+	require.NoError(t, err)
+	require.Len(t, staged, 1)
+	assert.Empty(t, staged[0].ParsedPath)
+}
+
 func TestRegisterAttachmentReaderFollowsSessionAttachments(t *testing.T) {
 	db := stagingTempDocDB(t)
 	require.NoError(t, db.AutoMigrate(&types.Message{}))
@@ -263,6 +378,17 @@ func TestRegisterAttachmentReaderFollowsSessionAttachments(t *testing.T) {
 	tool, err := registry.GetTool(tools.ToolReadFile)
 	require.NoError(t, err)
 	assert.Contains(t, tool.Description(), "attachment://")
+
+	// A sandbox read_file registered first gains attachments instead of being replaced.
+	withSandbox := tools.NewToolRegistry()
+	sandboxReader := tools.NewReadFileTool(&stagingSessionFileStore{})
+	withSandbox.RegisterTool(sandboxReader)
+	service.registerAttachmentReader(ctx, withSandbox, config, "session-1")
+	tool, err = withSandbox.GetTool(tools.ToolReadFile)
+	require.NoError(t, err)
+	assert.Same(t, sandboxReader, tool)
+	assert.Contains(t, tool.Description(), "attachment://")
+	assert.Contains(t, tool.Description(), "Sandbox files")
 }
 
 func TestDescribeForAgentNumbersImagesInInlinedContent(t *testing.T) {
@@ -282,25 +408,36 @@ func TestDescribeForAgentNumbersImagesInInlinedContent(t *testing.T) {
 	assert.Contains(t, prompt, "[image #1]")
 }
 
-func TestAttachmentReadSeesNewlyReadyTextAndReusesImageObservation(t *testing.T) {
+func TestAttachmentReadSyncsNewlyReadyTextAndReusesImageObservation(t *testing.T) {
 	db := stagingTempDocDB(t)
 	doc := sessionDocument("read-sync", ".pdf", types.TemporaryDocumentStatusProcessing, 0, "")
 	require.NoError(t, db.Create(doc).Error)
 	require.NoError(t, db.AutoMigrate(&types.Message{}))
 	items := types.MessageAttachments{{ID: doc.ID, FileName: doc.FileName, FileType: doc.FileType, FileSize: 7}}
 	require.NoError(t, db.Create(&types.Message{SessionID: "session-1", Role: "user", Attachments: items}).Error)
+	manager := &stagingSandboxManager{sandboxType: sandbox.SandboxTypeCube}
 	var pngData bytes.Buffer
 	require.NoError(t, png.Encode(&pngData, image.NewRGBA(image.Rect(0, 0, 2, 2))))
 	files := &stagingFileService{files: map[string][]byte{
 		doc.ResourceRef: []byte("%PDF-17"), "local://figure": pngData.Bytes(),
 	}}
-	svc := &agentService{db: db, fileService: files}
+	svc := &agentService{
+		db: db, sandboxMgr: manager, fileService: files, sandboxResolver: stubSandboxResolver{mgr: manager},
+	}
 	ctx := context.WithValue(context.Background(), types.TenantIDContextKey, uint64(7))
-	// Parsing finishes after the turn started.
+	layout := sandbox.RemoteWorkspaceLayout()
+	staged, err := svc.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7, items, layout)
+	require.NoError(t, err)
+	require.Len(t, staged, 1)
+	require.Empty(t, staged[0].ParsedPath)
+	// Parsing finishes after the turn-start staging snapshot.
 	images, _ := json.Marshal([]types.TemporaryDocumentImage{{URL: "local://figure", MimeType: "image/png"}})
 	require.NoError(t, repository.NewTemporaryDocumentRepository(db).MarkReady(ctx, 7, doc.ID,
 		"# Parsed report", types.JSON(`[]`), types.JSON(images), types.JSON(`{}`), 20, 1, time.Now()))
-	config := &types.AgentConfig{}
+	config := &types.AgentConfig{
+		SandboxConfigID:         "cfg-remote",
+		AttachmentSandboxCopies: map[string]string{staged[0].Path: types.AttachmentPath(doc.ID)},
+	}
 	cache := repository.NewAttachmentDescriptionRepository(db, 7)
 	calls := 0
 	newReader := func() *tools.ReadFileTool {
@@ -321,17 +458,34 @@ func TestAttachmentReadSeesNewlyReadyTextAndReusesImageObservation(t *testing.T)
 	parsed, err := reader.Execute(ctx, json.RawMessage(`{"path":"`+types.AttachmentPath(doc.ID)+`"}`))
 	require.NoError(t, err)
 	require.True(t, parsed.Success, parsed.Error)
-	require.Contains(t, parsed.Output, "# Parsed report")
+	require.Equal(t, "# Parsed report", string(manager.files[staged[0].Path+parsedSidecarSuffix]))
+	require.Contains(t, parsed.Output, staged[0].Path+parsedSidecarSuffix)
 	args := json.RawMessage(`{"path":"` + types.AttachmentPath(doc.ID) + `/images/1","focus":"trend"}`)
 	first, err := reader.Execute(ctx, args)
 	require.NoError(t, err)
 	require.True(t, first.Success, first.Error)
 	require.Equal(t, 1, calls)
 	require.Equal(t, []string{"Revenue rises"}, first.ImageDescriptions)
-	// The persisted observation is reused by a later turn's reader.
+	imageFiles := first.Data["image_files"].([]map[string]string)
+	require.Len(t, imageFiles, 1)
+	descriptionPath := imageFiles[0]["description_path"]
+	require.Contains(t, string(manager.files[descriptionPath]), "Focus: trend")
+	require.Equal(t, pngData.Bytes(), manager.files[imageFiles[0]["image_path"]])
+	// Normal reconciliation must keep on-demand observations on later turns.
+	_, err = svc.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7, items, layout)
+	require.NoError(t, err)
+	require.Contains(t, manager.files, descriptionPath)
+	// A rebuilt sandbox is only a projection: the persisted cache restores it.
+	manager.files = nil
+	_, err = svc.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7, items, layout)
+	require.NoError(t, err)
 	again, err := newReader().Execute(ctx, args)
 	require.NoError(t, err)
 	require.True(t, again.Success, again.Error)
 	require.Equal(t, 1, calls)
-	require.Equal(t, []string{"Revenue rises"}, again.ImageDescriptions)
+	require.Contains(t, manager.files, descriptionPath)
+	// Removing the session attachment also removes its sandbox copies.
+	_, err = svc.stageSessionAttachments(ctx, "session-1", "cfg-remote", 7, nil, layout)
+	require.NoError(t, err)
+	require.Empty(t, manager.files)
 }

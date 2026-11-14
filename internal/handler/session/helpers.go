@@ -309,7 +309,8 @@ func (h *Handler) setupStreamHandler(
 ) *AgentStreamHandler {
 	streamHandler := NewAgentStreamHandler(
 		ctx, sessionID, assistantMessageID, requestID, tenantID, receivedAt,
-		assistantMessage, h.streamManager, eventBus, h.artifactBinder,
+		assistantMessage, h.streamManager, eventBus, h.artifactCollector,
+		h.workspaceCheckpointer, h.sandboxIDLookup,
 	)
 	streamHandler.Subscribe()
 	return streamHandler

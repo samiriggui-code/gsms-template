@@ -1,7 +1,6 @@
 import { inject, provide, ref, type InjectionKey, type Ref } from 'vue'
 
-// Le terminal et le bureau du bac à sable ont été retirés ; le panneau ne montre plus que les fichiers.
-export type SandboxPanelTab = 'artifacts'
+export type SandboxPanelTab = 'artifacts' | 'terminal' | 'desktop'
 
 export type ArtifactPanelFocus = {
   messageId: string

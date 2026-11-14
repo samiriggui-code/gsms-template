@@ -1,5 +1,5 @@
 // Package attachment owns session-authorized attachment reads. It has no agent,
-// tool or database dependency; adapters supply storage.
+// tool, database or sandbox dependency; adapters supply storage and projections.
 package attachment
 
 import (
@@ -20,12 +20,13 @@ type Store interface {
 	TemporaryDocument(context.Context, string) (*types.TemporaryDocument, error)
 }
 
-// Reader coordinates authorized attachment reads independently of tools.
+// Reader coordinates authorized attachment reads independently of tools and sandboxes.
 type Reader struct {
-	store     Store
-	parseWait time.Duration
-	readImage func(context.Context, string) ([]byte, error)
-	Images    *ImageReader
+	store      Store
+	parseWait  time.Duration
+	readImage  func(context.Context, string) ([]byte, error)
+	Images     *ImageReader
+	Projection Projection
 }
 
 // NewReader binds durable storage to one conversation and its parse wait budget.
@@ -44,7 +45,7 @@ func (r *Reader) WaitTimeout() time.Duration {
 }
 
 // List loads the authorized inventory once, then resolves each document without
-// waiting. Listing must not reload the message history per item.
+// waiting or projecting files. Listing must not reload the message history per item.
 func (r *Reader) List(ctx context.Context) ([]interfaces.AttachmentDocument, error) {
 	inventory, err := r.inventory(ctx)
 	if err != nil {
@@ -61,7 +62,7 @@ func (r *Reader) List(ctx context.Context) ([]interfaces.AttachmentDocument, err
 	return out, nil
 }
 
-// Resolve opens a session attachment, optionally waiting for parsing.
+// Resolve opens a session attachment, optionally waiting for parsing and syncing its text.
 func (r *Reader) Resolve(ctx context.Context, ref string, wait bool) (*interfaces.AttachmentDocument, error) {
 	inventory, err := r.inventory(ctx)
 	if err != nil {
@@ -80,7 +81,14 @@ func (r *Reader) Resolve(ctx context.Context, ref string, wait bool) (*interface
 	if err != nil {
 		return nil, err
 	}
-	return &interfaces.AttachmentDocument{Attachment: item, Document: doc}, nil
+	result := &interfaces.AttachmentDocument{Attachment: item, Document: doc}
+	if wait && doc != nil && doc.Status == types.TemporaryDocumentStatusReady && r.Projection != nil {
+		result.ParsedPath, err = r.Projection.Document(ctx, doc)
+		if err != nil {
+			result.Warning = "Could not sync parsed text to sandbox: " + err.Error()
+		}
+	}
+	return result, nil
 }
 
 // inventory returns the session's stored attachments, deduplicated by ID.

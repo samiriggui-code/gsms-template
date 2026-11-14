@@ -25,7 +25,7 @@ func (l *recordingDeleteListener) OnDelete(_ context.Context, s interfaces.Sessi
 
 func newDeleteBackgroundFixture(t *testing.T, ids ...string) (*sessionService, *recordingDeleteListener) {
 	t.Helper()
-	svc, db := newSessionServiceForDeleteTest(t)
+	svc, db, _ := newSessionServiceForForkDeleteTest(t)
 	work := NewBackgroundWork(background.NewMemoryActivityRegistry(nil), background.NewMemoryNoticeInbox(nil))
 	listener := &recordingDeleteListener{}
 	work.Listeners.Register(listener)

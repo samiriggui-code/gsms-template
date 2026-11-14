@@ -592,7 +592,7 @@ export default {
     automationTask: 'Automation',
     automationOpen: 'Open automation "{name}"',
     moreActions: 'More conversation actions',
-    toggleSandboxPanel: 'Generated files',
+    toggleSandboxPanel: 'Sandbox terminal',
     copySessionId: 'Copy Session ID',
     copyLink: 'Copy Conversation Link',
     copyMarkdown: 'Copy as Markdown',
@@ -3571,6 +3571,7 @@ export default {
     close: 'Close',
     back: 'Back',
     next: 'Next',
+    previous: 'Previous',
     finish: 'Finish',
     all: 'All',
     clear: 'Clear',
@@ -5537,6 +5538,9 @@ export default {
         },
         model: {
           max_concurrency: 'Default per-model concurrency limit'
+        },
+        gallery: {
+          policy: 'Advanced image gallery setting (leave empty)'
         }
       },
       keyDescriptions: {
@@ -5569,6 +5573,9 @@ export default {
         },
         model: {
           max_concurrency: 'Default cap on concurrent background (ingestion/enrichment) calls to a single model, keyed by model ID and shared across replicas. Read on every call and applied immediately with no restart. 0 or a negative value disables the default cap (each model still honours its own limit configured in model management). Affects background tasks only, not interactive chat.'
+        },
+        gallery: {
+          policy: 'Chooses which image details (detected text, date, size…) are used as filters, search fields or sort keys in the knowledge base image gallery. Written as JSON, for example to make image text searchable. Empty = default behaviour, which suits most cases. Takes effect the next time the gallery loads.'
         }
       },
       enumLabels: {

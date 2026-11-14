@@ -103,7 +103,7 @@ Artefacts téléchargeables → `/workspace/output`, collectés en fin de répon
 
 Suppression dans l’onglet ou la page Artefacts : confirmation, irréversible ; propriétaire session seulement ; accès lecture partagé = téléchargement. Onglet = une version ; page = toutes les versions du chemin en session. Copie en base ou re-citation ultérieure : inchangée.
 
-API : [API chat](../04-api/02-api-chat.md).
+Lecture, scripts, conventions : [Skills et sandbox](22-skills-sandbox.md) ; API : [API chat](../04-api/02-api-chat.md).
 
 ## Enregistrer une réponse en base
 

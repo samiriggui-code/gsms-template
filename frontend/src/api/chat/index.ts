@@ -13,6 +13,7 @@ export interface SessionSummary {
 export interface CreateSessionRequest {
   title?: string;
   description?: string;
+  project_dir?: string;
   kind?: SessionKind;
 }
 

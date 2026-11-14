@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/Tencent/WeKnora/internal/application/service"
 	"github.com/Tencent/WeKnora/internal/errors"
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/types"
@@ -184,6 +185,12 @@ func terminalWorkView(
 ) (string, string) {
 	if ok && result.State != "" && result.State != interfaces.WorkStateUnknown {
 		return result.State, result.Title
+	}
+	if parsed := service.ParseShellJobNoticeState(notice.Text); parsed != "" {
+		if ok {
+			return parsed, result.Title
+		}
+		return parsed, ""
 	}
 	if ok {
 		return interfaces.WorkStateLost, result.Title

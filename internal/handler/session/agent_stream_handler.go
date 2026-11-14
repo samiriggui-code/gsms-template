@@ -8,13 +8,26 @@ import (
 	"sync"
 	"time"
 
+	"github.com/Tencent/WeKnora/internal/agent/skills"
 	agenttools "github.com/Tencent/WeKnora/internal/agent/tools"
 	"github.com/Tencent/WeKnora/internal/application/service"
 	"github.com/Tencent/WeKnora/internal/event"
 	"github.com/Tencent/WeKnora/internal/logger"
+	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 )
+
+// SandboxIDLookup reports the sandbox currently bound to a session without
+// provisioning one. A session with no live sandbox reports ok=false, which the
+// completion path treats as "nothing to check point".
+type SandboxIDLookup interface {
+	BoundSandboxID(ctx context.Context, sessionID string) (string, bool)
+}
+
+var _ SandboxIDLookup = (*sandbox.SessionBoundManager)(nil)
+
+var _ SandboxIDLookup = (*service.PinnedSessionSandbox)(nil)
 
 // AgentStreamHandler handles agent events for SSE streaming
 // It uses a dedicated EventBus per request to avoid SessionID filtering
@@ -22,7 +35,7 @@ import (
 type AgentStreamHandler struct {
 	ctx                context.Context
 	sessionID          string
-	tenantID           uint64 // Tenant that owns this session.
+	tenantID           uint64 // Tenant that owns this session; used when persisting skill artifacts.
 	assistantMessageID string
 	requestID          string
 	receivedAt         time.Time // Handler entry timestamp, used for TTFB logging
@@ -36,9 +49,20 @@ type AgentStreamHandler struct {
 
 	eventBus *event.EventBus
 
-	// artifactBinder binds stored files attached to the answer (for example
-	// those of a delegated agent) to the assistant message. Nil skips it.
-	artifactBinder *service.ArtifactBinder
+	// artifactCollector drains skill-generated files from the session
+	// sandbox after the agent completes. Nil when the sandbox backend
+	// doesn't support artifact collection or WeKnora was built without it.
+	artifactCollector *service.ArtifactCollector
+
+	// checkpointer commits the sandbox's /workspace at the end of the turn so
+	// session fork can roll a forked sandbox back to this exact message. Nil
+	// when the deployment has no sandbox backend; handleComplete checks.
+	checkpointer *service.WorkspaceCheckpointer
+
+	// sandboxIDLookup resolves the session's currently bound sandbox ID. The
+	// ID is stored next to the commit SHA because a SHA is only meaningful
+	// within one sandbox's git repository.
+	sandboxIDLookup SandboxIDLookup
 
 	// State tracking
 	toolApprovals   []types.ToolApprovalRecord
@@ -107,7 +131,9 @@ func NewAgentStreamHandler(
 	assistantMessage *types.Message,
 	streamManager interfaces.StreamManager,
 	eventBus *event.EventBus,
-	artifactBinder *service.ArtifactBinder,
+	artifactCollector *service.ArtifactCollector,
+	checkpointer *service.WorkspaceCheckpointer,
+	sandboxIDLookup SandboxIDLookup,
 ) *AgentStreamHandler {
 	return &AgentStreamHandler{
 		ctx:                ctx,
@@ -119,7 +145,9 @@ func NewAgentStreamHandler(
 		assistantMessage:   assistantMessage,
 		streamManager:      streamManager,
 		eventBus:           eventBus,
-		artifactBinder:     artifactBinder,
+		artifactCollector:  artifactCollector,
+		checkpointer:       checkpointer,
+		sandboxIDLookup:    sandboxIDLookup,
 		knowledgeRefs:      make([]*types.SearchResult, 0),
 		eventStartTimes:    make(map[string]time.Time),
 	}
@@ -261,7 +289,7 @@ func (h *AgentStreamHandler) handleToolCall(ctx context.Context, evt event.Event
 
 	metadata := map[string]interface{}{
 		"tool_name":    data.ToolName,
-		"arguments":    data.Arguments,
+		"arguments":    agenttools.SanitizeSandboxFileCallArgs(data.ToolName, data.Arguments),
 		"tool_call_id": data.ToolCallID,
 	}
 
@@ -882,16 +910,110 @@ func (h *AgentStreamHandler) handleComplete(ctx context.Context, evt event.Event
 			h.assistantMessage.Usage = usage
 		}
 
-		// Child files already exist in storage. Attach them through the
-		// message-owned artifact path.
+		// Check point /workspace before draining artifacts. Every tool has
+		// finished, and the turn's sandbox lease is still held, so the sandbox
+		// is guaranteed to still be here.
+		//
+		// This runs on every exit path, including cancelled and errored turns.
+		// Skipping unsuccessful turns would fold their file changes into the
+		// NEXT turn's commit, so forking at that next turn would silently pick
+		// up the cancelled turn's edits.
+		//
+		// Best-effort throughout: a nil checkpoint just means this message
+		// cannot serve as a fork point.
+		if h.checkpointer != nil && h.sandboxIDLookup != nil {
+			checkpointCtx := context.WithoutCancel(h.ctx)
+			if sandboxID, ok := h.sandboxIDLookup.BoundSandboxID(checkpointCtx, h.sessionID); ok {
+				h.assistantMessage.SandboxCheckpoint = h.checkpointer.Checkpoint(
+					checkpointCtx, h.sessionID, sandboxID, h.assistantMessageID,
+				)
+			}
+		}
+
+		// Child files already exist in storage. Attach them through the same
+		// message-owned artifact path as local files, even without a sandbox.
 		delegated, _ := data.Artifacts.(types.MessageArtifacts)
 		delegated = delegated.Live()
 		h.assistantMessage.Artifacts = mergeArtifactLists(h.assistantMessage.Artifacts, delegated)
-		h.artifactBinder.BindArtifactsToMessage(context.WithoutCancel(h.ctx), h.assistantMessageID, delegated)
+		h.artifactCollector.BindArtifactsToMessage(context.WithoutCancel(h.ctx), h.assistantMessageID, delegated)
 
+		// Drain skill-generated files from the sandbox into persistent
+		// storage. Best-effort: any failure is logged and the turn is
+		// persisted without artifacts. Collect is a no-op when either the
+		// collector wasn't wired in, no sandbox is bound, or no files were
+		// produced — those cases must not disturb the completion path.
+		// A suspended run collects when its resumed run completes.
+		//
+		// Layouts without a separate output tree must not be collected
+		// (scanning Root would upload the whole project). Remote backends keep
+		// skills.ArtifactOutputDir(), or layout.OutputDir when advertised.
+		var previous types.MessageArtifacts
+		if h.artifactCollector != nil && suspended == nil {
+			collectCtx := context.WithoutCancel(h.ctx)
+			var artifacts types.MessageArtifacts
+			if collectDir, skip := h.artifactCollector.CollectTarget(collectCtx, h.sessionID); !skip {
+				if collectDir == "" {
+					collectDir = skills.ArtifactOutputDir()
+				}
+				var err error
+				artifacts, err = h.artifactCollector.CollectWithNotify(
+					collectCtx,
+					h.sessionID,
+					h.assistantMessageID,
+					h.tenantID,
+					collectDir,
+					h.emitArtifactsPending,
+				)
+				if err != nil {
+					logger.GetLogger(h.ctx).Warnf(
+						"artifact collect failed session=%s message=%s: %v",
+						h.sessionID, h.assistantMessageID, err,
+					)
+				}
+			}
+
+			// Resolve the files the answer names against this turn's artifacts
+			// AND the ones already recorded for the session.
+			//
+			// A turn can legitimately reference a file it did not regenerate.
+			// The first turn after a session fork is restored to the fork point,
+			// so every unchanged file is de-duplicated out of `artifacts` — yet
+			// the model still writes `sandbox:<name>` for it. Gating the
+			// rewrite on `artifacts` alone would leave those references
+			// unnormalized, and the client resolves names only against the
+			// message's own artifact list, so they would render as missing
+			// files.
+			// KnownArtifacts is oldest-first. Name matching is first-wins, so
+			// this turn shadows a regenerated file, then the latest known
+			// version (the fork-point file) beats earlier ones of the same name.
+			known := h.artifactCollector.SessionArtifacts(collectCtx, h.sessionID)
+			referenced := referencedArtifacts(
+				h.assistantMessage.Content,
+				mergeArtifactLists(artifacts, artifactsNewestFirst(known)),
+			)
+			previous = historyOnlyArtifacts(referenced, artifacts)
+
+			if attached := mergeArtifactLists(h.assistantMessage.Artifacts, artifacts, referenced); len(attached) > 0 {
+				h.assistantMessage.Artifacts = attached
+				// The answer text names generated files the way the model saw
+				// them in the sandbox. Bind those names to artifact indices now
+				// that the index space is final, so a reloaded conversation
+				// renders them instead of showing a broken link.
+				h.assistantMessage.Content = rewriteArtifactReferences(
+					h.assistantMessage.Content, attached,
+				)
+				logger.GetLogger(h.ctx).Infof(
+					"artifact collect attached %d file(s) to message=%s session=%s",
+					len(attached), h.assistantMessageID, h.sessionID,
+				)
+			}
+			// A reused reference is owned by this message too, so deleting the
+			// message that first produced the file cannot invalidate it.
+			h.artifactCollector.BindArtifactsToMessage(collectCtx, h.assistantMessageID, previous)
+		}
 		h.assistantMessage.Content = rewriteArtifactReferences(h.assistantMessage.Content, h.assistantMessage.Artifacts)
 		h.assistantMessage.Content = types.ClarifyArtifactVersions(h.assistantMessage.Content,
-			h.assistantMessage.Artifacts, nil, types.LanguageFromContextOrDefault(h.ctx))
+			h.assistantMessage.Artifacts, previous, types.LanguageFromContextOrDefault(h.ctx))
 	}
 
 	// Fallback: if no answer events were streamed but we have a final answer,
@@ -1013,6 +1135,28 @@ func (h *AgentStreamHandler) Suspension() *types.PromptSuspension {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.suspension
+}
+
+// emitArtifactsPending tells the live UI that sandbox files exist and are
+// being uploaded. It must not take h.mu — Collect calls it while
+// handleComplete already holds the lock.
+func (h *AgentStreamHandler) emitArtifactsPending(count int) {
+	if h == nil || h.streamManager == nil || count <= 0 {
+		return
+	}
+	if err := h.streamManager.AppendEvent(h.ctx, h.sessionID, h.assistantMessageID, interfaces.StreamEvent{
+		ID:        fmt.Sprintf("artifacts-pending-%d", time.Now().UnixMilli()),
+		Type:      types.ResponseTypeArtifactsPending,
+		Timestamp: time.Now(),
+		Data: map[string]interface{}{
+			"count": count,
+		},
+	}); err != nil {
+		logger.GetLogger(h.ctx).Warnf(
+			"append artifacts_pending failed session=%s message=%s: %v",
+			h.sessionID, h.assistantMessageID, err,
+		)
+	}
 }
 
 // publicArtifactViews returns a redacted view of the artifact list suitable

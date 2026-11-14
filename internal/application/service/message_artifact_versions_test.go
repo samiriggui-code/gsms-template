@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	stderrors "errors"
 	"testing"
 
 	"github.com/Tencent/WeKnora/internal/types"
@@ -35,4 +36,18 @@ func TestHistoricalVersionClarificationAcrossPagination(t *testing.T) {
 	first := &types.Message{Content: body, Artifacts: types.MessageArtifacts{old}}
 	require.Equal(t, body, s.clarifyReadArtifactVersions(context.Background(), "session", []*types.Message{first})[0].Content)
 	require.Equal(t, 1, repo.calls, "matching current references need no session-wide lookup")
+}
+
+func TestSessionArtifactsReadsEveryRecordedArtifact(t *testing.T) {
+	old := types.MessageArtifact{URL: "resource://dHZ_fFslfs0GgJGaJZGjGA", FileName: "deck.pptx"}
+	c := &ArtifactCollector{store: &fakeStore{prev: []types.MessageArtifact{old}}}
+	require.Equal(t, types.MessageArtifacts{old}, c.SessionArtifacts(context.Background(), "session"))
+
+	// A missing store, an empty session, and a lookup failure all degrade to
+	// "nothing to resolve" rather than failing the turn.
+	require.Nil(t, (&ArtifactCollector{}).SessionArtifacts(context.Background(), "session"))
+	require.Nil(t, c.SessionArtifacts(context.Background(), ""))
+	require.Nil(t, (&ArtifactCollector{
+		store: &fakeStore{err: stderrors.New("boom")},
+	}).SessionArtifacts(context.Background(), "session"))
 }

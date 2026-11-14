@@ -78,10 +78,12 @@ func TestResolveBuiltinWikiFixerTenantScope_PinsConfigToTheSharedKB(t *testing.T
 	agent := &types.CustomAgent{
 		ID: types.BuiltinWikiFixerID, TenantID: 10, IsBuiltin: true,
 		Config: types.CustomAgentConfig{
-			KBSelectionMode:  "all",
-			MCPSelectionMode: "",
-			WebSearchEnabled: true,
-			ModelID:          "caller-model",
+			KBSelectionMode:     "all",
+			MCPSelectionMode:    "",
+			SkillsSelectionMode: "all",
+			SandboxConfigID:     "caller-sandbox",
+			WebSearchEnabled:    true,
+			ModelID:             "caller-model",
 		},
 	}
 	kbLookup := &wikiFixerKBLookupStub{kb: &types.KnowledgeBase{ID: "kb-shared", TenantID: 20}}
@@ -95,6 +97,8 @@ func TestResolveBuiltinWikiFixerTenantScope_PinsConfigToTheSharedKB(t *testing.T
 	require.Equal(t, "selected", cfg.KBSelectionMode)
 	require.Equal(t, []string{"kb-shared"}, cfg.KnowledgeBases)
 	require.Equal(t, "none", cfg.MCPSelectionMode)
+	require.Equal(t, "none", cfg.SkillsSelectionMode)
+	require.Empty(t, cfg.SandboxConfigID)
 	require.False(t, cfg.WebSearchEnabled)
 	require.Empty(t, cfg.ModelID)
 	require.True(t, types.NewSharedAgentKBScope(gotAgent).Allows("kb-shared", 20))

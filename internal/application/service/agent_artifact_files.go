@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net/url"
+	"strings"
 
 	"github.com/Tencent/WeKnora/internal/agent/collaboration"
 	"github.com/Tencent/WeKnora/internal/agent/tools"
@@ -42,7 +44,14 @@ func (s *agentArtifactFiles) Read(ctx context.Context, ref string) ([]byte, erro
 		Count(&parentCount).Error; err != nil || parentCount != 1 {
 		return nil, unavailable
 	}
-	if _, ok := types.ParseResourcePath(ref); !ok {
+	var name string
+	if strings.HasPrefix(ref, "sandbox:") {
+		var err error
+		name, err = url.PathUnescape(strings.TrimPrefix(strings.TrimPrefix(ref, "sandbox:"), "//"))
+		if err != nil || name == "" || strings.ContainsAny(name, "/\\") {
+			return nil, unavailable
+		}
+	} else if _, ok := types.ParseResourcePath(ref); !ok {
 		return nil, unavailable
 	}
 	// Own-session files remain usable in later turns. Child access is restricted
@@ -68,13 +77,23 @@ func (s *agentArtifactFiles) Read(ctx context.Context, ref string) ([]byte, erro
 		Joins("JOIN sessions s ON s.id = ma.session_id").
 		Where("s.tenant_id = ? AND s.user_id = ?", b.Scope.TenantID, b.Scope.UserID).
 		Where("s.deleted_at IS NULL AND m.deleted_at IS NULL AND ma.deleted_at IS NULL").
-		Where("m.role = ?", "assistant").Where(allowed).
-		Where("ma.url = ?", ref)
+		Where("m.role = ?", "assistant").Where(allowed)
+	if name != "" {
+		query = query.Where("ma.file_name = ?", name)
+	} else {
+		query = query.Where("ma.url = ?", ref)
+	}
 	var rows []types.MessageArtifactRecord
 	if err := query.Find(&rows).Error; err != nil || len(rows) == 0 {
 		return nil, unavailable
 	}
 	artifact := rows[0]
+	for _, row := range rows[1:] {
+		if row.URL != artifact.URL {
+			return nil, fmt.Errorf("multiple generated files have this name; " +
+				"use the exact resource:// reference from the child result")
+		}
+	}
 	if artifact.FileSize > maxArtifactReadBytes {
 		return nil, fmt.Errorf("generated file exceeds the 8 MiB read limit")
 	}

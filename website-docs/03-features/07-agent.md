@@ -65,7 +65,7 @@ Si un service MCP exige OAuth, l’autorisation se fait dans la conversation pui
 
 ## Skills, pièces jointes et mémoire
 
-En raisonnement intelligent, l’agent lit les pièces jointes de session ; il n’exécute pas de scripts (le bac à sable a été retiré de GsKnora). Pièces jointes : [Expérience de chat](18-chat-experience.md).
+En raisonnement intelligent, les pièces jointes de session sont lisibles sans sandbox ; avec sandbox, scripts et fichiers générés. Les livrables téléchargeables vont dans `/workspace/output`, prévisualisables après la réponse. Chaque tour enregistre un point de contrôle git sur `/workspace` pour fork/rollback ; les sessions bureau sur répertoire local n’enregistrent pas de checkpoint (fork/rollback = dialogue seulement). Installation et variables : [Skills et sandbox](22-skills-sandbox.md) ; pièces jointes : [Expérience de chat](18-chat-experience.md).
 
 La mémoire long terme est isolée par espace et appelant ; l’agent peut désactiver lecture/écriture. Détails : [Mémoire inter-sessions](23-memory.md).
 
@@ -108,6 +108,7 @@ Principaux champs de `CustomAgentConfig` (`internal/types/custom_agent.go`), re�
 | Agent | `llm_call_timeout` | Secondes sans sortie stream avant annulation (0 → 120 s) ; durée totale côté transport modèle |
 | Agent | `allowed_tools` | Liste blanche ; null/non défini → `DefaultAllowedTools` ; `[]` explicite → aucun outil intégré |
 | MCP | `mcp_selection_mode`, `mcp_services`, `mcp_auth_wait_timeout` | OAuth : secondes ≤0 → défaut du Gate |
+| Skills | `skills_selection_mode`, `selected_skills`, `sandbox_config_id` | Sandbox d’espace et skills installés : [Skills et sandbox](22-skills-sandbox.md) |
 | Mémoire | `memory_enabled` | nil → hérite de l’espace ; false → pas de lecture/écriture mémoire pour cet agent |
 | KB | `kb_selection_mode`, `knowledge_bases`, `retrieve_kb_only_when_mentioned`, `retain_retrieval_history` | `retain=true` → historique de retrieval KB non masqué |
 | Multimodal | `image_upload_enabled`, `vlm_model_id`, `audio_upload_enabled`, `asr_model_id`, `image_storage_provider` | VLM aussi pour décrire les images renvoyées par MCP |
@@ -544,6 +545,61 @@ L’historique inter-tours est reconstruit à chaque tour par `LoadAgentHistory`
 Après entrée moteur, `buildMessagesWithLLMContext` **redacte les résultats KB historiques** (`redactHistoryKBResults`) : sauf `RetainRetrievalHistory`, tous les outils KB en historique (`search_knowledge`, `read_document`, `list_documents`, `query_knowledge_graph`, `wiki_search`, `wiki_read_page`, et anciens noms `knowledge_search`, `grep_chunks`, `list_knowledge_chunks`, `get_document_info`, `wiki_read_source_doc`) deviennent `"[Previous retrieval result omitted — knowledge base may have changed. Please perform a fresh search.]"` pour forcer un retrieval frais.
 
 Côté persistance, `SanitizeAgentStepsForStorage` retire les charges LLM-only avant écriture DB / replay SSE, ne garde qu’un résumé compact.
+
+### Système de skills {#systeme-de-skills}
+
+Étapes d’usage, sources d’installation, connexion sandbox, politique réseau et variables d’environnement : [Skills et sandbox](22-skills-sandbox.md). Les skills dépendent de la config sandbox d’espace choisie par l’agent.
+
+#### Chargement progressif et périmètre {#chargement-progressif-et-perimetre}
+
+Un package skill contient `SKILL.md` avec frontmatter YAML, scripts/templates, etc. Le modèle voit d’abord nom et description (niveau 1), puis lit l’intégralité via `read_file(path="skill://<name>/SKILL.md")` (niveau 2), ressources annexes à la demande (niveau 3). La lecture indique aussi comment exécuter, fichiers disponibles et répertoire du skill.
+
+`skills_selection_mode` : all/selected/none ; selected via `selected_skills`. À l’exécution, seuls les skills installés et disponibles dans le sandbox choisi. `@skill` enregistre une mention autorisée comme priorité du tour, sans réduire la whitelist ni autoriser un skill initialement indisponible.
+
+Entrées unifiées : `read_file` et `shell_exec(skill_name=..., command=...)` ; anciens `read_skill`, `execute_skill_script` non enregistrés. Les URI skill ne sont pas des chemins shell ; scripts du package via le répertoire indiqué à la lecture ou `$WEKNORA_SKILL_DIR`. Sans config sandbox d’espace, pas d’exécution de scripts ; Lite desktop macOS utilise le [sandbox hôte](22-skills-sandbox.md#lite-host).
+
+#### Environnement de session et fichiers {#environnement-de-session-et-fichiers}
+
+Docker, Cube et E2B fournissent un sandbox par session. Pièces jointes, shell et collecte de livrables partagent la même instance ; identité sandbox liée à la session, pas de changement d’espace via paramètres d’outil. Compte d’exécution par défaut root dans le sandbox ; l’isolation est le sandbox. Docker off par défaut — conditions dans [Skills et sandbox](22-skills-sandbox.md#choisir-le-backend-sandbox).
+
+| Chemin | Usage |
+| --- | --- |
+| `/workspace/input` | Pièces jointes de chat en attente |
+| `/workspace` | Fichiers de travail et scripts pour ce tour ou les suivants |
+| `/workspace/output` | Livrables collectables, prévisualisables et téléchargeables |
+| `skill://<name>/...` | URI de lecture des ressources du package skill |
+| `web://...` | Snapshots Web persistés pour la session, lisibles même sans sandbox |
+
+TTL d’inactivité du sandbox, mise à jour ou rebuild d’image skill affectent l’état éphémère. Collecte des livrables : [Expérience de chat](18-chat-experience.md) ; API : [API sandbox et skills](../04-api/02-api-sandbox-skills.md).
+
+#### Contrat des outils fichiers {#contrat-des-outils-fichiers}
+
+- **Écriture** : `write_sandbox_file` n’écrit que sous `/workspace`, sauf `/workspace/input` en lecture seule ; overwrite/append, max. 8 MiB par fichier. Le quota de sortie modèle sert au budget avant génération, pas comme seuil prédictif de refus de contenu complet. Appel d’outil tronqué rejeté avant exécution.
+- **Lecture** : `read_file` avec offset ligne à partir de 1, `limit` défaut 2000, bornes `max_bytes` et budget outil ; suite via `next_offset`. Texte workspace max. 64 KiB/page ; snapshot Web 50 KiB/page, lignes longues via `line_offset`. Binaire non renvoyé comme texte.
+- **Modification** : `edit_sandbox_file` accepte `edits:[{old_string,new_string,replace_all?}]`, toutes les correspondances sur la même version d’origine ; échec, ambiguïté ou chevauchement → rejet du lot entier.
+- **Concurrence** : append/edit = read-modify-write, sérialisés par session et chemin ; chemins différents peuvent rester parallèles.
+- **Package skill** : les outils fichiers workspace ordinaires ne modifient pas un skill installé. Maintenance à l’installation via outils d’écriture dédiés, pas d’édition générique pour un Agent standard.
+
+Contraintes dans les descriptions d’outils ; le system prompt couvre le choix et les flux inter-outils. Cache fichier bas niveau : session, chemin, taille, mtime et epoch de changement, pour éviter contenu obsolète après édition de même longueur.
+
+#### Flux d’exécution {#flux-d-execution}
+
+```mermaid
+sequenceDiagram
+    participant LLM as Agent
+    participant Reader as read_file
+    participant Manager as Gestionnaire de skills
+    participant Shell as shell_exec
+    participant SBX as Sandbox de session
+    LLM->>Reader: skill://name/SKILL.md
+    Reader->>Manager: Vérifie skill autorisé et charge la doc
+    Manager-->>LLM: Doc, liste de fichiers, mode d’exécution
+    LLM->>Shell: skill_name + command
+    Shell->>Manager: Résout environnement et variables du skill
+    Shell->>SBX: Exécute la commande, cwd /workspace
+    SBX-->>LLM: stdout / stderr / exit_code
+    Note over SBX: Livrables écrits dans /workspace/output
+```
 
 ### Approbation des outils (Human-in-the-Loop) {#approbation-des-outils-human-in-the-loop}
 

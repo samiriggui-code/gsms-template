@@ -191,7 +191,7 @@ The chat path (`POST /api/v1/knowledge-chat/:session_id` or agent-chat) is synch
 | `docker/` | Dockerfiles (app/docreader/sandbox/odl-hybrid) and searxng config |
 | `deploy/` | Bare-metal resources (systemd units, etc.) |
 | `helm/` | Kubernetes Helm chart |
-| `examples/` | API usage examples |
+| `examples/` | API usage examples; `examples/skills/` for Agent Skill packs |
 | `dataset/` | Evaluation QA datasets and generation scripts |
 | `scripts/` | Build/start/migration scripts (`start_all.sh`; `build_frontend_dist.sh` for Lite/desktop; UI image via multi-stage `frontend/Dockerfile`) |
 | `tests/`, `testdata/` | Integration tests and test data |

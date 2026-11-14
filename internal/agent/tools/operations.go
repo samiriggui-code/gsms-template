@@ -984,6 +984,12 @@ func serviceSettingsDetail(op operations.Operation, params map[string]json.RawMe
 		}
 		lines = append(lines, "Enabled: "+state)
 	}
+	if s, ok := rawString(params, "sandbox_config_id"); ok && s != "" {
+		lines = append(lines, "Sandbox: "+s)
+	}
+	if ids, ok := rawStringList(params, "sandbox_config_ids"); ok && len(ids) > 0 {
+		lines = append(lines, "Sandboxes: "+strings.Join(ids, ", "))
+	}
 	if op.ID == "mcp_service.update" {
 		_, url := params["url"]
 		_, transport := params["transport_type"]
@@ -1052,6 +1058,16 @@ func agentSettingsDetail(
 	}
 	if ids, ok := rawStringList(params, "mcp_service_ids"); ok {
 		lines = append(lines, "MCP services: "+resolvedLabels(ctx, t, mcpServiceLabels, ids, identity))
+	}
+	if s, ok := rawString(params, "skills_selection_mode"); ok && s != "" {
+		lines = append(lines, "Skills scope: "+s)
+	}
+	if names, ok := rawStringList(params, "selected_skills"); ok {
+		shown := "(none)"
+		if len(names) > 0 {
+			shown = strings.Join(names, ", ")
+		}
+		lines = append(lines, "Skills: "+shown)
 	}
 	for _, flag := range []struct{ param, label string }{
 		{"web_search_enabled", "Web search"},

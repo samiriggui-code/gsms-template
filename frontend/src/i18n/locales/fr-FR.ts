@@ -586,7 +586,7 @@ export default {
     automationTask: 'Automatisation',
     automationOpen: 'Ouvrir l\'automatisation « {name} »',
     moreActions: 'Autres actions sur la conversation',
-    toggleSandboxPanel: 'Fichiers produits',
+    toggleSandboxPanel: 'Terminal du bac à sable',
     copySessionId: 'Copier l\'ID de session',
     copyLink: 'Copier le lien de la conversation',
     copyMarkdown: 'Copier en Markdown',
@@ -3563,6 +3563,7 @@ export default {
     close: 'Fermer',
     back: 'Retour',
     next: 'Suivant',
+    previous: 'Précédent',
     finish: 'Terminer',
     all: 'Tout',
     clear: 'Effacer',
@@ -5525,6 +5526,9 @@ export default {
         },
         model: {
           max_concurrency: 'Limite de concurrence par défaut par modèle'
+        },
+        gallery: {
+          policy: 'Réglage avancé de la galerie d\'images (laisser vide)'
         }
       },
       keyDescriptions: {
@@ -5557,6 +5561,9 @@ export default {
         },
         model: {
           max_concurrency: 'Plafond par défaut des appels simultanés en arrière-plan (ingestion/enrichissement) vers un même modèle, par ID de modèle et partagé entre réplicas. Lu à chaque appel et appliqué immédiatement, sans redémarrage. 0 ou une valeur négative désactive le plafond par défaut (chaque modèle respecte toujours sa propre limite configurée dans la gestion des modèles). N\'affecte que les tâches en arrière-plan, pas le chat interactif.'
+        },
+        gallery: {
+          policy: 'Choisit quelles informations des images (texte détecté, date, taille…) servent de filtres, de champs de recherche ou de critères de tri dans la galerie d\'images des bases de connaissances. À remplir en JSON, par exemple pour pouvoir chercher dans le texte des images. Vide = réglages par défaut, ce qui convient dans la plupart des cas. Prend effet au prochain chargement de la galerie.'
         }
       },
       enumLabels: {

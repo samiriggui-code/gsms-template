@@ -193,4 +193,9 @@ type MessageRepository interface {
 	// GetSessionAttachments returns every user-uploaded attachment recorded in
 	// the session. Implementations should project only the attachments column.
 	GetSessionAttachments(ctx context.Context, sessionID string) (types.MessageAttachments, error)
+	// RewriteSandboxCheckpoints replaces SandboxID on every copied checkpoint
+	// in the session that still points at oldSandboxID, keeping CommitSHA and
+	// CommittedAt. Used after a forked sandbox boots so a later fork-of-fork
+	// compares against the live handle rather than the parent's sandbox.
+	RewriteSandboxCheckpoints(ctx context.Context, sessionID, oldSandboxID, newSandboxID string) error
 }

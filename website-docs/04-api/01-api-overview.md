@@ -363,7 +363,8 @@ Pas de limite globale sur le reste ; refus quota (ex. création autonome d’esp
 | Agent et MCP | [02-api-agent-mcp.md](./02-api-agent-mcp.md) | `/agents`, `/mcp-services`, `/agent`, `/user/favorites` |
 | Serveur MCP intégré | [Intégration MCP](../03-features/08-mcp.md) | `/mcp-endpoints`, `/mcp/:endpoint_id` |
 | Navigateur local | [Navigateur local](../05-clients/09-local-browser.md) | `/me/browser`, `/local-browser` |
+| Sandbox, skills et variables perso | [02-api-sandbox-skills.md](./02-api-sandbox-skills.md) | `/sandbox-configs`, `/skills`, `/me/env-vars` |
 | Mémoire long terme | [02-api-memory.md](./02-api-memory.md) | `/memory`, `/tenants/kv/memory-config` |
 | IM, Embed et fichiers | [02-api-channels.md](./02-api-channels.md) | `/im`, `/im-channels`, `/wechat`, `/embed-channels`, `/embed`, `/files`, `/r/:token` |
 
-Nouvelles interfaces config et personnelles : [Mémoire long terme](02-api-memory.md) ; liste et téléchargement des fichiers générés : [Sessions et chat](02-api-chat.md).
+Nouvelles interfaces config et personnelles : [Sandbox, skills et variables personnelles](02-api-sandbox-skills.md), [Mémoire long terme](02-api-memory.md) ; liste et téléchargement des fichiers générés : [Sessions et chat](02-api-chat.md).

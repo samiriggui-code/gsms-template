@@ -19,6 +19,7 @@ TITLES = {
     "02-api-faq-wiki.md": ("# Référence API : FAQ et Wiki", None, None),
     "02-api-knowledge.md": ("# Référence API : bases de connaissances et connaissances", None, None),
     "02-api-model-system.md": ("# Référence API : modèles et initialisation", None, None),
+    "02-api-sandbox-skills.md": ("# Référence API : sandbox, skills et variables personnelles", None, None),
 }
 
 ROLE_COMMON = [

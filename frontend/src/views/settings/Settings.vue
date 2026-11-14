@@ -29,6 +29,15 @@
               <path d="M4.5 5.5L6.5 12.5L9 7.5L11.5 12.5L13.5 5.5" stroke="currentColor" stroke-width="1.3"
                 stroke-linecap="round" stroke-linejoin="round" fill="none" />
             </svg>
+            <!-- 沙箱：隔离运行窗口，避免和 Ollama / 系统设置共用 server -->
+            <svg v-else-if="item.key === 'sandbox'" width="17" height="17" viewBox="0 0 18 18" fill="none"
+              xmlns="http://www.w3.org/2000/svg" class="nav-icon">
+              <rect x="2.5" y="3" width="13" height="12" rx="2" stroke="currentColor" stroke-width="1.2"
+                fill="none" />
+              <path d="M2.5 6.5h13" stroke="currentColor" stroke-width="1.2" />
+              <path d="M5.5 10h4M5.5 12.5h2.5" stroke="currentColor" stroke-width="1.2"
+                stroke-linecap="round" />
+            </svg>
             <ResourceIcon v-else-if="item.key === 'assistant'" type="assistant" :size="17" class="nav-icon" />
             <span v-else-if="item.emoji" class="nav-icon nav-icon-emoji">{{ item.emoji }}</span>
             <AppIcon v-else :name="item.icon" class="nav-icon" />
@@ -53,7 +62,7 @@
     </template>
     <div class="content-wrapper" :class="{
       'content-wrapper--wide': currentSection === 'members',
-      'content-wrapper--resource-list': ['models', 'mymemory', 'platform-api-keys', 'model-catalog', 'members'].includes(currentSection),
+      'content-wrapper--resource-list': ['models', 'mymemory', 'platform-api-keys', 'model-catalog', 'members', 'sandbox'].includes(currentSection),
       'content-wrapper--full': SYSTEM_ADMIN_SECTIONS.has(currentSection) || isIntegrationSection(currentSection),
     }">
       <!-- 角色不允许访问当前 section（deep-link 进来 / 跨空间切换后角色降级）—— 优先于具体 section 渲染。
@@ -127,6 +136,11 @@
           <MemorySettings />
         </div>
 
+        <!-- 沙箱密钥（成员自己的技能 / 沙箱密钥） -->
+        <div v-if="currentSection === 'envvars'" class="section">
+          <EnvVarSettings />
+        </div>
+
         <!-- 向量数据库引擎 -->
         <div v-if="currentSection === 'vectorstore'" class="section">
           <VectorStoreSettings />
@@ -140,6 +154,11 @@
         <!-- 存储引擎 -->
         <div v-if="currentSection === 'storage'" class="section">
           <StorageBackendSettings />
+        </div>
+
+        <!-- 沙箱 -->
+        <div v-if="currentSection === 'sandbox'" class="section">
+          <SandboxSettings />
         </div>
 
         <!-- 系统信息 -->
@@ -218,6 +237,7 @@ import OllamaSettings from './OllamaSettings.vue'
 import WebSearchSettings from './WebSearchSettings.vue'
 import ChatHistorySettings from './ChatHistorySettings.vue'
 import MemorySettings from './MemorySettings.vue'
+import EnvVarSettings from './EnvVarSettings.vue'
 import MemoryWorkspaceSettings from './MemoryWorkspaceSettings.vue'
 import DefaultSettings from './DefaultSettings.vue'
 import AssistantSettings from './AssistantSettings.vue'
@@ -226,6 +246,7 @@ import CostPricesSettings from './CostPricesSettings.vue'
 import VectorStoreSettings from './VectorStoreSettings.vue'
 import ParserEngineSettings from './ParserEngineSettings.vue'
 import StorageBackendSettings from './StorageBackendSettings.vue'
+import SandboxSettings from './SandboxSettings.vue'
 import WeKnoraCloudSettings from './WeKnoraCloudSettings.vue'
 import TenantMembers from './TenantMembers.vue'
 import SystemSettings from '@/views/system/SystemSettings.vue'
@@ -242,8 +263,9 @@ import {
   SETTINGS_SECTION_MIN_ROLE,
   SYSTEM_ADMIN_SETTINGS_SECTIONS,
 } from '@/config/settingsAccess'
-import { SETTINGS_SECTION_CAPABILITY } from '@/config/deploymentCapabilities'
+import { SETTINGS_SECTION_CAPABILITY, skillSettingsSupported } from '@/config/deploymentCapabilities'
 import { isToolboxSection, toolboxLocation } from '@/config/toolbox'
+import { hostSkillsOnly } from '@/utils/skillTarget'
 import {
   buildSettingsRouteQuery,
   integrationSectionKey,
@@ -258,7 +280,16 @@ const router = useRouter()
 const uiStore = useUIStore()
 const authStore = useAuthStore()
 const deploymentCapabilities = useDeploymentCapabilitiesStore()
-const { t } = useI18n()
+const { t, te } = useI18n()
+const hostSkills = computed(() => hostSkillsOnly(
+  deploymentCapabilities.isSupported('settings.sandbox.remote'),
+  deploymentCapabilities.isSupported('settings.sandbox.host'),
+))
+function envNavLabel(): string {
+  const hostKey = 'envVarSettings.host.title'
+  if (hostSkills.value && te(hostKey)) return t(hostKey)
+  return t('envVarSettings.title')
+}
 
 const currentSection = ref<string>('general')
 const currentSubSection = ref<string>('')
@@ -282,7 +313,7 @@ type NavGroup = {
 // internal/router/router.go 的守卫矩阵对齐。
 // 以「页面里至少有 1 个有意义的写操作所要求的最低角色」为基准，把基础设
 // 施配置（models 写、ollama 下载、websearch 写、parser/storage/vector/mcp
-// CRUD、chat-history 配置）统一收到 admin；只读类（general / system info /
+// CRUD、sandbox 连接、skills 安装、chat-history 配置）统一收到 admin；只读类（general / system info /
 // tenant-info / members 名册）保留 viewer 可见；最高敏感的 reset api
 // key 是 owner-only。改这张表前请在 router.go 里复核对应路由组。
 //
@@ -314,6 +345,9 @@ const isSectionSupported = (key: string): boolean => {
     return deploymentCapabilities.isSupported(
       INTEGRATION_TAB_CAPABILITY[integrationTabFromSection(key)],
     )
+  }
+  if (key === 'skills' || key === 'envvars') {
+    return skillSettingsSupported(deploymentCapabilities.capabilities)
   }
   return deploymentCapabilities.isSupported(SETTINGS_SECTION_CAPABILITY[key])
 }
@@ -359,6 +393,7 @@ const navItems = computed(() => {
     { key: 'vectorstore', icon: 'data-base', label: t('settings.vectorStoreEngine') },
     { key: 'parser', icon: 'file-search', label: t('settings.parserEngine') },
     { key: 'storage', icon: 'cloud', label: t('settings.storageEngine') },
+    { key: 'sandbox', icon: 'code', label: t('settings.sandbox.title') },
     { key: 'system', icon: 'info-circle', label: t('settings.versionInfo') },
     { key: 'system-global', icon: 'server', label: t('settings.system') },
     { key: 'model-catalog', icon: 'control-platform', label: t('modelCatalog.title') },
@@ -368,6 +403,7 @@ const navItems = computed(() => {
     { key: 'userprofile', icon: 'user', label: t('userProfile.title') },
     { key: 'mymemory', icon: 'bookmark', label: t('memorySettings.title') },
     { key: 'assistant', icon: 'assistant', label: t('assistantSettings.title') },
+    { key: 'envvars', icon: 'key', label: envNavLabel() },
     { key: 'tenant', icon: 'user-circle', label: t('settings.tenantInfo') },
     { key: 'members', icon: 'usergroup', label: t('tenantMember.title') },
     ...integrationItems,
@@ -392,7 +428,7 @@ const navGroups = computed<NavGroup[]>(() => {
     {
       key: 'account',
       label: t('settings.navGroups.account'),
-      items: pickItems(['general', 'userprofile', 'assistant', 'mymemory']),
+      items: pickItems(['general', 'userprofile', 'assistant', 'mymemory', 'envvars']),
     },
     {
       key: 'workspace',
@@ -417,6 +453,7 @@ const navGroups = computed<NavGroup[]>(() => {
         'vectorstore',
         'parser',
         'storage',
+        'sandbox',
         'websearch',
       ]),
     },
@@ -506,11 +543,11 @@ const handleClose = () => {
 }
 
 // Existing in-product shortcuts can still call openSettings; moved tools
-// always navigate to the toolbox.
-const redirectToToolbox = (section: string) => {
+// always navigate to the toolbox, with the requested sandbox selection intact.
+const redirectToToolbox = (section: string, subSection?: string | null) => {
   if (!isToolboxSection(section)) return false
   uiStore.closeSettings()
-  void router.push(toolboxLocation(section))
+  void router.push(toolboxLocation(section, subSection || undefined))
   return true
 }
 
@@ -518,7 +555,7 @@ const redirectToToolbox = (section: string) => {
 watch(() => uiStore.settingsInitialSection, (section) => {
   if (section && visible.value) {
     const normalizedSection = normalizeSettingsSection(section)
-    if (redirectToToolbox(normalizedSection)) return
+    if (redirectToToolbox(normalizedSection, uiStore.settingsInitialSubSection)) return
     if (deploymentCapabilities.loaded && !isSectionSupported(normalizedSection)) {
       toast.warning(t('settings.capabilityUnavailable'))
       currentSection.value = navItems.value[0]?.key || 'general'
@@ -596,7 +633,7 @@ const handleSettingsNav = (e: CustomEvent) => {
   const { section, subsection } = e.detail
   if (section) {
     const normalizedSection = normalizeSettingsSection(section)
-    if (redirectToToolbox(normalizedSection)) return
+    if (redirectToToolbox(normalizedSection, subsection)) return
     if (deploymentCapabilities.loaded && !isSectionSupported(normalizedSection)) {
       toast.warning(t('settings.capabilityUnavailable'))
       currentSection.value = navItems.value[0]?.key || 'general'

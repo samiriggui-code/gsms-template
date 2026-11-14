@@ -26,14 +26,14 @@ function fixture() {
       { Name: 'builtin', Available: true, FileTypes: ['pdf', 'xlsx'] },
       { Name: 'anydoc', Available: true, FileTypes: ['pdf', 'xlsx'] },
     ],
-    async prefetchAgentEditorDeps() {},
+    async prefetchAgentEditorDeps() {}, async ensureSkills() {}, async ensureSkillCatalog() {},
     async ensureParserEngines(_force = false) {},
   }
   const chat = {
     allModels: [{ id: 'model', type: 'KnowledgeQA', is_default: true, capabilities: { thinking_levels: ['auto', 'high'] } }],
-    rawKnowledgeBases: [], webSearchProviders: [],
+    rawKnowledgeBases: [], webSearchProviders: [], sandboxConfigs: [],
     async ensureModels() {}, async ensureKnowledgeBases() {},
-    async ensureWebSearchProviders() {},
+    async ensureWebSearchProviders() {}, async ensureSandboxConfigs() {},
   }
   const modules: Record<string, any> = {
     vue,
@@ -57,6 +57,8 @@ function fixture() {
     '@/api/agent': { listIMChannels: async () => ({ data: [] }) },
     '@/api/assistant': { ASSISTANT_ACCESS_LEVELS: ['read_only', 'confirm', 'auto_write'] },
     '@/api/embed': { listEmbedChannels: async () => ({ data: [] }) },
+    '@/api/skill': {},
+    '@/api/system': { isNamedSandboxBackend: () => true },
     '@/utils/clipboard': { copyWithToast() {} },
     // Écrans migrés en shadcn-vue : mêmes notifications, par vue-sonner.
     'vue-sonner': { toast: { success() {}, error() {}, info() {}, warning(message: string) { warnings.push(message) } } },
@@ -175,7 +177,7 @@ test('closing during initialization does not warn or let a stale load replace th
   const f = fixture()
   let release!: () => void
   const pending = new Promise<void>(resolve => { release = resolve })
-  f.resources.prefetchAgentEditorDeps = () => pending
+  f.resources.ensureSkills = () => pending
   const props = vue.reactive({
     visible: false, mode: 'edit', agent: { id: 'agent', name: 'Original', config: { model_id: 'model' } },
     'onUpdate:visible': (value: boolean) => { props.visible = value },
@@ -189,7 +191,7 @@ test('closing during initialization does not warn or let a stale load replace th
     assert.equal(props.visible, false)
     assert.equal(f.dialogs.length, 0)
     await settle()
-    f.resources.prefetchAgentEditorDeps = async () => {}
+    f.resources.ensureSkills = async () => {}
     props.visible = true
     await settle()
     vm.formData.name = 'Keep this edit'
