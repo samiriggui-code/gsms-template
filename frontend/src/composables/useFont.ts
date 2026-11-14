@@ -63,9 +63,9 @@ const MONO_KEY = 'font_mono'
 const SIZE_KEY = 'font_size'
 
 export const SANS_STACKS: Record<FontKey, string> = {
-  // Police par défaut : Inter (embarquée, voir assets/theme/shadcn-look.css), puis celle du système.
+  // Police par défaut : celle du système (thème tweakcn, voir assets/theme/theme-tweakcn.css).
   system:
-    '"Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif',
+    'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"',
   // Mac
   pingfang:
     '"PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif',

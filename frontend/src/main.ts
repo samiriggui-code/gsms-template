@@ -6,6 +6,7 @@ import "@/assets/theme/theme.css";
 // Composants shadcn-vue (Tailwind v4, sans remise à zéro globale) : voir docs/frontend-shadcn-vue.md
 import "@/assets/theme/shadcn.css";
 import "@/assets/theme/shadcn-look.css";
+import "@/assets/theme/theme-tweakcn.css";
 import "@/assets/dropdown-menu.less";
 import "@/components/css/chat-hljs-dark.less";
 import "@/components/css/assistant-page-fill.less";

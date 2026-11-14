@@ -1,0 +1,180 @@
+/*
+ * Thème tweakcn choisi par samir le 14 nov. 2026 (thème « claude »,
+ * https://tweakcn.com/themes/cmlm09qdq000004l7a6e9681h) : fond crème, gris chauds,
+ * couleur principale terre cuite, police du système, arrondi 0,5 rem, ombres légères.
+ *
+ * Chargé après shadcn-look.css (lot 10), dont il reprend la structure : les écrans (Less)
+ * et les composants shadcn lisent les jetons --td-*, qu'on redéfinit ici. Les valeurs
+ * oklch du thème sont converties en hexadécimal. Sélecteurs plus forts que ceux de
+ * shadcn-look.css (`:root` répété quatre fois).
+ *
+ * Écarts volontaires avec le thème d'origine :
+ * - « destructive » : le thème la met en quasi-noir en clair ; on garde le rouge pour
+ *   les erreurs et les suppressions, sinon une erreur ne se distingue plus d'un texte.
+ * - Les couleurs de succès et d'avertissement (vert, orange) ne sont pas dans le thème :
+ *   elles restent celles de theme.css.
+ */
+
+:root:root:root:root {
+  --app-font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Microsoft YaHei", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --app-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
+
+  /* Couleur principale : terre cuite (primary oklch(0.6171 0.1375 39.04) = #c96442) */
+  --brand-main: #c96442;
+  --td-brand-color: var(--td-brand-color-4);
+  --td-brand-color-hover: var(--td-brand-color-3);
+  --td-brand-color-active: var(--td-brand-color-5);
+  --td-brand-color-disabled: #e7b9aa;
+  --td-brand-color-light: var(--td-brand-color-1);
+  --td-brand-color-focus: color-mix(in srgb, var(--td-brand-color) 20%, transparent);
+  --td-brand-color-1: #faf0ec;
+  --td-brand-color-2: #ecc9bd;
+  --td-brand-color-3: #d38064;
+  --td-brand-color-4: #c96442;
+  --td-brand-color-5: #b1583a;
+  --td-brand-color-6: #974b32;
+  --td-brand-color-7: #793c28;
+  --td-brand-color-8: #5a2d1e;
+  --td-brand-color-9: #3c1e14;
+  --td-brand-color-10: #1e0f0a;
+
+  /* Gris chauds */
+  --td-gray-color-1: #f5f4ee;
+  --td-gray-color-2: #ede9de;
+  --td-gray-color-3: #e9e6dc;
+  --td-gray-color-4: #dad9d4;
+  --td-gray-color-5: #c4c2b8;
+  --td-gray-color-6: #b4b2a7;
+  --td-gray-color-7: #9b998f;
+  --td-gray-color-8: #83827d;
+  --td-gray-color-9: #6b6960;
+  --td-gray-color-10: #535146;
+  --td-gray-color-11: #3d3929;
+  --td-gray-color-12: #30302e;
+  --td-gray-color-13: #262624;
+  --td-gray-color-14: #141413;
+
+  /* Textes : foreground, muted-foreground, input, border du thème */
+  --td-font-gray-1: #3d3929;
+  --td-font-gray-2: #83827d;
+  --td-font-gray-3: #b4b2a7;
+  --td-font-gray-4: #dad9d4;
+
+  /* Fonds : background, sidebar, muted, secondary ; bordures : border et input */
+  --td-bg-color-page: #faf9f5;
+  --td-bg-color-sidebar: #f5f4ee;
+  --td-bg-color-settings-modal: #f5f4ee;
+  --td-bg-color-container: #faf9f5;
+  --td-bg-color-container-select: #faf9f5;
+  --td-bg-color-container-hover: #ede9de;
+  --td-bg-color-container-active: #e9e6dc;
+  --td-bg-color-secondarycontainer: #f5f4ee;
+  --td-bg-color-secondarycontainer-hover: #ede9de;
+  --td-bg-color-secondarycontainer-active: #e9e6dc;
+  --td-bg-color-component: #e9e6dc;
+  --td-bg-color-component-hover: #dad9d4;
+  --td-component-stroke: #dad9d4;
+  --td-component-border: #b4b2a7;
+
+  /* Arrondi 0,5 rem et ombres du thème */
+  --td-radius-small: 4px;
+  --td-radius-default: 6px;
+  --td-radius-medium: 8px;
+  --td-radius-large: 10px;
+  --td-radius-extraLarge: 12px;
+  --td-shadow-1: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 1px 2px -1px hsl(0 0% 0% / 0.10);
+  --td-shadow-2: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 2px 4px -1px hsl(0 0% 0% / 0.10);
+  --td-shadow-3: 0 1px 3px 0px hsl(0 0% 0% / 0.10), 0 8px 10px -1px hsl(0 0% 0% / 0.10);
+
+  /* Jetons shadcn qui n'ont pas d'équivalent --td-* direct */
+  --radius: 0.5rem;
+  --popover: #ffffff;
+  --popover-foreground: #28261b;
+  --card-foreground: #141413;
+  --secondary: #e9e6dc;
+  --secondary-foreground: #535146;
+  --muted: #ede9de;
+  --accent: #e9e6dc;
+  --accent-foreground: #28261b;
+  --ring: #c96442;
+  --chart-1: #b05730;
+  --chart-2: #9c87f5;
+  --chart-3: #e8e1cf;
+  --chart-4: #dcd2f2;
+  --chart-5: #b1572f;
+  --sidebar-accent: #e9e6dc;
+  --sidebar-accent-foreground: #3d3d3a;
+}
+
+:root:root:root:root[theme-mode="dark"] {
+  --brand-main: #d97757;
+  --td-brand-color: var(--td-brand-color-6);
+  --td-brand-color-hover: var(--td-brand-color-7);
+  --td-brand-color-active: var(--td-brand-color-5);
+  --td-brand-color-disabled: #6e4638;
+  --td-brand-color-focus: color-mix(in srgb, var(--td-brand-color) 28%, transparent);
+  --td-brand-color-1: #d9775720;
+  --td-brand-color-2: #4a362e;
+  --td-brand-color-3: #654236;
+  --td-brand-color-4: #885340;
+  --td-brand-color-5: #b8654a;
+  --td-brand-color-6: #d97757;
+  --td-brand-color-7: #e08f75;
+  --td-brand-color-8: #e8ad9a;
+  --td-brand-color-9: #f0c9bc;
+  --td-brand-color-10: #f7e4dd;
+
+  --td-font-white-1: #faf9f5;
+  --td-font-white-2: #b7b5a9;
+  --td-font-white-3: #83827d;
+  --td-font-white-4: #52514a;
+  --td-font-gray-1: #e5e5e2;
+  --td-font-gray-2: #b7b5a9;
+  --td-font-gray-3: #83827d;
+  --td-font-gray-4: #52514a;
+
+  --td-bg-color-page: #262624;
+  --td-bg-color-sidebar: #1f1e1d;
+  --td-bg-color-settings-modal: #1f1e1d;
+  --td-bg-color-container: #262624;
+  --td-bg-color-container-select: #30302e;
+  --td-bg-color-container-hover: #30302e;
+  --td-bg-color-container-active: #3e3e38;
+  --td-bg-color-secondarycontainer: #1f1e1d;
+  --td-bg-color-secondarycontainer-hover: #30302e;
+  --td-bg-color-secondarycontainer-active: #3e3e38;
+  --td-bg-color-component: #3e3e38;
+  --td-bg-color-component-hover: #52514a;
+  --td-bg-color-component-active: #6b6960;
+  --td-bg-color-component-disabled: #1f1e1d;
+  --td-component-stroke: #3e3e38;
+  --td-component-border: #52514a;
+
+  --td-shadow-1: 0 1px 3px 0px hsl(0 0% 0% / 0.35), 0 1px 2px -1px hsl(0 0% 0% / 0.35);
+  --td-shadow-2: 0 1px 3px 0px hsl(0 0% 0% / 0.4), 0 2px 4px -1px hsl(0 0% 0% / 0.4);
+  --td-shadow-3: 0 1px 3px 0px hsl(0 0% 0% / 0.4), 0 8px 10px -1px hsl(0 0% 0% / 0.4);
+
+  --popover: #30302e;
+  --popover-foreground: #e5e5e2;
+  --card-foreground: #faf9f5;
+  --secondary: #30302e;
+  --secondary-foreground: #e5e5e2;
+  --muted: #1b1b19;
+  --accent: #1a1915;
+  --accent-foreground: #f5f4ee;
+  --ring: #d97757;
+  --chart-1: #b05730;
+  --chart-2: #9c87f5;
+  --chart-3: #1a1915;
+  --chart-4: #2f2b48;
+  --chart-5: #b1572f;
+  --sidebar-accent: #0f0f0e;
+  --sidebar-accent-foreground: #c3c0b6;
+}
+
+body {
+  letter-spacing: 0em;
+}
