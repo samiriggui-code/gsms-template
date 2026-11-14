@@ -13,7 +13,7 @@ const items = [
 </script>
 
 <template>
-  <Section id="enterprise" eyebrow="05 · Pour votre équipe" title="Déploiement privé, droits adaptés à l’équipe." subtitle="Espaces de travail, membres et permissions, journaux d’activité et suivi des tâches." tinted>
+  <Section id="enterprise" eyebrow="06 · Pour votre équipe" title="Déploiement privé, droits adaptés à l’équipe." subtitle="Espaces de travail, membres et permissions, journaux d’activité et suivi des tâches." tinted>
     <div class="grid gap-4 md:grid-cols-3">
       <Card v-for="item in items" :key="item.title" data-reveal class="shadow-xs">
         <CardHeader><span class="flex size-9 items-center justify-center rounded-lg bg-muted text-foreground"><component :is="iconFor(item.icon)" class="size-5" /></span></CardHeader>

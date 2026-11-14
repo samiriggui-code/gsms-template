@@ -101,6 +101,11 @@ API : `GET/PUT/DELETE /api/v1/memory/persona` et `POST /api/v1/memory/persona/re
 
 ## Configuration de l’espace
 
+<Screenshot
+  src="/screenshots/settings-memory.png"
+  caption="Paramètres → Mémoire à long terme, désactivée par défaut"
+  hint="Réservé aux administrateurs de l’espace." />
+
 L’admin espace gère interrupteur, mode d’extraction et modèle dans les paramètres. Config dans `memory_config`, lue/mise à jour via `GET/PUT /tenants/kv/memory-config` ; champs complets dans l’[API Mémoire](../04-api/02-api-memory.md).
 
 | Nom | Type | Défaut | Description |

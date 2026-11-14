@@ -3,6 +3,7 @@ import { onMounted } from 'vue'
 import { mountSiteChat } from '../../shared/site-chat'
 import SiteFooter from '@/components/site/SiteFooter.vue'
 import SiteHeader from '@/components/site/SiteHeader.vue'
+import BenefitsSection from '@/components/sections/BenefitsSection.vue'
 import BookingSection from '@/components/sections/BookingSection.vue'
 import CapabilitiesSection from '@/components/sections/CapabilitiesSection.vue'
 import CompanyHero from '@/components/sections/CompanyHero.vue'
@@ -30,6 +31,7 @@ onMounted(() => { void mountSiteChat('homepage', APP_URL) })
       <PolesSection />
       <EngineIntro />
       <ProductSection />
+      <BenefitsSection />
       <CapabilitiesSection />
       <GallerySections />
       <EcosystemSection />

@@ -48,9 +48,11 @@ Sur la page Bases de connaissances, créez une base ; l’assistant d’initiali
 3. Testez la connectivité dans l’assistant, puis enregistrez.
 
 <Screenshot
-  src="/screenshots/quickstart-init-wizard.png"
-  caption="Assistant : choix LLM et embedding"
-  hint="Source (Ollama / API distante), nom, Base URL, test OK." />
+  src="/screenshots/model-editor-catalog.png"
+  caption="Ajouter un modèle : type, source, fournisseur, URL de base et clé d’API, avec test de connexion"
+  hint="Paramètres → Gestion des modèles → Ajouter un modèle." />
+
+Les modèles se règlent aussi pour tout l’espace dans **Paramètres → Gestion des modèles**, puis **Valeurs par défaut** (modèle de chat, d’embedding, de reclassement, de dictée et de synthèse vocale).
 
 ::: tip Ollama depuis un conteneur
 Dans le conteneur backend, `localhost` est le conteneur lui-même. Pour Ollama sur l’hôte : `http://host.docker.internal:11434`.
@@ -64,14 +66,14 @@ Formats : PDF, Office, Markdown, HTML, EPUB, images, audio, etc. — liste compl
 
 <Screenshot
   src="/screenshots/quickstart-upload.png"
-  caption="Confirmation d’upload : fichiers, tags, parsing"
-  hint="Liste des fichiers, tags, moteur de parsing." />
+  caption="Ajouter un document : importer un fichier, un dossier, une URL, ou rédiger en ligne"
+  hint="Bouton « Ajouter un document » d’une base vide." />
 
 Parsing asynchrone : `pending → processing → finalizing → completed`. PDF scannés et gros fichiers prennent plus de temps ; la liste se rafraîchit.
 
 <Screenshot
   src="/screenshots/quickstart-document-list.png"
-  caption="Liste : trois documents terminés"
+  caption="Liste des documents : statut « Terminé » une fois l’analyse finie"
   hint="Nom, type, statut « terminé », nombre de chunks." />
 
 ## Poser une question {#_5-poser-une-question}
@@ -80,7 +82,7 @@ Ouvrez une conversation, choisissez la base, posez votre question. L’agent « 
 
 <Screenshot
   src="/screenshots/quickstart-chat.png"
-  caption="Q&R avec citations cliquables"
+  caption="Réponse avec la recherche consultée (dépliable) et les citations [1]"
   hint="Réponse, repères de citation, panneau source." />
 
 Réponse affichée et citations ouvrables ⇒ ingestion et Q&R OK.

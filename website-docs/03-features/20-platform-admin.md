@@ -51,7 +51,7 @@ Autres actions réservées :
 
 « Paramètres → Paramètres système → Gestion des utilisateurs » : liste du déploiement, création, activation/désactivation, reset mot de passe, grant/revoke admin système. Désactiver un compte révoque immédiatement ses sessions ; impossible de se désactiver ou de désactiver le dernier admin système actif. La liste n’expose ni mot de passe ni hash.
 
-<Screenshot src="/screenshots/system-user-management.png" caption="Paramètres système : gestion des utilisateurs plateforme" hint="Liste utilisateurs, état actif, badge admin, menu actions ; email masqué, création et pagination visibles." />
+<Screenshot src="/screenshots/system-user-management.png" caption="Paramètres système → Gestion des utilisateurs : rôle, statut, création et actions" hint="Bouton « Créer un utilisateur », filtre et pagination." />
 
 Trois modes d’inscription : libre, sur invitation uniquement, fermée ; `invite_only` = pas d’inscription mot de passe — comptes existants via invitation. OIDC et création par admin ignorent la restriction mot de passe.
 

@@ -1,14 +1,53 @@
-# Voix : dictée et lecture à voix haute
+# Voix : dictée, lecture à voix haute et conversation vocale
 
-Dans le chat, on peut **dicter** une question au lieu de la taper, et **écouter** une réponse au lieu de la lire. Les deux fonctions sont désactivées par défaut. Un administrateur les active pour tout l'espace dans **Paramètres → Valeurs par défaut → Voix dans le chat**.
+Dans le chat, on peut **dicter** une question au lieu de la taper, **écouter** une réponse au lieu de la lire, ou **parler** avec l’assistant en conversation vocale. Les deux fonctions sont désactivées par défaut. Un administrateur les active pour tout l'espace dans **Paramètres → Valeurs par défaut → Voix dans le chat**.
 
 Aucun enregistrement n'est conservé : l'audio de la dictée est envoyé au modèle de transcription, puis oublié ; l'audio d'une réponse lue est produit à la demande, sans être stocké.
 
 ## Ce que voient les membres
 
-- **Bouton micro** dans la zone de saisie : un clic lance l'enregistrement, un second l'arrête. Le texte transcrit s'ajoute à ce qui est déjà tapé ; on le relit, puis on l'envoie. Le navigateur demande l'accès au micro la première fois.
+- **Bouton micro** dans la zone de saisie : un clic lance l'enregistrement, un second l'arrête. Pendant l'enregistrement, une onde suit le niveau de votre voix, avec la durée et un bouton pour annuler. Le texte transcrit s'ajoute à ce qui est déjà tapé ; on le relit, puis on l'envoie. Le navigateur demande l'accès au micro la première fois.
 - **Bouton « Lire à voix haute »** sous chaque réponse, à côté de « Copier ». Un clic lance la lecture, un second l'arrête. Une seule réponse est lue à la fois.
 - **Lecture automatique** (si l'administrateur l'active) : chaque nouvelle réponse est lue dès qu'elle est terminée. Ouvrir une ancienne conversation ne lit rien de lui-même.
+
+<Screenshot
+  src="/screenshots/chat-dictation.png"
+  caption="Dictée en cours : l’onde suit la voix, avec la durée, l’annulation et la validation"
+  hint="Bouton micro de la zone de saisie." />
+
+## Conversation vocale {#conversation-vocale}
+
+Le bouton **Conversation vocale**, à droite du micro, ouvre un échange à la voix, sans clavier. Il apparaît quand la dictée et la lecture à voix haute sont toutes deux disponibles.
+
+Une **orbe animée**, aux couleurs du thème de l'espace, montre où en est l'assistant :
+
+| État | Ce qui se passe |
+| --- | --- |
+| **J'écoute…** | Parlez : la question part toute seule après un court silence. « Envoyer maintenant » l'envoie sans attendre |
+| **Je réfléchis…** | La question est transcrite et envoyée ; la réponse s'écrit aussi dans la conversation |
+| **Je parle…** | La réponse est lue à voix haute. Touchez l'orbe pour l'interrompre et reprendre la parole |
+| **Micro coupé** | Le bouton micro coupe ou réactive l'écoute |
+
+Le bouton rouge termine la conversation vocale ; la flèche en haut revient au texte. Si l'agent demande une validation (une action à approuver), la conversation vocale se met en pause : validez dans la conversation, puis reprenez. En cas d'erreur (micro refusé, réseau coupé, modèle vocal absent), un message explique quoi faire, et une question non partie est remise dans la zone de texte.
+
+<Screenshot
+  src="/screenshots/voice-conversation.png"
+  caption="Conversation vocale : l’orbe écoute, aux couleurs du thème de l’espace"
+  hint="Ouverte depuis le bouton Conversation vocale de la zone de saisie." />
+
+<Screenshot
+  src="/screenshots/voice-conversation-dark.png"
+  caption="La même conversation vocale en mode sombre"
+  hint="Thème Claude." />
+
+Sur iPhone, la conversation vocale occupe tout l'écran :
+
+<Screenshot
+  src="/screenshots/voice-conversation-iphone.png"
+  caption="Conversation vocale sur iPhone"
+  hint="390 px de large." />
+
+## Ce qui est lu à voix haute
 
 Avant la lecture, la mise en forme est retirée : titres, gras, listes, liens (seul le texte du lien est lu), images, citations `[1]` et blocs de code ne sont pas prononcés. Une réponse très longue est coupée à la fin d'une phrase, à la limite du modèle (4 000 caractères au plus).
 

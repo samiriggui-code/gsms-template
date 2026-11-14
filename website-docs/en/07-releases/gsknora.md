@@ -2,6 +2,24 @@
 
 GsKnora ships in small steps. This page sums up what each brings; details are on each feature page.
 
+## November 2026: new interface, themes and voice
+
+<Screenshot
+  src="/screenshots/introduction-overview.png"
+  caption="GsKnora in November 2026: shadcn-vue interface, Claude theme, an agent answer with its reasoning"
+  hint="Default workspace theme." />
+
+- **[New interface](../03-features/36-interface.md)**: every screen rebuilt with shadcn-vue components (Tailwind, Lucide icons): answers without bubbles in a serif font, rounded input card, smooth windows, bottom sheets on phones. TDesign is gone.
+- **[Workspace color theme](../03-features/36-interface.md#workspace-theme)**: the administrator picks one of eight themes in one click (Claude by default, GsKnora, Modern Minimal, Vercel, Ocean Breeze, Nature, Amethyst Haze, Caffeine) or imports a tweakcn theme. Screens, logo, icons and the website chat bubble all follow. The Assistant can change it too.
+- **[Bottom of the sidebar](../03-features/36-interface.md#sidebar)**: account menu, light/dark button, FR/EN language flag and notification bell.
+- **[User profile](../03-features/36-interface.md#profile)**: photo, full name, job title, department, phone and “About”.
+- **[Voice conversation](../03-features/30-voice.md#voice-conversation)** with an animated orb in the theme colors (listening, thinking, speaking), and **dictation** with a live waveform.
+- **[Clearer answers](../03-features/18-chat-experience.md)**: agent reasoning and searched sources folded above the answer.
+- **[On iPhone](../03-features/36-interface.md#mobile)**: input box at the bottom, folded menu, card lists.
+- **[Automatic reload after an update](../03-features/36-interface.md#after-update)**: no more unstyled page in a tab left open.
+- **No more leftover blue**: icon, logo, website chat bubble and screens follow the workspace theme.
+- **[Fallback model](../03-features/06-models.md), monthly spending cap and refused terms in answers**.
+
 ## Quality and cost control
 
 - **[Guardrails](../03-features/31-guardrails.md)**: every question and answer, on every channel, is checked (hijack attempts, refused terms, personal data, system prompt leaks). "Log only" by default, with an incident log; "Block" refuses without calling the model.

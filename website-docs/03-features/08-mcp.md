@@ -11,7 +11,7 @@ Un administrateur d’espace crée un service dans la barre latérale « Boîte 
 
 <Screenshot
   src="/screenshots/mcp-services.png"
-  caption="Configuration MCP : connexion aux services d’outils et liste des outils"
+  caption="Boîte à outils : services MCP de l’espace et ce que vos agents savent déjà faire"
   hint="Liste des services MCP, formulaire de configuration (URL, authentification) et outils découverts après test de connectivité." />
 
 Modes de connexion, authentification et périmètre des outils sont détaillés ci-dessous.
@@ -41,7 +41,7 @@ Avec un reverse proxy personnalisé, en plus de `/api/`, transférez `/mcp/` ver
 
 <Screenshot
   src="/screenshots/mcp-server-endpoint.png"
-  caption="Intégrations publiées → MCP Server : URL, jeton et config client après création"
+  caption="Paramètres → Serveur MCP : points d’accès publiés pour Claude Desktop, Cursor et les autres clients MCP"
   hint="Page de résultat : jeton unique, URL /mcp/<endpoint_id>, configs client et commande Claude Code ; périmètre KB et quatre groupes d’outils en arrière-plan." />
 
 Un espace peut avoir plusieurs points de terminaison — par exemple un pour le support (recherche + Q&R, deux bases) et un pour la rédaction (outils d’écriture). Les jetons se renouvellent à la demande ; un point de terminaison peut être désactivé ; sa suppression déconnecte immédiatement les clients.

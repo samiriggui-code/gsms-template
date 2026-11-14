@@ -12,6 +12,20 @@ Les commandes Shell longues peuvent tourner en arrière-plan : carte avec état,
 
 Après une question, une barre de progression couvre analyse des pièces jointes, recherche, outils et génération. En mode raisonnement intelligent : pensée repliable, sorties de commandes et progression d’écriture de fichiers.
 
+Au-dessus de la réponse, une ligne résume le travail fait : « Recherche terminée · 6 document(s) consulté(s) » en Q&R rapide, ou « 1 tour(s) de raisonnement · 1 appel(s) d'outil · 1 s » pour un agent. Un clic la déplie : requête comprise, recherches dans les bases avec le nombre de résultats, outils appelés. La réflexion du modèle (quand il en produit) s'affiche en texte animé pendant la génération, puis se replie. La réponse elle-même s'affiche sans bulle, en police serif, sur une colonne de lecture.
+
+<Screenshot
+  src="/screenshots/agent-reasoning.png"
+  caption="Réponse d’un agent avec son raisonnement déplié : recherche dans la base, résultats, puis réponse"
+  hint="Agent en mode Raisonnement intelligent." />
+
+<Screenshot
+  src="/screenshots/chat-sources.png"
+  caption="Q&R rapide : la recherche consultée, dépliée au-dessus de la réponse"
+  hint="« Recherche terminée · 6 document(s) consulté(s) »." />
+
+Sous chaque réponse : bifurquer, copier, [lire à voix haute](30-voice.md), [pouce haut ou bas](35-retours.md), enregistrer dans une base et détails.
+
 Les citations dans le corps mènent aux chunks source ; le panneau latéral liste les sources de la tour, y compris le Wiki. Si l’agent désactive les citations inline, le panneau reste disponible. Suggestions de relance en fin de réponse : voir [Moteur Agent](07-agent.md).
 
 Clic sur une citation base de connaissances : le panneau ouvre le fichier source, position et surlignage :
@@ -31,8 +45,8 @@ Le surlignage cible la phrase citée. Documents indexés avant cette fonctionnal
 
 <Screenshot
   src="/screenshots/chat-source-location.png"
-  caption="Chat : clic citation vers la source"
-  hint="Réponse avec citations et PDF/Office ouvert à droite, passage surligné, retour vers toutes les citations." />
+  caption="Chat : réponse d’un agent avec ses citations [1]"
+  hint="Un clic sur une citation ouvre le passage d’origine dans le panneau de droite." />
 
 Après recherche en Q&R rapide, en attente du modèle : « Connexion au modèle et génération… » ; sans recherche : « Préparation de la réponse… ». Au-delà de 60 s : « Réponse lente, toujours en attente… ». Indication d’attente uniquement ; contenu réel = retour effectif.
 

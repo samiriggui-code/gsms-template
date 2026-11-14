@@ -13,7 +13,9 @@ Selon `frontend/package.json` (version 0.8.3) :
 | Framework | Vue | ^3.5.34 | API de composition, style `<script setup>` |
 | Langage | TypeScript | ~6.0.3 | `vue-tsc` pour la vérification des types (`npm run type-check`) |
 | Outil de build | Vite | ^7.3.5 | Plugins : `@vitejs/plugin-vue`, `@vitejs/plugin-vue-jsx` |
-| Bibliothèque de composants UI | TDesign (tdesign-vue-next) | ^1.19.2 | Compatible avec `tdesign-icons-vue-next` 0.4.4 (version verrouillée par overrides) |
+| Bibliothèque de composants UI | shadcn-vue (reka-ui) | — | Composants copiés dans `frontend/src/components/ui/`, blocs IA dans `components/ai-elements/` et `components/elevenlabs/`. TDesign est retiré (13 nov. 2026) |
+| Style | Tailwind CSS v4 | — | Jetons de thème dans `frontend/src/assets/theme/shadcn.css` ; thèmes d’espace dans `frontend/src/theme/presets.ts` |
+| Icônes | Lucide (`@lucide/vue`) | — | Correspondance des anciens noms dans `frontend/src/lib/iconMap.ts` |
 | Gestion d'état | Pinia | ^3.0.4 | Tous les stores sont situés dans `frontend/src/stores/` |
 | Routeur | Vue Router | ^4.5.0 | `createWebHistory`, voir `frontend/src/router/index.ts` |
 | Multilingue | vue-i18n | ^11.4.2 | zh-CN / en-US / ru-RU / ko-KR / ja-JP |
@@ -23,7 +25,7 @@ Selon `frontend/package.json` (version 0.8.3) :
 | Sécurité | dompurify | ^3.4.11 | Désinfection v-html (`frontend/src/utils/markdownDomPurify.ts`) |
 | Aperçu documents | docx-preview / @vue-office/pptx / xlsx / papaparse | — | Aperçu Word / PPT / Excel / CSV |
 | Longues listes | vue-virtual-scroller | 2.0.0-beta.8 | Défilement virtuel des messages |
-| Style | Less + variables CSS | less ^4.6.4 | Thème dans `frontend/src/assets/theme/theme.css` |
+| Style hérité | Less + variables CSS | less ^4.6.4 | Encore présent dans les écrans non reconstruits ; voir [Interface et thèmes](../03-features/36-interface.md) |
 
 Détails de dépendance à noter :
 
@@ -164,7 +166,7 @@ Les onglets conservent le rôle et le seuil de capacité de déploiement de la p
 
 <Screenshot
   src="/screenshots/toolbox.png"
-  caption="Boîte à outils : skills, services MCP et connexion navigateur sur une seule page"
+  caption="Boîte à outils : services MCP et capacités des agents (les onglets dépendent du déploiement)"
   hint="Entrée Boîte à outils dans le menu gauche (aperçu au survol), trois onglets en tête (skills / MCP / navigateur avec compteurs et état de connexion), onglet skills actif." />
 
 ### Sections de la fenêtre contextuelle d'édition de la base de connaissances

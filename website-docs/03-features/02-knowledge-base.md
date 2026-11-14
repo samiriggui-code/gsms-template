@@ -6,7 +6,7 @@ Chaque KB peut avoir sa propre chaîne de traitement ; les questions peuvent cib
 
 <Screenshot
   src="/screenshots/kb-document-list.png"
-  caption="Liste des documents : statut de parsing, tags et actions groupées"
+  caption="Liste des documents : statut d’analyse, étiquettes, filtres et tri"
   hint="Liste avec statut, tags, filtres, tri et barre d’actions (tags, déplacer, téléchargement groupé)." />
 
 ## Entrées des opérations courantes {#_0-operations-courantes}
@@ -26,8 +26,8 @@ Chaque KB peut avoir sa propre chaîne de traitement ; les questions peuvent cib
 | Téléchargement groupé des originaux | Sélection → « Téléchargement groupé » (voir [Téléchargement groupé](#telechargement-groupe-fichiers-originaux)) |
 
 <Screenshot
-  src="/screenshots/kb-settings.png"
-  caption="Paramètres KB : découpage et stratégie d’index"
+  src="/screenshots/kb-chunking.png"
+  caption="Paramètres de la base : stratégie de découpage, taille, chevauchement et séparateurs"
   hint="Taille/chevauchement/découpage parent-enfant et les quatre interrupteurs vectoriel, mots-clés, Wiki, graphe." />
 
 ## Créer une base et importer des sources
@@ -50,6 +50,11 @@ La liste et les cartes affichent le statut d’analyse. Sans progrès depuis 20 
 La chronologie détaille durées et résultats par étape. En échec, une carte en tête indique l’étape, la cause et un bouton de retry.
 
 <Screenshot
+  src="/screenshots/kb-document-detail.png"
+  caption="Détail d’un document : informations, métadonnées, résumé et contenu"
+  hint="Clic sur un document de la liste." />
+
+<Screenshot
   src="/screenshots/kb-parse-timeline.png"
   caption="Chronologie d’analyse : durées, erreurs et alerte blocage"
   hint="Tiroir chronologie : cascade parse/découpage/vectorisation/multimodal/post-traitement, carte d’erreur, bandeau « N minutes sans progrès »." />
@@ -70,7 +75,7 @@ Les modèles d’embedding acceptant des images placent texte et image dans le m
 
 Activez le traitement multimodal et « recherche vectorielle d’images » dans les paramètres KB, avec un modèle vectoriel compatible images. Vecteurs image désactivés par défaut ; reparse nécessaire pour les documents existants ; pages PDF scannées sans vecteur image. Détails dans « vecteurs image » ci-dessous.
 
-<Screenshot src="/screenshots/kb-image-vector-settings.png" caption="Embedding multimodal : activer la recherche vectorielle d’images" hint="Modèle vectoriel avec entrée image, multimodal, interrupteur « recherche vectorielle d’images » ; WeMM-Embedding en exemple." />
+<Screenshot src="/screenshots/kb-image-vector-settings.png" caption="Traitement des images : activer la fonction multimodale de la base" hint="Paramètres de la base → Traitement des images." />
 
 ## Dossiers et tags
 
@@ -93,7 +98,7 @@ Métadonnées personnalisées (département, classification, version, etc.), max
 
 <Screenshot
   src="/screenshots/kb-chunk-edit.png"
-  caption="Édition de chunk : corps, historique et rollback"
+  caption="Segments d’un document : chacun se modifie, avec historique des versions et retour arrière"
   hint="Mode édition, liste des versions (auteur, date), entrée rollback." />
 
 ## Copier et déplacer du contenu

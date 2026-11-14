@@ -6,7 +6,7 @@ Dans « Paramètres → Intégration web », créez un canal, liez un agent, dé
 
 <Screenshot
   src="/screenshots/embed-channel.png"
-  caption="Canal d'intégration : configuration, extrait de code et widget"
+  caption="Paramètres → Intégration web : canaux d’intégration de l’agent sur une page web"
   hint="Configuration du canal (agent lié, domaines autorisés, apparence) et extrait script ; idéalement une capture du widget ouvert sur une page." />
 
 Le canal prend en charge token statique et mode sécurisé, ainsi que les webhooks pour les événements de conversation.

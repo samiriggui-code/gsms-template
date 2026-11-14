@@ -19,6 +19,11 @@ Les automatisations sont exécutées par l’assistant GsKnora ; un modèle déd
 
 ## Exécutions et résultats {#runs}
 
+<Screenshot
+  src="/screenshots/automations.png"
+  caption="Page Automatisations : modèles prêts à l’emploi et automatisations actives avec leur prochain passage"
+  hint="Trois automatisations planifiées, en lecture seule." />
+
 Le détail de tâche liste exécutions et résultats. Ouvrir la session pour le déroulé complet, ou demander à l’assistant d’analyser une exécution. Pause, reprise, exécution manuelle ; annuler une exécution ≠ supprimer le planning.
 
 | Réglage | Effet |

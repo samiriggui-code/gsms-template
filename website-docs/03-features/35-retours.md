@@ -13,6 +13,11 @@ Au moment du retour, la question posée, la réponse et les titres des sources c
 
 ## Revue dans Pilotage
 
+<Screenshot
+  src="/screenshots/pilotage-feedback.png"
+  caption="Pilotage → Retours : pouces haut et bas, commentaire, agent et état de chaque retour"
+  hint="Filtres par avis, état et agent." />
+
 Page **Pilotage → Retours**, réservée aux administrateurs de l'espace. En haut, le nombre de pouces haut, de pouces bas et de retours à traiter. La liste se filtre par avis, par état (à traiter, ajouté aux tests, ajouté à une FAQ, ignoré) et par agent.
 
 Un clic sur un retour ouvre son détail : question, réponse, sources, commentaire et réponse corrigée. La **réponse de référence** est préremplie avec la correction de l'utilisateur, sinon avec la réponse elle-même si elle a été jugée bonne ; elle reste modifiable. Trois actions :

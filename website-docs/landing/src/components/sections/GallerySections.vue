@@ -2,7 +2,7 @@
 import { ArrowRight } from '@lucide/vue'
 import { buttonVariants } from '@/components/ui/button'
 import Section from '@/components/site/Section.vue'
-import { guide, pilotageSlides, workSlides } from '@/data/product'
+import { experienceSlides, guide, pilotageSlides, workSlides } from '@/data/product'
 import ProductGallery from './ProductGallery.vue'
 </script>
 
@@ -13,7 +13,10 @@ import ProductGallery from './ProductGallery.vue'
     </template>
     <ProductGallery id="work-gallery" label="Au quotidien" :slides="workSlides" />
   </Section>
-  <Section id="pilotage" eyebrow="03 · Pilotage" title="Garde-fous, évaluations et coûts" subtitle="Des contrôles sur chaque échange, des campagnes de test et le coût réel de chaque réponse." tinted>
+  <Section id="experience" eyebrow="03 · Expérience" title="Conversation, voix et thèmes" subtitle="Une interface sobre et rapide, sur ordinateur comme sur iPhone, qui prend les couleurs de votre entreprise." tinted>
+    <ProductGallery id="experience-gallery" label="Expérience" :slides="experienceSlides" />
+  </Section>
+  <Section id="pilotage" eyebrow="04 · Pilotage" title="Garde-fous, évaluations et coûts" subtitle="Des contrôles sur chaque échange, des campagnes de test et le coût réel de chaque réponse.">
     <ProductGallery id="pilotage-gallery" label="Pilotage" :slides="pilotageSlides" />
   </Section>
 </template>

@@ -26,7 +26,7 @@
 | 批量下载原始文件 | 勾选文档后，批量操作栏的「批量下载」（见 [批量下载](#批量下载原始文件)） |
 
 <Screenshot
-  src="/screenshots/kb-settings.png"
+  src="/screenshots/kb-chunking.png"
   caption="知识库设置：分块参数与索引策略开关"
   hint="展示分块大小/重叠/父子分块设置，以及向量、关键词、Wiki、图谱四个索引开关。" />
 

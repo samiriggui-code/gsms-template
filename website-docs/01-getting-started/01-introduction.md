@@ -1,14 +1,14 @@
 # Présentation de GsKnora
 
-GsKnora est un système de questions-réponses sur base de connaissances, édité par Global-IT-SS et hébergé en France. Il permet d’importer des PDF, Word, pages web et des contenus depuis Notion, Confluence, Seafile, GitLab, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
+GsKnora est la plus récente des applications de Global-IT-SS. Elle s’adresse aux entreprises, et à toute personne qui veut faire entrer l’IA dans son métier : une IA qui connaît vos documents, cite ses sources, agit pour vous, et dont vous gardez la maîtrise, des coûts aux données. C’est un système de questions-réponses sur base de connaissances, avec des agents, hébergé en France ou chez vous. Il permet d’importer des PDF, Word, pages web et des contenus depuis Notion, Confluence, Seafile, GitLab, etc. Les utilisateurs posent des questions sur ces sources et consultent les citations vers le texte original dans les réponses.
 
 Le système repose sur la génération augmentée par récupération (RAG) : les documents sont analysés et indexés, puis des passages pertinents sont récupérés pour que un grand modèle de langage produise la réponse.
 
-L’architecture comprend un backend Go, une interface Vue 3 et le service Python docreader pour l’analyse documentaire. Déploiement possible via Docker Compose, Helm, binaire Lite ou application de bureau.
+L’architecture comprend un backend Go, une interface Vue 3 en composants shadcn-vue et le service Python docreader pour l’analyse documentaire. Déploiement possible via Docker Compose, Helm, binaire Lite ou application de bureau.
 
 <Screenshot
   src="/screenshots/introduction-overview.png"
-  caption="Interface principale GsKnora : bases de connaissances et sessions à gauche, zone de Q&R à droite"
+  caption="Interface principale GsKnora au thème de l’espace : menu et conversations à gauche, réponse d’un agent avec son raisonnement au centre"
   hint="Vue d’ensemble après connexion : barre latérale (bases, agents, paramètres) et un échange avec citations." />
 
 
@@ -20,6 +20,9 @@ L’architecture comprend un backend Go, une interface Vue 3 et le service Pytho
 - **Évaluations** : jeux de questions de référence pour vérifier la qualité des réponses d’un agent dans le temps ([Évaluations](../03-features/32-test-sets.md)).
 - **Coûts et usage** : jetons, coûts estimés et temps de réponse par modèle, agent et canal ([Coûts et usage](../03-features/33-costs.md)).
 - **Retours sur les réponses** : pouce haut ou bas des utilisateurs, transformés en questions de test ou en FAQ ([Retours](../03-features/35-retours.md)).
+- **Voix** : dictée, lecture à voix haute et [conversation vocale](../03-features/30-voice.md#conversation-vocale) avec une orbe animée.
+- **À vos couleurs** : chaque espace choisit son [thème](../03-features/36-interface.md) en un clic, jusqu’à la bulle de chat du site ; clair ou sombre au choix de chacun.
+- **Partout** : application web, iPhone, bulle de chat sur votre site, WhatsApp et messageries, API et serveur MCP.
 - **Assistant, automatisations et permissions** : un [assistant](../03-features/26-weknora-assistant.md) qui agit avec vos droits, des [automatisations](../03-features/27-automations.md) planifiées et des [approbations](../03-features/28-agent-permissions.md) avant toute modification.
 
 Voir aussi les [nouveautés de GsKnora](../07-releases/gsknora.md).

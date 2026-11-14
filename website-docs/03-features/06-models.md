@@ -37,7 +37,7 @@ Lors de l'ajout d'un modèle, sélectionnez d'abord le type et la source : « 
 
 <Screenshot
   src="/screenshots/model-editor-catalog.png"
-  caption="Ajouter un modèle : choisir dans le catalogue fournisseur et voir le mode d'appel réel"
+  caption="Ajouter un modèle : type (chat, embedding, reclassement, vision, parole, synthèse vocale), source, fournisseur et connexion"
   hint="Tiroir « Ajouter un modèle » : type Conversation, source API, fournisseur (ex. Alibaba Cloud DashScope) ; liste déroulante du nom de modèle avec fenêtre de contexte / raisonnement / vision ; panneau « Mode d'appel réel » (protocole, source des capacités, intensité de réflexion) et bouton « Tester la connexion »." />
 
 Dans « Options avancées », il est également possible de configurer :

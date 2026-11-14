@@ -1,4 +1,4 @@
-# Voice: dictation and reading aloud
+# Voice: dictation, reading aloud and voice conversation
 
 In the chat, members can **dictate** a question instead of typing it, and **listen** to an answer instead of reading it. Both are off by default. An administrator turns them on for the whole workspace under **Settings → Defaults → Voice in the chat**.
 
@@ -11,6 +11,31 @@ No recording is kept: dictation audio is sent to the transcription model and the
 - **Automatic reading** (when the administrator turns it on): each new answer is read as soon as it is complete. Opening an old conversation reads nothing by itself.
 
 Formatting is removed before reading: headings, bold, lists, links (only the link text is read), images, `[1]` citations and code blocks are not spoken. A very long answer is cut at the end of a sentence, at the model's limit (4,000 characters at most).
+
+## Voice conversation {#voice-conversation}
+
+The **Voice conversation** button, next to the microphone, opens a hands-free exchange. It shows when both dictation and reading aloud are available.
+
+An **animated orb**, in the workspace theme colors, shows what the assistant is doing:
+
+| State | What happens |
+| --- | --- |
+| **Listening…** | Speak: the question is sent after a short silence. “Send now” sends it right away |
+| **Thinking…** | The question is transcribed and sent; the answer is also written in the conversation |
+| **Speaking…** | The answer is read aloud. Tap the orb to interrupt and speak |
+| **Mic muted** | The microphone button mutes or unmutes listening |
+
+The red button ends the voice conversation; the arrow at the top goes back to text. When the agent needs an approval, the voice conversation pauses: approve in the conversation, then resume.
+
+<Screenshot
+  src="/screenshots/voice-conversation.png"
+  caption="Voice conversation: the orb is listening, in the workspace theme colors"
+  hint="Opened from the Voice conversation button." />
+
+<Screenshot
+  src="/screenshots/voice-conversation-iphone.png"
+  caption="Voice conversation on iPhone"
+  hint="390 px wide." />
 
 ## Setting up
 

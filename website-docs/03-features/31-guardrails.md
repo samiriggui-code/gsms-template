@@ -4,6 +4,11 @@ Les garde-fous contrôlent chaque question et chaque réponse d'un espace, quel 
 
 Réglage : **Paramètres → Garde-fous**, réservé aux administrateurs de l'espace.
 
+<Screenshot
+  src="/screenshots/settings-guardrails.png"
+  caption="Paramètres → Garde-fous : mode, contrôles et termes refusés"
+  hint="Mode « Journaliser seulement » par défaut." />
+
 ## Ce qui est contrôlé
 
 | Contrôle | Ce qu'il repère |

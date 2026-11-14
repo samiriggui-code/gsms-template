@@ -15,12 +15,12 @@ Sur la page **Agents**, créez un agent personnalisé : mode, modèle, périmèt
 
 <Screenshot
   src="/screenshots/agent-editor.png"
-  caption="Configuration d’agent : mode, modèle, périmètre des connaissances et outils"
+  caption="Modifier l’agent : informations de base, mode d’exécution et type d’agent, avec les autres réglages à gauche"
   hint="Fenêtre d’édition d’agent : mode, modèle, bases, interrupteur recherche Web et cases MCP." />
 
 <Screenshot
   src="/screenshots/agent-chat.png"
-  caption="Conversation agent : raisonnement et chronologie des appels d’outils"
+  caption="Conversation avec un agent : raisonnement et appels d’outils résumés au-dessus de la réponse"
   hint="Réponse agent avec étapes de réflexion, cartes d’outils et citations de la réponse finale." />
 
 La configuration fixe les sources et outils accessibles ; les appels effectifs restent limités par les droits de l’utilisateur ou du canal.
@@ -32,6 +32,11 @@ v0.9.0 ajoute l’[assistant GsKnora](26-weknora-assistant.md) intégré : docum
 Le raisonnement intelligent prend en charge la [collaboration multi-agents](26-weknora-assistant.md#collaboration) : sous-tâches puis synthèse. Lecture, écriture et actions destructives passent par [droits d’exécution et approbations](28-agent-permissions.md) ; la collaboration ou une autorisation n’élargit pas les droits sur les ressources.
 
 ## Créer et utiliser un agent
+
+<Screenshot
+  src="/screenshots/agent-list.png"
+  caption="Page Agents : agents intégrés et agents créés dans l’espace"
+  hint="Assistant Qualiopi, Support clients, Assistant RH." />
 
 1. Sur **Agents**, créez un agent en mode réponse rapide ou raisonnement intelligent.
 2. Choisissez modèle, bases et prompt. Les presets de type préremplissent le formulaire, modifiable avant enregistrement.

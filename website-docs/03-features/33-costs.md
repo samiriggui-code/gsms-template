@@ -4,6 +4,16 @@ Le tableau de bord des coûts montre ce que consomme l'espace : jetons, coûts e
 
 Page : **Pilotage → Coûts et usage** dans le menu principal, réservée aux administrateurs de l’espace. Les prix se saisissent dans **Paramètres → Prix des modèles**.
 
+<Screenshot
+  src="/screenshots/pilotage-costs.png"
+  caption="Pilotage → Coûts et usage : coût estimé, jetons, réponses, délai, coût par jour, par modèle, par agent et par canal"
+  hint="Période de 30 jours, plafond mensuel affiché sous les totaux." />
+
+<Screenshot
+  src="/screenshots/settings-costs.png"
+  caption="Paramètres → Prix des modèles : prix par million de jetons et plafond mensuel"
+  hint="Devise, prix d’entrée et de sortie, plafond et action quand il est dépassé." />
+
 ## Ce qui est compté
 
 Chaque réponse d'un assistant enregistre déjà les jetons que le fournisseur a facturés (entrée et sortie) et le délai avant la réponse. Le tableau de bord additionne ces réponses sur 7, 30 ou 90 jours :

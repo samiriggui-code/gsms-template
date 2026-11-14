@@ -12,7 +12,7 @@ const chip = 'gap-1.5 px-2.5 py-1 text-sm font-normal [&>img]:size-4 [&>svg]:siz
 </script>
 
 <template>
-  <Section id="ecosystem" eyebrow="04 · Intégrations" title="Sources de données et intégrations"
+  <Section id="ecosystem" eyebrow="05 · Intégrations" title="Sources de données et intégrations"
     subtitle="Synchronisez Confluence, GitLab, Notion et d’autres sources, puis interrogez via le site, la messagerie, le serveur MCP ou l’API.">
     <div class="grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]">
       <Card data-reveal class="shadow-xs">

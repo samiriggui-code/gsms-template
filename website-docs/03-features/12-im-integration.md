@@ -6,7 +6,7 @@ Dans « Paramètres → Intégration IM », créez un canal, choisissez la plate
 
 <Screenshot
   src="/screenshots/im-channels.png"
-  caption="Canaux IM : plateforme, identifiants et agent lié"
+  caption="Paramètres → Intégration messagerie : canaux de l’espace et bouton « Ajouter un canal »"
   hint="Liste des canaux et formulaire (type, identifiants, agent, URL callback)." />
 
 Les plateformes supportées peuvent importer des fichiers reçus en base et exposent des commandes comme `/help`. Comportement selon plateforme et config canal.

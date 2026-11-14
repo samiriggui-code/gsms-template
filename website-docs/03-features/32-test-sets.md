@@ -4,6 +4,11 @@ Les évaluations vérifient la qualité des réponses d'un agent sur des questio
 
 Page : **Pilotage → Évaluations** dans le menu principal, réservée aux administrateurs de l’espace.
 
+<Screenshot
+  src="/screenshots/pilotage-evaluations.png"
+  caption="Pilotage → Évaluations : jeux de questions, agent visé et résultat de la dernière campagne"
+  hint="Bouton « Nouveau jeu de questions »." />
+
 ## Créer un jeu de questions
 
 Un jeu de questions appartient à l'espace et vise un agent. Il contient jusqu'à 100 questions. Pour chacune :

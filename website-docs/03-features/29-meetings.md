@@ -6,6 +6,11 @@ Chaque plateforme se configure une fois sur le serveur (une « application » d�
 
 ## Ajouter une connexion
 
+<Screenshot
+  src="/screenshots/meetings.png"
+  caption="Paramètres → Réunions : connexions Teams, Zoom et Google Meet de l’espace"
+  hint="Bouton « Ajouter une connexion »." />
+
 Tout se fait dans **Paramètres → Intégrations → Réunions → Ajouter une connexion**, réservé aux administrateurs de l'espace. Un panneau s'ouvre en quatre étapes :
 
 1. **Plateforme** : Teams, Zoom ou Google Meet.

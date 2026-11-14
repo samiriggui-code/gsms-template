@@ -6,7 +6,7 @@ La configuration se fait au niveau de la base de connaissances : ouvrez les para
 
 <Screenshot
   src="/screenshots/datasource-sync.png"
-  caption="Sources de données : liste des connexions et état de sync"
+  caption="Paramètres de la base → Sources de données : ajouter une connexion synchronisée"
   hint="Liste des sources configurées (type, base cible, dernière sync, statut) et accès aux journaux de synchronisation." />
 
 Le connecteur lit le contenu externe, le planificateur déclenche la sync, la couche service compare les changements et alimente la base de connaissances.

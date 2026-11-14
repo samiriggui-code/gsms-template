@@ -93,7 +93,7 @@ function select(index: number, view = 0) {
         <template v-for="(slide, index) in slides" :key="slide.name">
           <div v-for="(entry, view) in slide.shots" :key="entry.image" :data-active="index === item && view === shot" :aria-hidden="!(index === item && view === shot)"
             :class="cn('col-start-1 row-start-1 transition-[opacity,transform] duration-[220ms] ease-[cubic-bezier(0.32,0.72,0,1)]', index === item && view === shot ? 'opacity-100' : 'pointer-events-none translate-y-1 opacity-0')">
-            <img :src="`/docs/_home/product/${entry.image}.png`" :alt="entry.alt" width="3840" height="2112" loading="lazy" class="h-auto w-full" />
+            <img :src="`/docs/_home/product/${entry.image}.png`" :alt="entry.alt" width="2880" height="1800" loading="lazy" class="h-auto w-full" />
           </div>
         </template>
       </div>
