@@ -132,7 +132,7 @@ function readOrbColors() {
   const root = getComputedStyle(document.documentElement)
   const primary = root.getPropertyValue('--td-brand-color').trim() || root.getPropertyValue('--primary').trim()
   const base = cssColorToHex(primary, '#c96442')
-  orbColors.value = [base, cssColorToHex(`color-mix(in srgb, ${base} 60%, white)`, "#e39b81")]
+  orbColors.value = [base, cssColorToHex(`color-mix(in srgb, ${base} 60%, white)`, '#e39b81')]
 }
 const closeRef = ref<HTMLButtonElement | null>(null)
 const paused = computed(() => machine.value.state === 'paused')
