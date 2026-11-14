@@ -1,16 +1,16 @@
 <template>
-  <div class="pk-page gs-ui">
-    <div class="pk-page-content">
+  <div class="pk-page gs-ui flex h-full min-h-0 min-w-0 flex-1">
+    <div class="pk-page-content flex h-full min-h-0 min-w-0 flex-1 flex-col px-7 pt-5 max-[720px]:overflow-x-hidden max-[720px]:overflow-y-auto max-[720px]:px-4 max-[720px]:pt-4">
       <PkPageHeader :title="title" :icon="icon" :subtitle="subtitle" :back="back" :back-label="backLabel">
         <template v-if="$slots.actions" #actions><slot name="actions" /></template>
       </PkPageHeader>
-      <div v-if="$slots.toolbar" class="pk-toolbar"><slot name="toolbar" /></div>
-      <div ref="mainEl" class="pk-page-main">
+      <div v-if="$slots.toolbar" class="pk-toolbar flex shrink-0 flex-wrap items-center gap-3 pb-3"><slot name="toolbar" /></div>
+      <div ref="mainEl" class="pk-page-main flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-1 pb-6 *:shrink-0 max-[720px]:flex-none max-[720px]:overflow-visible">
         <slot name="before" />
-        <div v-if="loading && !items" class="cards" aria-busy="true">
-          <div v-for="n in 6" :key="n" class="card is-skeleton">
-            <div class="grid gap-2"><Skeleton class="h-4 w-1/2" /><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-[70%]" /></div>
-          </div>
+        <div v-if="loading && !items" class="pk-cards" aria-busy="true">
+          <Card v-for="n in 6" :key="n" class="gap-2 p-4 shadow-xs">
+            <Skeleton class="h-4 w-1/2" /><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-[70%]" />
+          </Card>
         </div>
         <PkRefusal v-else-if="error" :error="error">
           <Button size="sm" variant="outline" @click="emit('retry')">{{ t('pageKit.commun.reessayer') }}</Button>
@@ -19,13 +19,13 @@
           <PkEmptyState v-if="!items.length" :title="emptyTitle || t('pageKit.commun.aucunResultat')" :description="emptyDescription">
             <slot name="empty-actions" />
           </PkEmptyState>
-          <div v-else :class="useTable ? 'list-card' : 'list-plain'">
-            <div class="table-bar">
-              <span class="table-count" aria-live="polite">
+          <component :is="useTable ? Card : 'div'" v-else :class="useTable ? 'list-card gap-0 overflow-hidden py-0 shadow-xs' : 'list-plain'">
+            <div class="table-bar flex flex-wrap items-center justify-between gap-x-3 gap-y-2" :class="useTable ? 'border-b px-4 py-3' : 'mb-2.5'">
+              <span class="text-sm tabular-nums text-muted-foreground" aria-live="polite">
                 {{ t('pageKit.liste.lignes', { n: items.length }, items.length) }}
-                <span v-if="sort.sortBy" class="table-sorted">· {{ t('pageKit.liste.trieesSur', { col: sortedTitle }) }}</span>
+                <span v-if="sort.sortBy" class="opacity-70">· {{ t('pageKit.liste.trieesSur', { col: sortedTitle }) }}</span>
               </span>
-              <div class="table-tools">
+              <div class="flex flex-wrap items-center gap-2">
                 <ToggleGroup v-if="canSwitchView" :model-value="view" type="single" variant="outline" size="sm"
                   :aria-label="t('pageKit.liste.affichage')" @update:model-value="(v) => v && (view = v as 'table' | 'cards')">
                   <ToggleGroupItem value="table" :aria-label="t('pageKit.liste.vueListe')" :title="t('pageKit.liste.vueListe')"><AppIcon name="view-list" /></ToggleGroupItem>
@@ -48,13 +48,13 @@
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent align="end" class="gs-ui w-auto px-3 py-2.5">
-                      <fieldset class="col-picker">
-                        <legend>{{ t('pageKit.liste.colonnesVisibles') }}</legend>
+                      <fieldset class="m-0 flex max-h-80 min-w-[200px] flex-col gap-1.5 overflow-y-auto border-0 p-0">
+                        <legend class="mb-1.5 p-0 text-xs font-semibold text-muted-foreground">{{ t('pageKit.liste.colonnesVisibles') }}</legend>
                         <Label v-for="(c, i) in columns" :key="c.colKey" class="flex items-center gap-2 py-1 font-normal">
                           <Checkbox :model-value="!hidden.has(c.colKey)" :disabled="i === 0"
                             @update:model-value="(v) => toggleColumn(c.colKey, v === true)" />{{ c.title }}
                         </Label>
-                        <button v-if="hidden.size" type="button" class="link-btn" @click="resetColumns">{{ t('pageKit.liste.toutAfficher') }}</button>
+                        <Button v-if="hidden.size" variant="link" size="sm" class="h-auto justify-start p-0" @click="resetColumns">{{ t('pageKit.liste.toutAfficher') }}</Button>
                       </fieldset>
                     </PopoverContent>
                   </Popover>
@@ -68,7 +68,7 @@
             <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
             <div v-if="useTable" class="table-wrap" @keydown.enter="rowKeydown">
               <Table class="pk-list-table" :class="{ 'is-clickable': !!rowTo, 'is-compact': density === 'compact' }">
-                <TableHeader class="sticky top-0 z-[1] bg-background">
+                <TableHeader class="sticky top-0 z-[1] bg-muted/60 backdrop-blur-sm">
                   <TableRow>
                     <TableHead v-for="col in tableColumns" :key="col.colKey"
                       :style="{ width: col.width ? `${parseInt(String(col.width), 10)}px` : undefined, minWidth: `${col.minWidth}px` }"
@@ -91,16 +91,16 @@
                 <TableCell v-for="col in visibleColumns" :key="col.colKey"
                   :class="{ 'text-right': (col.align ?? (col.kind === 'centimes' || col.kind === 'euros' ? 'right' : undefined)) === 'right', 'text-center': col.align === 'center' }">
                   <slot :name="`cell-${col.colKey}`" :row="row as T">
-                    <component :is="col.link && rowTo ? RouterLink : 'span'" v-bind="col.link && rowTo ? { to: rowTo(row as T), class: 'cell-link', onClick: stop } : { class: 'cell-plain' }">
-                      <span v-if="col.kind === 'person'" class="cell-person">
+                    <component :is="col.link && rowTo ? RouterLink : 'span'" v-bind="col.link && rowTo ? { to: rowTo(row as T), class: 'cell-link font-medium text-foreground no-underline hover:text-primary', onClick: stop } : { class: 'cell-plain' }">
+                      <span v-if="col.kind === 'person'" class="inline-flex min-w-0 items-center gap-2">
                         <PkPersonAvatar :name="raw(row, col.colKey)" :photo="col.photoKey ? row[col.photoKey] : null" :size="density === 'compact' ? 24 : 30" />
-                        <span class="cell-person__text">
-                          <span class="cell-person__name">{{ display(row, col.colKey) }}</span>
-                          <span v-if="col.emailKey && row[col.emailKey]" class="cell-person__mail">{{ row[col.emailKey] }}</span>
+                        <span class="flex min-w-0 flex-col">
+                          <span class="truncate font-medium">{{ display(row, col.colKey) }}</span>
+                          <span v-if="col.emailKey && row[col.emailKey]" class="text-xs font-normal text-muted-foreground [overflow-wrap:break-word]">{{ row[col.emailKey] }}</span>
                         </span>
                       </span>
                       <PkStatusTag v-else-if="col.kind === 'status'" :code="raw(row, col.colKey)" :label="col.labelKey ? row[col.labelKey] : null" />
-                      <span v-else-if="col.kind === 'centimes' || col.kind === 'euros'" class="cell-num">{{ cellText(row, col) }}</span>
+                      <span v-else-if="col.kind === 'centimes' || col.kind === 'euros'" class="inline-block whitespace-nowrap tabular-nums">{{ cellText(row, col) }}</span>
                       <time v-else-if="col.kind === 'relative'" :datetime="raw(row, col.colKey) ?? undefined" :title="exactDate(raw(row, col.colKey))">{{ fmtRelative(raw(row, col.colKey)) }}</time>
                       <template v-else>{{ cellText(row, col) }}</template>
                     </component>
@@ -110,16 +110,16 @@
                 </TableBody>
               </Table>
             </div>
-            <div v-else class="cards">
+            <div v-else class="pk-cards">
               <template v-for="item in pageItems" :key="String(item[rowKey])">
                 <slot name="card" :item="item" />
               </template>
             </div>
-            <div class="pager">
-              <span class="pager-range">{{ t('pageKit.liste.plage', { from: rangeFrom, to: rangeTo, total: sortedItems.length }) }}</span>
+            <div class="pager flex flex-wrap items-center justify-between gap-2 max-[720px]:justify-center" :class="useTable ? 'border-t px-4 py-2.5' : 'mt-3'">
+              <span class="text-sm tabular-nums text-muted-foreground">{{ t('pageKit.liste.plage', { from: rangeFrom, to: rangeTo, total: sortedItems.length }) }}</span>
               <GsPagination v-model:page="page" :total="sortedItems.length" :page-size="pageSize" />
             </div>
-          </div>
+          </component>
         </template>
         <slot name="after" />
       </div>
@@ -141,6 +141,7 @@ import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import GsPagination from '@/components/gs/GsPagination.vue'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -363,75 +364,18 @@ function rowKeydown(e: KeyboardEvent) {
 }
 </script>
 
-<style scoped lang="less">
-@import (reference) './page-kit.less';
-.pk-page { .pk-page-shell(); }
-.pk-page-content { .resource-list-content(); }
-.pk-page-main { .resource-list-main(); display: flex; flex-direction: column; > * { flex-shrink: 0; } }
-.pk-toolbar { .pk-toolbar(); }
-.cards { .pk-grid(); }
-.card { .pk-card(); }
-.pk-list-table { .pk-table(); }
-.link-btn { .pk-link-button(); }
-// Grand écran : barre d'outils, tableau et pagination dans une même carte (disposition en carte unique).
-.list-card {
-  border: 1px solid var(--td-component-stroke);
-  background: var(--td-bg-color-container);
-  overflow: hidden;
-  .pk-elevated();
-  .table-bar { margin: 0; padding: 12px 16px; border-bottom: 1px solid var(--td-component-stroke); }
-  .pk-list-table { border: 0; border-radius: 0; box-shadow: none; }
-  .pager { margin: 0; padding: 10px 16px; border-top: 1px solid var(--td-component-stroke); }
+<style scoped>
+/* Liste en composants shadcn-vue (Card, Table, ToggleGroup) ; ne restent que les états du tableau. */
+.pk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: 12px;
 }
-.table-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-bottom: 10px;
-}
-.table-count { color: var(--td-text-color-secondary); font-size: var(--app-text-sm); font-variant-numeric: tabular-nums; }
-.table-sorted { color: var(--td-text-color-placeholder); }
-.table-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.col-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 200px;
-  max-height: 320px;
-  overflow-y: auto;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  legend { margin-bottom: 6px; padding: 0; color: var(--td-text-color-secondary); font-size: var(--app-text-xs); font-weight: 600; }
-}
-.table-wrap {
-  :deep(thead th) { background: var(--td-bg-color-secondarycontainer); }
-  :deep(.is-compact td), :deep(.is-compact th) { padding-top: 4px; padding-bottom: 4px; }
-  :deep(.is-clickable tbody tr) { cursor: pointer; }
-  :deep(tbody td) { vertical-align: middle; }
-  :deep(tbody tr) { transition: background-color var(--app-motion-instant) ease; }
-  :deep(tbody tr:focus-visible) { outline: 2px solid var(--td-brand-color); outline-offset: -2px; }
-  :deep(tbody tr.is-last-opened) { box-shadow: inset 3px 0 0 var(--td-brand-color); background: var(--app-selection-bg); }
-  :deep(.pk-list-table:not(.is-clickable) tbody tr) { cursor: default; }
-}
-.cell-link { color: var(--td-text-color-primary); font-weight: 500; text-decoration: none; &:hover { color: var(--td-brand-color); } }
-.cell-link:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 2px; border-radius: var(--app-radius-xs); }
-.cell-num { display: inline-block; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cell-person { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.cell-person__text { display: flex; flex-direction: column; min-width: 0; }
-.cell-person__name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cell-person__mail { color: var(--td-text-color-secondary); font-size: var(--app-text-xs); font-weight: 400; overflow-wrap: break-word; }
-time { white-space: nowrap; text-decoration: underline dotted var(--td-text-color-placeholder); text-underline-offset: 3px; cursor: help; }
-.pager {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-  @media (max-width: 720px) { justify-content: center; }
-}
-.pager-range { color: var(--td-text-color-secondary); font-size: var(--app-text-sm); font-variant-numeric: tabular-nums; }
+.table-wrap :deep(.is-compact td),
+.table-wrap :deep(.is-compact th) { padding-top: 4px; padding-bottom: 4px; }
+.table-wrap :deep(.is-clickable tbody tr) { cursor: pointer; }
+.table-wrap :deep(tbody td) { vertical-align: middle; }
+.table-wrap :deep(tbody tr:focus-visible) { outline: 2px solid var(--ring); outline-offset: -2px; }
+.table-wrap :deep(tbody tr.is-last-opened) { box-shadow: inset 3px 0 0 var(--primary); background: var(--accent); }
+time { white-space: nowrap; text-decoration: underline dotted var(--muted-foreground); text-underline-offset: 3px; cursor: help; }
 </style>

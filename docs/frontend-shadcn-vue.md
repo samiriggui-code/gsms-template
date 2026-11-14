@@ -115,3 +115,21 @@ Environ 200 fichiers contiennent encore du TDesign, répartis ainsi :
 | 7 | Paramètres (28 rubriques et la fenêtre), administration (utilisateurs, catalogue de modèles, journal d'audit, files, clés API de la plateforme), fiche du modèle, avatar, modèles de prompt | ~47 |
 | 8 | Chat, toutes les conversations, création de chat, pièces jointes, sources, voix (dictée, lecture, conversation vocale), bulle intégrée ; avec `components/ai-elements/` | ~48 |
 | 9 | Retrait de TDesign : démarrage, traductions TDesign, icônes, notifications des utilitaires | ~12 |
+
+## Reconstruction des écrans (à partir du 14 nov. 2026)
+
+La migration a retiré TDesign, mais 255 fichiers `.vue` gardaient leur habillage Less hérité de WeKnora (cartes maison, boutons, tailles). On reconstruit maintenant les écrans en vrais composants shadcn-vue, un groupe d'écrans par PR, en supprimant leur Less.
+
+Règles de chaque lot :
+
+- `Card`, `Button`, `Badge`, `Table`, `Sheet`, `Tabs`, `Empty`… et des classes Tailwind ; icônes Lucide importées directement.
+- **Jetons shadcn uniquement** (`bg-card`, `text-muted-foreground`, `border`, `rounded-lg`, ou `var(--primary)` dans le peu de CSS qui reste). Jamais de `--td-*`, de `--app-radius-*` ni de couleur en dur : c'est ce qui permet au thème choisi par l'espace de s'appliquer à l'écran.
+- Le CSS qui reste (états actifs, sélecteurs `:deep`) est en CSS simple, sans Less.
+
+| Lot | Écrans | État |
+| --- | --- | --- |
+| R1 | Accueil du chat (questions suggérées : `components/chat/SuggestedQuestions.vue`), zone de saisie (`Input-field.vue`, boutons micro et voix), page Conversations et `page-kit` (en-tête, liste, état vide) | PR ouverte |
+| R2 | Fil de conversation : messages, cartes d'approbation, en-tête du chat | à faire |
+| R3 | Bases de connaissances et documents | à faire |
+| R4 | Agents, automatisations, intégrations | à faire |
+| R5 | Paramètres | à faire |

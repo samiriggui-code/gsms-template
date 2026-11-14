@@ -1,29 +1,27 @@
 <template>
   <GsTooltip v-if="status?.dictation" class="gs-ui" :content="tooltip" side="top">
-    <button
+    <Button
       type="button"
-      class="control-btn dictation-btn"
-      :class="{ 'is-recording': recording }"
+      variant="ghost"
+      size="icon-sm"
+      class="control-btn dictation-btn rounded-lg text-muted-foreground [&_svg]:size-[18px]"
+      :class="{ 'is-recording bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive animate-pulse motion-reduce:animate-none': recording }"
       :disabled="disabled || transcribing"
       :aria-label="tooltip"
       :aria-pressed="recording"
       @click="toggle"
     >
-      <AppIcon v-if="transcribing" name="loading" class="animate-spin" />
-      <svg v-else width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect v-if="recording" x="7" y="7" width="10" height="10" rx="2" />
-        <template v-else>
-          <rect x="9" y="3" width="6" height="11" rx="3" />
-          <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-        </template>
-      </svg>
-    </button>
+      <Spinner v-if="transcribing" />
+      <Square v-else-if="recording" class="fill-current" />
+      <Mic v-else />
+    </Button>
   </GsTooltip>
 </template>
 
 <script setup lang="ts">
-import AppIcon from '@/components/gs/AppIcon.vue'
+import { Mic, Square } from '@lucide/vue'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { toast } from 'vue-sonner'
 import { computed } from 'vue'
@@ -51,29 +49,3 @@ const toggle = () => {
   else void start()
 }
 </script>
-
-<style lang="less" scoped>
-.dictation-btn {
-  background: transparent;
-
-  &.is-recording {
-    color: var(--td-error-color);
-    background: var(--td-error-color-1);
-    animation: dictation-pulse 1.4s ease-in-out infinite;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-}
-
-@keyframes dictation-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(213, 73, 65, 0.35); }
-  50% { box-shadow: 0 0 0 4px rgba(213, 73, 65, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dictation-btn.is-recording { animation: none; }
-}
-</style>

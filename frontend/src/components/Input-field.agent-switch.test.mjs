@@ -110,7 +110,7 @@ test('queued follow-ups sit in one block with send-now and remove', () => {
   assert.match(inputField, /queuedSteers/)
   assert.match(inputField, /emit\('promote-steer', item\.steer_id\)/)
   assert.match(inputField, /emit\('remove-steer', item\.steer_id\)/)
-  assert.match(inputField, /class="steer-queue-action steer-queue-remove"/)
+  assert.match(inputField, /class="steer-queue-action steer-queue-remove/)
   assert.match(inputField, /\$t\('input\.steerQueueSendNow'\)/)
   assert.match(inputField, /:disabled="item\.promoting \|\| item\.pending"/)
   assert.match(inputField, /\.steer-queue-item \+ \.steer-queue-item/)

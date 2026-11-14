@@ -1,48 +1,14 @@
 <template>
-    <div class="dialogue-wrap gs-ui">
-        <div class="dialogue-answers">
-            <ThemedIllustration name="1" class="dialogue-hero" width="260px" height="170px" />
-            <div class="dialogue-title" style="--wails-draggable: drag">
-                <span style="--wails-draggable: drag">{{ welcomeTitle }}</span>
-            </div>
-            <!-- 推荐问题 -->
-            <div ref="sqContainerRef" class="suggested-questions-container">
-                <!-- 骨架屏占位 -->
-                <div v-if="sqInitialLoad && suggestedQuestions.length === 0" class="suggested-questions-inner">
-                    <div class="suggested-questions-title"><Skeleton class="h-[14px] w-[120px]" /></div>
-                    <div class="suggested-questions-grid">
-                        <div v-for="n in 6" :key="'sq-skel-' + n" class="suggested-question-card sq-card-skeleton">
-                            <Skeleton class="h-[14px] w-full" />
-                        </div>
-                    </div>
-                </div>
-                <transition v-else appear name="sq-slide-fade" mode="out-in" @before-leave="onBeforeLeave"
-                    @after-leave="onAfterLeave" @enter="onEnter" @after-enter="onQuestionsEntered">
-                    <div v-if="suggestedQuestions.length > 0" :key="sqRenderKey" class="suggested-questions-inner">
-                        <div class="suggested-questions-title-row">
-                            <p class="suggested-questions-caption">
-                                <span class="suggested-questions-title">{{ $t('chat.suggestedQuestions') }}</span>
-                                <button type="button" class="suggested-questions-refresh" :disabled="sqLoading"
-                                    :title="$t('chat.refreshSuggestedQuestions')"
-                                    :aria-label="$t('chat.refreshSuggestedQuestions')" @click="fetchSuggestedQuestions(true)">
-                                    <AppIcon :name="sqLoading ? 'loading' : 'refresh'"
-                                        :class="{ 'sq-refresh-spin': sqLoading }" />
-                                </button>
-                            </p>
-                        </div>
-                        <div class="suggested-questions-grid">
-                            <div v-for="(item, index) in suggestedQuestions" :key="item.question"
-                                class="suggested-question-card" :class="{ 'sq-card-visible': sqCardsRevealed }"
-                                :style="{ transitionDelay: sqCardsRevealed ? `${index * 50}ms` : '0ms' }"
-                                @click="handleSuggestedQuestionClick(item)">
-                                <span class="suggested-question-text">{{ item.question }}</span>
-                                <span v-if="item.source === 'faq'" class="suggested-question-badge faq">FAQ</span>
-                            </div>
-                        </div>
-                    </div>
-                </transition>
-            </div>
-            <div class="create-chat-composer">
+    <div class="dialogue-wrap gs-ui flex flex-1 items-center justify-center">
+        <div
+            class="dialogue-answers flex w-full max-w-[960px] flex-col items-center gap-6 px-5 max-md:gap-4 max-md:pt-[max(56px,calc(env(safe-area-inset-top)+48px))] max-md:pr-[max(12px,env(safe-area-inset-right))] max-md:pb-[max(16px,env(safe-area-inset-bottom))] max-md:pl-[max(12px,env(safe-area-inset-left))]">
+            <ThemedIllustration name="1" class="mb-2" width="260px" height="170px" />
+            <h1 class="m-0 text-center text-2xl font-semibold tracking-tight text-foreground md:text-3xl"
+                style="--wails-draggable: drag">{{ welcomeTitle }}</h1>
+            <SuggestedQuestions class="max-w-[960px] px-4" :items="suggestedQuestions" :loading="sqLoading"
+                :skeleton="sqInitialLoad" :render-key="sqRenderKey" @select="handleSuggestedQuestionClick"
+                @refresh="fetchSuggestedQuestions(true)" />
+            <div class="create-chat-composer flex w-full flex-col items-stretch gap-2">
                 <InputField ref="inputFieldRef" @send-msg="sendMsg"></InputField>
             </div>
         </div>
@@ -56,10 +22,9 @@
         @update:visible="(val) => val ? null : uiStore.closeKBEditor()" @success="handleKBEditorSuccess" />
 </template>
 <script setup lang="ts">
-import AppIcon from '@/components/gs/AppIcon.vue'
-import { Skeleton } from '@/components/ui/skeleton'
+import SuggestedQuestions from '@/components/chat/SuggestedQuestions.vue'
 import { toast } from 'vue-sonner'
-import { ref, watch, onMounted, nextTick, computed } from 'vue';
+import { ref, watch, onMounted, computed } from 'vue';
 import ContextualGuide from '@/components/ContextualGuide.vue';
 import InputField from '@/components/Input-field.vue';
 import { createSessions } from "@/api/chat/index";
@@ -114,57 +79,13 @@ const sqLoading = ref(true);
 // refetches keep the current content in place, so the composer below does not
 // jump each time the agent or @mention selection changes.
 const sqInitialLoad = ref(true);
-const sqCardsRevealed = ref(false);
 const sqRenderKey = ref(0);
-const sqContainerRef = ref<HTMLElement | null>(null);
 let suggestedQuestionsFetchId = 0;
 let lastSuggestedQuestionsKey = '';
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const sameSuggestedQuestions = (a: SuggestedQuestion[], b: SuggestedQuestion[]) =>
     a.length === b.length && a.every((item, i) => item.question === b[i].question && item.source === b[i].source);
-
-// --- 高度平滑过渡钩子 ---
-const onBeforeLeave = () => {
-    const c = sqContainerRef.value;
-    if (!c) return;
-    c.style.height = c.offsetHeight + 'px';
-    c.style.overflow = 'hidden';
-};
-
-const onAfterLeave = () => {
-    const c = sqContainerRef.value;
-    if (!c) return;
-    if (suggestedQuestions.value.length === 0) {
-        requestAnimationFrame(() => { c.style.height = '0px'; });
-        c.addEventListener('transitionend', () => {
-            c.style.height = '';
-            c.style.overflow = '';
-        }, { once: true });
-    }
-};
-
-const onEnter = (el: Element) => {
-    const c = sqContainerRef.value;
-    if (!c) return;
-    const startHeight = c.offsetHeight;
-    c.style.height = 'auto';
-    c.style.overflow = 'hidden';
-    const targetHeight = c.offsetHeight;
-    c.style.height = startHeight + 'px';
-    requestAnimationFrame(() => {
-        c.style.height = targetHeight + 'px';
-    });
-};
-
-const onQuestionsEntered = () => {
-    const c = sqContainerRef.value;
-    if (c) {
-        c.style.height = '';
-        c.style.overflow = '';
-    }
-    nextTick(() => { sqCardsRevealed.value = true; });
-};
 
 const fetchSuggestedQuestions = async (force = false) => {
     const agentId = settingsStore.selectedAgentId;
@@ -184,7 +105,6 @@ const fetchSuggestedQuestions = async (force = false) => {
         if (fetchId === suggestedQuestionsFetchId) {
             const next = res?.data?.questions || [];
             if (!sameSuggestedQuestions(suggestedQuestions.value, next)) {
-                sqCardsRevealed.value = false;
                 sqRenderKey.value++;
                 suggestedQuestions.value = next;
             }
@@ -291,151 +211,3 @@ const handleKBEditorSuccess = (kbId: string) => {
 
 
 </script>
-<style lang="less" scoped>
-.dialogue-hero {
-    margin-bottom: 8px;
-}
-
-.dialogue-wrap {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    // position: relative;
-}
-
-.dialogue-answers {
-    display: flex;
-    flex-flow: column;
-    align-items: center;
-    width: 100%;
-    max-width: 960px;
-    gap: 24px;
-    box-sizing: border-box;
-    padding: 0 20px;
-
-    @media (max-width: 768px) {
-        padding:
-            max(56px, calc(env(safe-area-inset-top) + 48px))
-            max(12px, env(safe-area-inset-right))
-            max(16px, env(safe-area-inset-bottom))
-            max(12px, env(safe-area-inset-left));
-        gap: 16px;
-    }
-
-    :deep(.answers-input) {
-        position: static;
-        transform: translateX(0);
-    }
-}
-
-.create-chat-composer {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    width: 100%;
-}
-
-.dialogue-title {
-    display: flex;
-    color: var(--td-text-color-primary);
-    font-family: var(--app-font-family);
-    font-size: 28px;
-
-    @media (max-width: 768px) {
-        font-size: 22px;
-    }
-    font-weight: 600;
-    align-items: center;
-    margin-bottom: 0;
-
-    .icon {
-        display: flex;
-        width: 32px;
-        height: 32px;
-        justify-content: center;
-        align-items: center;
-        border-radius: var(--app-radius-sm);
-        background: var(--td-bg-color-container);
-        box-shadow: var(--td-shadow-1);
-        margin-right: 12px;
-
-        .logo_img {
-            height: 24px;
-            width: 24px;
-        }
-    }
-}
-
-@import '../../components/css/suggested-questions.less';
-
-@keyframes skeletonFadeIn {
-    from {
-        opacity: 0;
-    }
-
-    to {
-        opacity: 1;
-    }
-}
-
-.suggested-questions-container {
-    max-width: 960px;
-    margin: 0;
-    padding: 0 16px;
-    transition: height 0.35s @suggested-ease;
-}
-
-.suggested-questions-inner {
-    animation: skeletonFadeIn 0.3s ease-out;
-}
-
-.sq-slide-fade-enter-active {
-    transition: opacity 0.35s @suggested-ease, transform 0.35s @suggested-ease;
-}
-
-.sq-slide-fade-leave-active {
-    transition: opacity var(--app-motion-fast) cubic-bezier(0.4, 0, 1, 1),
-        transform 0.15s cubic-bezier(0.4, 0, 1, 1);
-}
-
-.sq-slide-fade-enter-from {
-    opacity: 0;
-    transform: translateY(10px);
-}
-
-.sq-slide-fade-leave-to {
-    opacity: 0;
-    transform: translateY(-4px);
-}
-
-.suggested-question-card {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-    transition:
-        opacity 0.35s @suggested-ease,
-        transform 0.35s @suggested-ease,
-        background 0.2s @suggested-ease,
-        border-color 0.25s @suggested-ease,
-        box-shadow 0.25s @suggested-ease;
-
-    &.sq-card-skeleton {
-        opacity: 1;
-        transform: none;
-    }
-
-    &.sq-card-visible {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-
-    &:not(.sq-card-skeleton):active {
-        transform: scale(0.98);
-    }
-
-    &.sq-card-visible:active {
-        transform: scale(0.98);
-    }
-}
-</style>
