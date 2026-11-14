@@ -4414,7 +4414,7 @@ export default {
     close: '关闭设置'
   },
   language: {
-    frFR: 'Français',
+    frFR: 'French',
     zhCN: '简体中文',
     zhTW: '繁體中文',
     enUS: 'English',

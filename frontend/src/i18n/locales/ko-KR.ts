@@ -4412,7 +4412,7 @@ export default {
     close: '설정 닫기'
   },
   language: {
-    frFR: 'Français',
+    frFR: 'French',
     zhCN: '简体中文',
     zhTW: '번체 중국어',
     enUS: 'English',

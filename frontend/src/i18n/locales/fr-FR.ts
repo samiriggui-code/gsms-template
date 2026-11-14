@@ -2847,7 +2847,6 @@ export default {
         noModel: 'Aucun modèle de reconnaissance vocale disponible : le bouton micro restera masqué.',
       },
       language: {
-        frFR: 'Français',
         label: 'Langue de la dictée',
         description: 'Aide la transcription ; laissez la détection automatique si les membres parlent plusieurs langues.',
       },
@@ -6006,6 +6005,7 @@ export default {
     builtinTag: 'Intégré'
   },
   language: {
+    frFR: 'Français',
     zhCN: '简体中文',
     zhTW: 'Chinois traditionnel',
     enUS: 'Anglais',

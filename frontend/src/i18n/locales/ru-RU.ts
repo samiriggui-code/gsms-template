@@ -4412,7 +4412,7 @@ export default {
     close: 'Закрыть настройки'
   },
   language: {
-    frFR: 'Français',
+    frFR: 'French',
     zhCN: '简体中文',
     zhTW: 'Традиционный китайский',
     enUS: 'English',

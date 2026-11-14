@@ -2856,7 +2856,6 @@ export default {
         noModel: 'No speech recognition model available: the microphone button stays hidden.',
       },
       language: {
-        frFR: 'Français',
         label: 'Dictation language',
         description: 'Helps transcription; keep automatic detection if members speak several languages.',
       },
@@ -6019,6 +6018,7 @@ export default {
       builtinTag: 'Built-in'
     },
     language: {
+      frFR: 'French',
       zhCN: '简体中文',
       zhTW: 'Traditional Chinese',
       enUS: 'English',
