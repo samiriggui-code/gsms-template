@@ -108,7 +108,7 @@ for (const variant of ['documents', 'faq'] as const) {
     assert.equal(f.one('doc-tag-filter-trigger').props.title, 'Alpha')
     await f.fire(f.elements('tag-filter-chip')[1]!)
     assert.equal(textOf(f.one('doc-tag-filter-trigger__label')), 'knowledgeBase.tagFilterMulti:2')
-    assert.equal(f.one('doc-tag-filter-trigger').props.title, 'Alpha、Beta')
+    assert.equal(f.one('doc-tag-filter-trigger').props.title, 'Alpha, Beta')
     await f.fire(f.elements('tag-filter-chip')[0]!)
     assert.deepEqual(f.events.changes.at(-1), ['b'])
     assert.equal(hasClass(f.elements('tag-filter-chip')[0]!, 'active'), false)

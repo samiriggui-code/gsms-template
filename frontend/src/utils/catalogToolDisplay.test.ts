@@ -25,18 +25,18 @@ const t = ((key: string, params?: Record<string, unknown>) => {
 test('operation titles follow the UI locale for live events, history, and status changes', () => {
   const { global } = createI18n({ legacy: false, locale: 'fr-FR', messages: LOCALE_BUNDLES })
   const event = { tool_name: 'run_operation', arguments: { operation: 'model.list' } }
-  assert.equal(getCatalogToolTitle(global.t, event), 'Exécuter une opération：Lister les modèles')
+  assert.equal(getCatalogToolTitle(global.t, event), 'Exécuter une opération\u00a0: Lister les modèles')
   assert.equal(getCatalogToolTitle(global.t, {
     tool_name: 'run_operation', arguments: { operation: 'automation.validate_trigger' },
-  }), 'Exécuter une opération：Vérifier la planification')
+  }), 'Exécuter une opération\u00a0: Vérifier la planification')
   assert.equal(getCatalogToolTitle(global.t, {
     tool_name: 'run_operation', output: JSON.stringify({ operation: 'agent.list' }),
-  }), 'Exécuter une opération：Lister les agents')
+  }), 'Exécuter une opération\u00a0: Lister les agents')
   for (const status of [{ pending: true }, { success: false }]) {
     assert.match(getCatalogToolTitle(global.t, { ...event, ...status }), /Lister les modèles/)
   }
   global.locale.value = 'en-US'
-  assert.equal(getCatalogToolTitle(global.t, event), 'Run operation：List models')
+  assert.equal(getCatalogToolTitle(global.t, event), 'Run operation: List models')
   assert.equal(getOperationLabel(global.t, 'future.unknown'), 'future.unknown')
   assert.equal(getOperationLabel(global.t, ''), '')
   assert.equal(event.arguments.operation, 'model.list')
@@ -80,17 +80,18 @@ test('catalog payload prefers the output prop over the live event envelope', () 
 test('titles name the operation, query, or page instead of the raw tool id', () => {
   assert.equal(
     getCatalogToolTitle(t, { tool_name: 'run_operation', arguments: { operation: 'knowledge.get' } }),
-    'agentStream.tools.runOperation：knowledge.get',
+    // A stub translator has no locale: French punctuation is the fallback.
+    'agentStream.tools.runOperation\u00a0: knowledge.get',
   )
   assert.equal(
     getCatalogToolTitle(t, { tool_name: 'search_weknora_docs', arguments: { query: 'Wiki' }, pending: true }),
-    'agentStream.toolStatus.calling agentStream.tools.searchWeKnoraDocs：「Wiki」',
+    'agentStream.toolStatus.calling agentStream.tools.searchWeKnoraDocs\u00a0: «\u00a0Wiki\u00a0»',
   )
   assert.equal(
     getCatalogToolTitle(t, {
       tool_name: 'read_weknora_doc', success: false, arguments: { path: '03-features/14-wiki' },
     }),
-    'agentStream.toolStatus.calledFailed agentStream.tools.readWeKnoraDoc：「03-features/14-wiki」',
+    'agentStream.toolStatus.calledFailed agentStream.tools.readWeKnoraDoc\u00a0: «\u00a003-features/14-wiki\u00a0»',
   )
   assert.equal(getCatalogToolTitle(t, { tool_name: 'web_search' }), '')
 })

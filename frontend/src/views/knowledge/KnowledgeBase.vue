@@ -907,6 +907,10 @@ const showFolderContentsCount = computed(
 );
 const folderContentsMessage = computed(() => ({
   documents: folderContentsCount.value.documents,
+  // The document part is rendered with its own message so that it gets its own
+  // singular/plural form (« 1 document », « 2 documents ») independently of the
+  // folder number.
+  documentsLabel: t('knowledgeBase.documentCount', { count: folderContentsCount.value.documents }),
   folders: folderContentsCount.value.folders,
   // vue-i18n selects the plural form from `count`; folders are the noun that
   // changes with the number.
@@ -2542,7 +2546,7 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
           <p v-if="canEdit && unsupportedFileTypes.length" class="parser-hint">
             <AppIcon name="info-circle" class="parser-hint-icon" />
             <span>{{$t('knowledgeBase.unsupportedTypesHint', {
-              types: unsupportedFileTypes.map(t => '.' + t).join('、')
+              types: unsupportedFileTypes.map(t => '.' + t).join(', ')
             })
               }}</span>
             <Button type="button" variant="link" class="parser-hint-link h-auto p-0 text-xs font-normal" @click="goToParserSettings">{{ $t('knowledgeBase.goToParserSettings') }} →</Button>

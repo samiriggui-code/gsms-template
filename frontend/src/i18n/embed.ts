@@ -1,4 +1,5 @@
 import { createI18n } from 'vue-i18n'
+import { pluralRules } from './pluralizationRules.ts'
 
 const messages = {
   "fr-FR": {
@@ -129,7 +130,7 @@ const messages = {
       referencesDrawerDocsSection: 'Documents',
       referencesDrawerToolsSection: 'Outils',
       referencesDrawerEmpty: 'Aucune source disponible',
-      referenceChunkCount: '{count} segment(s)',
+      referenceChunkCount: '{count} segment | {count} segments',
       fallbackHint: 'Aucun contenu pertinent trouvé dans la base de connaissances. Ci-dessus, la réponse directe du modèle.',
       requestInfoTitle: 'Informations sur la requête',
       requestInfoRequestId: 'ID de la requête',
@@ -189,7 +190,7 @@ const messages = {
       nullValuePlaceholder: '<NULL>',
       documentTitleLabel: 'Titre du document :',
       chunkCountLabel: 'Nombre de segments :',
-      chunkCountValue: '{count} segments',
+      chunkCountValue: '{count} segment | {count} segments',
       documentDescriptionLabel: 'Description :',
       documentStatusLabel: 'Statut :',
       documentSourceLabel: 'Source :',
@@ -208,7 +209,7 @@ const messages = {
       contentLengthLabelSimple: 'Longueur du contenu :',
       fullContentLabel: 'Contenu complet',
       copyContent: 'Copier le contenu',
-      knowledgeBaseCount: '{count} bases de connaissances',
+      knowledgeBaseCount: '{count} base de connaissances | {count} bases de connaissances',
       noKnowledgeBases: 'Aucune base de connaissances disponible',
       enterDescription: 'Saisissez une description',
       rawOutputLabel: 'Sortie brute',
@@ -744,7 +745,7 @@ const messages = {
       "referencesDrawerDocsSection": "Documents",
       "referencesDrawerToolsSection": "Tools",
       "referencesDrawerEmpty": "No sources available",
-      "referenceChunkCount": "{count} chunk(s)",
+      "referenceChunkCount": "{count} chunk | {count} chunks",
       "fallbackHint": "No relevant content found in knowledge base. Above is a direct response from the model.",
       "requestInfoTitle": "Request info",
       "requestInfoRequestId": "Request ID",
@@ -804,7 +805,7 @@ const messages = {
       "nullValuePlaceholder": "<NULL>",
       "documentTitleLabel": "Document title:",
       "chunkCountLabel": "Chunk count:",
-      "chunkCountValue": "{count} chunks",
+      "chunkCountValue": "{count} chunk | {count} chunks",
       "documentDescriptionLabel": "Description:",
       "documentStatusLabel": "Status:",
       "documentSourceLabel": "Source:",
@@ -823,7 +824,7 @@ const messages = {
       "contentLengthLabelSimple": "Content length:",
       "fullContentLabel": "Full content",
       "copyContent": "Copy content",
-      "knowledgeBaseCount": "{count} knowledge bases",
+      "knowledgeBaseCount": "{count} knowledge base | {count} knowledge bases",
       "noKnowledgeBases": "No knowledge bases available",
       "enterDescription": "Enter description",
       "rawOutputLabel": "Raw output",
@@ -1285,6 +1286,7 @@ const i18n = createI18n({
   locale,
   fallbackLocale: 'en-US',
   globalInjection: true,
+  pluralRules,
   warnHtmlMessage: false,
   messages: EMBED_MESSAGES,
 })

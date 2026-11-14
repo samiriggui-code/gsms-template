@@ -13,7 +13,7 @@
       <div class="host-approval__label">{{ $t('agentStream.hostApproval.command') }}</div>
       <pre class="host-approval__code">{{ host.command }}</pre>
       <div v-if="host.cwd" class="host-approval__meta">
-        {{ $t('agentStream.hostApproval.cwd') }}：<code>{{ host.cwd }}</code>
+        {{ $t('agentStream.hostApproval.cwd') }}{{ $t('common.colonSeparator') }}<code>{{ host.cwd }}</code>
       </div>
 
       <template v-if="host.grant_path">

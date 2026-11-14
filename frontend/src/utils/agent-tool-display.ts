@@ -1,4 +1,5 @@
 import type { ComposerTranslation } from 'vue-i18n'
+import { labelDetail, uiLanguageFromTranslation } from './labelDetail'
 
 export type RetrievalSearchSource = 'knowledge' | 'web' | 'mixed'
 
@@ -48,7 +49,7 @@ export function getQueryText(args: unknown): string {
   queries.push(...collectQueryStrings(record.query))
   queries.push(...collectQueryStrings(record.queries))
 
-  return Array.from(new Set(queries)).join('，')
+  return Array.from(new Set(queries)).join(', ')
 }
 
 export function getWikiPageText(args: unknown): string {
@@ -70,7 +71,7 @@ export function getWikiPageText(args: unknown): string {
     ...collectQueryStrings(record.slug),
     ...collectQueryStrings(record.slugs),
   ]
-  return Array.from(new Set(slugs)).join('、')
+  return Array.from(new Set(slugs)).join(', ')
 }
 
 export function getRetrievalSearchSource(
@@ -192,7 +193,7 @@ export function getRagPipelineStepTitle(t: ComposerTranslation, event: RagPipeli
     }
 
     const baseTitle = event.success === false ? t(labels.doneFailed) : t(labels.done)
-    return query ? `${baseTitle}：「${query}」` : baseTitle
+    return labelDetail(baseTitle, query, uiLanguageFromTranslation(t))
   }
 
   if (toolName === 'attachment_parsing') {

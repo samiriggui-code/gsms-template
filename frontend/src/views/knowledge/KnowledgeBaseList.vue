@@ -1173,8 +1173,10 @@ function setOpenKbMenu(id: string, visible: boolean) {
 
 function kbCountLabel(kb: { type?: string; chunk_count?: number; knowledge_count?: number }): string {
   const isFaq = kb.type === 'faq'
-  const count = (isFaq ? kb.chunk_count : kb.knowledge_count) ?? '—'
-  return t(isFaq ? 'mentionDetail.faqCount' : 'knowledgeBase.documentCount', { count })
+  const raw = isFaq ? kb.chunk_count : kb.knowledge_count
+  const key = isFaq ? 'mentionDetail.faqCount' : 'knowledgeBase.documentCount'
+  // The plural form follows the number; an unknown count reads « — documents ».
+  return typeof raw === 'number' ? t(key, { count: raw }) : t(key, { count: '—' }, 2)
 }
 
 const handleSettings = (kb: KB) => {

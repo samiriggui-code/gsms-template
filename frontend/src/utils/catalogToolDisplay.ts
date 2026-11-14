@@ -1,4 +1,5 @@
 import type { ComposerTranslation } from 'vue-i18n'
+import { labelDetail, labelValue, uiLanguageFromTranslation } from './labelDetail'
 
 export type CatalogDisplayType =
   | 'find_operations'
@@ -291,23 +292,24 @@ export function getCatalogToolTitle(t: ComposerTranslation, event: ToolEventLike
   if (!type) return ''
   const args = record(event.arguments)
   const data = parseCatalogPayload(event.output, event.tool_data)
+  const lang = uiLanguageFromTranslation(t)
   let title = ''
   if (type === 'find_operations') {
     const base = t('agentStream.tools.findOperations')
     const detail = [stringField(args, 'query'), stringField(args, 'domain')].filter(Boolean).join(' · ')
-    title = detail ? `${base}：「${detail}」` : base
+    title = labelDetail(base, detail, lang)
   } else if (type === 'run_operation') {
     const base = t('agentStream.tools.runOperation')
     const operation = stringField(args, 'operation') || stringField(data, 'operation')
-    title = operation ? `${base}：${getOperationLabel(t, operation)}` : base
+    title = operation ? labelValue(base, getOperationLabel(t, operation), lang) : base
   } else if (type === 'search_weknora_docs') {
     const base = t('agentStream.tools.searchWeKnoraDocs')
     const detail = stringField(args, 'query') || stringField(args, 'category')
-    title = detail ? `${base}：「${detail}」` : base
+    title = labelDetail(base, detail, lang)
   } else {
     const base = t('agentStream.tools.readWeKnoraDoc')
     const detail = stringField(data, 'section') || stringField(data, 'title') || stringField(args, 'path')
-    title = detail ? `${base}：「${detail}」` : base
+    title = labelDetail(base, detail, lang)
   }
   if (event.pending) return t('agentStream.toolStatus.calling', { name: title })
   if (event.success === false) return t('agentStream.toolStatus.calledFailed', { name: title })

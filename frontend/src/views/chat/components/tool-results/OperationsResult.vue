@@ -30,7 +30,7 @@
                   <span v-if="param.required" class="catalog-required">{{ $t('agentStream.operations.required') }}</span>
                 </div>
                 <p v-if="param.description">{{ param.description }}</p>
-                <p v-if="param.enumText" class="catalog-param__meta">{{ $t('agentStream.operations.enum') }}：{{ param.enumText }}</p>
+                <p v-if="param.enumText" class="catalog-param__meta">{{ $t('agentStream.operations.enum') }}{{ $t('common.colonSeparator') }}{{ param.enumText }}</p>
                 <p v-if="param.range" class="catalog-param__meta">{{ $t('agentStream.operations.range', param.range) }}</p>
               </div>
             </div>

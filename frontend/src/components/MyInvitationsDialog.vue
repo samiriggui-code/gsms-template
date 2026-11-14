@@ -44,7 +44,7 @@
           <div class="invitation-card-meta">
             <span class="meta-row">
               <AppIcon name="user" :size="14" class="meta-icon" />
-              <span class="meta-label">{{ $t('tenantInvitation.myInbox.from') }}：</span>
+              <span class="meta-label">{{ $t('tenantInvitation.myInbox.from') }}{{ $t('common.colonSeparator') }}</span>
               <span class="meta-value">{{ inviterDisplay(row) }}</span>
             </span>
             <span class="meta-row">
@@ -55,7 +55,7 @@
             </span>
             <span v-if="row.message" class="meta-row meta-row--message">
               <AppIcon name="chat" :size="14" class="meta-icon" />
-              <span class="meta-label">{{ $t('tenantInvitation.myInbox.messageLabel') }}：</span>
+              <span class="meta-label">{{ $t('tenantInvitation.myInbox.messageLabel') }}{{ $t('common.colonSeparator') }}</span>
               <span class="meta-value">{{ row.message }}</span>
             </span>
           </div>

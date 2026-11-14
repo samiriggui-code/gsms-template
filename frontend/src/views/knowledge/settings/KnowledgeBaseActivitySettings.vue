@@ -270,6 +270,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { labelValue, uiLanguageFromTranslation } from '@/utils/labelDetail'
 import { tagVariant } from '@/lib/tagVariant'
 import { useI18n } from 'vue-i18n'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
@@ -352,12 +353,12 @@ const activityAssistantQuery = computed(() => t('assistant.prompts.summarizeActi
 const filterSummaryText = computed(() => {
   const parts: string[] = []
   if (action.value) {
-    parts.push(`${t('knowledgeEditor.activity.columns.action')}：${actionLabel(action.value)}`)
+    parts.push(labelValue(t('knowledgeEditor.activity.columns.action'), actionLabel(action.value), uiLanguageFromTranslation(t)))
   }
   if (outcome.value) {
-    parts.push(`${t('knowledgeEditor.activity.columns.outcome')}：${outcomeLabel(outcome.value)}`)
+    parts.push(labelValue(t('knowledgeEditor.activity.columns.outcome'), outcomeLabel(outcome.value), uiLanguageFromTranslation(t)))
   }
-  return parts.join('；')
+  return parts.join(' · ')
 })
 
 function selectActionFilter(value: string) {

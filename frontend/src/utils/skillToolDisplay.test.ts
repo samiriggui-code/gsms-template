@@ -33,8 +33,9 @@ test('getAttachmentReadTarget names attachments instead of their IDs', () => {
 })
 
 test('formatToolTitleWithDetail quotes a skill or path detail', () => {
-  assert.equal(formatToolTitleWithDetail('读取技能', 'pdf-processing'), '读取技能：「pdf-processing」')
-  assert.equal(formatToolTitleWithDetail('读取技能', '  '), '读取技能')
+  assert.equal(formatToolTitleWithDetail('Lire la compétence', 'pdf-processing', 'fr'), 'Lire la compétence\u00a0: «\u00a0pdf-processing\u00a0»')
+  assert.equal(formatToolTitleWithDetail('Read skill', 'pdf-processing', 'en'), 'Read skill: \u201cpdf-processing\u201d')
+  assert.equal(formatToolTitleWithDetail('Lire la compétence', '  '), 'Lire la compétence')
 })
 
 test('getReadSkillTarget prefers skill/file from tool_data over arguments', () => {

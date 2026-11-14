@@ -220,7 +220,7 @@
               </Button>
             </div>
             <p class="form-desc">
-              {{ t('mcpServiceDialog.oauthAuthorizeHint', '点击「去授权」会先自动保存当前配置，再发起授权（每个用户独立授权）。') }}
+              {{ t('mcpServiceDialog.oauthAuthorizeHint') }}
             </p>
           </div>
         </template>

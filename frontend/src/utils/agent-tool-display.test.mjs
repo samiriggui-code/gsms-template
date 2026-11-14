@@ -61,7 +61,7 @@ test('getAgentToolIconName maps Wiki tools to semantic search and reading icons'
 })
 
 test('getQueryText joins unique query strings', () => {
-  assert.equal(getQueryText({ query: 'foo', queries: ['foo', 'bar'] }), 'foo，bar')
+  assert.equal(getQueryText({ query: 'foo', queries: ['foo', 'bar'] }), 'foo, bar')
 })
 
 test('getQueryText parses JSON-encoded queries string', () => {
@@ -69,14 +69,14 @@ test('getQueryText parses JSON-encoded queries string', () => {
     getQueryText({
       queries: '["合力天胜游泳俱乐部介绍", "合力天胜游泳训练机构", "合力天胜游泳队"]',
     }),
-    '合力天胜游泳俱乐部介绍，合力天胜游泳训练机构，合力天胜游泳队',
+    '合力天胜游泳俱乐部介绍, 合力天胜游泳训练机构, 合力天胜游泳队',
   )
 })
 
 test('getWikiPageText supports persisted slugs arrays', () => {
   assert.equal(
     getWikiPageText({ slugs: ['entity/知识助理', 'concept/API管理'] }),
-    'entity/知识助理、concept/API管理',
+    'entity/知识助理, concept/API管理',
   )
   assert.equal(getWikiPageText('{"slug":"index"}'), 'index')
 })

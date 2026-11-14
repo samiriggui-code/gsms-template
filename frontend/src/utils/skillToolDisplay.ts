@@ -1,4 +1,5 @@
 /** Display helpers for skill and sandbox file tools in the agent stream. */
+import { labelDetail, type UiLanguage } from './labelDetail'
 
 const SKILL_SCRIPT_EXT = /\.(py|sh|bash|js|ts|rb|pl|php)$/i
 const SKILL_MD = /(^|\/)SKILL\.md$/i
@@ -50,10 +51,8 @@ export function isSkillScriptPath(path: string): boolean {
   return SKILL_SCRIPT_EXT.test(path)
 }
 
-export function formatToolTitleWithDetail(baseTitle: string, detail: string): string {
-  const trimmed = detail.trim()
-  if (!trimmed) return baseTitle
-  return `${baseTitle}：「${trimmed}」`
+export function formatToolTitleWithDetail(baseTitle: string, detail: string, lang?: UiLanguage | string | null): string {
+  return labelDetail(baseTitle, detail.trim(), lang)
 }
 
 export function getEventSkillName(event: ToolEventLike | null | undefined): string {

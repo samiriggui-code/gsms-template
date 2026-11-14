@@ -38,7 +38,7 @@ const label = computed(() => {
 })
 const title = computed(() => {
   const names = props.selectedIds.map(id => tagMap.value.get(id)?.name).filter(Boolean)
-  return names.length ? names.join('、') : t('knowledgeBase.tagFilterTitle')
+  return names.length ? names.join(', ') : t('knowledgeBase.tagFilterTitle')
 })
 const countOf = (tag: FilterTag) => (props.variant === 'documents' ? tag.knowledge_count : tag.chunk_count) || 0
 const toggle = (id: string) => {

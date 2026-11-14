@@ -69,7 +69,7 @@
             <div v-if="currentSharedKb" class="kb-info-card-row">
               <span class="kb-info-card-label">{{ t('knowledgeBase.accessInfo.fromOrg') }}</span>
               <span class="kb-info-card-value">
-                「{{ currentSharedKb.org_name }}」 · {{ t('knowledgeBase.accessInfo.sharedAt') }}
+                {{ t('common.quoted', { text: currentSharedKb.org_name }) }} · {{ t('knowledgeBase.accessInfo.sharedAt') }}
                 {{ formatStringDate(new Date(currentSharedKb.shared_at)) }}
               </span>
             </div>

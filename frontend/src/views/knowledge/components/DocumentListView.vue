@@ -304,7 +304,7 @@ const handleAction = (action: 'download' | 'edit' | 'reparse' | 'cancel-parse' |
           <AppIcon name="folder" class="doc-folder-tile__icon size-5" :size="20" />
           <span class="doc-folder-tile__name">{{ folder.name }}</span>
           <span class="doc-folder-tile__count"
-            :title="t('knowledgeBase.folderTree.countHint', { direct: folder.document_count, total: folder.total_count })">
+            :title="t('knowledgeBase.folderTree.countHint', { direct: folder.document_count, total: folder.total_count, count: folder.document_count })">
             {{ t('knowledgeBase.folderTree.folderCardCount', { count: folder.total_count }) }}
           </span>
         </Button>

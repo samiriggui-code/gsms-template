@@ -1,4 +1,5 @@
 import type { ComposerTranslation } from 'vue-i18n'
+import { labelValue, uiLanguageFromTranslation } from './labelDetail'
 
 const discoveryFields = [
   'mode', 'servers', 'tools', 'total', 'has_more', 'next_cursor', 'next_step',
@@ -108,7 +109,7 @@ export function getMcpToolTitle(t: ComposerTranslation, event: {
   const describeName = mode === 'describe' ? data.name || args.tool_name : ''
   const serverName = typeof data.server_name === 'string' ? data.server_name : ''
   const suffix = describeName || ((mode === 'list_tools' || mode === 'search') ? serverName : '')
-  const title = suffix && typeof suffix === 'string' ? `${label}：${suffix}` : label
+  const title = suffix && typeof suffix === 'string' ? labelValue(label, suffix, uiLanguageFromTranslation(t)) : label
   if (event.pending) return t('agentStream.toolStatus.calling', { name: title })
   if (event.success === false) return t('agentStream.toolStatus.calledFailed', { name: title })
   return title

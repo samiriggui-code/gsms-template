@@ -233,7 +233,7 @@
                       </span>
                       <span v-if="item.serviceName" class="detail-kb">
                         <AppIcon name="tools" class="detail-icon" />
-                        <span class="detail-label">MCP：</span>
+                        <span class="detail-label">MCP{{ $t('common.colonSeparator') }}</span>
                         <span class="detail-value">{{ item.serviceName }}</span>
                       </span>
                     </div>

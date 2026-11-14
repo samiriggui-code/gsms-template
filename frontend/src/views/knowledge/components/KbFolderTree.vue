@@ -98,7 +98,7 @@
             </span>
             <span class="kb-folder-row__trailing">
               <span class="kb-folder-row__count"
-                :title="t('knowledgeBase.folderTree.countHint', { direct: row.documentCount, total: row.totalCount })">
+                :title="t('knowledgeBase.folderTree.countHint', { direct: row.documentCount, total: row.totalCount, count: row.documentCount })">
                 {{ row.totalCount }}
               </span>
               <DropdownMenu v-if="canEdit && row.kind === 'folder'" :open="menuOpenPath === row.path" @update:open="(visible: boolean) => onFolderMenuVisible(row.path, visible)">

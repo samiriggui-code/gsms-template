@@ -223,9 +223,10 @@ function renderFolderContents(
   counts: { documents: number; folders: number } = { documents: 2, folders: 1 },
 ): string {
   const i18n = createI18n({ legacy: false, locale, pluralRules, messages: { [locale]: locales[locale] } })
-  // `count` is what vue-i18n uses to pick the plural form; the folder number is
-  // the noun that changes, so it drives the choice.
-  return i18n.global.t(FOLDER_CONTENTS, { ...counts, count: counts.folders })
+  // Mirrors folderContentsMessage in KnowledgeBase.vue: the document part is its
+  // own message (own plural form); `count` drives the folder noun.
+  const documentsLabel = i18n.global.t('knowledgeBase.documentCount', { count: counts.documents })
+  return i18n.global.t(FOLDER_CONTENTS, { ...counts, documentsLabel, count: counts.folders })
 }
 
 test('every locale renders both numbers as "documents / folders"', () => {
@@ -237,6 +238,16 @@ test('plural locales inflect the folder noun', () => {
   assert.equal(renderFolderContents('en-US', { documents: 2, folders: 2 }), '2 documents / 2 folders')
   assert.equal(renderFolderContents('fr-FR', { documents: 2, folders: 2 }), '2 documents / 2 dossiers')
   assert.equal(renderFolderContents('fr-FR', { documents: 2, folders: 5 }), '2 documents / 5 dossiers')
+})
+
+test('one document is singular in both locales, and 0 folders is singular in French', () => {
+  assert.equal(renderFolderContents('fr-FR', { documents: 1, folders: 2 }), '1 document / 2 dossiers')
+  assert.equal(renderFolderContents('en-US', { documents: 1, folders: 2 }), '1 document / 2 folders')
+  assert.equal(renderFolderContents('fr-FR', { documents: 0, folders: 0 }), '0 document / 0 dossier')
+})
+
+test('the breadcrumb message renders the document part with its own plural form', () => {
+  expectSource(/documentsLabel: t\('knowledgeBase\.documentCount', \{ count: folderContentsCount\.value\.documents \}\)/)
 })
 
 // ── Empty state ─────────────────────────────────────────────────────────────

@@ -238,7 +238,7 @@ watch(() => props.pipelineId, () => {
     </div>
 
     <div v-else-if="loadError" class="image-pipeline-hint image-pipeline-hint--error">
-      {{ $t('knowledgeEditor.advanced.multimodal.imagePipelineLoadError') }}：{{ loadError }}
+      {{ $t('knowledgeEditor.advanced.multimodal.imagePipelineLoadError') }}{{ $t('common.colonSeparator') }}{{ loadError }}
     </div>
 
     <template v-else>

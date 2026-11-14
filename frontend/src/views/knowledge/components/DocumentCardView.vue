@@ -363,7 +363,7 @@ const handleAction = (action: 'download' | 'edit' | 'view-trace' | 'reparse' | '
           <AppIcon name="folder" class="doc-folder-tile__icon size-5" :size="20" />
           <span class="doc-folder-tile__name">{{ folder.name }}</span>
           <span class="doc-folder-tile__count"
-            :title="t('knowledgeBase.folderTree.countHint', { direct: folder.document_count, total: folder.total_count })">
+            :title="t('knowledgeBase.folderTree.countHint', { direct: folder.document_count, total: folder.total_count, count: folder.document_count })">
             {{ t('knowledgeBase.folderTree.folderCardCount', { count: folder.total_count }) }}
           </span>
         </Button>
@@ -598,7 +598,7 @@ const handleAction = (action: 'download' | 'edit' | 'view-trace' | 'reparse' | '
                 :disabled="!canEdit" :title="tag.name">{{ tag.name }}</Button>
               <Button v-if="item.tags.length > 1" type="button" variant="outline" size="xs"
                 class="card-tag-overflow h-5 shrink-0 rounded-sm px-1.5 text-[11px] leading-[18px] font-normal text-muted-foreground shadow-none hover:text-foreground disabled:opacity-100"
-                :disabled="!canEdit" :title="item.tags.slice(1).map(tag => tag.name).join('、')">+{{ item.tags.length - 1 }}</Button>
+                :disabled="!canEdit" :title="item.tags.slice(1).map(tag => tag.name).join(', ')">+{{ item.tags.length - 1 }}</Button>
             </template>
             <Button v-else-if="canEdit" type="button" variant="ghost" size="xs"
               class="card-tag-add h-5 max-w-full gap-1 p-0 has-[>svg]:p-0 text-[11px] font-normal text-muted-foreground hover:bg-transparent hover:text-foreground">
@@ -655,7 +655,7 @@ const handleAction = (action: 'download' | 'edit' | 'view-trace' | 'reparse' | '
           </div>
           <div class="card-popover-extra">
             <span v-if="(hoveredCardItem as any).created_at" class="card-popover-created">
-              {{ $t('knowledgeBase.createdAt') }}：{{ formatDocTime((hoveredCardItem as any).created_at) }}
+              {{ $t('knowledgeBase.createdAt') }}{{ $t('common.colonSeparator') }}{{ formatDocTime((hoveredCardItem as any).created_at) }}
             </span>
             <span v-if="formatFileSize((hoveredCardItem as any).file_size)" class="card-popover-size">
               {{ formatFileSize((hoveredCardItem as any).file_size) }}
@@ -663,7 +663,7 @@ const handleAction = (action: 'download' | 'edit' | 'view-trace' | 'reparse' | '
           </div>
         </template>
         <div class="card-popover-meta">
-          <span class="card-popover-time">{{ $t('knowledgeBase.updatedAt') }}：{{ formatDocTime(hoveredCardItem.updated_at) }}</span>
+          <span class="card-popover-time">{{ $t('knowledgeBase.updatedAt') }}{{ $t('common.colonSeparator') }}{{ formatDocTime(hoveredCardItem.updated_at) }}</span>
           <span
             v-if="(hoveredCardItem as any).channel && (hoveredCardItem as any).channel !== 'web'"
             class="card-popover-channel"

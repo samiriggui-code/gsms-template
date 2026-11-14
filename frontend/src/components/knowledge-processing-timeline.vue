@@ -1571,7 +1571,7 @@ const processConfigLines = computed<string[]>(() => {
           {{ t('knowledgeStages.totalDuration', { d: formatDuration(totalMs) }) }}
         </template>
         <template v-else>
-          <span>{{ t('knowledgeStages.title') }}：</span>
+          <span>{{ t('knowledgeStages.title') }}{{ t('common.colonSeparator') }}</span>
           <span class="kp-stage-emph">{{ currentStageIndex }}/{{ stages.length }}</span>
           <span> · {{ currentStageLabel }}</span>
         </template>

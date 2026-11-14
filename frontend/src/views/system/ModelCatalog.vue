@@ -280,7 +280,7 @@
                 <code v-if="change.kind !== 'provider'">{{ change.target }}</code>
               </span>
               <span v-if="change.fields.length" class="change-list__fields">
-                {{ change.fields.map(fieldLabel).join('、') }}
+                {{ change.fields.map(fieldLabel).join(', ') }}
               </span>
             </li>
           </ul>
@@ -603,11 +603,11 @@ async function restoreSelected() {
 function displayField(kind: FieldKind, value: unknown) {
   if (kind === 'modalities') {
     const extras = value as string[] | undefined
-    return extras?.length ? extras.map(m => t(`modelCatalog.capability.${m}`)).join('、') : t('modelCatalog.textOnly')
+    return extras?.length ? extras.map(m => t(`modelCatalog.capability.${m}`)).join(', ') : t('modelCatalog.textOnly')
   }
   if (kind === 'levels') {
     const levels = value as string[] | undefined
-    return levels?.length ? levels.map(level => t(levelLabelKey(level))).join('、') : t('modelCatalog.noLevels')
+    return levels?.length ? levels.map(level => t(levelLabelKey(level))).join(', ') : t('modelCatalog.noLevels')
   }
   if (value === undefined || value === null || value === '') return t('modelCatalog.notSet')
   if (kind === 'bool') return t(value ? 'modelCatalog.yes' : 'modelCatalog.no')

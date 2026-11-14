@@ -837,6 +837,7 @@ import { unwrapFinalAnswerWrappers, thinkingEqualsAnswer } from '@/utils/finalAn
 import { getAgentToolIconName } from '@/utils/agent-tool-icons';
 import { getMcpToolDisplayType, getMcpToolTitle, mcpToolResultOutput } from '@/utils/mcpToolDisplay';
 import { getCatalogToolDisplayType, getCatalogToolTitle } from '@/utils/catalogToolDisplay';
+import { labelDetail, labelValue, uiLanguageFromTranslation } from '@/utils/labelDetail';
 import { getQueryText, getWikiPageText } from '@/utils/agent-tool-display';
 import {
   formatToolTitleWithDetail,
@@ -3203,6 +3204,7 @@ const getSandboxToolDetail = (event: any): string => {
 // Get tool title - prefer summary over description, add query for search tools
 const getToolTitle = (event: any): string => {
   if (event.tool_name === 'local_browser') return browserToolTitle(t, event);
+  const lang = uiLanguageFromTranslation(t);
   const mcpTitle = getMcpToolTitle(t, event)
   if (mcpTitle) return mcpTitle
   const catalogTitle = getCatalogToolTitle(t, event)
@@ -3219,15 +3221,15 @@ const getToolTitle = (event: any): string => {
     }
     if (event.tool_name === 'read_skill') {
       const name = getLocalizedToolName(event.tool_name);
-      return `${formatToolTitleWithDetail(name, getReadSkillTarget(event))}...`;
+      return `${formatToolTitleWithDetail(name, getReadSkillTarget(event), lang)}...`;
     }
     if (event.tool_name === 'execute_skill_script') {
       const name = getLocalizedToolName(event.tool_name);
-      return `${formatToolTitleWithDetail(name, getEventSkillName(event))}...`;
+      return `${formatToolTitleWithDetail(name, getEventSkillName(event), lang)}...`;
     }
     if (event.tool_name === 'list_sandbox_files' || event.tool_name === 'read_file' || event.tool_name === 'read_sandbox_file' || event.tool_name === 'write_sandbox_file' || event.tool_name === 'edit_sandbox_file') {
       const name = getLocalizedToolName(event.tool_name);
-      return `${formatToolTitleWithDetail(name, getSandboxToolDetail(event))}...`;
+      return `${formatToolTitleWithDetail(name, getSandboxToolDetail(event), lang)}...`;
     }
     if (event.tool_name === 'shell_exec' || event.tool_name === 'shell_exec_async') {
       return t('agentStream.toolStatus.shellExecRunning');
@@ -3247,10 +3249,7 @@ const getToolTitle = (event: any): string => {
     const queryText =
       getQueryText(event.arguments) ||
       getQueryText(event.tool_data);
-    if (queryText) {
-      return `${baseTitle}：「${queryText}」`;
-    }
-    return baseTitle;
+    return labelDetail(baseTitle, queryText, lang);
   }
 
   // For web search tools, use description with query text
@@ -3262,7 +3261,7 @@ const getToolTitle = (event: any): string => {
       const query = event.arguments.query;
       // Handle both string and array formats
       if (Array.isArray(query)) {
-        queryText = query.filter((q: any) => q && typeof q === 'string').join('，');
+        queryText = query.filter((q: any) => q && typeof q === 'string').join(', ');
       } else if (typeof query === 'string') {
         queryText = query;
       }
@@ -3270,15 +3269,12 @@ const getToolTitle = (event: any): string => {
       const query = event.tool_data.query;
       // Handle both string and array formats
       if (Array.isArray(query)) {
-        queryText = query.filter((q: any) => q && typeof q === 'string').join('，');
+        queryText = query.filter((q: any) => q && typeof q === 'string').join(', ');
       } else if (typeof query === 'string') {
         queryText = query;
       }
     }
-    if (queryText) {
-      return `${baseTitle}：「${queryText}」`;
-    }
-    return baseTitle;
+    return labelDetail(baseTitle, queryText, lang);
   }
 
   // For grep tools, use description with patterns
@@ -3310,9 +3306,9 @@ const getToolTitle = (event: any): string => {
     if (patterns.length > 0) {
       // Show up to 2 patterns in title
       const displayPatterns = patterns.slice(0, 2);
-      const patternText = displayPatterns.join('、');
+      const patternText = displayPatterns.join(', ');
       const moreText = patterns.length > 2 ? ` +${patterns.length - 2}` : '';
-      return `${baseTitle}：「${patternText}${moreText}」`;
+      return labelDetail(baseTitle, `${patternText}${moreText}`, lang);
     }
     return baseTitle;
   }
@@ -3324,28 +3320,28 @@ const getToolTitle = (event: any): string => {
       getWikiPageText(event.tool_data)
     ).trim();
     const baseTitle = getToolDescription(event);
-    return pageLabel ? `${baseTitle}：「${sanitizeForDisplay(pageLabel)}」` : baseTitle;
+    return pageLabel ? labelDetail(baseTitle, sanitizeForDisplay(pageLabel), lang) : baseTitle;
   }
 
   if (toolName === 'read_skill') {
-    return formatToolTitleWithDetail(getToolDescription(event), getReadSkillTarget(event));
+    return formatToolTitleWithDetail(getToolDescription(event), getReadSkillTarget(event), lang);
   }
 
   if (toolName === 'list_sandbox_files' || toolName === 'read_file' || toolName === 'read_sandbox_file' || toolName === 'write_sandbox_file' || toolName === 'edit_sandbox_file') {
-    return formatToolTitleWithDetail(getToolDescription(event), getSandboxToolDetail(event));
+    return formatToolTitleWithDetail(getToolDescription(event), getSandboxToolDetail(event), lang);
   }
 
   if (toolName === 'execute_skill_script') {
     const command = previewShellCommand(skillScriptCommandLabel(event))
-    const baseTitle = formatToolTitleWithDetail(getToolDescription(event), getEventSkillName(event))
+    const baseTitle = formatToolTitleWithDetail(getToolDescription(event), getEventSkillName(event), lang)
     const rest = skillScriptTitleCommand(getEventSkillName(event), command)
-    return rest ? `${baseTitle}：${rest}` : baseTitle
+    return rest ? labelValue(baseTitle, rest, lang) : baseTitle
   }
 
   if (toolName === 'shell_exec') {
     const command = previewShellCommand(skillScriptCommandLabel(event))
     const baseTitle = getToolDescription(event)
-    return command ? `${baseTitle}：${command}` : baseTitle
+    return command ? labelValue(baseTitle, command, lang) : baseTitle
   }
 
   // Use tool summary if available
