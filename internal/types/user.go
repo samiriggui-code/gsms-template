@@ -57,6 +57,11 @@ type UserPreferences struct {
 	// gallery renders the same activation state on every device. Nil = the
 	// user never touched the gallery controls (mode defaults to "all").
 	Gallery *GalleryUserPrefs `json:"gallery,omitempty"`
+
+	// Profile is what the user says about themselves on the profile page
+	// (full name, job title, department, phone, bio). The block is replaced
+	// as a whole on every save; an empty block clears it. Nil = never set.
+	Profile *UserProfileInfo `json:"profile,omitempty"`
 }
 
 // GalleryUserPrefs is the user-tier slice of the gallery configuration. The

@@ -686,6 +686,9 @@ type updateMyPreferencesRequest struct {
 	// login, not here. Nil = field omitted from the PATCH and stays
 	// untouched.
 	LastActiveTenantID *uint64 `json:"last_active_tenant_id"`
+	// Profile replaces the user's self-declared profile (full name, job
+	// title, department, phone, bio) as a whole. Nil = untouched.
+	Profile *types.UserProfileInfo `json:"profile"`
 }
 
 // UpdateMyPreferences godoc
@@ -721,6 +724,7 @@ func (h *AuthHandler) UpdateMyPreferences(c *gin.Context) {
 	patch := types.UserPreferences{
 		LastActiveTenantID:        req.LastActiveTenantID,
 		BrowserSearchInstructions: req.BrowserSearchInstructions,
+		Profile:                   req.Profile,
 	}
 	prefs, err := h.userService.UpdateUserPreferences(ctx, user.ID, patch)
 	if err != nil {
