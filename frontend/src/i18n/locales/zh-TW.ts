@@ -313,6 +313,14 @@ export default {
       notFound: '自動化不存在或已刪除',
     },
   },
+  sidebarFooter: {
+    accountMenu: 'Account menu',
+    lightMode: 'Switch to light mode',
+    darkMode: 'Switch to dark mode',
+    switchToEnglish: 'Switch to English',
+    switchToFrench: 'Switch to French',
+    languageChanged: 'Language: {name}',
+  },
   notifications: {
     pending: "待處理",
     history: "通知記錄",

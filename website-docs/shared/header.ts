@@ -38,7 +38,7 @@ export const homeAssets = '/docs/_home';
 export const siteBrand = {
   name: 'Global-IT-SS',
   tagline: 'IT Services & Sales',
-  logoSrc: `${homeAssets}/brand-gis/logo-transparent.svg`,
+  logoSrc: `${homeAssets}/brand-gis/logo-claude.svg`,
 } as const;
 const configuredAppUrl = typeof process === 'undefined' ? undefined : process.env.NEXT_PUBLIC_APP_URL;
 export const proAppUrl = (configuredAppUrl ?? 'https://app.global-it-ss.com').replace(/\/$/, '');

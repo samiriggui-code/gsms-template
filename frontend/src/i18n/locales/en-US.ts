@@ -313,6 +313,14 @@ export default {
       notFound: 'The automation no longer exists',
     },
   },
+  sidebarFooter: {
+    accountMenu: 'Account menu',
+    lightMode: 'Switch to light mode',
+    darkMode: 'Switch to dark mode',
+    switchToEnglish: 'Switch to English',
+    switchToFrench: 'Switch to French',
+    languageChanged: 'Language: {name}',
+  },
   notifications: {
     pending: "Needs attention",
     history: "Notification history",
