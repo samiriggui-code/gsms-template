@@ -1,14 +1,18 @@
 <template>
-    <div class="dialogue-wrap gs-ui flex flex-1 items-center justify-center">
+    <!-- Comme l'app Claude : sur ordinateur l'accueil est centré ; sur téléphone la saisie est collée
+         en bas (à portée de pouce), le titre occupe l'espace au-dessus. -->
+    <div class="dialogue-wrap gs-ui flex min-h-0 flex-1 items-center justify-center max-md:items-stretch">
         <div
-            class="dialogue-answers flex w-full max-w-[960px] flex-col items-center gap-6 px-5 max-md:gap-4 max-md:pt-[max(56px,calc(env(safe-area-inset-top)+48px))] max-md:pr-[max(12px,env(safe-area-inset-right))] max-md:pb-[max(16px,env(safe-area-inset-bottom))] max-md:pl-[max(12px,env(safe-area-inset-left))]">
-            <ThemedIllustration name="1" class="mb-2" width="260px" height="170px" />
-            <h1 class="m-0 text-center font-serif text-3xl font-normal tracking-tight text-foreground md:text-4xl"
-                style="--wails-draggable: drag">{{ welcomeTitle }}</h1>
-            <div class="create-chat-composer flex w-full flex-col items-stretch gap-2">
+            class="dialogue-answers flex w-full max-w-[960px] flex-col items-center gap-6 px-5 max-md:min-h-full max-md:gap-3 max-md:pt-[max(56px,calc(env(safe-area-inset-top)+48px))] max-md:pr-[max(12px,env(safe-area-inset-right))] max-md:pb-[max(12px,env(safe-area-inset-bottom))] max-md:pl-[max(12px,env(safe-area-inset-left))]">
+            <div class="create-chat-intro flex flex-col items-center gap-6 max-md:flex-1 max-md:justify-center max-md:gap-3">
+                <ThemedIllustration name="1" class="mb-2 max-md:mb-0 max-md:h-[120px] max-md:w-[180px]" width="260px" height="170px" />
+                <h1 class="m-0 text-center font-serif text-3xl font-normal tracking-tight text-foreground max-md:text-2xl md:text-4xl"
+                    style="--wails-draggable: drag">{{ welcomeTitle }}</h1>
+            </div>
+            <div class="create-chat-composer flex w-full flex-col items-stretch gap-2 max-md:order-3">
                 <InputField ref="inputFieldRef" @send-msg="sendMsg"></InputField>
             </div>
-            <SuggestedQuestions class="max-w-[960px] px-4" :items="suggestedQuestions" :loading="sqLoading"
+            <SuggestedQuestions class="max-w-[960px] px-4 max-md:order-2 max-md:px-0" :items="suggestedQuestions" :loading="sqLoading"
                 :skeleton="sqInitialLoad" :render-key="sqRenderKey" @select="handleSuggestedQuestionClick"
                 @refresh="fetchSuggestedQuestions(true)" />
         </div>
