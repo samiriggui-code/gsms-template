@@ -487,6 +487,9 @@ export default {
     title: 'Artifacts',
     subtitle: 'Files your agents generated across all of your conversations',
     typeFilter: 'Filter by type',
+    viewMode: 'View',
+    viewList: 'List',
+    viewGrid: 'Grid',
     searchPlaceholder: 'Search filenames',
     categories: {
       all: 'All',

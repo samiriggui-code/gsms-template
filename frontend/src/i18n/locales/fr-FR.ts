@@ -481,6 +481,9 @@ export default {
     title: 'Productions',
     subtitle: 'Fichiers générés par vos agents dans toutes vos conversations',
     typeFilter: 'Filtrer par type',
+    viewMode: 'Affichage',
+    viewList: 'Liste',
+    viewGrid: 'Grille',
     searchPlaceholder: 'Rechercher des noms de fichiers',
     categories: {
       all: 'Tout',

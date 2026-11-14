@@ -19,7 +19,19 @@
           </TabsTrigger>
         </TabsList>
       </Tabs>
-      <GsSearchInput v-model="keyword" class="search-input w-64 max-w-full max-[720px]:w-full" :placeholder="$t('artifactLibrary.searchPlaceholder')" />
+      <div class="flex max-w-full items-center gap-2 max-[720px]:w-full">
+        <ToggleGroup type="single" variant="outline" size="sm" :model-value="viewMode"
+          :aria-label="$t('artifactLibrary.viewMode')" class="shrink-0"
+          @update:model-value="(value) => value && setViewMode(value as ViewMode)">
+          <ToggleGroupItem value="list" :aria-label="$t('artifactLibrary.viewList')" :title="$t('artifactLibrary.viewList')">
+            <List />
+          </ToggleGroupItem>
+          <ToggleGroupItem value="grid" :aria-label="$t('artifactLibrary.viewGrid')" :title="$t('artifactLibrary.viewGrid')">
+            <LayoutGrid />
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <GsSearchInput v-model="keyword" class="search-input w-64 max-w-full max-[720px]:w-full max-[720px]:flex-1" :placeholder="$t('artifactLibrary.searchPlaceholder')" />
+      </div>
     </div>
 
     <div ref="scrollRoot" class="library-main flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-3 pb-6 max-[720px]:flex-none max-[720px]:overflow-visible">
@@ -59,7 +71,40 @@
         <div class="px-1 pb-1 text-sm text-muted-foreground">{{ $t('artifactLibrary.total', { count: total }) }}</div>
         <section v-for="section in sections" :key="section.group" class="date-section mt-3 first-of-type:mt-0">
           <h3 class="m-0 px-1 pt-2 pb-1.5 text-xs font-medium text-muted-foreground">{{ $t(`artifactLibrary.groups.${section.group}`) }}</h3>
-          <Card class="gap-0 overflow-hidden py-0 shadow-xs">
+          <ul v-if="viewMode === 'grid'" class="artifact-grid m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3 p-0">
+            <li v-for="item in section.items" :key="`${item.message_id}:${item.index}`"
+              class="artifact-tile group/tile relative flex min-w-0 cursor-pointer flex-col rounded-xl border bg-card shadow-xs transition-colors hover:bg-accent/50"
+              @click="openPreview(item)">
+              <button type="button" class="flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-3 border-0 bg-transparent px-3 pt-6 pb-3 text-center text-inherit focus-visible:rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :title="$t('artifactLibrary.preview')">
+                <ArtifactFileIcon class="h-14 w-11.5" :file-name="item.file_name" />
+                <span class="w-full min-w-0">
+                  <span class="block truncate text-sm font-medium leading-snug text-foreground" :title="item.file_name">{{ item.file_name }}</span>
+                  <span class="mt-1 block truncate text-xs text-muted-foreground">
+                    {{ formatArtifactSize(item.file_size) }} · {{ formatArtifactDateTime(item.created_at) }}
+                  </span>
+                </span>
+                <span class="flex flex-wrap items-center justify-center gap-1">
+                  <Badge variant="info" class="review-tag px-1.5 py-0 font-normal text-foreground" :title="$t('espaceIa.productions.reviewTagTitle')">
+                    {{ $t('espaceIa.productions.reviewTag') }}
+                  </Badge>
+                  <Badge v-if="item.version_count > 1" variant="outline" class="px-1.5 py-0 font-normal">
+                    {{ $t('artifactLibrary.versions', { count: item.version_count }) }}
+                  </Badge>
+                </span>
+              </button>
+              <div class="flex items-center gap-1 border-t px-2 py-1.5">
+                <Button type="button" variant="ghost" size="xs"
+                  class="h-auto min-w-0 flex-1 justify-start gap-1 px-1.5 py-1 font-normal text-muted-foreground"
+                  :title="$t('artifactLibrary.openSession')" @click.stop="openSession(item)">
+                  <MessageSquare class="size-3.5 shrink-0" />
+                  <span class="truncate">{{ item.session_title || $t('artifactLibrary.untitledSession') }}</span>
+                </Button>
+                <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click.stop="handleDownload(item)" class="shrink-0 text-muted-foreground"><Spinner v-if="isDownloading(item)" /><Download v-else /></Button>
+                <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click.stop="handleDelete(item)" class="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Spinner v-if="isDeleting(item)" /><Trash2 v-else /></Button>
+              </div>
+            </li>
+          </ul>
+          <Card v-else class="gap-0 overflow-hidden py-0 shadow-xs">
             <ul class="artifact-rows m-0 list-none divide-y p-0">
               <Item
                 v-for="item in section.items"
@@ -157,7 +202,8 @@
 
 <script setup lang="ts">
 import { Card } from '@/components/ui/card'
-import { Download, MessageSquare, Trash2, X } from '@lucide/vue'
+import { Download, LayoutGrid, List, MessageSquare, Trash2, X } from '@lucide/vue'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Button } from '@/components/ui/button'
@@ -195,6 +241,26 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const confirmDelete = useConfirmDelete()
+
+// Affichage en liste ou en grille, mémorisé dans ce navigateur.
+type ViewMode = 'list' | 'grid'
+const VIEW_MODE_KEY = 'gsknora.productions.view'
+function readViewMode(): ViewMode {
+  try {
+    return localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'list'
+  } catch {
+    return 'list'
+  }
+}
+const viewMode = ref<ViewMode>(readViewMode())
+function setViewMode(next: ViewMode) {
+  viewMode.value = next
+  try {
+    localStorage.setItem(VIEW_MODE_KEY, next)
+  } catch {
+    // Stockage indisponible : le choix vaut pour cette visite seulement.
+  }
+}
 
 const category = ref<ArtifactCategory>(parseArtifactCategory(route.query.type))
 const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
