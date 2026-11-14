@@ -1,39 +1,40 @@
 <template>
-  <div class="artifact-library">
-    <div class="header" style="--wails-draggable: drag">
-      <div class="header-title" style="--wails-draggable: drag">
-        <h2 style="--wails-draggable: drag">
-          <ResourceIcon type="artifact" :size="24" />
-          {{ $t('artifactLibrary.title') }}
-        </h2>
-        <p class="header-subtitle" style="--wails-draggable: drag">{{ $t('artifactLibrary.subtitle') }}</p>
-      </div>
-    </div>
+  <div class="artifact-library gs-ui flex h-full min-h-0 min-w-0 flex-1 flex-col px-7 pt-5 text-foreground max-[720px]:overflow-x-hidden max-[720px]:overflow-y-auto max-[720px]:px-4 max-[720px]:pt-4">
+    <header class="mb-4 flex shrink-0 flex-col gap-1" style="--wails-draggable: drag">
+      <h1 class="m-0 flex min-w-0 items-center gap-2.5 text-2xl font-semibold tracking-tight text-foreground md:text-3xl" style="--wails-draggable: drag">
+        <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs">
+          <ResourceIcon type="artifact" :size="18" />
+        </span>
+        {{ $t('artifactLibrary.title') }}
+      </h1>
+      <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">{{ $t('artifactLibrary.subtitle') }}</p>
+    </header>
 
-    <div class="toolbar">
-      <div class="category-tabs" role="tablist" :aria-label="$t('artifactLibrary.typeFilter')">
+    <div class="toolbar flex shrink-0 flex-wrap items-center justify-between gap-3 border-b pb-3">
+      <div class="inline-flex max-w-full items-center gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] [scrollbar-width:none]" role="tablist" :aria-label="$t('artifactLibrary.typeFilter')">
         <button
           v-for="c in ARTIFACT_CATEGORIES"
           :key="c"
           type="button"
           role="tab"
+          class="inline-flex h-[26px] shrink-0 cursor-pointer items-center rounded-md border-0 bg-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-selected:bg-background aria-selected:text-foreground aria-selected:shadow-xs"
           :aria-selected="category === c"
           @click="setCategory(c)"
         >
           {{ $t(`artifactLibrary.categories.${c}`) }}
         </button>
       </div>
-      <GsSearchInput v-model="keyword" class="search-input" :placeholder="$t('artifactLibrary.searchPlaceholder')" />
+      <GsSearchInput v-model="keyword" class="search-input w-64 max-w-full max-[720px]:w-full" :placeholder="$t('artifactLibrary.searchPlaceholder')" />
     </div>
 
-    <div ref="scrollRoot" class="library-main">
+    <div ref="scrollRoot" class="library-main flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-3 pb-6 max-[720px]:flex-none max-[720px]:overflow-visible">
       <!-- « À relire », environnement d'exécution, exemples (views/espace-ia) -->
       <ProductionsGuide />
-      <div v-if="loading && !items.length" class="artifact-rows">
-        <div v-for="n in 6" :key="'skel-' + n" class="artifact-row is-skeleton">
-          <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
+      <Card v-if="loading && !items.length" class="gap-0 py-1 shadow-xs">
+        <div v-for="n in 6" :key="'skel-' + n" class="artifact-row is-skeleton px-4 py-3">
+          <div class="grid gap-2"><Skeleton class="h-4 w-2/3" /><Skeleton class="h-3 w-1/3" /></div>
         </div>
-      </div>
+      </Card>
 
       <EmptyState illustration="3"
         v-else-if="loadError && !items.length"
@@ -60,57 +61,53 @@
       />
 
       <template v-else>
-        <div class="result-count">{{ $t('artifactLibrary.total', { count: total }) }}</div>
-        <section v-for="section in sections" :key="section.group" class="date-section">
-          <h3 class="date-heading">{{ $t(`artifactLibrary.groups.${section.group}`) }}</h3>
-          <ul class="artifact-rows">
-            <li
-              v-for="item in section.items"
-              :key="`${item.message_id}:${item.index}`"
-              class="artifact-row"
-              @click="openPreview(item)"
-            >
-              <button type="button" class="artifact-open" :title="$t('artifactLibrary.preview')">
-                <ArtifactFileIcon :file-name="item.file_name" />
-                <span class="artifact-body">
-                  <span class="artifact-name" :title="item.file_name">{{ item.file_name }}</span>
-                  <span class="artifact-meta">
-                    <span>{{ formatArtifactSize(item.file_size) }}</span>
-                    <span class="meta-sep">·</span>
-                    <span>{{ formatArtifactDateTime(item.created_at) }}</span>
-                    <span class="meta-sep">·</span>
-                    <span class="review-tag" :title="$t('espaceIa.productions.reviewTagTitle')">
-                      {{ $t('espaceIa.productions.reviewTag') }}
-                    </span>
-                    <template v-if="item.version_count > 1">
-                      <span class="meta-sep">·</span>
-                      <span class="version-badge">
-                        {{ $t('artifactLibrary.versions', { count: item.version_count }) }}
-                      </span>
-                    </template>
-                  </span>
-                </span>
-              </button>
-              <button
-                type="button"
-                class="session-link"
-                :title="$t('artifactLibrary.openSession')"
-                @click.stop="openSession(item)"
+        <div class="px-1 pb-1 text-sm text-muted-foreground">{{ $t('artifactLibrary.total', { count: total }) }}</div>
+        <section v-for="section in sections" :key="section.group" class="date-section mt-3 first-of-type:mt-0">
+          <h3 class="m-0 px-1 pt-2 pb-1.5 text-xs font-medium text-muted-foreground">{{ $t(`artifactLibrary.groups.${section.group}`) }}</h3>
+          <Card class="gap-0 overflow-hidden py-0 shadow-xs">
+            <ul class="artifact-rows m-0 list-none divide-y p-0">
+              <li
+                v-for="item in section.items"
+                :key="`${item.message_id}:${item.index}`"
+                class="artifact-row group/row flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-accent/50"
+                @click="openPreview(item)"
               >
-                <AppIcon name="chat" :size="14" />
-                <span>{{ item.session_title || $t('artifactLibrary.untitledSession') }}</span>
-              </button>
-              <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click.stop="handleDownload(item)" class="row-action"><Spinner v-if="isDownloading(item)" /><AppIcon v-else name="download" :size="16" />
-                
-              </Button>
-              <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click.stop="handleDelete(item)" class="row-action row-action--danger"><Spinner v-if="isDeleting(item)" /><AppIcon v-else name="delete" :size="16" />
-                
-              </Button>
-            </li>
-          </ul>
+                <button type="button" class="artifact-open flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" :title="$t('artifactLibrary.preview')">
+                  <ArtifactFileIcon :file-name="item.file_name" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-medium leading-snug text-foreground" :title="item.file_name">{{ item.file_name }}</span>
+                    <span class="mt-0.5 flex items-center gap-1 overflow-hidden text-xs whitespace-nowrap text-muted-foreground">
+                      <span>{{ formatArtifactSize(item.file_size) }}</span>
+                      <span class="opacity-60">·</span>
+                      <span>{{ formatArtifactDateTime(item.created_at) }}</span>
+                      <span class="opacity-60">·</span>
+                      <span class="review-tag rounded-full bg-primary/10 px-1.5 text-foreground" :title="$t('espaceIa.productions.reviewTagTitle')">
+                        {{ $t('espaceIa.productions.reviewTag') }}
+                      </span>
+                      <template v-if="item.version_count > 1">
+                        <span class="opacity-60">·</span>
+                        <span>{{ $t('artifactLibrary.versions', { count: item.version_count }) }}</span>
+                      </template>
+                    </span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  class="session-link inline-flex max-w-60 min-w-0 shrink cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-[720px]:hidden"
+                  :title="$t('artifactLibrary.openSession')"
+                  @click.stop="openSession(item)"
+                >
+                  <MessageSquare class="size-3.5 shrink-0" />
+                  <span class="truncate">{{ item.session_title || $t('artifactLibrary.untitledSession') }}</span>
+                </button>
+                <Button variant="ghost" size="icon-sm" :disabled="isDownloading(item)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click.stop="handleDownload(item)" class="row-action shrink-0 text-muted-foreground"><Spinner v-if="isDownloading(item)" /><Download v-else /></Button>
+                <Button variant="ghost" size="icon-sm" :disabled="isDeleting(item)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click.stop="handleDelete(item)" class="row-action shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Spinner v-if="isDeleting(item)" /><Trash2 v-else /></Button>
+              </li>
+            </ul>
+          </Card>
         </section>
 
-        <div ref="sentinel" class="list-footer">
+        <div ref="sentinel" class="list-footer flex min-h-10 justify-center pt-3">
           <Spinner v-if="loading" />
           <Button variant="ghost" v-else-if="hasMore" @click="loadMore">
             {{ $t('artifactLibrary.loadMore') }}
@@ -122,32 +119,26 @@
     <Sheet v-model:open="previewVisible">
       <SheetContent side="right"
         class="artifact-library-preview gs-ui w-[min(880px,92vw)] max-w-none gap-0 p-0 sm:max-w-none [&>button:last-child]:hidden">
-      <SheetHeader class="artifact-library-preview__header border-b">
+      <SheetHeader class="border-b px-4 py-2.5">
         <SheetTitle class="sr-only">{{ previewItem?.file_name }}</SheetTitle>
         <SheetDescription class="sr-only">{{ $t('espaceIa.productions.reviewTagTitle') }}</SheetDescription>
-        <div v-if="previewItem" class="preview-header">
-          <ArtifactFileIcon class="preview-header-icon" :file-name="previewItem.file_name" />
-          <div class="preview-header-text">
-            <div class="preview-header-title" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
-            <span class="review-tag review-tag--inline">{{ $t('espaceIa.productions.reviewTagTitle') }}</span>
-            <button type="button" class="session-link session-link--inline" @click="openSession(previewItem)">
-              <AppIcon name="chat" :size="12" />
-              <span>{{ previewItem.session_title || $t('artifactLibrary.untitledSession') }}</span>
+        <div v-if="previewItem" class="flex w-full min-w-0 items-center gap-2">
+          <ArtifactFileIcon class="h-8 w-[26px]" :file-name="previewItem.file_name" />
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-sm font-semibold leading-snug text-foreground" :title="previewItem.file_name">{{ previewItem.file_name }}</div>
+            <span class="my-0.5 inline-block rounded-full bg-primary/10 px-1.5 text-xs leading-[18px] text-foreground">{{ $t('espaceIa.productions.reviewTagTitle') }}</span>
+            <button type="button" class="mt-0.5 flex max-w-full cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-xs text-muted-foreground hover:text-foreground" @click="openSession(previewItem)">
+              <MessageSquare class="size-3 shrink-0" />
+              <span class="truncate">{{ previewItem.session_title || $t('artifactLibrary.untitledSession') }}</span>
             </button>
           </div>
-          <div ref="previewActions" class="preview-actions" />
-          <Button variant="ghost" size="icon-sm" :disabled="isDownloading(previewItem)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click="handleDownload(previewItem)" class="row-action"><Spinner v-if="isDownloading(previewItem)" /><AppIcon v-else name="download" :size="16" />
-            
-          </Button>
-          <Button variant="ghost" size="icon-sm" :disabled="isDeleting(previewItem)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click="handleDelete(previewItem)" class="row-action row-action--danger"><Spinner v-if="isDeleting(previewItem)" /><AppIcon v-else name="delete" :size="16" />
-            
-          </Button>
-          <Button variant="ghost" size="icon-sm" :title="$t('common.close')" :aria-label="$t('common.close')" @click="previewVisible = false" class="row-action"><AppIcon name="close" :size="16" />
-            
-          </Button>
+          <div ref="previewActions" class="shrink-0" />
+          <Button variant="ghost" size="icon-sm" :disabled="isDownloading(previewItem)" :title="$t('artifactLibrary.download')" :aria-label="$t('artifactLibrary.download')" @click="handleDownload(previewItem)" class="text-muted-foreground"><Spinner v-if="isDownloading(previewItem)" /><Download v-else /></Button>
+          <Button variant="ghost" size="icon-sm" :disabled="isDeleting(previewItem)" :title="$t('artifactLibrary.delete')" :aria-label="$t('artifactLibrary.delete')" @click="handleDelete(previewItem)" class="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Spinner v-if="isDeleting(previewItem)" /><Trash2 v-else /></Button>
+          <Button variant="ghost" size="icon-sm" :title="$t('common.close')" :aria-label="$t('common.close')" @click="previewVisible = false" class="text-muted-foreground"><X /></Button>
         </div>
       </SheetHeader>
-      <div v-if="previewItem" class="preview-body artifact-library-preview__body min-h-0 flex-1">
+      <div v-if="previewItem" class="flex min-h-0 flex-1 flex-col p-2">
         <DocumentPreview
           :key="`${previewItem.message_id}:${previewItem.index}`"
           :toolbar-target="previewActions"
@@ -166,13 +157,14 @@
 </template>
 
 <script setup lang="ts">
+import { Card } from '@/components/ui/card'
+import { Download, MessageSquare, Trash2, X } from '@lucide/vue'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from 'vue-sonner'
-import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -425,343 +417,3 @@ onBeforeUnmount(() => {
   ticket++
 })
 </script>
-
-<style scoped lang="less">
-@import '@/components/css/artifact-filter-tabs.less';
-@import (reference) '@/components/css/resource-card.less';
-
-.artifact-library { .resource-list-content(); }
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-  flex-shrink: 0;
-
-  .header-title {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    color: var(--td-text-color-primary);
-    font-family: var(--app-font-family);
-    font-size: var(--app-text-4xl);
-    font-weight: 600;
-    line-height: 32px;
-  }
-}
-
-.header-subtitle {
-  margin: 0;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-base);
-  line-height: 20px;
-}
-
-.toolbar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--app-space-3);
-  padding-bottom: var(--app-space-3);
-  border-bottom: 1px solid var(--td-component-stroke);
-}
-
-// 与右侧 32px 的搜索框同高：3px 内边距 × 2 + 26px 按钮
-.category-tabs {
-  .artifact-filter-tabs();
-  button { display: inline-flex; align-items: center; height: 26px; padding: 0 12px; }
-}
-
-.search-input {
-  width: 260px;
-  max-width: 100%;
-  // GsSearchInput : la classe est posée sur le cadre (InputGroup) lui-même.
-  &[data-slot="input-group"] { border-radius: var(--app-radius-sm); }
-}
-
-.library-main {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  padding: var(--app-space-3) 0 var(--app-space-6);
-
-  // 390 px : la page entière défile (voir .resource-list-content()).
-  @media (max-width: 720px) {
-    flex: none;
-    min-height: auto;
-    overflow: visible;
-  }
-}
-
-.result-count {
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-sm);
-  padding: 0 var(--app-space-2) var(--app-space-1);
-}
-
-.date-section + .date-section {
-  margin-top: var(--app-space-3);
-}
-
-.date-heading {
-  margin: 0;
-  padding: var(--app-space-2) var(--app-space-2) var(--app-space-1);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-}
-
-.artifact-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.artifact-row {
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-3);
-  padding: 10px var(--app-space-2);
-  border-radius: var(--app-radius-md);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease;
-
-  &:hover {
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &.is-skeleton {
-    cursor: default;
-
-    &:hover {
-      background: transparent;
-    }
-  }
-}
-
-.artifact-open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-3);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--td-text-color-secondary);
-    outline-offset: 4px;
-    border-radius: var(--app-radius-xs);
-  }
-}
-
-.artifact-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.artifact-name {
-  display: block;
-  color: var(--td-text-color-primary);
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.artifact-meta {
-  margin-top: 2px;
-  display: flex;
-  align-items: center;
-  gap: var(--app-space-1);
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-sm);
-  line-height: 1.3;
-  white-space: nowrap;
-}
-
-.meta-sep {
-  opacity: 0.6;
-}
-
-.version-badge {
-  color: var(--td-text-color-secondary);
-}
-
-// Fichier préparé par l'IA : à relire par une personne (views/espace-ia).
-.review-tag {
-  padding: 0 6px;
-  border-radius: var(--app-radius-pill);
-  background: color-mix(in srgb, var(--td-brand-color) 14%, transparent);
-  color: var(--td-text-color-primary);
-  white-space: nowrap;
-}
-
-.session-link {
-  flex: 0 1 240px;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--app-space-1);
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  cursor: pointer;
-  transition: background var(--app-motion-fast) ease, color var(--app-motion-fast) ease;
-
-  span {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  &:hover {
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-brand-color);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 2px;
-  }
-
-  &--inline {
-    flex: none;
-    max-width: 100%;
-    padding: 0;
-    margin-top: 2px;
-
-    &:hover {
-      background: transparent;
-    }
-  }
-}
-
-.row-action {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--app-radius-sm);
-  color: var(--td-text-color-secondary);
-
-  &:not(:disabled):hover {
-    background: color-mix(in srgb, var(--td-text-color-primary) 10%, var(--td-bg-color-container));
-    color: var(--td-text-color-primary);
-  }
-
-  &--danger:not(:disabled):hover {
-    background: var(--td-error-color-1);
-    color: var(--td-error-color);
-  }
-}
-
-.list-footer {
-  display: flex;
-  justify-content: center;
-  min-height: 40px;
-  padding-top: var(--app-space-3);
-}
-
-@media (max-width: 720px) {
-  .artifact-library {
-    margin: 0;
-    padding: var(--app-space-4) var(--app-space-4) 0;
-  }
-
-  .search-input {
-    width: 100%;
-  }
-
-  .session-link:not(.session-link--inline) {
-    display: none;
-  }
-}
-</style>
-
-<style lang="less">
-.artifact-library-preview {
-  .artifact-library-preview__header {
-    padding: 10px 16px;
-  }
-
-  .artifact-library-preview__body {
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .preview-header {
-    display: flex;
-    align-items: center;
-    gap: var(--app-space-2);
-    width: 100%;
-    min-width: 0;
-  }
-
-  .preview-header-icon {
-    width: 26px;
-    height: 32px;
-  }
-
-  .preview-header-text {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .review-tag--inline {
-    display: inline-block;
-    margin: 2px 0;
-    padding: 0 6px;
-    border-radius: var(--app-radius-pill);
-    background: color-mix(in srgb, var(--td-brand-color) 14%, transparent);
-    color: var(--td-text-color-primary);
-    font-size: var(--app-text-xs);
-    line-height: 18px;
-  }
-
-  .preview-header-title {
-    color: var(--td-text-color-primary);
-    font-size: var(--app-text-md);
-    font-weight: 600;
-    line-height: 1.4;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .preview-actions {
-    flex-shrink: 0;
-  }
-
-  .preview-body {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-}
-</style>

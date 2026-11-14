@@ -1,42 +1,44 @@
 <template>
-  <main class="toolbox-page gs-ui">
-    <header class="toolbox-header" style="--wails-draggable: drag">
-      <div class="toolbox-title-row" style="--wails-draggable: drag">
-        <h2 style="--wails-draggable: drag">
-          <ResourceIcon type="toolbox" :size="24" />
+  <main class="toolbox-page gs-ui flex h-full min-h-0 min-w-0 flex-1 flex-col px-7 pt-5 text-foreground max-[720px]:overflow-x-hidden max-[720px]:overflow-y-auto max-[720px]:px-4 max-[720px]:pt-4">
+    <header class="mb-3 flex shrink-0 flex-col gap-1" style="--wails-draggable: drag">
+      <div class="flex flex-wrap items-center gap-3" style="--wails-draggable: drag">
+        <h1 class="m-0 mr-auto flex min-w-0 items-center gap-2.5 whitespace-nowrap text-2xl font-semibold tracking-tight text-foreground md:text-3xl" style="--wails-draggable: drag">
+          <span class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-xs">
+            <ResourceIcon type="toolbox" :size="18" />
+          </span>
           {{ t('toolbox.title') }}
-        </h2>
-        <Button variant="ghost" size="sm" v-if="selectedItem && 'action' in selectedItem" style="--wails-draggable: no-drag" @click="panel?.openAdd?.()" class="toolbox-action"><AppIcon :name="selectedItem.icon" :size="16" />
-          
-          {{ t(selectedItem.action) }}
+        </h1>
+        <Button size="sm" v-if="selectedItem && 'action' in selectedItem" class="toolbox-action shrink-0" style="--wails-draggable: no-drag" @click="panel?.openAdd?.()">
+          <Plus />{{ t(selectedItem.action) }}
         </Button>
       </div>
-      <p class="toolbox-subtitle" style="--wails-draggable: drag">
+      <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">
         {{ t(selectedItem?.description ?? 'toolbox.description') }}
       </p>
     </header>
 
     <template v-if="visibleItems.length">
-      <div class="toolbox-tabbar">
-        <div class="toolbox-tabs" role="tablist" :aria-label="t('toolbox.title')">
-          <button v-for="item in visibleItems" :key="item.key" type="button" role="tab" class="toolbox-tab"
+      <div class="toolbox-tabbar flex shrink-0 items-center gap-4 border-b max-md:flex-wrap">
+        <div class="flex min-w-0 flex-1 gap-6 overflow-x-auto [scrollbar-width:none] max-md:basis-full max-md:gap-5" role="tablist" :aria-label="t('toolbox.title')">
+          <button v-for="item in visibleItems" :key="item.key" type="button" role="tab"
+            class="toolbox-tab relative -mb-px inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 border-0 border-b-2 border-transparent bg-transparent px-0.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-ring aria-selected:border-primary aria-selected:text-foreground [&_svg]:size-4"
             :aria-selected="selectedItem?.key === item.key" @click="select(item.key)">
             <BrowserIcon v-if="item.key === 'browserconnection'" width="16" height="16" />
             <AppIcon v-else :name="item.icon" :size="16" />
             <span>{{ t(item.title) }}</span>
-            <span v-if="item.key === 'browserconnection' && browserStatus" class="toolbox-tab-status"
-              :class="`is-${browserStatus}`">
-              <i aria-hidden="true" />{{ t(`localBrowser.${browserStatus}`) }}
+            <span v-if="item.key === 'browserconnection' && browserStatus" class="inline-flex items-center gap-1 text-xs font-normal"
+              :class="browserStatus === 'connected' ? 'text-success' : browserStatus === 'offline' ? 'text-warning' : 'text-muted-foreground'">
+              <i class="size-1.5 rounded-full bg-current" aria-hidden="true" />{{ t(`localBrowser.${browserStatus}`) }}
             </span>
             <span v-else-if="item.key !== 'browserconnection' && counts[item.key] !== undefined"
-              class="toolbox-tab-count">{{ counts[item.key] }}</span>
+              class="min-w-5 rounded-full bg-muted px-1.5 text-center text-xs leading-5 font-medium tabular-nums text-muted-foreground">{{ counts[item.key] }}</span>
           </button>
         </div>
         <!-- 面板通过 Teleport 把搜索框放到标签栏右侧 -->
-        <div id="toolbox-toolbar" class="toolbox-toolbar" />
+        <div id="toolbox-toolbar" class="toolbox-toolbar flex shrink-0 items-center max-md:w-full max-md:py-2 max-md:empty:hidden" />
       </div>
 
-      <section v-if="selectedItem" class="toolbox-main" role="tabpanel">
+      <section v-if="selectedItem" class="toolbox-main min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-4 pb-8 max-[720px]:flex-none max-[720px]:overflow-visible" role="tabpanel">
         <!-- Ce que les agents savent faire (views/espace-ia) -->
         <ToolboxGuide :readiness="readiness" :sections="visibleKeys" />
         <div class="toolbox-panel">
@@ -46,7 +48,7 @@
       </section>
     </template>
 
-    <section v-else class="toolbox-main">
+    <section v-else class="toolbox-main min-h-0 flex-1 overflow-x-hidden overflow-y-auto pt-4 pb-8 max-[720px]:flex-none max-[720px]:overflow-visible">
       <ToolboxGuide :readiness="readiness" :sections="visibleKeys" />
       <EmptyState icon="tools" :title="t('toolbox.unavailable')" />
     </section>
@@ -55,6 +57,7 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
+import { Plus } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -128,254 +131,9 @@ watch(() => visibleItems.value.map((item) => item.key), (keys, previous = []) =>
 }, { immediate: true })
 </script>
 
-<style scoped lang="less">
-@import (reference) '@/components/css/resource-card.less';
-
-.toolbox-page {
-  .resource-list-content();
-  color: var(--td-text-color-primary);
-}
-
-.toolbox-header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 12px;
-  flex-shrink: 0;
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-family: var(--app-font-family);
-    font-size: var(--app-text-4xl);
-    font-weight: 600;
-    line-height: 32px;
-  }
-}
-
-.toolbox-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--app-space-4);
-}
-
-.toolbox-action[data-variant] {
-  flex-shrink: 0;
-  min-height: 32px;
-  padding: 0 12px;
-  gap: 6px;
-  border: 1px solid var(--td-component-stroke);
-  border-radius: var(--app-radius-sm);
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-primary);
-  font-size: var(--app-text-md);
-  transition: background var(--app-motion-base);
-
-  &:hover:not(:disabled) {
-    border-color: var(--td-component-stroke);
-    background: var(--td-bg-color-container-hover);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: 2px;
-  }
-
-  :deep(svg) {
-    color: var(--td-brand-color);
-  }
-}
-
-.toolbox-subtitle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-base);
-  line-height: 20px;
-}
-
-.toolbox-tabbar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  border-bottom: 1px solid var(--td-component-stroke);
-}
-
-.toolbox-tabs {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  gap: 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.toolbox-toolbar {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-
-  :deep([data-slot=input-group]) {
-    width: 240px;
-  }
-
-  :deep([data-slot=input]) {
-    border-radius: var(--app-radius-sm);
-  }
-}
-
-.toolbox-tab {
-  position: relative;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-base);
-  font-weight: 500;
-  cursor: pointer;
-  transition: color var(--app-motion-fast) ease;
-
-  &::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -1px;
-    height: 2px;
-    border-radius: var(--app-radius-pill);
-    background: transparent;
-    transition: background var(--app-motion-fast) ease;
-  }
-
-  &:hover {
-    color: var(--td-text-color-primary);
-  }
-
-  &[aria-selected='true'] {
-    color: var(--td-text-color-primary);
-
-    > svg, > svg {
-      color: var(--td-brand-color);
-    }
-
-    &::after {
-      background: var(--td-brand-color);
-    }
-
-    .toolbox-tab-count {
-      background: var(--td-brand-color-light);
-      color: var(--td-brand-color);
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--td-brand-color);
-    outline-offset: -2px;
-    border-radius: var(--app-radius-sm);
-  }
-}
-
-.toolbox-tab-count {
-  min-width: 20px;
-  height: 20px;
-  box-sizing: border-box;
-  padding: 0 6px;
-  border-radius: var(--app-radius-pill);
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xs);
-  font-weight: 500;
-  line-height: 20px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.toolbox-tab-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--td-text-color-placeholder);
-  font-size: var(--app-text-xs);
-  font-weight: 400;
-
-  i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-
-  &.is-connected {
-    color: var(--td-success-color);
-  }
-
-  &.is-offline {
-    color: var(--td-warning-color);
-  }
-}
-
-.toolbox-main {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding: var(--app-space-4) 0 var(--app-space-8);
-
-  // 390 px : la page entière défile (voir .resource-list-content()).
-  @media (max-width: 720px) {
-    flex: none;
-    min-height: auto;
-    overflow: visible;
-  }
-}
-
-.toolbox-panel {
-  // Panels are shared with the settings dialog; here the tab and page header
-  // already carry their title and description.
-  > :deep(* > .section-header) {
-    display: none;
-  }
-}
-
-// 390 px : le titre reste sur une ligne, le bouton d'ajout passe dessous si besoin.
-@media (max-width: 720px) {
-  .toolbox-title-row { flex-wrap: wrap; gap: var(--app-space-2); }
-  .toolbox-header h2 { white-space: nowrap; }
-}
-
-@media (max-width: 768px) {
-  .toolbox-tabbar {
-    flex-wrap: wrap;
-  }
-
-  .toolbox-tabs {
-    flex-basis: 100%;
-    gap: 20px;
-  }
-
-  .toolbox-toolbar {
-    width: 100%;
-    padding: 8px 0;
-
-    &:empty {
-      display: none;
-    }
-
-    :deep([data-slot=input-group]) {
-      width: 100%;
-    }
-  }
-}
+<style scoped>
+.toolbox-toolbar :deep([data-slot=input-group]) { width: 240px; }
+@media (max-width: 768px) { .toolbox-toolbar :deep([data-slot=input-group]) { width: 100%; } }
+/* Les panneaux viennent de la fenêtre Paramètres : ici l'onglet et l'en-tête portent déjà leur titre. */
+.toolbox-panel > :deep(* > .section-header) { display: none; }
 </style>
