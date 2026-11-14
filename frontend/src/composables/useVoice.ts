@@ -113,11 +113,56 @@ export type DictationError = 'unsupported' | 'denied' | 'tooLarge' | 'failed'
 export function useDictation(onText: (text: string) => void, onError: (code: DictationError, message?: string) => void) {
   const recording = ref(false)
   const transcribing = ref(false)
+  // Pour l'onde affichée pendant la dictée (comme l'app Claude) : niveaux récents 0..1 et durée.
+  const levels = ref<number[]>([])
+  const elapsed = ref(0)
   let recorder: MediaRecorder | null = null
   let stream: MediaStream | null = null
   let chunks: Blob[] = []
+  let audioCtx: AudioContext | null = null
+  let frame = 0
+  let startedAt = 0
+  let cancelled = false
+
+  const stopMeter = () => {
+    if (frame) cancelAnimationFrame(frame)
+    frame = 0
+    void audioCtx?.close().catch(() => {})
+    audioCtx = null
+  }
+
+  const startMeter = (source: MediaStream) => {
+    levels.value = []
+    elapsed.value = 0
+    startedAt = Date.now()
+    const Ctx = window.AudioContext || (window as any).webkitAudioContext
+    if (!Ctx) return
+    try {
+      audioCtx = new Ctx()
+      const analyser = audioCtx.createAnalyser()
+      analyser.fftSize = 256
+      audioCtx.createMediaStreamSource(source).connect(analyser)
+      const data = new Uint8Array(analyser.frequencyBinCount)
+      let last = 0
+      const tick = (now: number) => {
+        frame = requestAnimationFrame(tick)
+        if (now - last < 80) return
+        last = now
+        analyser.getByteTimeDomainData(data)
+        let sum = 0
+        for (const v of data) sum += ((v - 128) / 128) ** 2
+        const level = Math.min(1, Math.sqrt(sum / data.length) * 4)
+        levels.value = [...levels.value.slice(-47), level]
+        elapsed.value = Math.floor((Date.now() - startedAt) / 1000)
+      }
+      frame = requestAnimationFrame(tick)
+    } catch {
+      stopMeter()
+    }
+  }
 
   const release = () => {
+    stopMeter()
     stream?.getTracks().forEach((track) => track.stop())
     stream = null
     recorder = null
@@ -145,6 +190,11 @@ export function useDictation(onText: (text: string) => void, onError: (code: Dic
       const type = recorder?.mimeType || mime || 'audio/webm'
       release()
       recording.value = false
+      if (cancelled) {
+        cancelled = false
+        chunks = []
+        return
+      }
       const blob = new Blob(chunks, { type })
       chunks = []
       if (blob.size === 0) return
@@ -163,12 +213,22 @@ export function useDictation(onText: (text: string) => void, onError: (code: Dic
         transcribing.value = false
       }
     }
+    cancelled = false
     recorder.start()
     recording.value = true
+    startMeter(stream)
   }
 
   const stop = () => {
     if (recorder && recorder.state !== 'inactive') recorder.stop()
+  }
+
+  /** Abandonne l'enregistrement en cours sans le transcrire. */
+  const cancel = () => {
+    if (recorder && recorder.state !== 'inactive') {
+      cancelled = true
+      recorder.stop()
+    }
   }
 
   // Leaving the page while recording drops the recording.
@@ -180,5 +240,5 @@ export function useDictation(onText: (text: string) => void, onError: (code: Dic
     release()
   })
 
-  return { recording, transcribing, start, stop }
+  return { recording, transcribing, levels, elapsed, start, stop, cancel }
 }

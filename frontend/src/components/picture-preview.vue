@@ -15,7 +15,7 @@ const onOpenChange = (open: boolean) => {
 </script>
 <template>
     <Dialog :open="!!reviewImg" @update:open="onOpenChange">
-        <DialogContent class="gs-ui w-auto max-w-[95vw] border-0 bg-transparent p-0 shadow-none sm:max-w-[95vw]">
+        <DialogContent :mobile-sheet="false" class="gs-ui w-auto max-w-[95vw] border-0 bg-transparent p-0 shadow-none sm:max-w-[95vw]">
             <DialogTitle class="sr-only">{{ t('common.preview') }}</DialogTitle>
             <img v-if="reviewUrl" :src="reviewUrl" alt="" class="max-h-[90vh] max-w-[95vw] rounded-md object-contain" />
         </DialogContent>

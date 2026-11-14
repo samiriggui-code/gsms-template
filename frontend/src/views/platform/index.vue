@@ -369,15 +369,15 @@ onUnmounted(() => {
         flex-direction: column;
     }
 
+    /* Comme l'app Claude : en-tête sans trait, boutons ronds qui flottent sur le fond. */
     .platform-mobile-header {
         flex-shrink: 0;
         display: flex;
         align-items: center;
-        gap: 4px;
-        min-height: 48px;
-        padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
-        border-bottom: 1px solid var(--td-component-stroke);
-        background: var(--td-bg-color-container);
+        gap: 8px;
+        min-height: 56px;
+        padding: env(safe-area-inset-top, 0px) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+        background: var(--background);
         z-index: 1200;
     }
 
@@ -385,17 +385,23 @@ onUnmounted(() => {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 44px;
-        height: 44px;
+        width: 40px;
+        height: 40px;
         padding: 0;
-        border: none;
-        border-radius: var(--app-radius-md);
-        background: transparent;
-        color: var(--td-text-color-primary);
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        background: var(--card);
+        color: var(--foreground);
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06);
         cursor: pointer;
+        transition: background-color 150ms ease, transform 150ms ease;
 
         &:hover {
-            background: var(--td-bg-color-container-hover);
+            background: var(--accent);
+        }
+
+        &:active {
+            transform: scale(0.96);
         }
     }
 
@@ -403,17 +409,21 @@ onUnmounted(() => {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 6px 8px;
-        border: none;
-        border-radius: var(--app-radius-md);
-        background: transparent;
-        color: var(--td-text-color-primary);
-        font-size: var(--app-text-lg);
+        height: 40px;
+        padding: 0 14px 0 8px;
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        background: var(--card);
+        color: var(--foreground);
+        font-size: var(--app-text-md);
         font-weight: 600;
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.06);
         cursor: pointer;
 
         img {
             display: block;
+            width: 24px;
+            height: 24px;
         }
     }
 }
