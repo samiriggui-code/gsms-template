@@ -237,8 +237,17 @@ const closePreImg = () => {
 };
 </script>
 <style scoped lang="less">
+/* Pastilles des éléments cités (@) : styles partagés avec la saisie. */
 @import '../../../components/css/chat-resource-chips.less';
 
+.mentioned_items { .chat-mentioned-items(flex-end); }
+.mentioned_tag { .chat-mentioned-tag(); }
+</style>
+
+
+
+<style scoped>
+/* Comme l'app Claude : la question est une bulle sobre alignée à droite, la réponse occupe la largeur. */
 .user_msg_container {
     position: relative;
     display: flex;
@@ -248,58 +257,31 @@ const closePreImg = () => {
     width: 100%;
 }
 
-.mentioned_items {
-    .chat-mentioned-items(flex-end);
-}
-
-.mentioned_tag {
-    .chat-mentioned-tag();
-}
-
-.user_msg_container {
-    &.is-embedded {
-        .user_msg {
-            max-width: 100%;
-        }
-    }
-}
-
 .user_msg {
     width: max-content;
-    max-width: min(76%, 820px);
-    display: flex;
-    padding: 8px 12px;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
-    gap: 4px;
-    flex: 1 0 0;
-    border-radius: var(--app-radius-md);
-    background: var(--td-bg-color-secondarycontainer);
+    max-width: min(80%, 720px);
     margin-left: auto;
-    color: var(--td-text-color-primary);
+    padding: 10px 16px;
+    border-radius: calc(var(--radius) + 8px);
+    background: var(--muted);
+    color: var(--foreground);
     font-size: var(--app-text-xl);
     line-height: 1.6;
     text-align: left;
+    white-space: pre-wrap;
     word-break: break-word;
     overflow-wrap: anywhere;
     box-sizing: border-box;
-    white-space: pre-wrap;
 }
 
-.user_images {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: flex-end;
-    max-width: 100%;
-}
+.user_msg_container.is-embedded .user_msg { max-width: 100%; }
 
+.user_images,
 .user_attachments {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
     justify-content: flex-end;
+    gap: 8px;
     max-width: 100%;
 }
 
@@ -311,103 +293,51 @@ const closePreImg = () => {
     width: 240px;
     max-width: 100%;
     padding: 8px 12px 8px 8px;
-    border-radius: var(--app-radius-md);
-    background: var(--td-bg-color-secondarycontainer);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
+    background: var(--card);
     cursor: default;
+}
 
-    &.is-previewable {
-        cursor: pointer;
-        transition: background var(--app-motion-fast) ease;
+.user_attachment_card.is-previewable { cursor: pointer; transition: background-color 150ms ease; }
+.user_attachment_card.is-previewable:hover { background: var(--accent); }
 
-        &:hover {
-            background: var(--td-bg-color-secondarycontainer-hover);
-        }
-    }
+.attachment_card_info { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
-    .attachment_card_info {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-    }
+.attachment_card_name {
+    overflow: hidden;
+    color: var(--foreground);
+    font-size: var(--app-text-md);
+    font-weight: 500;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
-    .attachment_card_name {
-        font-size: var(--app-text-md);
-        font-weight: 500;
-        line-height: 1.35;
-        color: var(--td-text-color-primary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-    }
-
-    .attachment_card_meta {
-        margin-top: 2px;
-        font-size: var(--app-text-sm);
-        line-height: 1.3;
-        color: var(--td-text-color-placeholder);
-        white-space: nowrap;
-    }
+.attachment_card_meta {
+    margin-top: 2px;
+    color: var(--muted-foreground);
+    font-size: var(--app-text-sm);
+    line-height: 1.3;
+    white-space: nowrap;
 }
 
 .user_image_thumb {
     width: 120px;
     height: 120px;
     object-fit: cover;
-    border-radius: var(--app-radius-sm);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius) + 4px);
     cursor: pointer;
-    border: 1px solid var(--td-border-level-2-color);
-    transition: opacity var(--app-motion-base);
-
-    &:hover {
-        opacity: 0.85;
-    }
+    transition: opacity 150ms ease;
 }
 
-.channel_tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 6px;
-    border-radius: 3px;
-    font-size: var(--app-text-xs);
-    font-weight: 500;
-    line-height: 18px;
-    background: var(--td-bg-color-secondarycontainer);
-    color: var(--td-text-color-placeholder);
-    border: 1px solid var(--td-border-level-2-color);
+.user_image_thumb:hover { opacity: 0.85; }
 
-    &.channel-web {
-        color: var(--td-brand-color);
-        background: var(--td-brand-color-light);
-        border-color: var(--td-brand-color-2);
-    }
-
-    &.channel-api {
-        color: var(--td-success-color);
-        background: var(--td-success-color-1);
-        border-color: var(--td-success-color-2);
-    }
-
-    &.channel-im {
-        color: var(--td-warning-color);
-        background: var(--td-warning-color-1);
-        border-color: var(--td-warning-color-2);
-    }
-}
-
-html[theme-mode="dark"] {
-    .user_msg {
-        background: var(--td-bg-color-secondarycontainer);
-        color: var(--td-text-color-primary);
-    }
-}
-</style>
-
-<style scoped>
-.steer-failure { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--app-text-sm); color: var(--td-text-color-secondary); margin-bottom: 4px; }
-.steer-failure { margin-top: 6px; color: var(--td-error-color); }
-.steer-failure button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: var(--app-radius-sm); background: transparent; color: inherit; cursor: pointer; }
-.steer-failure button:hover { background: var(--td-bg-color-secondarycontainer); }
+.steer-failure { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: var(--app-text-sm); color: var(--muted-foreground); margin-bottom: 4px; }
+.steer-failure { margin-top: 6px; color: var(--destructive); }
+.steer-failure button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: calc(var(--radius) - 2px); background: transparent; color: inherit; cursor: pointer; }
+.steer-failure button:hover { background: var(--accent); }
 
 .user_msg_meta {
     display: flex;
@@ -416,7 +346,7 @@ html[theme-mode="dark"] {
     gap: 8px;
     min-height: 28px;
     padding-right: 4px;
-    color: var(--td-text-color-placeholder);
+    color: var(--muted-foreground);
     opacity: 0;
     pointer-events: none;
     transition: opacity 140ms ease;
@@ -432,7 +362,7 @@ html[theme-mode="dark"] {
     display: flex;
     align-items: center;
     gap: 2px;
-    color: color-mix(in srgb, var(--td-text-color-primary) 55%, transparent);
+    color: var(--muted-foreground);
 }
 
 .user_msg_container:hover .user_msg_meta,
@@ -450,7 +380,7 @@ html[theme-mode="dark"] {
     height: 28px;
     padding: 0;
     border: 0;
-    border-radius: var(--app-radius-sm);
+    border-radius: calc(var(--radius) - 2px);
     background: transparent;
     color: inherit;
     font-size: var(--app-text-xl);
@@ -466,12 +396,12 @@ html[theme-mode="dark"] {
 
 .user_msg_action:hover,
 .user_msg_action.is-active {
-    color: var(--td-text-color-secondary);
-    background: var(--td-bg-color-container-hover);
+    color: var(--foreground);
+    background: var(--accent);
 }
 
 .user_msg_action:focus-visible {
-    outline: 2px solid var(--td-text-color-secondary);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
 }
 
