@@ -13,7 +13,8 @@
     <meta name="description" content="GsKnora, édité par Global-IT-SS : moteur de connaissances et agents IA — français et anglais."/>
     <link rel="icon" type="image/svg+xml" href="./public/favicon.svg"/>
     <link rel="shortcut icon" type="image/png" href="./public/favicon.ico"/>
-    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./public/favicon.png"/>
+    <link rel="apple-touch-icon" sizes="180x180" type="image/png" href="./public/apple-touch-icon.png"/>
+    <meta name="theme-color" content="#faf9f5"/>
 </head>
 <body>
 <script>
@@ -22,7 +23,7 @@
   if(t==='system')t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
   document.documentElement.setAttribute('theme-mode',t);
   /* 与 theme.css 中 --td-bg-color-page 一致，避免样式加载后整页背景从 #fff 跳到 #eee 触发重绘闪动 */
-  var bg=t==='dark'?'#181818':'#eee';
+  var bg=t==='dark'?'#262624':'#faf9f5';
   document.documentElement.style.background=bg;
   document.documentElement.style.minHeight='100%';
   document.documentElement.style.colorScheme=t==='dark'?'dark':'light';
@@ -76,11 +77,39 @@
 (function(){
   var t=localStorage.getItem('WeKnora_theme')||'light';
   if(t==='system')t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
-  var bg=t==='dark'?'#181818':'#eee';
+  var bg=t==='dark'?'#262624':'#faf9f5';
   var el=document.getElementById('app');
   if(el){ el.style.background=bg; el.style.minHeight='100%'; }
 })();
 </script>
 <script type="module" src="/src/main.ts"></script>
+<script>
+/* Navigateur trop ancien ou styles bloqués (poste verrouillé, proxy) : message clair au lieu d'une page en texte brut. */
+(function(){
+  function show(){
+    if (document.getElementById('gs-unsupported')) return;
+    var fr = (navigator.language || 'fr').toLowerCase().indexOf('fr') === 0;
+    var box = document.createElement('div');
+    box.id = 'gs-unsupported';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#faf9f5;color:#3d3929;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
+    box.innerHTML = '<div style="max-width:440px;text-align:center"><p style="margin:0 0 8px;font-size:20px;font-weight:600">'
+      + (fr ? 'Affichage impossible sur ce poste' : 'GsKnora cannot be displayed here')
+      + '</p><p style="margin:0;color:#83827d">'
+      + (fr ? 'Votre navigateur est trop ancien ou votre réseau bloque les fichiers de mise en forme. Ouvrez GsKnora avec Chrome, Edge, Firefox ou Safari à jour, ou depuis un autre réseau.'
+            : 'Your browser is too old or your network blocks the style files. Open GsKnora with an up-to-date Chrome, Edge, Firefox or Safari, or from another network.')
+      + '</p></div>';
+    document.body.appendChild(box);
+  }
+  var modern = !!(window.CSS && CSS.supports && CSS.supports('color', 'color-mix(in oklab, red, blue)') && ('CSSLayerBlockRule' in window));
+  if (!modern) { document.addEventListener('DOMContentLoaded', show); return; }
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      var v = getComputedStyle(document.documentElement).getPropertyValue('--background');
+      if (!v || !v.trim()) show();
+    }, 2500);
+  });
+})();
+</script>
 </body>
 </html>

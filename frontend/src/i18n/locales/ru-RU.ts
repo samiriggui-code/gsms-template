@@ -313,6 +313,14 @@ export default {
       notFound: 'Автоматизация не найдена или удалена',
     },
   },
+  sidebarFooter: {
+    accountMenu: 'Account menu',
+    lightMode: 'Switch to light mode',
+    darkMode: 'Switch to dark mode',
+    switchToEnglish: 'Switch to English',
+    switchToFrench: 'Switch to French',
+    languageChanged: 'Language: {name}',
+  },
   notifications: {
     pending: "Требуют внимания",
     history: "История уведомлений",

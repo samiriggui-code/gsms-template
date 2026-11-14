@@ -3,81 +3,84 @@
     <PopoverTrigger as-child>
       <slot :count="badgeCount" :open="panelVisible" />
     </PopoverTrigger>
-    <PopoverContent side="right" align="end" class="z-[3000] w-auto p-0">
-      <div class="notification-panel" :aria-label="t('notifications.title')">
-        <div class="notification-panel__head">
-          <span>{{ t('notifications.title') }}</span>
-          <div class="notification-panel__actions">
-            <button v-if="unread > 0" type="button" :disabled="busy" @click="markAllRead">{{ t('notifications.markAllRead') }}</button>
-            <button v-if="readCount > 0" type="button" :disabled="busy" @click="confirmClearRead">{{ t('notifications.clearRead') }}</button>
-          </div>
+    <PopoverContent :side="isNarrow ? 'top' : 'right'" align="end" :side-offset="8" :collision-padding="8"
+      class="z-[3000] flex w-[min(24rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl p-0"
+      :style="{ maxHeight: 'min(34rem, calc(100dvh - 6rem))' }">
+      <div class="flex items-center justify-between gap-2 border-b px-4 py-3" :aria-label="t('notifications.title')">
+        <span class="text-sm font-semibold text-foreground">{{ t('notifications.title') }}</span>
+        <div class="flex items-center gap-1">
+          <Button v-if="unread > 0" variant="ghost" size="sm" class="h-7 px-2 text-xs" :disabled="busy" @click="markAllRead">{{ t('notifications.markAllRead') }}</Button>
+          <Button v-if="readCount > 0" variant="ghost" size="sm" class="h-7 px-2 text-xs" :disabled="busy" @click="confirmClearRead">{{ t('notifications.clearRead') }}</Button>
         </div>
-        <div class="notification-panel__scroll">
-          <section v-if="pendingCount" class="notification-panel__pending">
-            <h3>{{ t('notifications.pending') }}<span>{{ pendingCount }}</span></h3>
-            <button v-if="pendingInvitationCount > 0" type="button" class="notification-task" @click="openInvitations">
-              <span class="notification-item__body">
-                <span class="notification-item__heading">
-                  <AppIcon name="usergroup-add" :size="16" class="notification-task__icon" />
-                  <span class="notification-item__title">{{ t('tenantInvitation.inboxTooltip') }}</span>
-                </span>
-                <span class="notification-item__text">{{ t('notifications.pendingInvitations', { count: pendingInvitationCount }) }}</span>
-                <span class="notification-task__action">{{ t('notifications.handle') }}<AppIcon name="chevron-right" :size="12" /></span>
-              </span>
-            </button>
-            <button v-for="item in pending" :key="item.id" type="button" class="notification-task" @click="openPending(item)">
-              <span class="notification-item__body">
-                <span class="notification-item__heading">
-                  <AppIcon :name="item.kind === 'tool_approval' ? 'secured' : 'chat'" :size="16" class="notification-task__icon" />
-                  <span class="notification-item__title">{{ item.title }}</span>
-                </span>
-                <span class="notification-item__footer">
-                  <span>{{ pendingLabel(item.kind) }}</span>
-                  <span class="notification-task__action">{{ item.kind === 'tool_approval' ? t('notifications.review') : t('notifications.handle') }}<AppIcon name="chevron-right" :size="12" /></span>
-                </span>
-              </span>
-            </button>
-          </section>
-          <section class="notification-panel__history">
-            <h3>{{ t('notifications.history') }}<span v-if="unread">{{ t('notifications.unreadCount', { count: unread }) }}</span></h3>
-            <button v-if="hasNew" type="button" class="notification-panel__refresh" :disabled="loading || busy" @click="refresh(true)">
-              {{ t('notifications.newItems') }}
-            </button>
-            <template v-for="item in items" :key="item.id">
-            <button type="button" class="notification-item"
-              :class="{ 'is-unread': !item.read_at, 'has-listen': !!briefTarget(item) }" :disabled="busy" @click="open(item)">
-              <span class="notification-item__body">
-                <span class="notification-item__heading">
-                  <span class="notification-item__title">{{ item.title }}</span>
-                  <span v-if="!item.read_at" class="notification-item__unread">{{ t('notifications.unread') }}</span>
-                </span>
-                <span v-if="item.body" class="notification-item__text">{{ item.body }}</span>
-                <span class="notification-item__footer">
-                  <span class="notification-item__status">
-                    <AppIcon :name="historyIcon(item.kind)" :size="14" class="notification-item__icon"
-                      :class="{ 'is-success': item.kind === 'automation.succeeded', 'is-error': item.kind === 'automation.failed', 'is-warning': item.kind === 'automation.paused' }" />
-                    {{ kindLabel(item.kind) }}
+      </div>
+      <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+        <section v-if="pendingCount" class="mb-3">
+          <h3 class="flex items-center gap-1.5 px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">
+            {{ t('notifications.pending') }}
+            <span class="rounded-full bg-primary/10 px-1.5 text-[11px] leading-4 text-primary">{{ pendingCount }}</span>
+          </h3>
+          <button v-if="pendingInvitationCount > 0" type="button" class="gs-notif-row" @click="openInvitations">
+            <UserPlus class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="truncate text-sm font-medium text-foreground">{{ t('tenantInvitation.inboxTooltip') }}</span>
+              <span class="text-xs text-muted-foreground">{{ t('notifications.pendingInvitations', { count: pendingInvitationCount }) }}</span>
+            </span>
+            <span class="inline-flex shrink-0 items-center gap-0.5 self-center text-xs font-medium text-primary">{{ t('notifications.handle') }}<ChevronRight class="size-3" aria-hidden="true" /></span>
+          </button>
+          <button v-for="item in pending" :key="item.id" type="button" class="gs-notif-row" @click="openPending(item)">
+            <ShieldCheck v-if="item.kind === 'tool_approval'" class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <MessageSquare v-else class="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span class="truncate text-sm font-medium text-foreground">{{ item.title }}</span>
+              <span class="text-xs text-muted-foreground">{{ pendingLabel(item.kind) }}</span>
+            </span>
+            <span class="inline-flex shrink-0 items-center gap-0.5 self-center text-xs font-medium text-primary">
+              {{ item.kind === 'tool_approval' ? t('notifications.review') : t('notifications.handle') }}<ChevronRight class="size-3" aria-hidden="true" />
+            </span>
+          </button>
+        </section>
+        <section>
+          <h3 class="flex items-center gap-1.5 px-2 pt-1 pb-2 text-xs font-medium text-muted-foreground">
+            {{ t('notifications.history') }}
+            <span v-if="unread" class="text-primary">· {{ t('notifications.unreadCount', { count: unread }) }}</span>
+          </h3>
+          <Button v-if="hasNew" variant="outline" size="sm" class="mb-2 w-full" :disabled="loading || busy" @click="refresh(true)">
+            {{ t('notifications.newItems') }}
+          </Button>
+          <template v-for="item in items" :key="item.id">
+            <button type="button" class="gs-notif-row" :disabled="busy" @click="open(item)">
+              <span class="mt-1.5 size-2 shrink-0 rounded-full" :class="item.read_at ? 'bg-transparent' : 'bg-primary'"
+                :aria-label="item.read_at ? undefined : t('notifications.unread')" />
+              <span class="flex min-w-0 flex-1 flex-col gap-1">
+                <span class="text-sm text-foreground" :class="item.read_at ? '' : 'font-medium'">{{ item.title }}</span>
+                <span v-if="item.body" class="line-clamp-2 text-xs text-muted-foreground">{{ item.body }}</span>
+                <span class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span class="inline-flex min-w-0 items-center gap-1 truncate"
+                    :class="{ 'text-destructive': item.kind === 'automation.failed' }">
+                    <AppIcon :name="historyIcon(item.kind)" :size="12" />{{ kindLabel(item.kind) }}
                   </span>
-                  <time class="notification-item__time" :datetime="item.created_at">{{ formatTime(item.created_at) }}</time>
+                  <time class="shrink-0 tabular-nums" :datetime="item.created_at">{{ formatTime(item.created_at) }}</time>
                 </span>
               </span>
             </button>
-            <button v-if="briefTarget(item)" type="button" class="notification-listen notification-listen--item"
+            <Button v-if="briefTarget(item)" variant="ghost" size="sm" class="mb-1 ml-6 h-7 gap-1.5 px-2 text-xs text-primary"
               :disabled="busy" @click="listen(item)">
-              <AppIcon name="sound" :size="14" aria-hidden="true" />{{ listenLabel }}
-            </button>
-            </template>
-            <p v-if="!items.length && !loading && !loadError" class="notification-panel__empty">{{ t('notifications.empty') }}</p>
-            <div v-if="loadError" class="notification-panel__error" role="status">
-              {{ t('notifications.loadError') }}
-              <button type="button" :disabled="loading || busy" @click="retry">{{ t('common.retry') }}</button>
-            </div>
-            <div v-if="loading" class="notification-panel__loading"><Spinner /></div>
-            <button v-else-if="nextCursor && !loadError" type="button" class="notification-panel__more" :disabled="busy" @click="loadMore">
-              {{ t('common.loadMore') }}
-            </button>
-          </section>
-        </div>
+              <Volume2 class="size-3.5" aria-hidden="true" />{{ listenLabel }}
+            </Button>
+          </template>
+          <div v-if="!items.length && !loading && !loadError" class="flex flex-col items-center gap-2 px-4 py-8 text-center">
+            <span class="flex size-10 items-center justify-center rounded-full bg-muted"><BellOff class="size-5 text-muted-foreground" aria-hidden="true" /></span>
+            <p class="text-sm text-muted-foreground">{{ t('notifications.empty') }}</p>
+          </div>
+          <div v-if="loadError" class="flex flex-col items-center gap-2 px-4 py-6 text-center text-sm text-muted-foreground" role="status">
+            {{ t('notifications.loadError') }}
+            <Button variant="outline" size="sm" :disabled="loading || busy" @click="retry">{{ t('common.retry') }}</Button>
+          </div>
+          <div v-if="loading" class="flex justify-center p-3"><Spinner /></div>
+          <Button v-else-if="nextCursor && !loadError" variant="ghost" size="sm" class="mt-1 w-full" :disabled="busy" @click="loadMore">
+            {{ t('common.loadMore') }}
+          </Button>
+        </section>
       </div>
     </PopoverContent>
   </Popover>
@@ -121,6 +124,9 @@
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
 import { Spinner } from '@/components/ui/spinner'
+import { Button } from '@/components/ui/button'
+import { BellOff, ChevronRight, MessageSquare, ShieldCheck, UserPlus, Volume2 } from '@lucide/vue'
+import { useMediaQuery } from '@vueuse/core'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -136,6 +142,8 @@ import { useAssistantStore } from '@/stores/assistant'
 import { clearReadNotifications, listNotifications, markNotificationsRead, type AppNotification, type NotificationPage, type PendingNotification } from '@/api/automation'
 
 const POLL_MS = 60_000
+// Sur téléphone, le panneau s'ouvre au-dessus de la cloche (pas de place à droite).
+const isNarrow = useMediaQuery('(max-width: 768px)')
 const authStore = useAuthStore()
 const router = useRouter()
 const { t, te, locale } = useI18n()
@@ -521,105 +529,6 @@ async function clearRead() {
   .notification-banner-leave-active,
   .notification-banner-move { transition: none; }
 }
-.notification-panel {
-  width: min(380px, calc(100vw - 32px));
-  display: flex;
-  flex-direction: column;
-  max-height: min(560px, calc(100vh / var(--app-zoom, 1) - 48px));
-  color: var(--td-text-color-primary);
-  font-family: var(--app-font-family);
-  font-size: var(--app-text-md);
-  font-weight: 400;
-  line-height: 1.5;
-}
-.notification-panel__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--td-component-stroke);
-  font-size: var(--app-text-base);
-  font-weight: 600;
-  flex-shrink: 0;
-}
-.notification-panel__actions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.notification-panel__actions button,
-.notification-panel__error button,
-.notification-panel__more,
-.notification-panel__refresh {
-  border: 0;
-  border-radius: var(--app-radius-sm);
-  background: transparent;
-  color: var(--td-text-color-secondary);
-  font: inherit;
-  font-size: var(--app-text-sm);
-  font-weight: 400;
-  cursor: pointer;
-  padding: 4px;
-  &:hover:not(:disabled) { color: var(--td-text-color-primary); background: var(--td-bg-color-container-hover); }
-  &:disabled { cursor: default; opacity: 0.5; }
-}
-.notification-panel__scroll { min-height: 0; overflow-y: auto; padding: 12px 8px; overscroll-behavior: contain; }
-.notification-panel h3 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 12px 8px;
-  font-size: var(--app-text-xs);
-  font-weight: 500;
-  color: var(--td-text-color-secondary);
-  > span { font-weight: 400; }
-}
-.notification-panel__pending { margin-bottom: 20px; }
-.notification-task,
-.notification-item {
-  display: flex;
-  align-items: flex-start;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 12px;
-  border: 0;
-  border-radius: var(--app-radius-md);
-  color: var(--td-text-color-primary);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-.notification-task {
-  margin-bottom: 6px;
-  background: color-mix(in srgb, var(--td-warning-color) 4%, var(--td-bg-color-container));
-  &:hover { background: color-mix(in srgb, var(--td-warning-color) 7%, var(--td-bg-color-container)); }
-}
-.notification-task__icon { flex-shrink: 0; color: var(--td-warning-color); }
-.notification-task__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-  font-size: var(--app-text-sm);
-  font-weight: 500;
-  color: var(--td-text-color-primary);
-}
-.notification-item {
-  background: transparent;
-  &:hover:not(:disabled) { background: color-mix(in srgb, var(--td-bg-color-container-hover) 55%, var(--td-bg-color-container)); }
-  .notification-item__title { font-weight: 400; }
-  &.is-unread {
-    background: color-mix(in srgb, var(--td-bg-color-container-hover) 65%, var(--td-bg-color-container));
-    .notification-item__title { font-weight: 600; }
-    &:hover:not(:disabled) { background: var(--td-bg-color-container-hover); }
-  }
-  &:disabled { cursor: default; }
-  & + & { margin-top: 4px; }
-  &.has-listen { padding-bottom: 6px; }
-}
-// « Lire par l'assistant » sous une notification de brief prêt (bouton à part : jamais un bouton dans un bouton).
 .notification-listen {
   display: inline-flex;
   align-items: center;
@@ -639,67 +548,20 @@ async function clearRead() {
 }
 .notification-listen--item { margin: 0 0 8px 12px; }
 .notification-listen--banner { margin: -4px 16px 12px; }
-.notification-item__icon {
-  flex-shrink: 0;
-  color: var(--td-text-color-secondary);
-  &.is-success { color: var(--td-success-color); }
-  &.is-error { color: var(--td-error-color); }
-  &.is-warning { color: var(--td-warning-color); }
-}
-.notification-item__body { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
-.notification-item__heading { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.notification-item__title {
-  min-width: 0;
-  overflow: hidden;
-  font-size: var(--app-text-md);
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.notification-item__unread {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  margin-left: auto;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xs);
-  font-weight: 400;
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--td-brand-color);
-  }
-}
-.notification-item__text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-md);
-  font-weight: 400;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.notification-item__footer {
+.gs-notif-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  color: var(--td-text-color-secondary);
-  font-size: var(--app-text-xs);
+  width: 100%;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 150ms ease;
 }
-.notification-item__status { display: inline-flex; align-items: center; gap: 4px; }
-.notification-item__time { font-variant-numeric: tabular-nums; }
-.notification-panel__empty,
-.notification-panel__error { margin: 0; padding: 16px 8px; color: var(--td-text-color-secondary); font-size: var(--app-text-xs); text-align: center; }
-.notification-panel__loading { display: flex; justify-content: center; padding: 12px; }
-.notification-panel__more,
-.notification-panel__refresh { width: 100%; padding: 8px; margin-top: 6px; }
-.notification-panel button:focus-visible { outline: 2px solid var(--td-brand-color-focus); outline-offset: 1px; }
+.gs-notif-row:hover { background: var(--accent); }
+.gs-notif-row:focus-visible { outline: 2px solid color-mix(in oklab, var(--ring) 50%, transparent); outline-offset: 1px; }
+.gs-notif-row:disabled { cursor: default; opacity: .6; }
 </style>

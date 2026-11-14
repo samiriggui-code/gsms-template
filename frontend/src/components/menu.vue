@@ -121,9 +121,9 @@
                         :class="['menu_item', item.childrenPath && item.childrenPath == currentpath ? 'menu_item_c_active' : isMenuItemActive(item.path) ? 'menu_item_active' : '']">
                         <div class="menu_item-box">
                             <div class="menu_icon" :class="`menu_icon--${item.icon}`">
-                                <img class="icon"
-                                    :src="getImgSrc(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'pilotage' ? pilotageIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"
-                                    alt="">
+                                <!-- Icône en masque CSS : elle prend la couleur du texte, donc celle du thème. -->
+                                <span class="icon icon--mask" aria-hidden="true"
+                                    :style="menuIconStyle(item.icon == 'zhishiku' ? knowledgeIcon : item.icon == 'agent' ? agentIcon : item.icon == 'artifact' ? artifactIcon : item.icon == 'automation' ? automationIcon : item.icon == 'pilotage' ? pilotageIcon : item.icon == 'toolbox' ? toolboxIcon : item.icon == 'organization' ? organizationIcon : item.icon == 'logout' ? logoutIcon : item.icon == 'setting' ? settingIcon : prefixIcon)"></span>
                             </div>
                             <template v-if="!uiStore.sidebarCollapsed">
                                 <span class="menu_title" :title="item.title">{{ item.title }}</span>
@@ -1371,6 +1371,9 @@ const gotopage = async (path: string) => {
     getIcon(path)
 }
 
+// Icône du menu en masque CSS : l'URL est mise entre guillemets (Vite peut l'inliner en data:).
+const menuIconStyle = (file: string) => ({ '--gs-menu-icon': `url(${JSON.stringify(getImgSrc(file))})` })
+
 const getImgSrc = (url: string) => {
     return new URL(`/src/assets/img/${url}`, import.meta.url).href;
 }
@@ -1652,7 +1655,7 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
 
         .menu_icon,
         .menu_title {
-            color: var(--td-brand-color) !important;
+            color: var(--primary, var(--td-brand-color)) !important;
         }
     }
 
@@ -1706,6 +1709,14 @@ const resizeSidebar = (delta: number, keyboard: boolean) => {
             width: 18px;
             height: 18px;
             overflow: hidden;
+        }
+
+        .icon--mask {
+            display: block;
+            flex-shrink: 0;
+            background-color: currentColor;
+            -webkit-mask: var(--gs-menu-icon) center / contain no-repeat;
+            mask: var(--gs-menu-icon) center / contain no-repeat;
         }
 
         // 图形几乎占满画布的图标缩小显示，否则会比其他图标大一圈
@@ -2199,28 +2210,6 @@ html[theme-mode="dark"] .aside_box .header-icon-img {
 
 html[theme-mode="dark"] .aside_box .header-icon-btn:hover .header-icon-img {
     opacity: 0.9;
-}
-
-// Dark mode: make SVG icons match text color (loaded via <img>, currentColor won't work)
-html[theme-mode="dark"] .aside_box .menu_icon img.icon {
-    filter: invert(1);
-    opacity: 0.55;
-}
-
-// Hover state: brighter icon like text
-html[theme-mode="dark"] .aside_box .menu_item:hover .menu_icon img.icon {
-    opacity: 0.9;
-}
-
-// menu_item_c_active: text is primary, so icon should match
-html[theme-mode="dark"] .aside_box .menu_item_c_active .menu_icon img.icon {
-    opacity: 0.9;
-}
-
-// Active (green) icons should not be inverted
-html[theme-mode="dark"] .aside_box .menu_item_active .menu_icon img.icon {
-    filter: none;
-    opacity: 1;
 }
 
 // 下拉菜单样式已统一至 @/assets/dropdown-menu.less

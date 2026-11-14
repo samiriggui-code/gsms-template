@@ -313,6 +313,14 @@ export default {
       notFound: '자동화가 없거나 삭제되었습니다',
     },
   },
+  sidebarFooter: {
+    accountMenu: 'Account menu',
+    lightMode: 'Switch to light mode',
+    darkMode: 'Switch to dark mode',
+    switchToEnglish: 'Switch to English',
+    switchToFrench: 'Switch to French',
+    languageChanged: 'Language: {name}',
+  },
   notifications: {
     pending: "처리 필요",
     history: "알림 기록",
