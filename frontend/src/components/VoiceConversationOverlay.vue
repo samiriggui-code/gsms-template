@@ -46,16 +46,18 @@
           </div>
         </template>
         <template v-else>
+          <!-- ElevenLabs UI orb (components/elevenlabs): reacts to the microphone while
+               listening and to the voice while speaking, in the theme colours. -->
           <button type="button" class="voice-orb" :class="`is-${machine.state}`" :aria-label="orbLabel"
             data-testid="voice-conversation-orb" @click="tapOrb">
-            <span class="voice-orb__ring voice-orb__ring--outer" aria-hidden="true"></span>
-            <span class="voice-orb__ring" aria-hidden="true"></span>
-            <span class="voice-orb__core" aria-hidden="true">
-              <span v-for="(weight, index) in bars" :key="index" class="voice-orb__bar"
-                :style="{ '--bar': index, '--bar-weight': weight }"></span>
-            </span>
+            <span class="voice-orb__halo" aria-hidden="true"></span>
+            <Orb class="voice-orb__canvas" :colors="orbColors" :agent-state="orbState" volume-mode="manual"
+              :manual-input="machine.state === 'listening' ? level : 0"
+              :manual-output="machine.state === 'speaking' ? level : 0" />
           </button>
-          <p class="voice-overlay__status" aria-live="polite">{{ statusLabel }}</p>
+          <ShimmeringText v-if="orbState === 'thinking'" :text="statusLabel" class="voice-overlay__status"
+            aria-live="polite" />
+          <p v-else class="voice-overlay__status" aria-live="polite">{{ statusLabel }}</p>
           <p class="voice-overlay__hint">{{ hintLabel }}</p>
           <p v-if="caption" class="voice-overlay__caption">{{ caption }}</p>
         </template>
@@ -83,6 +85,8 @@
 
 <script setup lang="ts">
 import AppIcon from '@/components/gs/AppIcon.vue'
+import { Orb, type AgentState } from '@/components/elevenlabs/orb'
+import { ShimmeringText } from '@/components/elevenlabs/shimmering-text'
 import { Button } from '@/components/ui/button'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -97,8 +101,39 @@ const {
 // Only the chat whose button was pressed shows the voice screen.
 const active = computed(() => voiceActive.value && voiceScope.value === props.scope)
 
-// Height weight of each bar of the orb: tallest in the middle.
-const bars = [0.55, 0.8, 1, 0.8, 0.55]
+// Orb state, from the voice controller state.
+const orbState = computed<AgentState>(() => {
+  switch (machine.value.state) {
+    case 'listening': return 'listening'
+    case 'transcribing':
+    case 'thinking': return 'thinking'
+    case 'speaking': return 'talking'
+    default: return null
+  }
+})
+
+// The orb is drawn with WebGL and needs plain colours: read the theme's main colour
+// (any CSS colour, oklch included) through a canvas and derive a lighter shade.
+function cssColorToHex(color: string, fallback: string): string {
+  try {
+    const ctx = document.createElement('canvas').getContext('2d')
+    if (!ctx || !color) return fallback
+    ctx.fillStyle = fallback
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, 1, 1)
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data
+    return `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`
+  } catch {
+    return fallback
+  }
+}
+const orbColors = ref<[string, string]>(['#c96442', '#ecc9bd'])
+function readOrbColors() {
+  const root = getComputedStyle(document.documentElement)
+  const primary = root.getPropertyValue('--td-brand-color').trim() || root.getPropertyValue('--primary').trim()
+  const base = cssColorToHex(primary, '#c96442')
+  orbColors.value = [base, cssColorToHex(`color-mix(in srgb, ${base} 60%, white)`, "#e39b81")]
+}
 const closeRef = ref<HTMLButtonElement | null>(null)
 const paused = computed(() => machine.value.state === 'paused')
 
@@ -166,6 +201,7 @@ watch(
   () => active.value && !paused.value,
   async (shown) => {
     if (!shown) return
+    readOrbColors()
     await nextTick()
     closeRef.value?.focus({ preventScroll: true })
   },
@@ -277,61 +313,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   }
 }
 
-.voice-orb__core,
-.voice-orb__ring {
+.voice-orb__canvas,
+.voice-orb__halo {
   position: absolute;
   inset: 0;
   border-radius: 50%;
 }
 
-.voice-orb__core {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6%;
-  background:
-    radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--voice-accent) 70%, var(--td-bg-color-container)), transparent 55%),
-    radial-gradient(circle at 50% 50%, var(--td-brand-color), color-mix(in srgb, var(--td-brand-color) 55%, var(--td-text-color-primary)));
-  box-shadow: 0 0 calc(24px + 40px * var(--voice-level)) color-mix(in srgb, var(--voice-accent) 45%, transparent);
-  transform: scale(calc(0.86 + 0.14 * var(--voice-level)));
+/* Soft glow behind the orb, stronger with the voice level. */
+.voice-orb__halo {
+  background: radial-gradient(circle, color-mix(in srgb, var(--td-brand-color) 22%, transparent), transparent 70%);
+  transform: scale(calc(1.05 + 0.3 * var(--voice-level)));
   transition: transform var(--app-motion-instant) linear;
 }
 
-.voice-orb__ring {
-  border: 2px solid color-mix(in srgb, var(--voice-accent) 55%, transparent);
-  transform: scale(calc(0.92 + 0.22 * var(--voice-level)));
-  opacity: calc(0.25 + 0.6 * var(--voice-level));
-  transition: transform var(--app-motion-instant) linear, opacity var(--app-motion-instant) linear;
-}
-
-.voice-orb__ring--outer {
-  transform: scale(calc(1 + 0.34 * var(--voice-level)));
-  opacity: calc(0.1 + 0.4 * var(--voice-level));
-}
-
-.voice-orb__bar {
-  width: 7%;
-  border-radius: var(--app-radius-pill);
-  background: var(--td-text-color-anti);
-  height: calc(10% + 48% * var(--voice-level) * var(--bar-weight));
-  transition: height var(--app-motion-instant) linear;
-}
-
-.voice-orb.is-thinking .voice-orb__ring,
-.voice-orb.is-transcribing .voice-orb__ring {
-  border-style: dashed;
-  opacity: 0.7;
-  animation: voice-spin 2.4s linear infinite;
-}
-
-.voice-orb.is-thinking .voice-orb__bar,
-.voice-orb.is-transcribing .voice-orb__bar {
-  animation: voice-breathe 1.2s ease-in-out infinite;
-  animation-delay: calc(var(--bar) * 120ms);
-}
-
-.voice-orb.is-idle .voice-orb__core {
-  filter: saturate(0.5);
+.voice-orb.is-idle .voice-orb__canvas {
   opacity: 0.85;
 }
 
@@ -503,20 +499,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   to { opacity: 1; transform: none; }
 }
 
-@keyframes voice-spin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes voice-breathe {
-  0%, 100% { height: 14%; }
-  50% { height: 40%; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .voice-overlay { animation: none; }
-  .voice-orb.is-thinking .voice-orb__ring,
-  .voice-orb.is-transcribing .voice-orb__ring,
-  .voice-orb.is-thinking .voice-orb__bar,
-  .voice-orb.is-transcribing .voice-orb__bar { animation: none; }
 }
 </style>
