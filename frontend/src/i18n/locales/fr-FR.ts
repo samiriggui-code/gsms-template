@@ -131,6 +131,11 @@ export default {
     add: 'Nouvelle automatisation',
     addHint: 'Ou demandez à l\'assistant GsKnora d\'en créer une',
     paused: 'En pause',
+    tabs: {
+      label: 'Filtrer les automatisations',
+      all: 'Toutes',
+      active: 'Actives'
+    },
     scheduleEnded: 'Terminée',
     scheduleEndedHint: 'Cette planification ponctuelle est terminée. Lancez-la maintenant ou modifiez l\'heure d\'exécution avant de la reprendre.',
     nextRunAt: 'Prochaine : {time}',
@@ -476,6 +481,11 @@ export default {
     running: 'En cours',
     locateWindow: 'Afficher le navigateur',
     reconnectShort: 'En attente de reconnexion'
+  },
+  resourceToolbar: {
+    viewMode: 'Affichage',
+    viewList: 'Liste',
+    viewGrid: 'Grille'
   },
   artifactLibrary: {
     title: 'Productions',
@@ -3017,6 +3027,7 @@ export default {
     title: 'Pilotage',
     description: "Suivez ici ce que l'IA de votre espace consomme (jetons, coûts, temps de réponse), la qualité de ses réponses mesurée sur vos questions de test, et les avis 👍/👎 laissés par les utilisateurs.",
     search: 'Rechercher…',
+    searchEvalSets: 'Rechercher un jeu de test…',
     noMatch: 'Aucun résultat',
     clear: 'Effacer',
     pageOf: 'Page {page} sur {pages}',
@@ -6828,7 +6839,9 @@ export default {
     empty: 'Vous n\'avez encore rejoint aucun espace partagé',
     emptyDesc: 'Créez un espace partagé ou rejoignez-en un existant avec un code d\'invitation',
     createdByMe: 'Créés par moi',
-    joinedByMe: 'Rejoint le',
+    joinedByMe: 'Rejoints',
+    filterLabel: 'Filtrer les espaces partagés',
+    allSpaces: 'Tous',
     emptyCreated: 'Vous n\'avez encore créé aucun espace partagé',
     emptyCreatedDesc: 'Cliquez sur « Créer un espace partagé » pour en créer un',
     emptyJoined: 'Vous n\'avez encore rejoint aucun espace partagé',

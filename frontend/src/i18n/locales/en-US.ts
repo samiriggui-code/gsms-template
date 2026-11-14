@@ -131,6 +131,11 @@ export default {
     add: 'New automation',
     addHint: 'Or ask the GsKnora assistant to set one up',
     paused: 'Paused',
+    tabs: {
+      label: 'Filter automations',
+      all: 'All',
+      active: 'Active'
+    },
     scheduleEnded: 'Ended',
     scheduleEndedHint: 'This one-time schedule has ended. Run it now, or edit the run time before resuming.',
     nextRunAt: 'Next {time}',
@@ -483,6 +488,11 @@ export default {
     "locateWindow": "Show browser",
     "reconnectShort": "Waiting to reconnect",
 },
+  resourceToolbar: {
+    viewMode: 'View',
+    viewList: 'List',
+    viewGrid: 'Grid'
+  },
   artifactLibrary: {
     title: 'Artifacts',
     subtitle: 'Files your agents generated across all of your conversations',
@@ -3026,6 +3036,7 @@ export default {
     title: 'Monitoring',
     description: 'Follow what the AI of your workspace consumes (tokens, costs, response times), the quality of its answers measured on your test questions, and the 👍/👎 ratings left by users.',
     search: 'Search…',
+    searchEvalSets: 'Search test sets…',
     noMatch: 'No results',
     clear: 'Clear',
     pageOf: 'Page {page} of {pages}',
@@ -6842,6 +6853,8 @@ export default {
       emptyDesc: 'Create a shared space or join an existing one with an invite code',
       createdByMe: 'Created by me',
       joinedByMe: 'Joined',
+      filterLabel: 'Filter shared spaces',
+      allSpaces: 'All',
       emptyCreated: 'You have not created any shared space yet',
       emptyCreatedDesc: 'Click "Create Shared Space" to create a new one',
       emptyJoined: 'You have not joined any shared space yet',

@@ -43,6 +43,7 @@ function setup(t: TestContext, file: string, api: Record<string, unknown>, props
     '@/stores/ui': { useUIStore: () => ({ openSettings() {} }) },
     '@/utils/automationSchedule': schedule,
     '@/composables/useModalShell': { useModalShell: () => ({ markClean() {}, requestClose() {} }) },
+    '@/composables/useResourceViewMode': { useResourceViewMode: (_page: string, fallback = 'grid') => vue.ref(fallback) },
   }, props)
   const { descriptor } = parse(readFileSync(url, 'utf8'))
   const script = compileScript(descriptor, { id: 'automation-interactions' })
@@ -459,3 +460,28 @@ for (const file of ['./AutomationList.vue', './AutomationDetail.vue']) {
     assert.equal(resumeCalls, 1)
   })
 }
+
+test('list view rows keep the card actions, open the detail and follow the status tabs', async t => {
+  const paused = { ...automation, id: 'automation-2', name: 'Paused one', enabled: false }
+  const { vm, render } = setup(t, './AutomationList.vue', {
+    listAutomations: async () => ({ data: [{ ...automation }, paused] }),
+  }, {})
+  await flush()
+  vm.viewMode = 'list'
+  const rows = () => nodes(render()).filter(node => String(node.props?.class ?? '').includes('automation-row '))
+  assert.equal(rows().length, 2)
+  assert.equal(nodes(render()).filter(node => typeName(node) === 'GsConfirm').length, 4, 'run and delete on each row')
+  assert.equal(nodes(render()).filter(node => typeName(node) === 'Switch').length, 2)
+  rows()[1].props.onClick()
+  assert.equal(vm.detailVisible, true)
+  assert.equal(vm.detail.id, 'automation-2')
+  assert.deepEqual(Array.from(vm.statusTabs, (tab: any) => tab.count), [2, 1, 1])
+  vm.statusTabModel = 'paused'
+  assert.deepEqual(Array.from(vm.filtered, (a: any) => a.id), ['automation-2'])
+  vm.statusTabModel = 'active'
+  vm.query = 'nothing matches'
+  assert.equal(vm.filtered.length, 0)
+  vm.clearFilters()
+  assert.equal(vm.statusTab, 'all')
+  assert.equal(vm.filtered.length, 2)
+})

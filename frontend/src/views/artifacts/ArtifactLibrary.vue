@@ -10,29 +10,9 @@
       <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">{{ $t('artifactLibrary.subtitle') }}</p>
     </header>
 
-    <div class="toolbar flex shrink-0 flex-wrap items-center justify-between gap-3 border-b pb-3">
-      <Tabs :model-value="category" class="max-w-full" @update:model-value="(value) => setCategory(value as ArtifactCategory)">
-        <TabsList class="h-auto max-w-full justify-start gap-0.5 overflow-x-auto p-[3px] [scrollbar-width:none]" :aria-label="$t('artifactLibrary.typeFilter')">
-          <TabsTrigger v-for="c in ARTIFACT_CATEGORIES" :key="c" :value="c"
-            class="h-[26px] flex-none px-3 text-muted-foreground hover:text-foreground data-[state=active]:text-foreground data-[state=active]:shadow-xs">
-            {{ $t(`artifactLibrary.categories.${c}`) }}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-      <div class="flex max-w-full items-center gap-2 max-[720px]:w-full">
-        <ToggleGroup type="single" variant="outline" size="sm" :model-value="viewMode"
-          :aria-label="$t('artifactLibrary.viewMode')" class="shrink-0"
-          @update:model-value="(value) => value && setViewMode(value as ViewMode)">
-          <ToggleGroupItem value="list" :aria-label="$t('artifactLibrary.viewList')" :title="$t('artifactLibrary.viewList')">
-            <List />
-          </ToggleGroupItem>
-          <ToggleGroupItem value="grid" :aria-label="$t('artifactLibrary.viewGrid')" :title="$t('artifactLibrary.viewGrid')">
-            <LayoutGrid />
-          </ToggleGroupItem>
-        </ToggleGroup>
-        <GsSearchInput v-model="keyword" class="search-input w-64 max-w-full max-[720px]:w-full max-[720px]:flex-1" :placeholder="$t('artifactLibrary.searchPlaceholder')" />
-      </div>
-    </div>
+    <GsResourceToolbar v-model:tab="categoryTab" v-model:view="viewMode" v-model:search="keyword"
+      :tabs="categoryTabs" :tabs-label="$t('artifactLibrary.typeFilter')"
+      :search-placeholder="$t('artifactLibrary.searchPlaceholder')" />
 
     <div ref="scrollRoot" class="library-main flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto pt-3 pb-6 max-[720px]:flex-none max-[720px]:overflow-visible">
       <!-- « À relire », environnement d'exécution, exemples (views/espace-ia) -->
@@ -202,14 +182,13 @@
 
 <script setup lang="ts">
 import { Card } from '@/components/ui/card'
-import { Download, LayoutGrid, List, MessageSquare, Trash2, X } from '@lucide/vue'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { Download, MessageSquare, Trash2, X } from '@lucide/vue'
+import GsResourceToolbar from '@/components/gs/GsResourceToolbar.vue'
+import { useResourceViewMode } from '@/composables/useResourceViewMode'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import GsSearchInput from '@/components/gs/GsSearchInput.vue'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Item } from '@/components/ui/item'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from 'vue-sonner'
@@ -243,26 +222,14 @@ const router = useRouter()
 const confirmDelete = useConfirmDelete()
 
 // Affichage en liste ou en grille, mémorisé dans ce navigateur.
-type ViewMode = 'list' | 'grid'
-const VIEW_MODE_KEY = 'gsknora.productions.view'
-function readViewMode(): ViewMode {
-  try {
-    return localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'list'
-  } catch {
-    return 'list'
-  }
-}
-const viewMode = ref<ViewMode>(readViewMode())
-function setViewMode(next: ViewMode) {
-  viewMode.value = next
-  try {
-    localStorage.setItem(VIEW_MODE_KEY, next)
-  } catch {
-    // Stockage indisponible : le choix vaut pour cette visite seulement.
-  }
-}
+const viewMode = useResourceViewMode('productions', 'list')
 
 const category = ref<ArtifactCategory>(parseArtifactCategory(route.query.type))
+const categoryTabs = computed(() => ARTIFACT_CATEGORIES.map((c) => ({ value: c, label: t(`artifactLibrary.categories.${c}`) })))
+const categoryTab = computed({
+  get: () => category.value as string,
+  set: (value: string) => setCategory(value as ArtifactCategory),
+})
 const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const items = ref<ArtifactLibraryItem[]>([])
 const total = ref(0)

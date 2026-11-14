@@ -8,14 +8,17 @@
           </span>
           {{ t('automation.title') }}
         </h1>
-        <div class="flex max-w-full min-w-0 flex-wrap items-center gap-2 max-[720px]:w-full" style="--wails-draggable: no-drag">
-          <GsSearchInput v-if="automations.length > 0" v-model="query" class="automation-page__search w-64 max-w-full max-[720px]:w-auto max-[720px]:flex-1"
-            :placeholder="t('menu.search')" />
+        <div class="flex max-w-full min-w-0 flex-wrap items-center gap-2" style="--wails-draggable: no-drag">
           <Button size="sm" class="automation-page__add shrink-0" @click="startCreate"><Plus />{{ t('automation.add') }}</Button>
         </div>
       </div>
       <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">{{ t('automation.description') }}</p>
     </header>
+
+    <!-- Barre commune des pages de ressources : onglets, Liste / Grille, recherche. -->
+    <GsResourceToolbar v-model:tab="statusTabModel" v-model:view="viewMode" v-model:search="query"
+      class="automation-page__toolbar mb-3" style="--wails-draggable: no-drag"
+      :tabs="statusTabs" :tabs-label="t('automation.tabs.label')" :search-placeholder="t('menu.search')" />
 
     <div v-if="loading" class="loading-container flex justify-center py-10">
       <Spinner />
@@ -26,8 +29,66 @@
       <AutomationTemplates @use="openTemplate" />
       <div v-if="automations.length > 0 && filtered.length === 0" class="empty-state flex flex-col items-center gap-3 py-20">
         <Empty><EmptyDescription>{{ t('common.noResult') }}</EmptyDescription></Empty>
-        <Button variant="outline" @click="query = ''">{{ t('common.clear') }}</Button>
+        <Button variant="outline" @click="clearFilters">{{ t('common.clear') }}</Button>
       </div>
+      <!-- Vue Liste : une ligne compacte par automatisation, mêmes actions que la carte. -->
+      <Card v-else-if="viewMode === 'list' && automations.length > 0" class="automation-list gap-0 overflow-hidden py-0 shadow-xs">
+        <ul class="m-0 list-none divide-y p-0">
+          <Item v-for="item in filtered" :key="item.id" as="li" size="sm"
+            class="automation-row group/row cursor-pointer flex-nowrap gap-3 rounded-none border-0 hover:bg-accent/50"
+            :class="{ 'is-paused': !item.enabled }" @click="openDetail(item)">
+            <button type="button" class="automation-row__open flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+              :aria-label="item.name">
+              <span class="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground" aria-hidden="true"><Clock class="size-3.5" /></span>
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium leading-snug text-foreground" :title="item.name">{{ item.name }}</span>
+                <span class="mt-0.5 block truncate text-xs" :class="item.enabled ? 'text-muted-foreground' : 'text-muted-foreground/70'">
+                  {{ describeTrigger(item.trigger, t, locale) }}
+                  <template v-if="!item.enabled && item.paused_reason"><span class="opacity-60"> · </span><span class="text-warning" :title="item.paused_reason">{{ item.paused_reason }}</span></template>
+                </span>
+              </span>
+            </button>
+            <div class="flex shrink-0 items-center gap-2 text-xs text-muted-foreground max-[720px]:hidden">
+              <span v-if="item.enabled && item.next_run_at" class="whitespace-nowrap">
+                {{ t('automation.nextRunAt', { time: formatInZone(item.next_run_at, item.trigger.timezone, locale) }) }}
+              </span>
+              <AutomationStatusTag :status="item.active_run_status || item.last_run_status" />
+            </div>
+            <!-- Les actions de la ligne n'ouvrent pas le détail. -->
+            <div class="flex shrink-0 items-center gap-1" @click.stop>
+              <span v-if="hasEndedOnceSchedule(item)" class="shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground" :title="t('automation.scheduleEndedHint')">
+                {{ t('automation.scheduleEnded') }}
+              </span>
+              <span v-else class="automation-row__status inline-flex shrink-0 items-center gap-1.5 text-xs font-medium"
+                :class="item.enabled ? 'is-enabled text-success' : 'text-muted-foreground'">
+                <Spinner v-if="busy.has(item.id)" class="size-3" />
+                <span aria-hidden="true" class="max-[720px]:hidden">{{ item.enabled ? t('common.on') : t('automation.paused') }}</span>
+                <Switch :model-value="item.enabled" :aria-label="`${item.name} · ${t('automation.fields.enabled')}`"
+                  :disabled="busy.has(item.id)" class="data-[state=checked]:bg-success disabled:cursor-wait"
+                  @update:model-value="toggle(item)" />
+              </span>
+              <div class="flex gap-0.5 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100">
+                <GsConfirm :content="t('automation.runConfirm', { name: item.name })" :confirm-text="t('automation.actions.runNow')" :cancel-text="t('common.cancel')" @confirm="runNow(item)">
+                  <Button variant="ghost" size="icon-sm" class="size-7 text-muted-foreground" :title="t('automation.actions.runNow')"
+                    :aria-label="`${item.name} · ${t('automation.actions.runNow')}`" :disabled="busy.has(item.id)">
+                    <Play />
+                  </Button>
+                </GsConfirm>
+                <Button variant="ghost" size="icon-sm" class="size-7 text-muted-foreground" :title="t('common.edit')"
+                  :aria-label="`${item.name} · ${t('common.edit')}`" @click="openEditor(item)">
+                  <Pencil />
+                </Button>
+                <GsConfirm :content="t('automation.deleteBody', { name: item.name })" :confirm-text="t('common.delete')" :cancel-text="t('common.cancel')" destructive @confirm="remove(item)">
+                  <Button variant="ghost" size="icon-sm" class="size-7 text-muted-foreground hover:text-destructive" :title="t('common.delete')"
+                    :aria-label="`${item.name} · ${t('common.delete')}`" :disabled="busy.has(item.id)">
+                    <Trash2 />
+                  </Button>
+                </GsConfirm>
+              </div>
+            </div>
+          </Item>
+        </ul>
+      </Card>
       <div v-else class="automation-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-3">
         <Card v-for="item in filtered" :key="item.id" class="automation-card group/card relative min-h-[148px] gap-2 p-4 shadow-xs transition-colors hover:bg-accent/50" :class="{ 'is-paused': !item.enabled }">
           <!-- Toute la carte ouvre le détail ; les boutons passent au-dessus de cette couche. -->
@@ -94,7 +155,9 @@
 </template>
 
 <script setup lang="ts">
-import GsSearchInput from '@/components/gs/GsSearchInput.vue'
+import GsResourceToolbar from '@/components/gs/GsResourceToolbar.vue'
+import { useResourceViewMode } from '@/composables/useResourceViewMode'
+import { Item } from '@/components/ui/item'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Clock, Pencil, Play, Plus, Trash2 } from '@lucide/vue'
@@ -146,12 +209,36 @@ let loadVersion = 0
 let poll: ReturnType<typeof setTimeout> | undefined
 let disposed = false
 
+// Affichage en liste ou en grille, mémorisé dans ce navigateur.
+const viewMode = useResourceViewMode('automations', 'grid')
+
+// Onglets : toutes, actives, en pause (d'après le champ `enabled` déjà chargé).
+type StatusTab = 'all' | 'active' | 'paused'
+const statusTab = ref<StatusTab>('all')
+const statusTabs = computed(() => [
+  { value: 'all', label: t('automation.tabs.all'), count: automations.value.length },
+  { value: 'active', label: t('automation.tabs.active'), count: automations.value.filter((a) => a.enabled).length },
+  { value: 'paused', label: t('automation.paused'), count: automations.value.filter((a) => !a.enabled).length },
+])
+const statusTabModel = computed({
+  get: () => statusTab.value as string,
+  set: (value: string) => { statusTab.value = value === 'active' || value === 'paused' ? value : 'all' },
+})
+
 const filtered = computed(() => {
+  const tab = statusTab.value
+  const byStatus = tab === 'all' ? automations.value
+    : automations.value.filter((a) => (tab === 'active' ? a.enabled : !a.enabled))
   const q = query.value.trim().toLowerCase()
-  if (!q) return automations.value
-  return automations.value.filter((a) =>
+  if (!q) return byStatus
+  return byStatus.filter((a) =>
     a.name.toLowerCase().includes(q) || a.instruction.toLowerCase().includes(q))
 })
+
+function clearFilters() {
+  query.value = ''
+  statusTab.value = 'all'
+}
 
 function schedulePoll() {
   clearTimeout(poll)

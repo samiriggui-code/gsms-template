@@ -27,6 +27,7 @@ function setup(t: TestContext) {
     '@/composables/useTenantModelReadiness': { useTenantModelReadiness: () => ({ loaded: vue.ref(true), isReadyForAgent: vue.ref(true) }) },
     '@/composables/useListUrlState': { useListUrlState: () => ({ scope: vue.ref('all'), creator: vue.ref('all'), query: vue.ref('') }) },
     '@/composables/useResourcePins': { useResourcePins: () => ({ favorites: vue.ref([]), recents: vue.ref([]) }) },
+    '@/composables/useResourceViewMode': { useResourceViewMode: () => vue.ref('grid') },
     '@/composables/useAssistantPageContext': { useAssistantPageContext() {} },
     '@/stores/assistant': { useAssistantStore: () => ({ pageAccess: true }) },
     '@/api/agent': {}, '@/api/chat/index': {}, '@/api/organization': {},

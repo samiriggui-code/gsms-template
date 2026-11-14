@@ -10,7 +10,6 @@
             {{ $t('organization.title') }}
           </h1>
           <div class="flex max-w-full min-w-0 flex-wrap items-center gap-2" style="--wails-draggable: no-drag">
-            <ResourceSortControl v-model="selectedResourceSort" />
             <GsTooltip :content="canManageOrg ? $t('organization.joinOrg') : noPermissionTip" side="bottom">
               <Button variant="outline" size="sm" :disabled="!canManageOrg" style="--wails-draggable: no-drag" @click="handleJoinOrganization">
                 <LogIn />{{ $t('organization.joinOrg') }}
@@ -25,8 +24,14 @@
         </div>
         <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">{{ $t('organization.subtitle') }}</p>
       </header>
-      <ResourceListToolbar mode="organization" :model-value="spaceSelection" @update:model-value="value => spaceSelection = value === 'created' || value === 'joined' ? value : 'all'" v-model:query="keyword" :count-all="organizations.length"
-      :count-created="createdCount" :count-joined="joinedCount" />
+      <!-- Barre commune des pages de ressources : onglets, tri, Liste / Grille, recherche. -->
+      <GsResourceToolbar v-model:tab="spaceTab" v-model:view="viewMode" v-model:search="keyword"
+        style="--wails-draggable: no-drag" :tabs="spaceTabs" :tabs-label="$t('organization.filterLabel')"
+        :search-placeholder="$t('menu.search')">
+        <template #actions>
+          <ResourceSortControl v-model="selectedResourceSort" />
+        </template>
+      </GsResourceToolbar>
       <div class="org-list-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto pt-3 pb-6 max-[720px]:flex-none max-[720px]:overflow-visible">
         <!-- Usages des espaces partagés (views/espace-ia) -->
         <OrganizationGuide />
@@ -35,7 +40,12 @@
           <Button variant="outline" @click="keyword = ''">{{ $t('common.clear') }}</Button>
         </EmptyState>
         <!-- 骨架屏占位 -->
-        <div v-if="loading && filteredOrganizations.length === 0" class="org-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
+        <Card v-if="loading && filteredOrganizations.length === 0 && viewMode === 'list'" class="org-list-skeleton gap-0 py-1 shadow-xs">
+          <div v-for="n in 4" :key="'skel-row-' + n" class="org-row is-skeleton px-4 py-3">
+            <div class="grid gap-2"><Skeleton class="h-4 w-2/3" /><Skeleton class="h-3 w-1/3" /></div>
+          </div>
+        </Card>
+        <div v-else-if="loading && filteredOrganizations.length === 0" class="org-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <Card v-for="n in 4" :key="'skel-' + n" class="org-card org-card-skeleton is-skeleton group/card relative min-h-[148px] cursor-default gap-3 p-4 shadow-xs transition-colors hover:bg-accent/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
             <div class="card-header flex min-w-0 items-center gap-2.5 pr-10">
               <div class="grid gap-2"><Skeleton class="h-4 w-full" /><Skeleton class="h-4 w-full" /></div>
@@ -49,8 +59,93 @@
           </Card>
         </div>
 
+        <!-- Vue Liste : une ligne compacte par espace, mêmes groupes et même menu que la carte. -->
+        <div v-if="viewMode === 'list' && filteredOrganizations.length > 0" class="org-list-rows flex flex-col gap-1">
+          <template v-for="section in orgListSections" :key="section.key">
+            <div v-if="section.header" class="org-section-header mt-2 flex cursor-pointer items-center gap-1.5 rounded-md py-1 text-xs font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              role="button" tabindex="0" :aria-expanded="!isOrgSectionCollapsed(section.key)" @click="toggleOrgSection(section.key)"
+              @keydown.enter.prevent="toggleOrgSection(section.key)"
+              @keydown.space.prevent="toggleOrgSection(section.key)">
+              <AppIcon :name="section.key === 'created' ? 'user' : 'usergroup'" :size="14" />
+              <span>{{ section.key === 'created' ? $t('organization.createdByMe') : $t('organization.joinedByMe') }}</span>
+              <span class="org-section-count rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{{ orgSectionCounts[section.key] }}</span>
+              <AppIcon class="org-section-toggle ml-0.5 opacity-60"
+                :name="isOrgSectionCollapsed(section.key) ? 'chevron-right' : 'chevron-down'" :size="14" />
+            </div>
+            <Card v-show="!(section.header && isOrgSectionCollapsed(section.key))" class="gap-0 overflow-hidden py-0 shadow-xs">
+              <ul class="m-0 list-none divide-y p-0">
+                <Item v-for="org in section.items" :key="org.id" as="li" size="sm"
+                  class="org-row group/row cursor-pointer flex-nowrap gap-3 rounded-none border-0 hover:bg-accent/50"
+                  :class="{ 'joined-org': !org.is_owner }" @click="handleCardClick(org)">
+                  <button type="button" class="org-row__open flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-inherit focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                    :aria-label="org.name">
+                    <ResourceCardAvatar kind="space"
+                      :emoji="org.avatar?.startsWith('emoji:') ? org.avatar.slice(6) : undefined" />
+                    <span class="min-w-0 flex-1">
+                      <span class="flex min-w-0 items-center gap-2">
+                        <span class="min-w-0 truncate text-sm font-medium leading-snug text-foreground" :title="org.name">{{ org.name }}</span>
+                        <span v-if="showOrgRelationTag(org)" class="relation-role-tag inline-flex h-5 shrink-0 items-center rounded-full border px-2 text-xs whitespace-nowrap text-muted-foreground"
+                          :class="org.is_owner ? 'owner' : (org.my_role || '')">
+                          {{ org.is_owner ? $t('organization.owner') : (org.my_role ?
+                            $t(`organization.role.${org.my_role}`) : $t('organization.joinedByMe')) }}
+                        </span>
+                      </span>
+                      <span class="mt-0.5 block truncate text-xs text-muted-foreground" :class="{ 'is-empty': !org.description }" :title="org.description || $t('organization.noDescription')">
+                        {{ org.description || $t('organization.noDescription') }}
+                      </span>
+                    </span>
+                  </button>
+                  <div class="feature-badges flex shrink-0 items-center gap-1.5 max-[720px]:hidden">
+                    <GsTooltip :content="$t('organization.memberCount')" side="top">
+                      <div class="feature-badge is-count stat-member inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
+                        <AppIcon name="user" :size="14" />
+                        <span class="badge-count tabular-nums">{{ $t('organization.cardStats.members', { count: org.member_count ?? 0 }) }}</span>
+                      </div>
+                    </GsTooltip>
+                    <GsTooltip :content="$t('organization.invite.knowledgeBases')" side="top">
+                      <div class="feature-badge is-count stat-kb inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
+                        <AppIcon name="folder" :size="14" />
+                        <span class="badge-count tabular-nums">{{ org.share_count ?? 0 }}</span>
+                      </div>
+                    </GsTooltip>
+                    <GsTooltip :content="$t('organization.invite.agents')" side="top">
+                      <div class="feature-badge is-count stat-agent inline-flex h-6 min-w-6 items-center justify-center gap-1 rounded-md bg-muted px-1.5 text-xs font-medium text-muted-foreground [&_svg]:size-3.5">
+                        <AppIcon name="control-platform" :size="14" />
+                        <span class="badge-count tabular-nums">{{ org.agent_share_count ?? 0 }}</span>
+                      </div>
+                    </GsTooltip>
+                  </div>
+                  <GsTooltip v-if="(org.pending_join_request_count ?? 0) > 0" :content="$t('organization.settings.pendingJoinRequestsBadge')" side="top">
+                    <span class="pending-requests-badge inline-flex shrink-0 items-center rounded-full bg-warning/15 px-2 py-0.5 text-xs font-medium text-warning">{{ org.pending_join_request_count }} {{
+                      $t('organization.settings.pendingReview') }}</span>
+                  </GsTooltip>
+                  <DropdownMenu :open="organizationMenuVisibility[org.id]" @update:open="(visible: boolean) => onVisibleChange(visible, org)">
+                    <DropdownMenuTrigger as-child><Button variant="ghost" size="icon-sm" :aria-label="$t('common.expand')" class="more-wrap size-7 shrink-0 text-muted-foreground data-[state=open]:opacity-100 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 [@media(hover:none)]:opacity-100" @click.stop :class="{ 'active-more': organizationMenuVisibility[org.id] }" :aria-expanded="!!organizationMenuVisibility[org.id]" aria-haspopup="true">
+                      <AppIcon name="ellipsis" :size="16" aria-hidden="true" />
+                    </Button></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" class="gs-ui min-w-40">
+                      <DropdownMenuItem @select="handleSettings(org)">
+                        <AppIcon name="setting" class="size-4" />
+                        <span>{{ $t('organization.settings.editTitle') }}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem v-if="!org.is_owner" variant="destructive" @select="handleLeave(org)">
+                        <AppIcon name="logout" class="size-4" />
+                        <span>{{ $t('organization.leave') }}</span>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem v-if="org.is_owner && canManageOrg" variant="destructive" @select="handleDelete(org)">
+                        <AppIcon name="delete" class="size-4" />
+                        <span>{{ $t('common.delete') }}</span>
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </Item>
+              </ul>
+            </Card>
+          </template>
+        </div>
+
         <!-- 卡片网格 -->
-        <div v-if="filteredOrganizations.length > 0" class="org-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
+        <div v-else-if="filteredOrganizations.length > 0" class="org-card-wrap grid grid-cols-[repeat(auto-fill,minmax(min(100%,270px),1fr))] gap-3">
           <template v-for="(org, index) in filteredOrganizations" :key="org.id">
             <!-- 我创建的：仅在 all 视图下出现；created/joined 子视图自身已经
                  隐含了语义，再加标题反而冗余。-->
@@ -408,6 +503,9 @@
 
 <script setup lang="ts">
 import { Card } from '@/components/ui/card'
+import { Item } from '@/components/ui/item'
+import GsResourceToolbar from '@/components/gs/GsResourceToolbar.vue'
+import { useResourceViewMode } from '@/composables/useResourceViewMode'
 import { LogIn, Plus, XIcon } from '@lucide/vue'
 import { Input } from '@/components/ui/input'
 import GsSearchInput from '@/components/gs/GsSearchInput.vue'
@@ -438,7 +536,6 @@ import { copyWithToast } from '@/utils/clipboard'
 import OrganizationSettingsModal from './OrganizationSettingsModal.vue'
 import SpaceAvatar from '@/components/SpaceAvatar.vue'
 import ResourceCardAvatar from '@/components/ResourceCardAvatar.vue'
-import ResourceListToolbar from '@/components/ResourceListToolbar.vue'
 import { matchesResourceQuery } from '@/utils/resourceListSearch'
 import ResourceSortControl from '@/components/ResourceSortControl.vue'
 import { shouldShowOrgRelationTag } from '@/utils/card-list-badge'
@@ -665,6 +762,12 @@ const handleOrganizationDialogEvent = ((event: CustomEvent<{ type: 'create' | 'j
 // 分类筛选：'all' | 'created' | 'joined'
 const spaceSelection = ref<'all' | 'created' | 'joined'>('all')
 const keyword = ref('')
+// Affichage en liste ou en grille, mémorisé dans ce navigateur.
+const viewMode = useResourceViewMode('organizations', 'grid')
+const spaceTab = computed({
+  get: () => spaceSelection.value as string,
+  set: (value: string) => { spaceSelection.value = value === 'created' || value === 'joined' ? value : 'all' },
+})
 
 // Computed
 const loading = computed(() => orgStore.loading)
@@ -672,6 +775,11 @@ const organizations = computed<OrgWithUI[]>(() => orgStore.organizations)
 
 const createdCount = computed(() => organizations.value.filter(o => o.is_owner).length)
 const joinedCount = computed(() => organizations.value.filter(o => !o.is_owner).length)
+const spaceTabs = computed(() => [
+  { value: 'all', label: t('organization.allSpaces'), count: organizations.value.length },
+  { value: 'created', label: t('organization.createdByMe'), count: createdCount.value },
+  { value: 'joined', label: t('organization.joinedByMe'), count: joinedCount.value },
+])
 
 const unsearchedFilteredOrganizations = computed(() => {
   const visibleOrganizations = spaceSelection.value === 'created'
@@ -707,6 +815,16 @@ const orgSectionCounts = computed<Record<OrgSectionKey, number>>(() => {
   const c: Record<OrgSectionKey, number> = { created: 0, joined: 0 }
   filteredOrganizations.value.forEach(o => { c[orgSectionOf(o)]++ })
   return c
+})
+
+// Vue Liste : sous « Tous », deux groupes repliables (créés / rejoints) comme dans la grille.
+const orgListSections = computed(() => {
+  if (spaceSelection.value !== 'all') {
+    return [{ key: spaceSelection.value as OrgSectionKey, header: false, items: filteredOrganizations.value }]
+  }
+  return (['created', 'joined'] as OrgSectionKey[])
+    .map(key => ({ key, header: true, items: filteredOrganizations.value.filter(o => orgSectionOf(o) === key) }))
+    .filter(section => section.items.length > 0)
 })
 
 function showOrgRelationTag(org: { is_owner?: boolean; my_role?: string }): boolean {

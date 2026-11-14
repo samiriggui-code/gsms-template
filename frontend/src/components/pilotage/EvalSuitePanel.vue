@@ -43,7 +43,7 @@
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="row in sets" :key="row.id" class="cursor-pointer" @click="openSet(row.id)">
+              <TableRow v-for="row in filteredSets" :key="row.id" class="cursor-pointer" @click="openSet(row.id)">
                 <TableCell class="font-medium">{{ row.name }}</TableCell>
                 <TableCell>{{ agentName(row.agent_id) }}</TableCell>
                 <TableCell>{{ row.case_count }}</TableCell>
@@ -64,6 +64,12 @@
                   </Button>
                 </TableCell>
               </TableRow>
+              <TableEmpty v-if="!filteredSets.length" :colspan="6">
+                <div class="flex flex-col items-center gap-2">
+                  <span>{{ t('pilotage.noMatch') }}</span>
+                  <Button variant="outline" size="sm" @click="emit('clearQuery')">{{ t('pilotage.clear') }}</Button>
+                </div>
+              </TableEmpty>
             </TableBody>
           </Table>
         </div>
@@ -343,6 +349,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { confirmDialog } from '@/lib/confirm'
 import { tagVariant } from '@/lib/tagVariant'
+import { matchesResourceQuery } from '@/utils/resourceListSearch'
 import { useAuthStore } from '@/stores/auth'
 import { listAgents } from '@/api/agent'
 import {
@@ -370,6 +377,10 @@ import {
 
 const POLL_MS = 3000
 
+// La recherche vient de la barre de la page Pilotage ; elle filtre la liste des jeux de test.
+const props = withDefaults(defineProps<{ query?: string }>(), { query: '' })
+const emit = defineEmits<{ editing: [value: boolean]; clearQuery: [] }>()
+
 const { t, locale } = useI18n()
 const authStore = useAuthStore()
 
@@ -390,6 +401,7 @@ const loadAgents = async () => {
 // List of sets.
 const sets = ref<EvalSet[]>([])
 const loadingSets = ref(false)
+const filteredSets = computed(() => sets.value.filter((set) => matchesResourceQuery({ name: set.name }, props.query)))
 
 const loadSets = async () => {
   loadingSets.value = true
@@ -426,6 +438,7 @@ const askRemove = (set: EvalSet) => {
 // Editor of one set.
 interface Draft { id: string; name: string; agent_id: string; cases: DraftCase[] }
 const editing = ref(false)
+watch(editing, (value) => emit('editing', value))
 const draft = reactive<Draft>({ id: '', name: '', agent_id: '', cases: [] })
 const savedJson = ref('')
 const saving = ref(false)

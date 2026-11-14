@@ -58,7 +58,7 @@
           <Button variant="ghost" @click="openAdd">{{ $t('settings.skills.addSkill') }}</Button>
         </div>
       </div>
-      <div v-else class="skill-list">
+      <div v-else class="skill-list" :class="{ 'skill-list--list': view === 'list' }">
         <article v-for="item in filteredCatalog" :key="item.id" class="skill-card" :class="{
           'skill-card--focused': focusedCatalogId === item.id,
           'skill-card--installed': liveInstalls(item).length > 0,
@@ -460,9 +460,11 @@ import {
   type SandboxConfigRecord,
 } from '@/api/system'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   initialSandboxId?: string
-}>()
+  // Affichage choisi dans la barre de la boîte à outils : cartes en grille, ou une ligne par compétence.
+  view?: 'list' | 'grid'
+}>(), { initialSandboxId: undefined, view: 'grid' })
 const emit = defineEmits<{ count: [value: number] }>()
 
 const { t, te, locale } = useI18n()
@@ -1582,6 +1584,27 @@ onUnmounted(() => {
       font-weight: 500;
       line-height: 1.4;
     }
+  }
+}
+
+/* Liste : une ligne par compétence (nom, description sur une ligne, installations à droite). */
+.skill-list--list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+
+  .skill-card { height: auto; }
+  .skill-card__main { padding: 8px 14px; }
+  .skill-card__body { flex-direction: row; align-items: center; gap: 16px; }
+  .skill-card__header { flex: 0 1 300px; }
+  .skill-card__desc { flex: 1; min-height: 0; -webkit-line-clamp: 1; line-clamp: 1; }
+  .skill-card__installs { flex-shrink: 0; max-width: 40%; margin-top: 0; margin-left: auto; padding-top: 0; border-top: 0; }
+  .skill-card--add { flex-direction: row; min-height: 44px; padding: 8px 14px; }
+  .skill-card--add__icon { width: 24px; height: 24px; }
+
+  @media (max-width: 720px) {
+    .skill-card__body { flex-direction: column; align-items: stretch; gap: 6px; }
+    .skill-card__header { flex: none; }
+    .skill-card__installs { max-width: none; margin-left: 0; padding-top: 6px; border-top: 1px solid var(--border); }
   }
 }
 

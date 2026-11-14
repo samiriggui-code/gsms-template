@@ -26,7 +26,7 @@
           {{ $t('mcpSettings.addService') }}
         </Button>
       </div>
-      <div v-else class="services-grid">
+      <div v-else class="services-grid" :class="{ 'services-grid--list': view === 'list' }">
         <article v-for="service in filteredServices" :key="service.id" class="service-card">
           <div class="service-card__main">
             <div class="service-card__body">
@@ -142,6 +142,8 @@ import { useAssistantPageContext } from '@/composables/useAssistantPageContext'
 import { useAssistantStore, type AssistantMcpServiceDraft } from '@/stores/assistant'
 import { useAssistantDataChange } from '@/utils/assistantDataChange'
 
+// Affichage choisi dans la barre de la boîte à outils : cartes en grille, ou une ligne par serveur.
+withDefaults(defineProps<{ view?: 'list' | 'grid' }>(), { view: 'grid' })
 const emit = defineEmits<{ count: [value: number] }>()
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -600,5 +602,27 @@ button.service-card__status {
 .service-card--add:focus-visible {
   outline: 2px solid var(--td-brand-color);
   outline-offset: -2px;
+}
+
+/* Liste : une ligne par serveur (nom, consignes sur une ligne, outils et état à droite). */
+.services-grid--list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+
+  .service-card { height: auto; }
+  .service-card__main { padding: 8px 12px; }
+  .service-card__body { flex-direction: row; align-items: center; gap: 16px; }
+  .service-card__header { flex: 0 1 300px; }
+  .service-card__desc { flex: 1; -webkit-line-clamp: 1; line-clamp: 1; }
+  .service-card__empty-usage { flex: 1; min-width: 0; min-height: 0; }
+  .service-card__footer { flex-shrink: 0; gap: 12px; margin-top: 0; margin-left: auto; }
+  .service-card--add { flex-direction: row; min-height: 44px; padding: 8px 12px; }
+  .service-card--add__icon { width: 24px; height: 24px; }
+
+  @media (max-width: 720px) {
+    .service-card__body { flex-direction: column; align-items: stretch; gap: 8px; }
+    .service-card__header { flex: none; }
+    .service-card__footer { margin-left: 0; }
+  }
 }
 </style>
