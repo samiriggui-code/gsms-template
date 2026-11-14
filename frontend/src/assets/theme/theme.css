@@ -118,49 +118,6 @@
     opacity: 0.9;
 }
 
-/* 全局 t-radio-button outline 选中态：填充品牌色（绿底白字） */
-.t-radio-group .t-radio-button {
-    border-color: var(--td-component-stroke);
-    transition: all 0.2s ease;
-}
-.t-radio-group .t-radio-button:hover:not(.t-is-disabled) {
-    border-color: var(--td-brand-color);
-    color: var(--td-brand-color);
-}
-.t-radio-group .t-radio-button.t-is-checked,
-.t-radio-group .t-radio-button.t-is-checked .t-radio-button__label,
-.t-radio-group .t-radio-button.t-is-checked > span {
-    background: var(--td-brand-color);
-    border-color: var(--td-brand-color);
-    color: var(--td-text-color-anti);
-}
-.t-radio-group .t-radio-button.t-is-checked:hover:not(.t-is-disabled),
-.t-radio-group .t-radio-button.t-is-checked:hover:not(.t-is-disabled) .t-radio-button__label,
-.t-radio-group .t-radio-button.t-is-checked:hover:not(.t-is-disabled) > span {
-    background: var(--td-brand-color-active);
-    border-color: var(--td-brand-color-active);
-    color: var(--td-text-color-anti);
-}
-.t-radio-group .t-radio-button.t-is-disabled {
-    background: var(--td-bg-color-component-disabled);
-    border-color: var(--td-component-border);
-    color: var(--td-text-color-disabled);
-    cursor: not-allowed;
-    opacity: 0.6;
-}
-.t-radio-group .t-radio-button.t-is-disabled .t-radio-button__label,
-.t-radio-group .t-radio-button.t-is-disabled > span {
-    color: var(--td-text-color-disabled);
-}
-
-.t-radio-group .t-radio-button.t-is-disabled.t-is-checked,
-.t-radio-group .t-radio-button.t-is-disabled.t-is-checked .t-radio-button__label,
-.t-radio-group .t-radio-button.t-is-disabled.t-is-checked > span {
-    background: var(--td-brand-color-disabled) !important;
-    border-color: var(--td-brand-color-disabled) !important;
-    color: var(--td-text-color-anti) !important;
-}
-
 /* 全局文档/外链样式：品牌色文字 + link 图标，hover 加下划线 */
 .doc-link {
     display: inline-flex;
@@ -191,15 +148,6 @@ select:-webkit-autofill {
     -webkit-text-fill-color: var(--td-text-color-primary) !important;
     caret-color: var(--td-text-color-primary) !important;
     transition: background-color 5000s ease-in-out 0s;
-}
-
-/* 全局：输入聚焦保留细绿描边（同 hover），去掉粗外发光环 */
-.t-input:focus:not(.t-is-disabled):not(.t-is-error):not(.t-is-warning):not(.t-is-success),
-.t-input--focused:not(.t-is-error):not(.t-is-warning):not(.t-is-success),
-.t-textarea__inner:focus:not(.t-is-disabled):not(.t-is-error):not(.t-is-warning):not(.t-is-success),
-.t-textarea__inner.t-is-focused:not(.t-is-disabled):not(.t-is-error):not(.t-is-warning):not(.t-is-success) {
-    border-color: var(--td-brand-color);
-    box-shadow: none;
 }
 
 /* Keep selection surfaces quiet; small indicators retain the brand accent. */
@@ -296,4 +244,19 @@ select:-webkit-autofill {
     --z-drawer: 2500;
     --z-popover: 3000;
     --z-toast: 5000;
+}
+
+/* Variables auparavant fournies par la feuille de style TDesign (retirée au lot 9), mêmes valeurs. */
+:root:root {
+    --td-border-level-1-color: var(--td-gray-color-3);
+    --td-border-level-2-color: var(--td-gray-color-4);
+    --td-scrollbar-color: rgba(0, 0, 0, 0.1);
+    --td-scrollbar-hover-color: rgba(0, 0, 0, 0.3);
+    --td-comp-margin-s: 8px;
+}
+:root:root[theme-mode="dark"] {
+    --td-border-level-1-color: var(--td-gray-color-11);
+    --td-border-level-2-color: var(--td-gray-color-9);
+    --td-scrollbar-color: rgba(255, 255, 255, 0.1);
+    --td-scrollbar-hover-color: rgba(255, 255, 255, 0.3);
 }

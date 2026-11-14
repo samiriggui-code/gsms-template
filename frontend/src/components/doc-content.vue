@@ -2539,12 +2539,6 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
     background: var(--td-bg-color-container-hover);
     color: var(--td-text-color-primary);
   }
-
-  :deep(.t-button__text) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
 }
 
 /* Hidden mount keeps fetcher live without showing UI */
@@ -3154,7 +3148,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   flex: 1;
 }
 
-.question-inline-editor :deep(.t-input) {
+.question-inline-editor :deep([data-slot="input"]) {
   flex: 1;
 }
 
@@ -3172,7 +3166,7 @@ const handleChunkPageChange = (pageInfo: { current: number }) => {
   border-bottom: 1px solid var(--td-component-stroke);
 }
 
-.question-composer :deep(.t-input) {
+.question-composer :deep([data-slot="input"]) {
   flex: 1;
 }
 

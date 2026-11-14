@@ -6,7 +6,7 @@ import { registerUnsavedChanges } from '@/utils/unsavedChanges'
 /**
  * 全屏"设置类"弹窗（Settings / AgentEditor / OrganizationSettings / KnowledgeBaseEditor）
  * 共用的壳层交互：
- *   - Esc 关闭（当有 TDesign 弹窗 / 抽屉 / 弹层叠在上面时不响应，让它们先关）
+ *   - Esc 关闭（当有弹窗 / 抽屉 / 弹层叠在上面时不响应，让它们先关）
  *   - 遮罩点击关闭
  *   - 有未保存更改时先弹二次确认
  *
@@ -39,7 +39,7 @@ function serialize(value: unknown): string {
 }
 
 /**
- * Une fenêtre, un tiroir ou un menu est-il ouvert par-dessus (TDesign, ou shadcn-vue / reka-ui depuis la migration) ?
+ * Une fenêtre, un tiroir ou un menu shadcn-vue / reka-ui est-il ouvert par-dessus ?
  * Échap le ferme d'abord, pas la fenêtre de réglages.
  */
 const SHADCN_OPEN_LAYER = [
@@ -47,17 +47,9 @@ const SHADCN_OPEN_LAYER = [
   'dropdown-menu-content', 'dropdown-menu-sub-content', 'combobox-list', 'hover-card-content', 'context-menu-content',
 ].map((slot) => `[data-slot="${slot}"][data-state="open"]`).join(', ')
 
-function hasOpenTDesignOverlay(): boolean {
+function hasOpenOverlay(): boolean {
   if (typeof document === 'undefined') return false
-  if (document.querySelector(SHADCN_OPEN_LAYER)) return true
-  const dialogCtx = document.querySelector<HTMLElement>('.t-dialog__ctx')
-  if (dialogCtx && dialogCtx.style.display !== 'none') return true
-  if (document.querySelector('.t-drawer--open')) return true
-  const popups = document.querySelectorAll<HTMLElement>('.t-popup')
-  for (const popup of popups) {
-    if (popup.style.display !== 'none') return true
-  }
-  return false
+  return !!document.querySelector(SHADCN_OPEN_LAYER)
 }
 
 export function useModalShell(options: ModalShellOptions) {
@@ -102,7 +94,7 @@ export function useModalShell(options: ModalShellOptions) {
   const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !options.visible()) return
     if (options.ignoreEscape?.()) return
-    if (hasOpenTDesignOverlay()) return
+    if (hasOpenOverlay()) return
     requestClose()
   }
 

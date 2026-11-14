@@ -49,8 +49,7 @@
                 <PlusIcon />
               </Button>
             </PopoverTrigger>
-            <PopoverContent align="end" class="share-add-popup-overlay w-[min(360px,calc(100vw-24px))]"
-              @interact-outside="keepTdesignOverlays">
+            <PopoverContent align="end" class="share-add-popup-overlay w-[min(360px,calc(100vw-24px))]">
               <div class="share-add-popup-inner" @click.stop>
                 <div class="member-invite-popup-title">{{ $t('organization.share.addShareDialogTitle') }}</div>
                 <div class="org-upgrade-fields">
@@ -176,7 +175,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Spinner } from '@/components/ui/spinner'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { confirmDialog } from '@/lib/confirm'
-import { keepTdesignOverlays } from '@/lib/overlay'
 import { tagVariant } from '@/lib/tagVariant'
 import { useI18n } from 'vue-i18n'
 import { useOrganizationStore } from '@/stores/organization'

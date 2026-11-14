@@ -86,7 +86,7 @@ function copyPreviewStyles(source: Document, destination: Document) {
   }
   const syncTheme = () => {
     for (const [from, to] of [[source.documentElement, destination.documentElement], [source.body, destination.body]]) {
-      for (const name of ['class', 'style', 'lang', 'dir', 'theme-mode', 'tdesign-theme', 'data-theme']) {
+      for (const name of ['class', 'style', 'lang', 'dir', 'theme-mode', 'data-theme']) {
         const value = from!.getAttribute(name)
         if (value === null) to!.removeAttribute(name)
         else to!.setAttribute(name, value)

@@ -1,12 +1,12 @@
 /*
- * Socle shadcn-vue (Tailwind v4) à côté de TDesign.
+ * Socle shadcn-vue (Tailwind v4). TDesign a été retiré (lot 9) ; les styles Less des écrans restent.
  *
- * - Pas de « preflight » Tailwind : la remise à zéro globale casserait les écrans TDesign.
- * - Utilitaires générés uniquement pour les fichiers listés par @source (les nouveaux
- *   composants), pour que des classes existantes comme `flex` ou `hidden` dans les
- *   écrans TDesign ne changent pas de sens.
- * - Tout est dans des @layer : les styles TDesign et Less (hors couche) gardent la priorité.
- * - Les couleurs reprennent les jetons TDesign de theme.css : même bleu #0051ff,
+ * - Pas de « preflight » Tailwind : la remise à zéro globale casserait les styles Less existants
+ *   (rendu markdown, mises en page héritées). La remise à zéro est limitée à `gs-ui` (voir plus bas).
+ * - Utilitaires générés uniquement pour les fichiers listés par @source, pour que des classes
+ *   maison comme `flex` ou `hidden` dans d'autres fichiers ne changent pas de sens.
+ * - Tout est dans des @layer : les styles Less (hors couche) gardent la priorité.
+ * - Les couleurs reprennent les jetons --td-* de theme.css (même bleu #0051ff),
  *   et le mode sombre (attribut `theme-mode` sur <html>) suit tout seul.
  */
 @layer theme, base, components, utilities;
@@ -144,7 +144,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Jetons shadcn branchés sur les jetons TDesign (clair et sombre via theme.css). */
+/* Jetons shadcn branchés sur les jetons --td-* de theme.css (clair et sombre). */
 :root {
   --radius: 0.625rem;
   --background: var(--td-bg-color-container);
@@ -184,7 +184,7 @@
  * - à l'intérieur d'un écran migré, marqué par la classe `gs-ui` sur sa racine ;
  * - sur les composants shadcn eux-mêmes (ils portent tous data-slot), y compris
  *   ceux rendus dans un portail (menus, dialogues) hors de l'écran.
- * Les écrans TDesign, sans `gs-ui`, ne sont pas touchés.
+ * Les zones sans `gs-ui` (rendu markdown des réponses, sources) ne sont pas touchées.
  */
 @layer base {
   :where(.gs-ui, .gs-ui *, [data-slot], [data-slot] *),
@@ -245,10 +245,6 @@
   :where(.gs-ui, [data-slot]) :where(img, video) {
     max-width: 100%;
     height: auto;
-  }
-  /* Menus TDesign ouverts depuis un dialogue shadcn : reka met body en pointer-events: none. */
-  .t-popup {
-    pointer-events: auto;
   }
   :where(.gs-ui, [data-slot]) ::placeholder {
     color: var(--color-muted-foreground);

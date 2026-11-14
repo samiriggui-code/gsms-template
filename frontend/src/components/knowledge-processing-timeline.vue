@@ -2267,14 +2267,14 @@ const processConfigLines = computed<string[]>(() => {
   color: var(--td-error-color);
 }
 
-.kp-icon-btn-spin :deep(.t-icon) {
+.kp-icon-btn-spin :deep(svg) {
   animation: wk-spin 0.9s linear infinite;
 }
 
 /* Slow rotation while auto-polling — visually distinct from the
    manual-refresh fast spin. Tells the user "refresh is happening on
    its own" without an extra label or badge. */
-.kp-icon-btn-autoflow :deep(.t-icon) {
+.kp-icon-btn-autoflow :deep(svg) {
   animation: wk-spin 4s linear infinite;
   color: var(--td-warning-color);
 }
@@ -3413,7 +3413,7 @@ const processConfigLines = computed<string[]>(() => {
   border-color: var(--td-brand-color);
 }
 
-.kp-section-action:hover :deep(.t-icon) {
+.kp-section-action:hover :deep(svg) {
   color: var(--td-text-color-anti);
 }
 

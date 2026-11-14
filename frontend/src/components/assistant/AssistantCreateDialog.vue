@@ -170,7 +170,7 @@ async function create() {
     display: block;
   }
 
-  :deep(.t-textarea__inner) {
+  :deep(textarea) {
     padding: 10px 12px;
     border-radius: var(--app-radius-sm);
     font-size: var(--app-text-base);

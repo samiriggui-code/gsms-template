@@ -147,21 +147,11 @@ watch(showTooltip, (newVal) => {
   flex: 0 1 auto;
   
   // 确保内部的tag也能正确收缩
-  :deep(.t-tag) {
+  :deep([data-slot="badge"]) {
     max-width: 100% !important;
     min-width: 0 !important;
     width: auto !important;
     display: inline-flex !important;
-  }
-  
-  :deep(.t-tag span),
-  :deep(.t-tag > span) {
-    display: block !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    white-space: nowrap !important;
-    max-width: 100% !important;
-    min-width: 0 !important;
   }
 }
 

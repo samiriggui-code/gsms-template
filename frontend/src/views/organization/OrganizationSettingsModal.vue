@@ -1902,7 +1902,7 @@ watch(addMemberPopupVisible, (visible) => {
   line-height: 1.5;
   color: var(--td-warning-color-active);
 
-  .t-icon {
+  svg {
     flex-shrink: 0;
     margin-top: 2px;
   }
@@ -2033,9 +2033,7 @@ watch(addMemberPopupVisible, (visible) => {
       justify-content: flex-start;
     }
 
-    :deep(.t-select),
-    :deep(.t-input),
-    :deep(.t-textarea) {
+    :deep([data-slot="textarea"]) {
       width: 100%;
       min-width: 0;
     }
@@ -2147,7 +2145,7 @@ watch(addMemberPopupVisible, (visible) => {
   color: var(--td-text-color-secondary);
   font-size: var(--app-text-sm);
   line-height: 20px;
-  .t-icon { flex-shrink: 0; margin-top: 2px; }
+  svg { flex-shrink: 0; margin-top: 2px; }
 }
 
 /* 头像 Emoji 弹层内容 */
@@ -2363,7 +2361,7 @@ watch(addMemberPopupVisible, (visible) => {
   line-height: 0;
   transition: background-color var(--app-motion-base) ease, color var(--app-motion-base) ease;
 
-  :deep(.t-icon) {
+  :deep(svg) {
     display: block;
   }
 
@@ -2433,10 +2431,6 @@ watch(addMemberPopupVisible, (visible) => {
   flex: 0 0 14rem;
   width: 14rem;
   min-width: 0;
-
-  :deep(.t-input) {
-    width: 100%;
-  }
 }
 
 .members-list-add-btn {
@@ -2679,7 +2673,7 @@ watch(addMemberPopupVisible, (visible) => {
         font-size: var(--app-text-md);
         line-height: 1.5;
 
-        .t-icon {
+        svg {
           margin-top: 2px;
           flex-shrink: 0;
         }
@@ -2687,7 +2681,7 @@ watch(addMemberPopupVisible, (visible) => {
         &.has {
           color: var(--td-text-color-secondary);
 
-          .t-icon {
+          svg {
             color: var(--td-brand-color);
           }
         }
@@ -2695,7 +2689,7 @@ watch(addMemberPopupVisible, (visible) => {
         &.no {
           color: var(--td-text-color-disabled);
 
-          .t-icon {
+          svg {
             color: var(--td-text-color-disabled);
           }
         }
@@ -2752,7 +2746,7 @@ watch(addMemberPopupVisible, (visible) => {
           line-height: 1.35;
           gap: 4px;
 
-          .t-icon {
+          svg {
             margin-top: 1px;
           }
         }
@@ -2799,7 +2793,7 @@ watch(addMemberPopupVisible, (visible) => {
     font-size: var(--app-text-md);
     color: var(--td-text-color-secondary);
 
-    .t-icon {
+    svg {
       flex-shrink: 0;
       color: var(--td-text-color-placeholder);
     }
@@ -2857,27 +2851,6 @@ watch(addMemberPopupVisible, (visible) => {
 }
 
 .member-invite-form {
-  :deep(.t-form__item) {
-    margin-bottom: 14px;
-
-    &:last-child {
-      margin-bottom: 4px;
-    }
-  }
-
-  :deep(.t-form__label) {
-    font-weight: 500;
-    padding-bottom: 6px;
-  }
-
-  :deep(.t-select) {
-    width: 100%;
-  }
-
-  :deep(.t-textarea) {
-    width: 100%;
-  }
-
   .member-form-control {
     width: 100%;
     min-width: 0;
@@ -2926,7 +2899,7 @@ watch(addMemberPopupVisible, (visible) => {
   }
 }
 
-/* 权限说明 / 提示弹出层（t-popup 挂到 body，须全局样式） */
+/* 权限说明 / 提示弹出层（挂到 body，须全局样式） */
 .org-permissions-popup-overlay {
   z-index: 3050 !important;
 
@@ -3025,19 +2998,19 @@ watch(addMemberPopupVisible, (visible) => {
           line-height: 1.35;
           color: var(--td-text-color-secondary);
 
-          .t-icon {
+          svg {
             margin-top: 1px;
             flex-shrink: 0;
           }
 
-          &.has .t-icon {
+          &.has svg {
             color: var(--td-brand-color);
           }
 
           &.no {
             color: var(--td-text-color-disabled);
 
-            .t-icon {
+            svg {
               color: var(--td-text-color-disabled);
             }
           }
@@ -3047,7 +3020,7 @@ watch(addMemberPopupVisible, (visible) => {
   }
 }
 
-:root[theme-mode='dark'] .org-permissions-popup-overlay .t-popup__content {
+:root[theme-mode='dark'] .org-permissions-popup-overlay {
   background: rgba(36, 36, 36, 0.92) !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
   box-shadow:
@@ -3067,13 +3040,11 @@ watch(addMemberPopupVisible, (visible) => {
 .org-upgrade-popup-overlay,
 .org-approve-request-popup-overlay {
   z-index: 3050 !important;
-
-  .t-popup__content {
-    padding: 16px;
-    border-radius: var(--app-radius-lg);
-    border: 1px solid var(--td-component-stroke);
-    box-shadow: var(--td-shadow-2), 0 8px 24px rgba(15, 23, 42, 0.08);
-  }
+  // La classe est posée sur le PopoverContent lui-même.
+  padding: 16px;
+  border-radius: var(--app-radius-lg);
+  border: 1px solid var(--td-component-stroke);
+  box-shadow: var(--td-shadow-2), 0 8px 24px rgba(15, 23, 42, 0.08);
 }
 
 .org-upgrade-popup-overlay,
@@ -3177,12 +3148,6 @@ watch(addMemberPopupVisible, (visible) => {
       color: var(--td-brand-color);
       font-weight: 500;
     }
-  }
-
-  .org-upgrade-field .t-textarea,
-  .org-upgrade-field .t-select {
-    width: 100%;
-    box-sizing: border-box;
   }
 
   .invite-popup-footer {

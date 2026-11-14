@@ -7,7 +7,7 @@
 // already has `t`, `formatRole` and `roleIcon` in scope from useI18n /
 // useRoleLabel and there is no per-instance state worth tracking.
 
-import { NotifyPlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import { renderWorkspaceNotifyContent } from './workspaceNotifyContent'
 
 type Translator = (key: string, params?: Record<string, unknown>) => string
@@ -54,9 +54,8 @@ export function notifyLoginSuccess(
   const rawTemplate = tm(templateKey)
   const template = typeof rawTemplate === 'string' ? rawTemplate : ''
 
-  NotifyPlugin.success({
-    title: t('auth.loginSuccessTitle'),
-    content: renderWorkspaceNotifyContent({
+  toast.success(t('auth.loginSuccessTitle'), {
+    description: renderWorkspaceNotifyContent({
       template,
       name: tenantName,
       roleLabel: roleLabel || undefined,
@@ -64,6 +63,6 @@ export function notifyLoginSuccess(
       roleIconName: roleIconName || undefined,
     }),
     duration: 6000,
-    closeBtn: true,
+    closeButton: true,
   })
 }

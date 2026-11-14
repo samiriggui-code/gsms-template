@@ -1,7 +1,8 @@
 /**
  * Types into the WeKnora page beside the assistant the way the user would:
  * native setters plus input events for text, clicks for checkboxes, switches
- * and TDesign selects. Nothing is saved. A fill applies all its changes or
+ * and toggle groups, and the keyboard and pointer events reka-ui (shadcn-vue)
+ * selects and comboboxes listen to. Nothing is saved. A fill applies all its changes or
  * none, and can be undone from the chat while the fields keep its values.
  */
 import { shallowReactive, shallowRef } from 'vue'
@@ -15,8 +16,11 @@ import {
 import {
   checkedRadioOf,
   fieldSelection,
+  isAssistantUI,
+  isTagsField,
   readFieldValue,
   resolveField,
+  tagsOf,
   type PageField,
   type PageFieldValue,
 } from './pageSnapshot'
@@ -132,44 +136,131 @@ function plan(field: PageField, change: PageFillChange): PageFieldValue {
   }
 }
 
-function setNativeValue(el: HTMLElement, value: string) {
+function setNativeValue(el: HTMLElement, value: string, events: Array<'input' | 'change'> = ['input', 'change']) {
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
   Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, value)
-  el.dispatchEvent(new Event('input', { bubbles: true }))
+  for (const type of events) el.dispatchEvent(new Event(type, { bubbles: true }))
+}
+
+function pressKey(el: Element, key: string) {
+  const code = key === ' ' ? 'Space' : key
+  el.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true, cancelable: true, composed: true }))
+  el.dispatchEvent(new KeyboardEvent('keyup', { key, code, bubbles: true, cancelable: true, composed: true }))
+}
+
+/** A primary-button mouse pointer event, as reka checks button, ctrlKey and pointerType. */
+function pointer(el: Element, type: 'pointerdown' | 'pointerup') {
+  const init = {
+    bubbles: true, cancelable: true, composed: true, button: 0, buttons: type === 'pointerdown' ? 1 : 0,
+    pointerId: 1, pointerType: 'mouse', isPrimary: true,
+  }
+  el.dispatchEvent(typeof PointerEvent === 'function' ? new PointerEvent(type, init) : new MouseEvent(type, init))
+}
+
+// reka NumberFieldInput keeps what is typed and applies it on Enter or blur;
+// its change listener puts the old value back otherwise.
+function setNumberValue(el: HTMLElement, value: string) {
+  setNativeValue(el, value, ['input'])
+  pressKey(el, 'Enter')
   el.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
 const sameLabel = (a: string, b: string) => collapse(a).toLowerCase() === collapse(b).toLowerCase()
 
-// Displayed is enough: an opening popup stays visibility:hidden until its
-// enter transition ends, and its options take clicks meanwhile.
-function openDropdowns(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('.t-select__dropdown')]
-    .filter(el => el.getClientRects().length > 0)
+const textOf = (el: Element) => collapse((el as HTMLElement).innerText ?? el.textContent)
+
+// Displayed is enough: an opening popup may still be in its enter transition,
+// and its options take clicks meanwhile.
+function openListboxes(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('[role="listbox"]')]
+    .filter(el => el.getClientRects().length > 0 && !isAssistantUI(el))
 }
 
-/** Opens a TDesign select and clicks options until the chosen labels match. */
+/** The option list a select or combobox trigger controls once open. */
+function listboxOf(trigger: HTMLElement, before: Set<HTMLElement>): HTMLElement | null {
+  const id = trigger.getAttribute('aria-controls')
+  const controlled = id ? document.getElementById(id) : null
+  const own = controlled && (controlled.matches('[role="listbox"]')
+    ? controlled : controlled.querySelector<HTMLElement>('[role="listbox"]'))
+  if (own && own.getClientRects().length > 0) return own
+  // Popups are teleported to body; the one the trigger opened is the new one.
+  return openListboxes().find(el => !before.has(el)) || null
+}
+
+const optionsOf = (panel: HTMLElement) => [...panel.querySelectorAll<HTMLElement>('[role="option"]')]
+  .filter(option => option.getAttribute('aria-disabled') !== 'true' && !option.hasAttribute('data-disabled'))
+
+const isChosen = (option: HTMLElement) =>
+  option.getAttribute('aria-selected') === 'true' || option.getAttribute('data-state') === 'checked'
+
+/** The texts an option can be named by: all of it, or one of its parts (name beside a size or a hint). */
+function optionTexts(option: HTMLElement): string[] {
+  const texts = [textOf(option)]
+  for (const el of option.querySelectorAll('*')) {
+    if (!el.children.length) {
+      const text = textOf(el)
+      if (text) texts.push(text)
+    }
+  }
+  return texts
+}
+
+const optionMatches = (option: HTMLElement, label: string) => optionTexts(option).some(text => sameLabel(text, label))
+
+/**
+ * Picks an option of a select. reka SelectItem selects on pointerup, a
+ * ComboboxItem (GsSearchSelect, GsMultiSelect) on click: both are sent.
+ */
+function pickOption(option: HTMLElement) {
+  pointer(option, 'pointerup')
+  option.click()
+}
+
+const isExpanded = (trigger: HTMLElement) =>
+  trigger.getAttribute('aria-expanded') === 'true' || trigger.getAttribute('data-state') === 'open'
+
+/**
+ * Opens a select's options. A shadcn Select (reka SelectTrigger) opens on
+ * Enter: a pointerdown would make it swallow the next pointerup, which picks
+ * an option. A combobox trigger opens on click.
+ */
+async function openOptions(trigger: HTMLElement, before: Set<HTMLElement>): Promise<HTMLElement | null> {
+  const probe = () => listboxOf(trigger, before)
+  if (!trigger.matches('[data-slot="select-trigger"], [aria-autocomplete="none"]')) {
+    trigger.click()
+    return waitFor(probe)
+  }
+  trigger.focus()
+  pressKey(trigger, 'Enter')
+  const opened = await waitFor(probe, OPTION_WAIT_MS / 2)
+  if (opened) return opened
+  pointer(trigger, 'pointerdown')
+  const panel = await waitFor(probe, OPTION_WAIT_MS / 2)
+  // The pointerup that ends this press is the one reka holds back.
+  pointer(trigger, 'pointerup')
+  return panel
+}
+
+/** Opens a shadcn Select or combobox and picks options until the chosen labels match. */
 async function chooseOptions(field: PageField, labels: string[]) {
   const multiple = field.kind === 'multiselect'
-  const trigger = field.box.querySelector<HTMLElement>('.t-input') || field.box
-  const before = new Set(openDropdowns())
-  trigger.click()
-  // Popups are teleported to body; the one this click opened is the new one.
-  const panel = await waitFor(() =>
-    openDropdowns().find(el => !before.has(el) && el.querySelector('.t-select-option')))
-  if (!panel) {
-    if (field.box.classList.contains('t-select-input--popup-visible')) trigger.click()
-    throw new PageFillError(`the options of ${fieldName(field)} did not open`)
-  }
-  const gone = () => waitFor(() => !openDropdowns().includes(panel))
+  const trigger = field.control
+  const panel = await openOptions(trigger, new Set(openListboxes()))
+  const shown = () => !!panel && panel.isConnected && panel.getClientRects().length > 0 && isExpanded(trigger)
+  const gone = () => waitFor(() => !shown())
   const close = async () => {
-    if (field.box.classList.contains('t-select-input--popup-visible')) trigger.click()
+    if (!panel || !shown()) return
+    pressKey(panel, 'Escape')
+    if (await gone()) return
+    if (!trigger.matches('[data-slot="select-trigger"], [aria-autocomplete="none"]')) trigger.click()
     await gone()
   }
-  const options = [...panel.querySelectorAll<HTMLElement>('.t-select-option')]
-    .filter(li => !li.classList.contains('t-is-disabled'))
-  const textOf = (li: HTMLElement) => collapse(li.innerText || li.textContent)
-  const missing = labels.filter(label => !options.some(li => sameLabel(textOf(li), label)))
+  if (!panel) {
+    if (isExpanded(trigger)) pressKey(document.activeElement || trigger, 'Escape')
+    throw new PageFillError(`the options of ${fieldName(field)} did not open`)
+  }
+  const options = optionsOf(panel)
+  const missing = labels.filter(label => !options.some(option => optionMatches(option, label)))
   if (missing.length) {
     await close()
     const available = options.map(textOf).filter(Boolean).slice(0, 30).join(', ')
@@ -177,22 +268,39 @@ async function chooseOptions(field: PageField, labels: string[]) {
       (available ? `; options: ${available}` : '; it has no options to choose from'))
   }
   if (!multiple) {
-    const li = options.find(option => sameLabel(textOf(option), labels[0]))!
-    if (li.classList.contains('t-is-selected')) await close()
+    const option = options.find(candidate => optionMatches(candidate, labels[0]))!
+    if (isChosen(option)) await close()
     else {
-      li.click()
+      pickOption(option)
       await gone()
     }
     return
   }
-  for (const li of options) {
-    const want = labels.some(label => sameLabel(textOf(li), label))
-    if (want !== li.classList.contains('t-is-selected')) {
-      li.click()
+  for (const option of options) {
+    const want = labels.some(label => optionMatches(option, label))
+    if (want !== isChosen(option)) {
+      pickOption(option)
       await settle()
     }
   }
   await close()
+}
+
+/** Sets the tags of a reka TagsInput: deletes the others, then types each missing one and presses Enter. */
+async function writeTags(field: PageField, labels: string[]) {
+  for (const tag of tagsOf(field)) {
+    if (labels.some(label => sameLabel(textOf(tag), label))) continue
+    const remove = tag.querySelector<HTMLElement>('button')
+    if (!remove) throw new PageFillError(`"${textOf(tag)}" cannot be removed from ${fieldName(field)}`)
+    remove.click()
+    await settle()
+  }
+  for (const label of labels) {
+    if (tagsOf(field).some(tag => sameLabel(textOf(tag), label))) continue
+    setNativeValue(field.control, label, ['input'])
+    pressKey(field.control, 'Enter')
+    await settle()
+  }
 }
 
 async function write(field: PageField, value: PageFieldValue) {
@@ -200,13 +308,15 @@ async function write(field: PageField, value: PageFieldValue) {
   switch (field.kind) {
     case 'text':
     case 'multiline':
-    case 'number':
       setNativeValue(control, String(value))
+      break
+    case 'number':
+      if (control.getAttribute('role') === 'spinbutton') setNumberValue(control, String(value))
+      else setNativeValue(control, String(value))
       break
     case 'checkbox':
     case 'radio':
-      // TDesign handles clicks on its label and ignores those on the input;
-      // a label click reaches a plain input too.
+      // reka checkboxes, radios and toggle-group items are buttons that toggle on click.
       if (readFieldValue(field) !== value) field.box.click()
       break
     case 'switch':
@@ -228,7 +338,8 @@ async function write(field: PageField, value: PageFieldValue) {
       await chooseOptions(field, [String(value)])
       break
     case 'multiselect':
-      await chooseOptions(field, value as string[])
+      if (isTagsField(field)) await writeTags(field, value as string[])
+      else await chooseOptions(field, value as string[])
       break
   }
   await settle()

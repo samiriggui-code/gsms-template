@@ -418,12 +418,6 @@ const confirmDangerAction = (): void => {
 <style lang="less">
 .card-more.session-action-menu-popup {
   z-index: 3000 !important;
-
-  &.is-confirm .t-popup__content {
-    padding: 12px !important;
-    width: 260px !important;
-    min-width: 260px !important;
-  }
 }
 
 .session-action-menu__divider {

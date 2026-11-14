@@ -46,9 +46,6 @@ function fixture() {
         dialogs.push({ ...options, onConfirm: () => resolve(true), onClose: () => resolve(false) })
       }),
     },
-    'tdesign-vue-next': {
-      MessagePlugin: { success() {}, error() {}, warning(message: string) { warnings.push(message) } },
-    },
     '@/stores/ui': { useUIStore: () => ui },
     '@/stores/auth': { useAuthStore: () => ({ hasRole: () => true }) },
     '@/stores/organization': { useOrganizationStore: () => ({ sharedKnowledgeBases: [] }) },

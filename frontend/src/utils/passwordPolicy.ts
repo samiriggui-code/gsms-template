@@ -1,4 +1,4 @@
-import type { FormRule } from 'tdesign-vue-next'
+import type { FieldRule as FormRule } from '@/lib/formRules'
 
 export const PASSWORD_SPECIAL_CHARS = '!@#$%^&*()_+-=[]{}|;:,.<>?'
 export const PASSWORD_SPECIAL_CHAR_REGEX = /[!@#$%^&*()_+\-=\[\]{}|;:,.<>?]/

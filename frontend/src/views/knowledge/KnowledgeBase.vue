@@ -2855,7 +2855,8 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
 </template>
 <style>
 /* 下拉菜单容器样式已统一至 @/assets/dropdown-menu.less */
-.document-filter-popup .t-popup__content {
+/* La classe est posée sur le PopoverContent lui-même. */
+.document-filter-popup {
   border: 1px solid var(--td-component-stroke);
   border-radius: var(--app-radius-xl);
   box-shadow: 0 8px 32px rgb(0 0 0 / 10%);
@@ -3007,7 +3008,7 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
     > :not(.doc-search-input) { flex-shrink: 0; }
   }
   .doc-search-input { width: 220px; min-width: 100px; }
-  :deep(.doc-search-input .t-input) {
+  :deep(.doc-search-input[data-slot="input-group"]) {
     background: transparent;
     border-color: var(--td-component-stroke);
     border-radius: var(--app-radius-md);
@@ -3133,7 +3134,6 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
   .doc-filter-field {
     display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 8px;
     > span { color: var(--td-text-color-secondary); font-size: var(--app-text-sm); }
-    :deep(.t-date-range-picker) { width: 100%; }
   }
 }
 
@@ -3217,8 +3217,7 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
   display: flex; align-items: center; flex-shrink: 0; width: 100%; min-height: 28px; margin: 0;
   padding: 4px 6px; box-sizing: border-box; border-radius: var(--app-radius-xs);
   &:hover { background: var(--td-bg-color-container-hover); }
-  :deep(.t-checkbox__label) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  :deep(.t-checkbox__input) { flex-shrink: 0; }
+  > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .doc-batch-toggle {
   &:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -3400,13 +3399,13 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
     &.dropdown {
       padding-right: 6px;
 
-      :deep(.t-icon) {
+      :deep(svg) {
         font-size: var(--app-text-base);
         transition: transform var(--app-motion-instant) ease;
       }
 
       &:hover:not(:disabled) {
-        :deep(.t-icon) {
+        :deep(svg) {
           transform: translateY(1px);
         }
       }
@@ -3529,10 +3528,6 @@ const handleKBEditorSuccess = (kbIdValue: string) => {
   &:disabled {
     cursor: not-allowed;
     opacity: 0.4;
-  }
-
-  :deep(.t-icon) {
-    font-size: var(--app-text-2xl);
   }
 }
 

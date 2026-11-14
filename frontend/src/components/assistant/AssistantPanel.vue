@@ -1015,17 +1015,7 @@ onUnmounted(() => {
 
 <style lang="less">
 html.has-assistant-dock {
-  .t-drawer:not(.t-drawer--attach):not(.chat-artifacts-drawer),
-  .t-dialog__ctx--fixed .t-dialog__mask,
-  .t-dialog__ctx--fixed .t-dialog__wrap {
-    width: calc(100% - var(--assistant-dock-width));
-  }
-
-  .t-drawer--right:not(.t-drawer--attach):not(.chat-artifacts-drawer) {
-    right: var(--assistant-dock-width);
-  }
-
-  // Tiroirs et fenêtres shadcn-vue (lots 5 à 8) : même décalage que ceux de TDesign, le panneau reste visible.
+  // Tiroirs et fenêtres shadcn-vue : décalés de la largeur du panneau, qui reste visible.
   [data-slot="sheet-overlay"],
   [data-slot="dialog-overlay"] {
     right: var(--assistant-dock-width);

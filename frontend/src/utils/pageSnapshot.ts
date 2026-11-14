@@ -28,13 +28,23 @@ export interface PageSnapshot {
 
 // The assistant itself and anything a page opts out.
 const IGNORED = '.assistant-panel, .assistant-launcher, [data-assistant-ignore]'
-const OVERLAYS = '.t-drawer.t-drawer--open > .t-drawer__content-wrapper, .t-dialog__ctx, [role="dialog"], [aria-modal="true"]'
+// Dialogs, sheets and drawers (reka DialogContent and the like) carry role="dialog".
+const OVERLAYS = '[role="dialog"], [role="alertdialog"], [aria-modal="true"]'
 const SKIPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'CANVAS', 'IFRAME', 'VIDEO', 'AUDIO', 'OBJECT', 'LINK', 'META'])
+// The elements a form field can be: native controls and the reka-ui (shadcn-vue) ones, which are
+// buttons or divs with an ARIA role.
+const FIELD_CONTROLS = [
+  'input', 'textarea', 'select', '[role="combobox"]', '[role="switch"]', '[role="checkbox"]', '[role="radio"]',
+  '[data-slot="toggle-group-item"]',
+].join(',')
 // What a container must be descended into for, instead of read as one text.
 const SIGNIFICANT = [
   'input', 'textarea', 'select', 'button', 'a[href]', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'ul', 'ol',
-  'img[alt]', '[role]', '[data-assistant-ref]', '[data-assistant-ignore]', '.t-select', '.t-switch',
-  '.t-checkbox', '.t-radio', '.t-radio-button', '.t-input-number', '.t-alert', '.t-tabs__nav-item',
+  'img[alt]', '[role]', '[data-assistant-ref]', '[data-assistant-ignore]', '[data-slot="toggle-group-item"]',
+].join(',')
+// The titles of shadcn Dialog, Sheet, AlertDialog and Drawer.
+const DIALOG_TITLES = [
+  '[data-slot="dialog-title"]', '[data-slot="sheet-title"]', '[data-slot="alert-dialog-title"]', '[data-slot="drawer-title"]',
 ].join(',')
 const CONTAINER_ROLES = new Set(['dialog', 'alertdialog', 'form', 'region', 'navigation', 'list', 'tablist', 'menu', 'grid', 'tree'])
 const ALERT_ROLES = new Set(['alert', 'status'])
@@ -96,9 +106,65 @@ function textOf(el: Element | null | undefined): string {
   return collapse((el as HTMLElement | null)?.innerText ?? el?.textContent)
 }
 
-function labelOf(control: HTMLElement, root: HTMLElement): string {
-  const named = root.closest('[data-assistant-field]')?.getAttribute('data-assistant-field')
-  if (named) return named.trim()
+/** A reka-ui control's on/checked/pressed state, from its ARIA and data-state attributes. */
+function isOn(el: Element): boolean {
+  const state = el.getAttribute('data-state')
+  return el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-pressed') === 'true' ||
+    state === 'checked' || state === 'on'
+}
+
+/** A shadcn Select trigger (reka SelectTrigger: role=combobox, aria-autocomplete="none"). */
+function isSelectTrigger(el: Element): boolean {
+  return el.matches('[data-slot="select-trigger"], [aria-autocomplete="none"]')
+}
+
+/**
+ * The root of a reka TagsInput an input types into: TagsInputInput is a text input with
+ * autocorrect and autocapitalize off, placed directly in the root, which carries dir.
+ */
+function tagsRootOf(input: HTMLInputElement): HTMLElement | null {
+  const root = input.parentElement
+  if (!root?.hasAttribute('dir') || input.getAttribute('role')) return null
+  return input.getAttribute('autocorrect') === 'off' && input.getAttribute('autocapitalize') === 'off' ? root : null
+}
+
+/** The tags a TagsInput holds: TagsInputItem elements carry aria-current and data-state. */
+function tagItems(root: HTMLElement): HTMLElement[] {
+  return [...root.children].filter((el): el is HTMLElement =>
+    el instanceof HTMLElement && el.hasAttribute('aria-current') && el.hasAttribute('data-state'))
+}
+
+/** The text of a label element, unless it labels another control. */
+function labelText(label: Element | null | undefined, control: HTMLElement): string {
+  if (!label) return ''
+  const target = label.getAttribute('for')
+  if (target && target !== control.id) return ''
+  const inner = label.querySelector(FIELD_CONTROLS)
+  if (inner && inner !== control && !inner.contains(control)) return ''
+  return textOf(label)
+}
+
+/**
+ * The label the form layout gives a field: shadcn Field/FieldLabel, the `.form-item` rows with
+ * a `.form-label`, and the `.setting-row` rows whose `.setting-info` holds the label.
+ */
+function layoutLabel(control: HTMLElement, root: HTMLElement): string {
+  const labels = (control as HTMLInputElement).labels
+  if (labels?.length) {
+    const text = textOf(labels[0])
+    if (text) return text
+  }
+  const field = root.closest('[data-slot="field"]')
+  const fieldLabel = labelText(field?.querySelector('[data-slot="field-label"], [data-slot="label"], label'), control)
+  if (fieldLabel) return fieldLabel
+  const item = root.closest('.form-item')
+  const itemLabel = labelText(item?.querySelector('.form-label, label'), control)
+  if (itemLabel) return itemLabel
+  const row = root.closest('.setting-row')
+  return labelText(row?.querySelector('.setting-info label, .setting-label, .setting-info .title'), control)
+}
+
+function ariaLabel(control: HTMLElement, root: HTMLElement): string {
   for (const el of [control, root]) {
     const aria = el.getAttribute('aria-label')
     if (aria?.trim()) return aria.trim()
@@ -108,36 +174,67 @@ function labelOf(control: HTMLElement, root: HTMLElement): string {
       if (text) return text
     }
   }
-  const labels = (control as HTMLInputElement).labels
-  if (labels?.length) {
-    const text = textOf(labels[0])
-    if (text) return text
-  }
-  const formLabel = textOf(root.closest('.t-form__item')?.querySelector('.t-form__label'))
-  if (formLabel) return formLabel
-  // A short text just before the control or one of its near ancestors, as
-  // settings rows lay out a label beside the control.
+  return ''
+}
+
+/** A short text just before the control or one of its near ancestors, as rows lay out a label beside it. */
+function nearbyLabel(root: HTMLElement): string {
   let el: HTMLElement | null = root
   for (let depth = 0; el && depth < 4; depth++, el = el.parentElement) {
     let sibling = el.previousElementSibling
     for (let hops = 0; sibling && hops < 2; hops++, sibling = sibling.previousElementSibling) {
-      if (sibling.querySelector('input, textarea, select, .t-select, .t-switch')) break
+      if (sibling.matches(FIELD_CONTROLS) || sibling.querySelector(FIELD_CONTROLS)) break
       const text = textOf(sibling)
       if (text && text.length <= 60) return text
     }
   }
+  return ''
+}
+
+function labelOf(kind: PageFieldKind, control: HTMLElement, root: HTMLElement): string {
+  const named = root.closest('[data-assistant-field]')?.getAttribute('data-assistant-field')
+  if (named) return named.trim()
+  // A select trigger's aria-label is often only its placeholder: the label the form shows comes first.
+  if ((kind === 'select' || kind === 'multiselect') &&
+    !(control instanceof HTMLInputElement || control instanceof HTMLSelectElement)) {
+    const text = layoutLabel(control, root) || ariaLabel(control, root) || nearbyLabel(root)
+    if (text) return text
+  } else if (kind === 'checkbox' || kind === 'radio' || kind === 'switch') {
+    let text = ariaLabel(control, root)
+    const labels = (control as HTMLInputElement).labels
+    if (!text && labels?.length) text = textOf(labels[0])
+    // A toggle-group item or radio button names itself; a reka checkbox is followed by its label.
+    if (!text && !(control instanceof HTMLInputElement)) text = textOf(control)
+    const next = control.nextElementSibling
+    if (!text && next && !next.matches(FIELD_CONTROLS) && !next.querySelector(FIELD_CONTROLS)) {
+      const nextText = textOf(next)
+      if (nextText.length <= 80) text = nextText
+    }
+    text = text || layoutLabel(control, root) || nearbyLabel(root)
+    if (text) return text
+  } else {
+    const text = ariaLabel(control, root) || layoutLabel(control, root) || nearbyLabel(root)
+    if (text) return text
+  }
   return collapse(control.getAttribute('placeholder') || control.getAttribute('title') || control.getAttribute('name'))
+}
+
+function inDisabledFieldset(control: HTMLElement): boolean {
+  for (let set = control.closest('fieldset'); set; set = set.parentElement?.closest('fieldset') ?? null) {
+    if ((set as HTMLFieldSetElement).disabled) return true
+  }
+  return false
 }
 
 function isDisabled(control: HTMLElement, root: HTMLElement): boolean {
   return !!((control as HTMLInputElement).disabled ||
-    root.classList.contains('t-is-disabled') ||
-    root.getAttribute('aria-disabled') === 'true' ||
-    control.closest('fieldset:disabled'))
+    control.hasAttribute('data-disabled') || root.hasAttribute('data-disabled') ||
+    control.getAttribute('aria-disabled') === 'true' || root.getAttribute('aria-disabled') === 'true' ||
+    inDisabledFieldset(control))
 }
 
 function makeField(kind: PageFieldKind, control: HTMLElement, box: HTMLElement): PageField {
-  const label = labelOf(control, box)
+  const label = labelOf(kind, control, box)
   const input = control as HTMLInputElement
   const autocomplete = control.getAttribute('autocomplete') || ''
   const secret = input.type === 'password' || /password|cc-/.test(autocomplete) ||
@@ -147,43 +244,59 @@ function makeField(kind: PageFieldKind, control: HTMLElement, box: HTMLElement):
   return { kind, control, box, label, disabled: isDisabled(control, box), readonly, secret }
 }
 
+function inputField(el: HTMLInputElement): PageField | null {
+  if (NON_FIELD_INPUTS.has(el.type)) return null
+  if (el.type === 'checkbox' || el.type === 'radio') return makeField(el.type, el, el)
+  // reka NumberFieldInput is a text input with role=spinbutton.
+  if (el.type === 'number' || el.getAttribute('role') === 'spinbutton') return makeField('number', el, el)
+  const tags = tagsRootOf(el)
+  if (tags) return makeField('multiselect', el, tags)
+  return makeField('text', el, el)
+}
+
 /** The field an element is, if it is one; descendants of a field are not fields. */
 function fieldOf(el: HTMLElement): PageField | null {
-  const cls = el.classList
-  if (cls.contains('t-select')) {
-    return makeField(el.querySelector('.t-tag-input') ? 'multiselect' : 'select', el, el)
-  }
-  if (cls.contains('t-switch')) return makeField('switch', el, el)
-  if (cls.contains('t-input-number')) {
-    const input = el.querySelector('input')
-    return input ? makeField('number', input, el) : null
-  }
-  if (cls.contains('t-checkbox') || cls.contains('t-radio') || cls.contains('t-radio-button')) {
-    const input = el.querySelector<HTMLInputElement>('input[type="checkbox"], input[type="radio"]')
-    return input ? makeField(input.type === 'radio' ? 'radio' : 'checkbox', input, el) : null
-  }
-  if (el instanceof HTMLInputElement) {
-    if (NON_FIELD_INPUTS.has(el.type)) return null
-    if (el.type === 'checkbox' || el.type === 'radio') return makeField(el.type, el, el)
-    return makeField(el.type === 'number' ? 'number' : 'text', el, el)
-  }
+  if (el instanceof HTMLInputElement) return inputField(el)
   if (el instanceof HTMLTextAreaElement) return makeField('multiline', el, el)
   if (el instanceof HTMLSelectElement) return makeField(el.multiple ? 'multiselect' : 'native-select', el, el)
+  const role = el.getAttribute('role')
+  switch (role) {
+    case 'combobox':
+      // shadcn Select and GsSearchSelect are buttons; GsMultiSelect is a div holding the chosen badges.
+      return makeField(el.tagName !== 'BUTTON' || el.getAttribute('aria-multiselectable') === 'true'
+        ? 'multiselect' : 'select', el, el)
+    case 'switch':
+      return makeField('switch', el, el)
+    case 'checkbox':
+      return makeField('checkbox', el, el)
+    case 'radio':
+      return makeField('radio', el, el)
+  }
+  // A ToggleGroup (all type="single" here) is a set of pressed/unpressed buttons: radios.
+  if (el.getAttribute('data-slot') === 'toggle-group-item') return makeField('radio', el, el)
+  // A TagsInput is read as one field, its tags included.
+  if (el.hasAttribute('dir')) {
+    const input = [...el.children].find((child): child is HTMLInputElement =>
+      child instanceof HTMLInputElement && tagsRootOf(child) === el)
+    if (input) return inputField(input)
+  }
   return null
 }
 
 function fieldForControl(control: HTMLElement): PageField | null {
-  const root = control.closest<HTMLElement>('.t-input-number, .t-checkbox, .t-radio, .t-radio-button')
-  return fieldOf(root && root !== control ? root : control)
+  return fieldOf(control)
 }
+
+const RADIOS = 'input[type="radio"], [role="radio"], [data-slot="toggle-group-item"]'
 
 /** The checked radio of the group a radio field belongs to, if any. */
 export function checkedRadioOf(field: PageField): PageField | null {
   const input = field.control as HTMLInputElement
-  const group = field.box.closest('.t-radio-group, [role="radiogroup"]')
-  if (!group && !input.name) return null
+  const group = field.box.closest('[role="radiogroup"], [data-slot="toggle-group"]')
+  const native = input instanceof HTMLInputElement
+  if (!group && !(native && input.name)) return null
   const radios = group
-    ? [...group.querySelectorAll<HTMLInputElement>('input[type="radio"]')]
+    ? [...group.querySelectorAll<HTMLElement>(RADIOS)]
     : [...(input.form || document).querySelectorAll<HTMLInputElement>('input[type="radio"]')]
       .filter(other => other.name === input.name)
   for (const other of radios) {
@@ -206,22 +319,67 @@ export function resolveField(ref: string, forWriting: boolean): PageField {
 }
 
 export function isSwitchOn(field: PageField): boolean {
-  return field.box.classList.contains('t-is-checked') || field.box.getAttribute('aria-checked') === 'true'
+  return isOn(field.box)
 }
 
-/** The labels a TDesign select shows as chosen. */
+/** Whether the field is a TagsInput, written by typing tags rather than choosing options. */
+export function isTagsField(field: PageField): boolean {
+  return field.kind === 'multiselect' && field.control instanceof HTMLInputElement
+}
+
+/** The tags of a TagsInput field, as elements (their delete button inside). */
+export function tagsOf(field: PageField): HTMLElement[] {
+  return isTagsField(field) ? tagItems(field.box) : []
+}
+
+/** Text of an element, leaving out what matches skip (placeholders, icons). */
+function textWithout(el: Element, skip: string): string {
+  const parts: string[] = []
+  const visit = (node: Node) => {
+    if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent || '')
+    else if (node instanceof Element && !node.matches(skip)) node.childNodes.forEach(visit)
+  }
+  el.childNodes.forEach(visit)
+  return collapse(parts.join(' '))
+}
+
+// Combobox triggers (GsSearchSelect, GsMultiSelect) show their placeholder in a muted span.
+const PLACEHOLDER_TEXT = '.text-muted-foreground, .sr-only, [aria-hidden="true"]'
+
+/** The labels a select shows as chosen. */
 function selectLabels(field: PageField): string[] {
-  if (field.kind === 'multiselect' && field.control instanceof HTMLSelectElement) {
-    return [...field.control.selectedOptions].map(o => collapse(o.text))
+  const { control, box } = field
+  if (field.kind === 'multiselect' && control instanceof HTMLSelectElement) {
+    return [...control.selectedOptions].map(o => collapse(o.text))
+  }
+  if (isTagsField(field)) return tagItems(box).map(tag => textOf(tag)).filter(Boolean)
+  if (isSelectTrigger(control)) {
+    // reka marks the trigger data-placeholder while nothing is chosen; SelectValue shows the placeholder then.
+    if (control.hasAttribute('data-placeholder')) return []
+    const text = textOf(control.querySelector('[data-slot="select-value"]')) || textWithout(control, PLACEHOLDER_TEXT)
+    return text ? [text] : []
   }
   if (field.kind === 'multiselect') {
-    return [...field.box.querySelectorAll('.t-tag')]
-      .map(tag => textOf(tag))
+    return [...control.querySelectorAll('[data-slot="badge"]')]
+      .map(badge => textOf(badge))
       .filter(text => text && !/^\+\s*\d+$/.test(text))
   }
-  const input = field.box.querySelector('input')
-  const text = collapse(input?.value)
+  const text = textWithout(control, PLACEHOLDER_TEXT)
   return text ? [text] : []
+}
+
+/** The placeholder a select or text field shows while empty. */
+function placeholderOf(field: PageField): string {
+  const { control } = field
+  if ((field.kind === 'select' || field.kind === 'multiselect') && !(control instanceof HTMLInputElement) &&
+    !(control instanceof HTMLSelectElement)) {
+    if (isSelectTrigger(control)) {
+      const value = control.querySelector('[data-slot="select-value"]')
+      return collapse(value?.getAttribute('data-placeholder')) || textOf(value)
+    }
+    return textOf(control.querySelector('.text-muted-foreground'))
+  }
+  return collapse(control.getAttribute('placeholder'))
 }
 
 export type PageFieldValue = string | boolean | string[]
@@ -231,11 +389,7 @@ export function readFieldValue(field: PageField): PageFieldValue {
   switch (field.kind) {
     case 'checkbox':
     case 'radio':
-      // TDesign's wrapper class is the component state; the native input can
-      // lag behind it.
-      return field.box !== field.control
-        ? field.box.classList.contains('t-is-checked')
-        : (field.control as HTMLInputElement).checked
+      return field.control instanceof HTMLInputElement ? field.control.checked : isOn(field.control)
     case 'switch':
       return isSwitchOn(field)
     case 'select':
@@ -266,10 +420,30 @@ export function fieldSelection(field: PageField): { start: number; end: number }
   return field.kind === 'text' || field.kind === 'multiline' ? selectionOf(field.control) : null
 }
 
+// shadcn FieldError, and the error lines the hand-made form rows show.
+const FIELD_ERRORS = '[data-slot="field-error"], .form-error, .field-error, .error-message'
+
+/** The error message shown for a field: its FieldError, aria-errormessage, or the error line of its row. */
 function errorOf(field: PageField): string {
-  const item = field.box.closest('.t-form__item')
-  const tips = item?.querySelector('.t-input__extra, .t-form__controls .t-input__tips, .t-input__tips--error')
-  return tips && isShown(tips) ? textOf(tips) : ''
+  const { control, box } = field
+  let error = box.closest('[data-slot="field"]')?.querySelector('[data-slot="field-error"]') ?? null
+  const id = control.getAttribute('aria-errormessage')
+  if (!error && id) error = document.getElementById(id)
+  if (!error) error = box.closest('.form-item, .setting-row')?.querySelector(FIELD_ERRORS) ?? null
+  return error && isShown(error) ? textOf(error) : ''
+}
+
+/** A <label for> naming a field, whose line already gives the label. */
+function isFieldLabel(el: HTMLElement): boolean {
+  const target = el.tagName === 'LABEL' ? el.getAttribute('for') : null
+  const control = target ? document.getElementById(target) : null
+  return !!control && control.matches(FIELD_CONTROLS) && !el.querySelector(SIGNIFICANT)
+}
+
+/** A FieldError already read into its field's line. */
+function isFieldError(el: HTMLElement): boolean {
+  return el.getAttribute('data-slot') === 'field-error' &&
+    !!el.closest('[data-slot="field"]')?.querySelector(FIELD_CONTROLS)
 }
 
 function describeField(field: PageField, ref: string): { line: string; block: string[] } {
@@ -316,9 +490,7 @@ function describeField(field: PageField, ref: string): { line: string; block: st
   } else if (value) {
     parts.push(`value=${quote(clip(value as string, 300))}`)
   } else {
-    const placeholder = collapse(field.kind === 'select'
-      ? field.box.querySelector('input')?.getAttribute('placeholder')
-      : field.control.getAttribute('placeholder'))
+    const placeholder = placeholderOf(field)
     parts.push(placeholder ? `empty (placeholder ${quote(clip(placeholder, 80))})` : 'empty')
   }
   if (field.kind === 'native-select') {
@@ -338,6 +510,8 @@ function describeField(field: PageField, ref: string): { line: string; block: st
 // ---------- walking ----------
 
 interface WalkState {
+  /** The title of the dialog being read, already given on its first line. */
+  title?: string
   lines: string[]
   chars: number
   budget: number
@@ -371,9 +545,6 @@ function roleOf(el: HTMLElement): string {
   const explicit = el.getAttribute('role')
   if (explicit && explicit !== 'presentation' && explicit !== 'none' && explicit !== 'group') return explicit
   if (el.hasAttribute('data-assistant-ref')) return 'item'
-  const cls = el.classList
-  if (cls.contains('t-alert') || cls.contains('t-message')) return 'alert'
-  if (cls.contains('t-tabs__nav-item')) return 'tab'
   switch (el.tagName) {
     case 'H1': case 'H2': case 'H3': case 'H4': case 'H5': case 'H6': return 'heading'
     case 'BUTTON': return 'button'
@@ -399,12 +570,12 @@ function nameOf(el: HTMLElement): string {
 }
 
 function isPageTab(el: HTMLElement): boolean {
-  return el.getAttribute('role') === 'tab' || el.classList.contains('t-tabs__nav-item')
+  return el.getAttribute('role') === 'tab'
 }
 
 function tabDisabled(el: HTMLElement): boolean {
   return (el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true' ||
-    el.classList.contains('t-is-disabled')
+    el.hasAttribute('data-disabled')
 }
 
 function describeTab(el: HTMLElement, name: string): string {
@@ -442,9 +613,10 @@ export function activateTab(ref: string): boolean {
 
 function isSelected(el: HTMLElement): boolean {
   return el.getAttribute('aria-selected') === 'true' || el.getAttribute('aria-checked') === 'true' ||
-    el.classList.contains('t-is-active') || el.classList.contains('t-is-checked') ||
+    el.getAttribute('aria-pressed') === 'true' || ['active', 'checked', 'on'].includes(el.getAttribute('data-state') || '') ||
     el.classList.contains('is-selected') || el.classList.contains('selected') ||
-    !!el.querySelector('input[type="checkbox"]:checked, .t-checkbox.t-is-checked')
+    [...el.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].some(input => input.checked) ||
+    !!el.querySelector('[role="checkbox"][aria-checked="true"]')
 }
 
 function emitTable(table: HTMLTableElement, depth: number, state: WalkState) {
@@ -480,7 +652,9 @@ function walkElement(el: HTMLElement, depth: number, state: WalkState) {
     state.truncated = true
     return
   }
-  if (SKIPPED_TAGS.has(el.tagName) || el.matches(IGNORED) || isHidden(el)) return
+  if (SKIPPED_TAGS.has(el.tagName) || el.matches(IGNORED) || isHidden(el) || isFieldError(el)) return
+  if (state.title && el.matches(DIALOG_TITLES) && textOf(el) === state.title) return
+  if (isFieldLabel(el)) return
   const field = fieldOf(el)
   if (field) {
     const ref = field.disabled || field.readonly || field.secret ? '' : refFor(field.control)
@@ -588,11 +762,15 @@ function pageRoot(): { root: HTMLElement; overlay: boolean } {
   return { root: outlet, overlay: false }
 }
 
-const TITLE_SELECTORS = ['.setting-drawer__title', '.t-dialog__header', '.t-drawer__header', 'h1', 'h2', '[role="heading"]']
+const TITLE_SELECTORS = [DIALOG_TITLES, '.setting-drawer__title', 'h1', 'h2', '[role="heading"]']
 
 function titleOf(root: HTMLElement): string {
   const label = collapse(root.getAttribute('aria-label'))
   if (label) return clip(label, 120)
+  // reka DialogContent points aria-labelledby at its DialogTitle.
+  const labelledBy = root.getAttribute('aria-labelledby')
+  const named = labelledBy ? collapse(labelledBy.split(/\s+/).map(id => textOf(document.getElementById(id))).join(' ')) : ''
+  if (named) return clip(named, 120)
   for (const selector of TITLE_SELECTORS) {
     const text = textOf(root.querySelector(selector))
     if (text) return clip(text, 120)
@@ -644,21 +822,29 @@ export function currentLocation(): string {
   return locationOf(root, overlay)
 }
 
+/** A toast's title and description, without its close button. */
+function toastText(el: HTMLElement): string {
+  const parts = [el.querySelector('[data-title]'), el.querySelector('[data-description]')].map(textOf).filter(Boolean)
+  return parts.length ? parts.join(' — ') : textOf(el)
+}
+
 /** The page as the user sees it now. */
 export function snapshotPage(budget = DEFAULT_BUDGET): PageSnapshot {
   const { root, overlay } = pageRoot()
   const state: WalkState = { lines: [], chars: 0, budget, elements: 0, truncated: false }
   if (overlay) {
     const title = titleOf(root)
+    state.title = title
     emit(state, 0, title ? `dialog ${quote(title)}` : 'dialog')
     walkChildren(root, 1, state)
   } else {
     walkChildren(root, 0, state)
   }
   const truncated = state.truncated
-  const messages = [...document.querySelectorAll<HTMLElement>('.t-message, .t-notification')]
-    .filter(el => !root.contains(el) && isShown(el))
-    .map(el => clip(textOf(el), 300))
+  // vue-sonner toasts: li[data-sonner-toast], data-removed while they leave.
+  const messages = [...document.querySelectorAll<HTMLElement>('[data-sonner-toast]')]
+    .filter(el => el.getAttribute('data-removed') !== 'true' && !root.contains(el) && isShown(el))
+    .map(el => clip(toastText(el), 300))
     .filter(Boolean)
   state.truncated = false
   state.budget += 2000

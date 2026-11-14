@@ -149,8 +149,8 @@ const manage = () => {
   z-index: 5500 !important;
 }
 
-.tag-filter-popup .t-popup__content {
-  padding: 0 !important;
+/* La classe est posée sur le PopoverContent lui-même (p-0 dans le gabarit). */
+.tag-filter-popup {
   border-radius: var(--app-radius-md) !important;
   background: var(--td-bg-color-container) !important;
   border: 0.5px solid var(--td-component-stroke) !important;
@@ -228,10 +228,11 @@ const manage = () => {
   }
 }
 .doc-filter-field--documents .doc-tag-filter-trigger__suffix {
-  :deep(.t-input__suffix) {
+  /* bouton d'effacement : span + icône */
+  > span {
     margin-left: 0;
   }
-  :deep(.t-input__suffix-clear) {
+  > span > svg {
     font-size: var(--app-text-xl);
   }
 }
@@ -348,25 +349,21 @@ const manage = () => {
 .tag-filter-panel--documents .tag-search-bar {
   padding: 0;
 }
-.tag-filter-panel--documents .tag-search-bar :deep(.t-input) {
+.tag-filter-panel--documents .tag-search-bar :deep([data-slot="input-group"]) {
   font-size: var(--app-text-md);
   background-color: var(--td-bg-color-secondarycontainer);
   border-color: transparent;
   border-radius: var(--app-radius-sm);
   box-shadow: none !important;
 }
-.tag-filter-panel--documents .tag-search-bar :deep(.t-input):hover,
-.tag-filter-panel--documents .tag-search-bar :deep(.t-input):focus,
-.tag-filter-panel--documents .tag-search-bar :deep(.t-input).t-is-focused {
+.tag-filter-panel--documents .tag-search-bar :deep([data-slot="input-group"]):hover,
+.tag-filter-panel--documents .tag-search-bar :deep([data-slot="input-group"]):focus-within {
   border-color: var(--td-component-border);
   background-color: var(--td-bg-color-container);
   box-shadow: none !important;
 }
-.tag-filter-panel--documents .tag-search-bar :deep(.t-input__inner) {
+.tag-filter-panel--documents .tag-search-bar :deep([data-slot="input-group"] input) {
   font-size: var(--app-text-md);
-}
-.tag-filter-panel--documents .tag-search-bar :deep(.t-input__prefix-icon) {
-  margin-right: 0;
 }
 .tag-filter-panel--documents .tag-filter-panel__body {
   overflow-x: hidden;
@@ -429,7 +426,7 @@ const manage = () => {
   display: flex;
   justify-content: flex-start;
 }
-.tag-filter-panel--documents .tag-filter-panel__footer :deep(.tag-manage-link.t-button) {
+.tag-filter-panel--documents .tag-filter-panel__footer :deep(.tag-manage-link) {
   padding: 0;
   height: auto;
   min-height: 0;
@@ -440,14 +437,14 @@ const manage = () => {
   box-shadow: none !important;
   transition: color var(--app-motion-fast) ease;
 }
-.tag-filter-panel--documents .tag-filter-panel__footer :deep(.tag-manage-link.t-button):hover,
-.tag-filter-panel--documents .tag-filter-panel__footer :deep(.tag-manage-link.t-button):focus-visible {
+.tag-filter-panel--documents .tag-filter-panel__footer :deep(.tag-manage-link):hover,
+.tag-filter-panel--documents .tag-filter-panel__footer :deep(.tag-manage-link):focus-visible {
   color: var(--td-brand-color) !important;
   background: transparent !important;
   border-color: transparent !important;
   text-decoration: none;
 }
-.tag-filter-panel--documents .tag-load-more :deep(.t-button) {
+.tag-filter-panel--documents .tag-load-more :deep(button[data-variant]) {
   padding: 0;
   font-size: var(--app-text-sm);
   color: var(--td-text-color-placeholder);

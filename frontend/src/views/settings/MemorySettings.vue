@@ -1141,19 +1141,17 @@ onMounted(async () => {
 
 .memory-add-popup-overlay {
   z-index: 3050;
-
-  .t-popup__content {
-    padding: 14px 16px !important;
-    width: 320px;
-    max-width: calc(100vw - 24px);
-    border-radius: var(--app-radius-xl) !important;
-    background: var(--td-bg-color-container) !important;
-    border: 0.5px solid var(--td-component-stroke) !important;
-    box-shadow:
-      0 0 0 0.5px rgba(0, 0, 0, 0.03),
-      0 2px 4px rgba(0, 0, 0, 0.04),
-      0 8px 24px rgba(0, 0, 0, 0.1) !important;
-  }
+  // La classe est posée sur le PopoverContent lui-même.
+  padding: 14px 16px !important;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  border-radius: var(--app-radius-xl) !important;
+  background: var(--td-bg-color-container) !important;
+  border: 0.5px solid var(--td-component-stroke) !important;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.03),
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 8px 24px rgba(0, 0, 0, 0.1) !important;
 
   .add-popup {
     display: flex;
@@ -1196,7 +1194,7 @@ onMounted(async () => {
   z-index: 6200;
 }
 
-:root[theme-mode='dark'] .memory-add-popup-overlay .t-popup__content {
+:root[theme-mode='dark'] .memory-add-popup-overlay {
   background: rgba(36, 36, 36, 0.92) !important;
   border-color: rgba(255, 255, 255, 0.08) !important;
   box-shadow:

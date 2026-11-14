@@ -5,9 +5,9 @@ Décision de samir du 13 nov. 2026, après la comparaison VeanUI / shadcn-vue (m
 ## La règle
 
 1. **Tout nouvel écran ou composant d'interface utilise shadcn-vue** (`frontend/src/components/ui/`) et Tailwind v4. Plus aucun nouveau `<t-…>` TDesign.
-2. **TDesign (Tencent) est retiré écran par écran.** Quand on touche un écran, on le migre. Une fois le dernier écran migré, on supprime `tdesign-vue-next`, `tdesign-icons-vue-next`, `tdesign.css` et `tdesign-overrides.less` (accord de samir donné le 13 nov. 2026).
+2. **TDesign (Tencent) est retiré** (lot 9, 14 nov. 2026) : plus de `tdesign-vue-next`, `tdesign-icons-vue-next`, `tdesign.css` ni `tdesign-overrides.less`. Les variables `--td-*` restent : elles sont définies par notre `theme.css` (clair et sombre) et servent de jetons à tout le code Less.
 3. **Icônes : Lucide** (`@lucide/vue`), à la place de `t-icon`.
-4. **Couleurs : jetons uniquement** (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`…). Pas de couleur en dur. Les jetons shadcn sont branchés sur les jetons TDesign dans `frontend/src/assets/theme/shadcn.css` : même bleu `#0051ff`, et le mode sombre suit l'attribut `theme-mode`. Quand TDesign partira, on remplacera ces renvois par des valeurs directes, au même endroit.
+4. **Couleurs : jetons uniquement** (`bg-primary`, `text-muted-foreground`, `border-border`, `text-destructive`…). Pas de couleur en dur. Les jetons shadcn sont branchés sur les jetons `--td-*` de `theme.css` dans `frontend/src/assets/theme/shadcn.css` : même bleu `#0051ff`, et le mode sombre suit l'attribut `theme-mode`.
 5. **Statuts** : `Badge` a trois variantes ajoutées pour GsKnora, `success`, `warning` et `info`, en plus de `default`, `secondary`, `destructive` et `outline`.
 6. **Mobile d'abord** : chaque écran migré est vérifié à 390 px (iPhone Safari de samir), en police Petite, Normale et Grande.
 7. **Textes** : toujours par `vue-i18n` (français d'abord, anglais ensuite). shadcn-vue n'embarque aucun texte.
@@ -59,7 +59,13 @@ Copiés dans le front pour être réutilisés au fil de la migration (rien n'est
 | 6 | Agents, automatisations, intégrations |
 | 7 | Paramètres et administration |
 | 8 | Chat (le plus gros morceau) et bulle intégrée (`embed`) |
-| 9 | Retrait de TDesign |
+| 9 | Retrait de TDesign (fait le 14 nov. 2026) |
+
+## Vérifications avant chaque PR
+
+Depuis `frontend/` : `npm test`, `NODE_OPTIONS=--max-old-space-size=6144 npx vue-tsc --build` (ou `npm run type-check`) et `npm run build`.
+**Attention** : `npx vue-tsc --noEmit` lancé à la racine de `frontend/` ne vérifie **aucun** fichier (le `tsconfig.json` racine n'a que des références) ; c'est ce qui a laissé passer 65 erreurs pendant les lots 4 à 7.
+`vue-tsc` ne voit pas non plus les erreurs d'analyse des gabarits : les compiler avec `@vue/compiler-sfc` (`parse` puis `compileTemplate`).
 
 La landing publique est dans `website-docs/landing/` (Vue 3 + Vite + shadcn-vue, pré-rendue, depuis #77) : elle n'utilise pas TDesign.
 

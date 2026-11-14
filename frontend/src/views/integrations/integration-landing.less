@@ -150,7 +150,7 @@
       border-radius: var(--app-radius-sm);
       background: color-mix(in srgb, var(--integration-accent) 8%, transparent);
       color: var(--integration-accent);
-      .t-icon { font-size: var(--app-text-xl); }
+      svg { font-size: var(--app-text-xl); }
     }
     &__title {
       margin: 0;
@@ -210,8 +210,7 @@
 
   .api-key-control.landing-api-control {
     display: flex; align-items: center; gap: 4px; width: 100%;
-    .t-input__wrap { flex: 1; min-width: 0; }
-    .t-button { flex-shrink: 0; }
+    [data-slot="input"] { flex: 1; min-width: 0; }
     input { font-family: var(--app-font-family-mono, monospace); font-size: var(--app-text-sm); }
   }
   .code-toolbar {

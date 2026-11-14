@@ -19,16 +19,17 @@ const calls = [];
 const entry = `
 import {createApp,h,ref} from 'vue';
 import {createPinia} from 'pinia';
-import TDesign from 'tdesign-vue-next';
-import 'tdesign-vue-next/es/style/index.css';
+import { TooltipProvider } from '/src/components/ui/tooltip/index.ts';
+import '/src/assets/theme/theme.css';
+import '/src/assets/theme/shadcn.css';
 import i18n from '/src/i18n/index.ts';
 import Preview from '/src/views/chat/components/BrowserTaskPreview.vue';
 const session = ref('pip-test');
-const app = createApp({setup(){return ()=>h('main',{style:'position:relative;width:900px;height:700px'},[
+const app = createApp({setup(){return ()=>h(TooltipProvider,null,()=>h('main',{style:'position:relative;width:900px;height:700px'},[
   h('button',{onClick:()=>session.value = session.value === 'pip-test' ? 'other-test' : 'pip-test'},'Switch conversation'),
   h(Preview,{key:session.value,sessionId:session.value})
-])}});
-app.use(createPinia()).use(i18n).use(TDesign).mount('#app');
+]))}});
+app.use(createPinia()).use(i18n).mount('#app');
 `;
 const server = await createServer({
   root, cacheDir, configFile: false, plugins: [vue(), {

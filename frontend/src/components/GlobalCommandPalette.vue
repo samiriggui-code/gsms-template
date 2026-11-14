@@ -2,7 +2,7 @@
   <Dialog v-model:open="dialogVisible">
     <DialogContent :show-close-button="false"
       class="cmdk-dialog top-[10vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-[640px]"
-      @open-auto-focus.prevent="onDialogOpened" @interact-outside="keepTdesignOverlays"
+      @open-auto-focus.prevent="onDialogOpened"
       @escape-key-down="settingsVisible && $event.preventDefault()">
     <DialogTitle class="sr-only">{{ t('commandPalette.placeholder') }}</DialogTitle>
     <div class="cmdk" @keydown="onKeyDown">
@@ -31,8 +31,7 @@
             <AppIcon name="setting" :size="16" />
           </button>
           </PopoverTrigger>
-          <PopoverContent side="bottom" align="end" class="cmdk-settings-popup z-[3100] w-auto rounded-xl p-0"
-            @interact-outside="keepTdesignOverlays">
+          <PopoverContent side="bottom" align="end" class="cmdk-settings-popup z-[3100] w-auto rounded-xl p-0">
             <div class="cmdk-settings-popover" role="dialog" :aria-label="t('retrievalSettings.title')"
               @keydown.stop @keydown.esc.prevent="settingsVisible = false">
               <button type="button" class="cmdk__icon-btn cmdk-settings-popover__close"
@@ -193,7 +192,6 @@ import RetrievalSettings from '@/views/settings/RetrievalSettings.vue'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { keepTdesignOverlays } from '@/lib/overlay'
 import type { MessageSearchGroupItem } from '@/api/chat-history'
 
 const { t } = useI18n()

@@ -1648,7 +1648,7 @@ watch(keyword, () => { collapsedKbSections.value = new Set() })
     color: var(--td-text-color-primary);
   }
 
-  :deep(.t-icon),
+  :deep(svg),
   :deep(.btn-icon-wrapper) {
     color: var(--td-brand-color);
   }
@@ -1680,11 +1680,6 @@ watch(keyword, () => { collapsedKbSections.value = new Set() })
     height: 14px;
     flex-shrink: 0;
     vertical-align: middle;
-  }
-
-  .t-icon {
-    color: inherit;
-    flex-shrink: 0;
   }
 }
 
@@ -1718,11 +1713,6 @@ watch(keyword, () => { collapsedKbSections.value = new Set() })
   color: var(--td-warning-color);
   font-family: var(--app-font-family);
   font-size: var(--app-text-base);
-
-  .t-icon {
-    color: var(--td-warning-color);
-    flex-shrink: 0;
-  }
 }
 
 .kb-card-wrap {
@@ -1912,11 +1902,6 @@ watch(keyword, () => { collapsedKbSections.value = new Set() })
   box-shadow: 0 0 12px color-mix(in srgb, var(--td-brand-color) 30%, transparent) !important;
 }
 
-// 删除确认对话框样式
-:deep(.t-dialog__position.t-dialog--top) {
-  padding-top: 40vh !important;
-}
-
 .resource-list-header();
 
 </style>
@@ -1938,10 +1923,6 @@ watch(keyword, () => { collapsedKbSections.value = new Set() })
   font-family: var(--app-font-family);
   cursor: pointer;
   transition: background var(--app-motion-base) ease, color var(--app-motion-base) ease;
-
-  .t-icon {
-    flex-shrink: 0;
-  }
 
   &:hover {
     background: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
@@ -2061,12 +2042,6 @@ watch(keyword, () => { collapsedKbSections.value = new Set() })
   gap: 12px;
   flex-shrink: 0;
   background: var(--td-bg-color-container);
-
-  .go-to-kb-btn .t-button__text {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
 }
 
 // 右侧滑入动画

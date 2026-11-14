@@ -18,7 +18,7 @@ test('platform viewport mobile stylesheet is wired into the app bundle', () => {
 test('settings controls fill the row at 390 px instead of keeping desktop widths', () => {
   assert.match(less, /flex:\s*1 1 auto !important/)
   assert.match(less, /max-width:\s*100% !important/)
-  assert.match(less, /\.setting-control > \.t-select__wrap/)
+  assert.match(less, /\.setting-control > \[data-slot="select-trigger"\]/)
   assert.match(less, /width:\s*100% !important/)
 })
 

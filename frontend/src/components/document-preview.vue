@@ -1201,17 +1201,12 @@ onUnmounted(() => {
   gap: 8px;
   margin-left: auto;
 
-  :deep(.t-button) {
+  :deep(button[data-variant]) {
     flex-shrink: 0;
     width: 30px;
     height: 30px;
     border-radius: 7px;
     color: @text-secondary;
-  }
-
-  :deep(.t-button__icon) {
-    margin: 0;
-    font-size: var(--app-text-xl);
   }
 }
 
