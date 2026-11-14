@@ -1322,6 +1322,9 @@ func (h *TenantHandler) GetTenantKV(c *gin.Context) {
 	case "default-settings":
 		h.GetTenantDefaultSettings(c)
 		return
+	case "ui-theme":
+		h.GetTenantUITheme(c)
+		return
 	default:
 		logger.Info(ctx, "KV key not supported", "key", key)
 		c.Error(errors.NewBadRequestError("unsupported key"))
@@ -1333,7 +1336,7 @@ func (h *TenantHandler) GetTenantKV(c *gin.Context) {
 // @Summary      更新空间KV配置
 // @Description  更新空间级别的KV配置。支持 web-search-config、parser-engine-config、storage-engine-config、
 // @Description  chat-history-config、retrieval-config、memory-config、assistant-config、guardrails-config、
-// @Description  default-settings。
+// @Description  default-settings、ui-theme。
 // @Tags         空间管理
 // @Accept       json
 // @Produce      json
@@ -1386,6 +1389,9 @@ func (h *TenantHandler) UpdateTenantKV(c *gin.Context) {
 		return
 	case "default-settings":
 		h.updateTenantDefaultSettingsInternal(c)
+		return
+	case "ui-theme":
+		h.updateTenantUIThemeInternal(c)
 		return
 	default:
 		logger.Info(ctx, "KV key not supported", "key", key)

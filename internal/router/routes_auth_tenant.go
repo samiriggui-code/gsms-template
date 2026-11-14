@@ -64,6 +64,8 @@ func RegisterTenantRoutes(
 		// when the caller has cross-tenant privileges. JWT-only for now.
 		tenantRoutes.GET("/current", g.Viewer(), handler.GetCurrentWorkspace)
 		tenantRoutes.PATCH("/current", g.Owner(), handler.UpdateCurrentWorkspace)
+		tenantRoutes.GET("/current/ui-theme", g.Viewer(), handler.GetCurrentWorkspaceTheme)
+		tenantRoutes.PUT("/current/ui-theme", g.Admin(), handler.UpdateCurrentWorkspaceTheme)
 		if memberHandler != nil {
 			tenantRoutes.GET("/current/members", g.Viewer(), memberHandler.ListCurrentWorkspaceMembers)
 		}

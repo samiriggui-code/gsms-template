@@ -583,6 +583,8 @@ definitions:
         x-agent: true
         x-agent-detail: true
         x-agent-keys: remote_model_name
+      fallback_model_id:
+        type: string
       interface_type:
         type: string
       max_concurrency:
@@ -1475,6 +1477,8 @@ definitions:
     type: object
   github_com_Tencent_WeKnora_internal_types.AuditAction:
     enum:
+    - guardrails.triggered
+    - cost.budget_exceeded
     - rbac.member_added
     - rbac.member_removed
     - rbac.member_role_changed
@@ -1537,9 +1541,10 @@ definitions:
     - faq.import_started
     - faq.import_completed
     - faq.import_failed
-    - guardrails.triggered
     type: string
     x-enum-varnames:
+    - AuditActionGuardrailsTriggered
+    - AuditActionBudgetExceeded
     - AuditActionMemberAdded
     - AuditActionMemberRemoved
     - AuditActionMemberRoleChanged
@@ -1602,7 +1607,6 @@ definitions:
     - AuditActionFAQImportStarted
     - AuditActionFAQImportCompleted
     - AuditActionFAQImportFailed
-    - AuditActionGuardrailsTriggered
   github_com_Tencent_WeKnora_internal_types.AuditLog:
     properties:
       action:
@@ -6120,6 +6124,13 @@ definitions:
           type: string
         description: Provider-specific configuration
         type: object
+      fallback_model_id:
+        description: |-
+          FallbackModelID names a chat model of the same workspace that answers
+          when this one fails before answering (out of credit, key refused, rate
+          limited, provider down). Empty means no fallback. Only one level: the
+          fallback's own fallback is not followed.
+        type: string
       interface_type:
         type: string
       max_concurrency:
@@ -13146,6 +13157,79 @@ definitions:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_handler_dto.TenantResponse'
       success:
         type: boolean
+    type: object
+  internal_handler.WorkspaceThemeCustom:
+    properties:
+      dark:
+        additionalProperties:
+          type: string
+        description: Dark mode colours; optional.
+        type: object
+      light:
+        additionalProperties:
+          type: string
+        description: Light mode colours; required.
+        type: object
+      name:
+        description: Display name of the imported theme.
+        type: string
+      theme:
+        additionalProperties:
+          type: string
+        description: Variables shared by both modes (radius, font-sans, font-mono,
+          shadow-*).
+        type: object
+    type: object
+  internal_handler.WorkspaceThemeCustomView:
+    properties:
+      name:
+        description: Display name of the imported theme.
+        type: string
+        x-agent: true
+    type: object
+  internal_handler.WorkspaceThemeRequest:
+    properties:
+      custom:
+        allOf:
+        - $ref: '#/definitions/internal_handler.WorkspaceThemeCustom'
+        description: Imported theme as variables, only when preset_id is "custom"
+          (used by the settings page).
+      custom_css:
+        description: 'Imported theme pasted as CSS (tweakcn "Code" tab: :root { …
+          } and .dark { … }); sets preset_id to custom.'
+        type: string
+        x-agent: true
+        x-agent-max-bytes: "20000"
+      custom_name:
+        description: Display name of a pasted theme.
+        type: string
+        x-agent: true
+      preset_id:
+        description: 'Built-in theme: claude, gsknora, modern-minimal, vercel, ocean-breeze,
+          nature, amethyst-haze, caffeine; or "custom" with custom set.'
+        type: string
+        x-agent: true
+    required:
+    - preset_id
+    type: object
+  internal_handler.WorkspaceThemeResponse:
+    properties:
+      data:
+        $ref: '#/definitions/internal_handler.WorkspaceThemeView'
+      success:
+        type: boolean
+    type: object
+  internal_handler.WorkspaceThemeView:
+    properties:
+      custom:
+        allOf:
+        - $ref: '#/definitions/internal_handler.WorkspaceThemeCustomView'
+        description: Imported theme, when preset_id is "custom".
+        x-agent: true
+      preset_id:
+        description: Built-in theme id, or "custom" for an imported theme.
+        type: string
+        x-agent: true
     type: object
   internal_handler.acceptInvitationByTokenRequest:
     properties:
@@ -27262,6 +27346,63 @@ paths:
         paginate until meta.total is covered and filter role. Workspace owner/admin
         roles do not imply system administrator status. Does not include pending invitations
         or change membership.
+  /tenants/current/ui-theme:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.WorkspaceThemeResponse'
+      security:
+      - Bearer: []
+      summary: 查询当前空间的界面主题
+      tags:
+      - 空间管理
+      x-agent:
+        id: workspace_theme.get
+        risk: read
+      x-agent-hint: 'Reads the colour theme of the current workspace, seen by every
+        member and by the embedded chat. data null means the default theme (claude).
+        Built-in themes: claude, gsknora, modern-minimal, vercel, ocean-breeze, nature,
+        amethyst-haze, caffeine. Light/dark mode is a personal choice and is not part
+        of it.'
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: 主题
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.WorkspaceThemeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.WorkspaceThemeResponse'
+      security:
+      - Bearer: []
+      summary: 修改当前空间的界面主题
+      tags:
+      - 空间管理
+      x-agent:
+        id: workspace_theme.update
+        label: preset_id
+        risk: write
+        role: admin
+        target: workspace_theme.get
+      x-agent-hint: Applies a colour theme to the whole current workspace (every member
+        and the embedded chat) at once. Use a built-in preset_id (claude, gsknora,
+        modern-minimal, vercel, ocean-breeze, nature, amethyst-haze, caffeine). For
+        a theme pasted from tweakcn, set custom_css to the pasted CSS unchanged (its
+        :root and .dark blocks; preset_id may be omitted or custom) and custom_name
+        to a short name. Values cannot contain ; { } < > or backslash. Does not change
+        the personal light/dark choice.
   /tenants/kv/{key}:
     get:
       consumes:
@@ -27300,7 +27441,7 @@ paths:
       description: |-
         更新空间级别的KV配置。支持 web-search-config、parser-engine-config、storage-engine-config、
         chat-history-config、retrieval-config、memory-config、assistant-config、guardrails-config、
-        default-settings。
+        default-settings、ui-theme。
       parameters:
       - description: 配置键名
         in: path

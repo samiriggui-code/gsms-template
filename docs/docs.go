@@ -19870,6 +19870,79 @@ const docTemplate = `{
                 "x-agent-hint": "Lists active members of the current workspace with username, email and workspace role. q filters username/email, not role; to find all owners/admins paginate until meta.total is covered and filter role. Workspace owner/admin roles do not imply system administrator status. Does not include pending invitations or change membership."
             }
         },
+        "/tenants/current/ui-theme": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "空间管理"
+                ],
+                "summary": "查询当前空间的界面主题",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.WorkspaceThemeResponse"
+                        }
+                    }
+                },
+                "x-agent": {
+                    "id": "workspace_theme.get",
+                    "risk": "read"
+                },
+                "x-agent-hint": "Reads the colour theme of the current workspace, seen by every member and by the embedded chat. data null means the default theme (claude). Built-in themes: claude, gsknora, modern-minimal, vercel, ocean-breeze, nature, amethyst-haze, caffeine. Light/dark mode is a personal choice and is not part of it."
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "空间管理"
+                ],
+                "summary": "修改当前空间的界面主题",
+                "parameters": [
+                    {
+                        "description": "主题",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.WorkspaceThemeRequest"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/internal_handler.WorkspaceThemeResponse"
+                        }
+                    }
+                },
+                "x-agent": {
+                    "id": "workspace_theme.update",
+                    "label": "preset_id",
+                    "risk": "write",
+                    "role": "admin",
+                    "target": "workspace_theme.get"
+                },
+                "x-agent-hint": "Applies a colour theme to the whole current workspace (every member and the embedded chat) at once. Use a built-in preset_id (claude, gsknora, modern-minimal, vercel, ocean-breeze, nature, amethyst-haze, caffeine). For a theme pasted from tweakcn, set custom_css to the pasted CSS unchanged (its :root and .dark blocks; preset_id may be omitted or custom) and custom_name to a short name. Values cannot contain ; { } \u003c \u003e or backslash. Does not change the personal light/dark choice."
+            }
+        },
         "/tenants/kv/prompt-templates": {
             "get": {
                 "security": [
@@ -20023,7 +20096,7 @@ const docTemplate = `{
                         "ApiKeyAuth": []
                     }
                 ],
-                "description": "更新空间级别的KV配置。支持 web-search-config、parser-engine-config、storage-engine-config、\nchat-history-config、retrieval-config、memory-config、assistant-config、guardrails-config、\ndefault-settings。",
+                "description": "更新空间级别的KV配置。支持 web-search-config、parser-engine-config、storage-engine-config、\nchat-history-config、retrieval-config、memory-config、assistant-config、guardrails-config、\ndefault-settings、ui-theme。",
                 "consumes": [
                     "application/json"
                 ],
@@ -23064,6 +23137,9 @@ const docTemplate = `{
                     "x-agent-detail": true,
                     "x-agent-keys": "remote_model_name"
                 },
+                "fallback_model_id": {
+                    "type": "string"
+                },
                 "interface_type": {
                     "type": "string"
                 },
@@ -24269,6 +24345,8 @@ const docTemplate = `{
         "github_com_Tencent_WeKnora_internal_types.AuditAction": {
             "type": "string",
             "enum": [
+                "guardrails.triggered",
+                "cost.budget_exceeded",
                 "rbac.member_added",
                 "rbac.member_removed",
                 "rbac.member_role_changed",
@@ -24330,10 +24408,11 @@ const docTemplate = `{
                 "wiki.content_changed",
                 "faq.import_started",
                 "faq.import_completed",
-                "faq.import_failed",
-                "guardrails.triggered"
+                "faq.import_failed"
             ],
             "x-enum-varnames": [
+                "AuditActionGuardrailsTriggered",
+                "AuditActionBudgetExceeded",
                 "AuditActionMemberAdded",
                 "AuditActionMemberRemoved",
                 "AuditActionMemberRoleChanged",
@@ -24395,8 +24474,7 @@ const docTemplate = `{
                 "AuditActionWikiContentChanged",
                 "AuditActionFAQImportStarted",
                 "AuditActionFAQImportCompleted",
-                "AuditActionFAQImportFailed",
-                "AuditActionGuardrailsTriggered"
+                "AuditActionFAQImportFailed"
             ]
         },
         "github_com_Tencent_WeKnora_internal_types.AuditLog": {
@@ -30029,6 +30107,10 @@ const docTemplate = `{
                     "additionalProperties": {
                         "type": "string"
                     }
+                },
+                "fallback_model_id": {
+                    "description": "FallbackModelID names a chat model of the same workspace that answers\nwhen this one fails before answering (out of credit, key refused, rate\nlimited, provider down). Empty means no fallback. Only one level: the\nfallback's own fallback is not followed.",
+                    "type": "string"
                 },
                 "interface_type": {
                     "type": "string"
@@ -39363,6 +39445,108 @@ const docTemplate = `{
                 },
                 "success": {
                     "type": "boolean"
+                }
+            }
+        },
+        "internal_handler.WorkspaceThemeCustom": {
+            "type": "object",
+            "properties": {
+                "dark": {
+                    "description": "Dark mode colours; optional.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "light": {
+                    "description": "Light mode colours; required.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "name": {
+                    "description": "Display name of the imported theme.",
+                    "type": "string"
+                },
+                "theme": {
+                    "description": "Variables shared by both modes (radius, font-sans, font-mono, shadow-*).",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "internal_handler.WorkspaceThemeCustomView": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "description": "Display name of the imported theme.",
+                    "type": "string",
+                    "x-agent": true
+                }
+            }
+        },
+        "internal_handler.WorkspaceThemeRequest": {
+            "type": "object",
+            "required": [
+                "preset_id"
+            ],
+            "properties": {
+                "custom": {
+                    "description": "Imported theme as variables, only when preset_id is \"custom\" (used by the settings page).",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/internal_handler.WorkspaceThemeCustom"
+                        }
+                    ]
+                },
+                "custom_css": {
+                    "description": "Imported theme pasted as CSS (tweakcn \"Code\" tab: :root { … } and .dark { … }); sets preset_id to custom.",
+                    "type": "string",
+                    "x-agent": true,
+                    "x-agent-max-bytes": "20000"
+                },
+                "custom_name": {
+                    "description": "Display name of a pasted theme.",
+                    "type": "string",
+                    "x-agent": true
+                },
+                "preset_id": {
+                    "description": "Built-in theme: claude, gsknora, modern-minimal, vercel, ocean-breeze, nature, amethyst-haze, caffeine; or \"custom\" with custom set.",
+                    "type": "string",
+                    "x-agent": true
+                }
+            }
+        },
+        "internal_handler.WorkspaceThemeResponse": {
+            "type": "object",
+            "properties": {
+                "data": {
+                    "$ref": "#/definitions/internal_handler.WorkspaceThemeView"
+                },
+                "success": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "internal_handler.WorkspaceThemeView": {
+            "type": "object",
+            "properties": {
+                "custom": {
+                    "description": "Imported theme, when preset_id is \"custom\".",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/internal_handler.WorkspaceThemeCustomView"
+                        }
+                    ],
+                    "x-agent": true
+                },
+                "preset_id": {
+                    "description": "Built-in theme id, or \"custom\" for an imported theme.",
+                    "type": "string",
+                    "x-agent": true
                 }
             }
         },
