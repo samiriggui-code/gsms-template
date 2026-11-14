@@ -4,6 +4,7 @@ import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import '@/assets/theme/theme.css'
 // Composants shadcn-vue de la bulle (lot 8) : styles Tailwind, info-bulles, notifications, confirmations.
 import '@/assets/theme/shadcn.css'
+import '@/assets/theme/shadcn-look.css'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import ConfirmHost from '@/components/gs/ConfirmHost.vue'

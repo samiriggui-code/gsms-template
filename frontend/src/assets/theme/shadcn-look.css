@@ -1,0 +1,98 @@
+/*
+ * Apparence shadcn (lot 10).
+ *
+ * Les écrans (Less) et les composants shadcn lisent tous les jetons --td-* de theme.css.
+ * On les redéfinit ici, après theme.css, pour donner à toute l'application l'allure shadcn :
+ * gris « zinc », bordures fines, arrondis plus doux, ombres légères, police Inter.
+ * Le bleu de la marque (#0051ff) reste la couleur principale.
+ *
+ * Sélecteurs plus forts que ceux de theme.css (`:root:root` et `:root:root[theme-mode="dark"]`).
+ */
+@import "@fontsource-variable/inter/wght.css";
+
+:root:root:root {
+  --app-font-family: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+
+  /* Gris zinc */
+  --td-gray-color-1: #f4f4f5;
+  --td-gray-color-2: #efeff1;
+  --td-gray-color-3: #e4e4e7;
+  --td-gray-color-4: #d4d4d8;
+  --td-gray-color-5: #b4b4bb;
+  --td-gray-color-6: #a1a1aa;
+  --td-gray-color-7: #8a8a93;
+  --td-gray-color-8: #71717a;
+  --td-gray-color-9: #52525b;
+  --td-gray-color-10: #3f3f46;
+  --td-gray-color-11: #27272a;
+  --td-gray-color-12: #1f1f23;
+  --td-gray-color-13: #18181b;
+  --td-gray-color-14: #09090b;
+
+  --td-font-gray-1: #09090b;
+  --td-font-gray-2: #71717a;
+  --td-font-gray-3: #a1a1aa;
+  --td-font-gray-4: #d4d4d8;
+
+  --td-bg-color-page: #fafafa;
+  --td-bg-color-sidebar: #fafafa;
+  --td-bg-color-settings-modal: #fafafa;
+  --td-bg-color-container: #ffffff;
+  --td-bg-color-container-hover: #f4f4f5;
+  --td-bg-color-container-active: #e4e4e7;
+  --td-bg-color-secondarycontainer: #f4f4f5;
+  --td-bg-color-secondarycontainer-hover: #efeff1;
+  --td-bg-color-secondarycontainer-active: #e4e4e7;
+  --td-bg-color-component: #e4e4e7;
+  --td-bg-color-component-hover: #d4d4d8;
+  --td-component-stroke: #e4e4e7;
+  --td-component-border: #e4e4e7;
+
+  /* Arrondis et ombres shadcn */
+  --td-radius-small: 4px;
+  --td-radius-default: 6px;
+  --td-radius-medium: 8px;
+  --td-radius-large: 10px;
+  --td-radius-extraLarge: 14px;
+  --td-shadow-1: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --td-shadow-2: 0 4px 6px -1px rgb(0 0 0 / 0.08), 0 2px 4px -2px rgb(0 0 0 / 0.06);
+  --td-shadow-3: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.06);
+}
+
+:root:root:root[theme-mode="dark"] {
+  --td-font-white-1: #fafafa;
+  --td-font-white-2: #a1a1aa;
+  --td-font-white-3: #71717a;
+  --td-font-white-4: #52525b;
+  --td-font-gray-1: #fafafa;
+  --td-font-gray-2: #a1a1aa;
+  --td-font-gray-3: #71717a;
+  --td-font-gray-4: #52525b;
+
+  --td-bg-color-page: #09090b;
+  --td-bg-color-sidebar: #0f0f11;
+  --td-bg-color-settings-modal: #0f0f11;
+  --td-bg-color-container: #09090b;
+  --td-bg-color-container-hover: #1f1f23;
+  --td-bg-color-container-active: #27272a;
+  --td-bg-color-container-select: #27272a;
+  --td-bg-color-secondarycontainer: #18181b;
+  --td-bg-color-secondarycontainer-hover: #1f1f23;
+  --td-bg-color-secondarycontainer-active: #3f3f46;
+  --td-bg-color-component: #27272a;
+  --td-bg-color-component-hover: #3f3f46;
+  --td-bg-color-component-active: #52525b;
+  --td-bg-color-component-disabled: #18181b;
+  --td-component-stroke: #27272a;
+  --td-component-border: #27272a;
+
+  --td-shadow-1: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --td-shadow-2: 0 4px 6px -1px rgb(0 0 0 / 0.5), 0 2px 4px -2px rgb(0 0 0 / 0.4);
+  --td-shadow-3: 0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+}
+
+body {
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
