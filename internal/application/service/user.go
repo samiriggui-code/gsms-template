@@ -709,6 +709,18 @@ func (s *userService) UpdateUserPreferences(
 		merged.Gallery = g
 	}
 
+	if patch.Profile != nil {
+		// Whole-block replace: the profile form always sends every field.
+		profile := *patch.Profile
+		if err := profile.Normalize(); err != nil {
+			return types.UserPreferences{}, err
+		}
+		merged.Profile = nil
+		if !profile.IsEmpty() {
+			merged.Profile = &profile
+		}
+	}
+
 	user.Preferences = merged
 	user.UpdatedAt = time.Now()
 	if err := s.userRepo.UpdateUser(ctx, user); err != nil {

@@ -1,64 +1,84 @@
 <template>
-  <div class="gs-ui avatar-picker">
-    <div class="image-input">
-      <div class="image-input__wrapper">
-        <img :src="current || BLANK_AVATAR" :alt="$t('common.avatar')" />
-      </div>
-      <GsTooltip :content="$t('avatarPicker.upload')" side="top">
-        <label class="image-input__action image-input__action--edit" :class="{ busy: saving }">
-          <AppIcon name="edit" />
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            :disabled="saving"
-            @change="onFile"
-          />
-        </label>
-      </GsTooltip>
-      <GsTooltip v-if="current" :content="$t('avatarPicker.remove')" side="top">
-        <button
-          type="button"
-          class="image-input__action image-input__action--remove"
-          :disabled="saving"
-          @click="save('')"
-        >
-          <AppIcon name="close" />
-        </button>
-      </GsTooltip>
-    </div>
-    <p class="hint">{{ $t('avatarPicker.hint') }}</p>
+  <div class="gs-ui flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
+    <!-- Current photo, or the initials when there is none. -->
+    <Avatar v-if="!hideAvatar" class="size-24 shrink-0 rounded-full border bg-muted text-2xl shadow-sm">
+      <AvatarImage v-if="current" :src="current" :alt="$t('common.avatar')" class="object-cover" />
+      <AvatarFallback class="bg-muted text-2xl font-semibold text-muted-foreground">{{ initials }}</AvatarFallback>
+    </Avatar>
 
-    <button type="button" class="gallery-toggle" @click="showGallery = !showGallery">
-      <AppIcon :name="showGallery ? 'chevron-up' : 'chevron-down'" />
-      {{ $t('avatarPicker.gallery') }}
-    </button>
-    <div v-if="showGallery" class="avatar-grid">
-      <button
-        v-for="path in LIBRARY"
-        :key="path"
-        type="button"
-        :class="['choice', { selected: path === current }]"
-        :aria-label="$t('avatarPicker.choose')"
-        :disabled="saving"
-        @click="save(path)"
+    <div class="flex min-w-0 flex-1 flex-col gap-3">
+      <!-- Drop zone: click or drag an image; on a phone it opens the photo library or the camera. -->
+      <label
+        :class="cn(
+          'flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed px-4 py-3 text-center text-sm text-muted-foreground transition-colors hover:border-primary hover:bg-primary/5',
+          dragging && 'border-primary bg-primary/5',
+          saving && 'pointer-events-none opacity-60',
+        )"
+        @dragover.prevent="dragging = true"
+        @dragleave.prevent="dragging = false"
+        @drop.prevent="onDrop"
       >
-        <img :src="path" alt="" loading="lazy" />
-      </button>
+        <ImageUpIcon class="size-5 text-primary" />
+        <span class="font-medium text-foreground">{{ $t('userProfile.page.photo.drop') }}</span>
+        <span class="text-xs">{{ $t('avatarPicker.hint') }}</span>
+        <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" :disabled="saving" @change="onFile" />
+      </label>
+
+      <div class="flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" :disabled="saving" @click="galleryOpen = true">
+          <LayoutGridIcon />{{ $t('userProfile.page.photo.gallery') }}
+        </Button>
+        <Button v-if="current" variant="ghost" size="sm" class="text-destructive hover:text-destructive" :disabled="saving" @click="save('')">
+          <Trash2Icon />{{ $t('userProfile.page.photo.remove') }}
+        </Button>
+        <Spinner v-if="saving" class="self-center" />
+      </div>
     </div>
+
+    <Dialog v-model:open="galleryOpen">
+      <DialogContent class="gs-ui sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{{ $t('userProfile.page.photo.galleryTitle') }}</DialogTitle>
+          <DialogDescription>{{ $t('userProfile.page.photo.galleryDesc') }}</DialogDescription>
+        </DialogHeader>
+        <div class="grid max-h-[60vh] grid-cols-5 gap-3 overflow-y-auto p-1 sm:grid-cols-6">
+          <button
+            v-for="path in LIBRARY"
+            :key="path"
+            type="button"
+            :class="cn(
+              'aspect-square overflow-hidden rounded-full border-2 border-transparent bg-muted transition hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+              path === current && 'border-primary ring-2 ring-primary/30',
+            )"
+            :aria-label="$t('avatarPicker.choose')"
+            :disabled="saving"
+            @click="pick(path)"
+          >
+            <img :src="path" alt="" loading="lazy" class="size-full object-cover" />
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { toast } from 'vue-sonner'
-import AppIcon from '@/components/gs/AppIcon.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ImageUpIcon, LayoutGridIcon, Trash2Icon } from '@lucide/vue'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { updateMyAvatar } from '@/api/auth'
 
-// Avatars from /public/media/avatars: the blank placeholder and the library.
-const BLANK_AVATAR = '/media/avatars/blank.png'
+// hideAvatar: the page already shows the photo next to the user's name.
+const props = defineProps<{ name?: string; hideAvatar?: boolean }>()
+
+// Avatar library in /public/media/avatars.
 const LIBRARY = Array.from({ length: 34 }, (_, i) => `/media/avatars/300-${i + 1}.png`)
 // Uploaded photos are cropped to a square and resized before upload.
 const AVATAR_SIZE = 256
@@ -67,9 +87,16 @@ const MAX_SOURCE_BYTES = 10 * 1024 * 1024
 const { t } = useI18n()
 const authStore = useAuthStore()
 const saving = ref(false)
-const showGallery = ref(false)
+const dragging = ref(false)
+const galleryOpen = ref(false)
 
 const current = computed(() => authStore.user?.avatar || '')
+
+const initials = computed(() => {
+  const source = (props.name || authStore.user?.username || authStore.user?.email || '?').trim()
+  const words = source.split(/[\s@._-]+/).filter(Boolean)
+  return ((words[0]?.[0] || '?') + (words[1]?.[0] || '')).toUpperCase()
+})
 
 async function save(avatar: string) {
   if (avatar === current.value || saving.value) return
@@ -82,6 +109,11 @@ async function save(avatar: string) {
   }
   authStore.setUser({ ...authStore.user, avatar })
   toast.success(t('avatarPicker.saved'))
+}
+
+async function pick(path: string) {
+  galleryOpen.value = false
+  await save(path)
 }
 
 /** Center-crops the image to a square and encodes it as a small WebP (JPEG fallback). */
@@ -124,10 +156,7 @@ function resize(file: File): Promise<string> {
   })
 }
 
-async function onFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
+async function upload(file: File | undefined) {
   if (!file) return
   if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > MAX_SOURCE_BYTES) {
     toast.warning(t('avatarPicker.badFile'))
@@ -139,121 +168,16 @@ async function onFile(event: Event) {
     toast.error(t('avatarPicker.badFile'))
   }
 }
+
+function onFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  void upload(file)
+}
+
+function onDrop(event: DragEvent) {
+  dragging.value = false
+  void upload(event.dataTransfer?.files?.[0])
+}
 </script>
-
-<style scoped lang="less">
-.avatar-picker {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.image-input {
-  position: relative;
-  width: 120px;
-  height: 120px;
-}
-
-.image-input__wrapper {
-  width: 120px;
-  height: 120px;
-  border-radius: var(--app-radius-lg, 12px);
-  overflow: hidden;
-  background: var(--td-bg-color-secondarycontainer);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.12);
-  border: 3px solid var(--td-bg-color-container);
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.image-input__action {
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  cursor: pointer;
-  background: var(--td-bg-color-container);
-  color: var(--td-text-color-secondary);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
-  transition: color 0.15s ease;
-
-  &:hover {
-    color: var(--td-brand-color);
-  }
-
-  input {
-    display: none;
-  }
-
-  &.busy {
-    opacity: 0.6;
-    pointer-events: none;
-  }
-}
-
-.image-input__action--edit {
-  top: -10px;
-  right: -10px;
-}
-
-.image-input__action--remove {
-  bottom: -10px;
-  right: -10px;
-}
-
-.hint {
-  margin: 0;
-  font-size: var(--app-text-sm);
-  color: var(--td-text-color-placeholder);
-}
-
-.gallery-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-  color: var(--td-brand-color);
-  font-size: var(--app-text-sm);
-}
-
-.avatar-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: 8px;
-  width: 100%;
-  max-width: 560px;
-}
-
-.choice {
-  padding: 0;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 2px solid transparent;
-  background: var(--td-bg-color-secondarycontainer);
-  cursor: pointer;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &.selected {
-    border-color: var(--td-brand-color);
-  }
-}
-</style>
