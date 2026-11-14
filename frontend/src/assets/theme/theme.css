@@ -297,3 +297,18 @@ select:-webkit-autofill {
     --z-popover: 3000;
     --z-toast: 5000;
 }
+
+/* Variables auparavant fournies par la feuille de style TDesign (retirée au lot 9), mêmes valeurs. */
+:root:root {
+    --td-border-level-1-color: var(--td-gray-color-3);
+    --td-border-level-2-color: var(--td-gray-color-4);
+    --td-scrollbar-color: rgba(0, 0, 0, 0.1);
+    --td-scrollbar-hover-color: rgba(0, 0, 0, 0.3);
+    --td-comp-margin-s: 8px;
+}
+:root:root[theme-mode="dark"] {
+    --td-border-level-1-color: var(--td-gray-color-11);
+    --td-border-level-2-color: var(--td-gray-color-9);
+    --td-scrollbar-color: rgba(255, 255, 255, 0.1);
+    --td-scrollbar-hover-color: rgba(255, 255, 255, 0.3);
+}

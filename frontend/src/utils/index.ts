@@ -1,4 +1,4 @@
-import { MessagePlugin } from "tdesign-vue-next";
+import { toast } from "vue-sonner";
 import i18n from '@/i18n';
 import { shouldRejectKnowledgeFileType } from "./fileTypeVerification";
 
@@ -55,7 +55,7 @@ export function formatStringDate(date: any) {
 export function fileSizeVerification(file: Pick<File, 'size'>, silent = false) {
   if (file.size <= MAX_FILE_SIZE_BYTES) return false;
   if (!silent) {
-    MessagePlugin.error(i18n.global.t('error.fileSizeExceeded', { size: MAX_FILE_SIZE_MB }));
+    toast.error(i18n.global.t('error.fileSizeExceeded', { size: MAX_FILE_SIZE_MB }));
   }
   return true;
 }
@@ -67,7 +67,7 @@ export function fileSizeVerification(file: Pick<File, 'size'>, silent = false) {
 export function kbFileTypeVerification(file: any, silent = false, validTypes?: Set<string> | string[]) {
   if (shouldRejectKnowledgeFileType(file.name, validTypes)) {
     if (!silent) {
-      MessagePlugin.error(i18n.global.t('error.unsupportedFileType'));
+      toast.error(i18n.global.t('error.unsupportedFileType'));
     }
     return true;
   }

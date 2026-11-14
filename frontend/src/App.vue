@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { MessagePlugin, NotifyPlugin } from 'tdesign-vue-next'
+import { toast } from 'vue-sonner'
 import ProtectedResourcePreview from '@/components/ProtectedResourcePreview.vue'
 import ManualKnowledgeEditor from '@/components/manual-knowledge-editor.vue'
 import UploadConfirmHost from '@/components/UploadConfirmHost.vue'
@@ -19,9 +19,6 @@ import { useRoleLabel } from '@/composables/useRoleLabel'
 import { notifyLoginSuccess } from '@/utils/loginNotify'
 import { renderWorkspaceNotifyContent } from '@/utils/workspaceNotifyContent'
 
-// TDesign locale configs
-import enUSConfig from 'tdesign-vue-next/esm/locale/en_US'
-import frFRConfig from './i18n/tdesignFrFR'
 
 const { locale, t, tm } = useI18n()
 const { formatRole, roleIcon } = useRoleLabel()
@@ -29,12 +26,6 @@ const router = useRouter()
 const authStore = useAuthStore()
 const settingsStore = useSettingsStore()
 
-const tdLocaleMap: Record<string, object> = {
-  'fr-FR': frFRConfig,
-  'en-US': enUSConfig,
-}
-
-const tdGlobalConfig = computed(() => tdLocaleMap[locale.value] || enUSConfig)
 
 const decodeOIDCResult = (encoded: string) => {
   const normalized = encoded.replace(/-/g, '+').replace(/_/g, '/')
@@ -113,8 +104,8 @@ const persistOIDCLoginResponse = async (response: any) => {
     sessionStorage.removeItem('weknora_pending_invite_token')
     const result = await authStore.acceptInvitationByTokenAndRefresh(pendingInviteToken)
     await nextTick()
-    if (result.ok) MessagePlugin.success(t('inviteRegister.joined'))
-    else MessagePlugin.warning(t('inviteRegister.invalidBody'))
+    if (result.ok) toast.success(t('inviteRegister.joined'))
+    else toast.warning(t('inviteRegister.invalidBody'))
     // 会话已有效，无论 token 是否兑换成功都进入应用。
     router.replace('/platform/knowledge-bases')
     return
@@ -138,7 +129,7 @@ const handleGlobalOIDCCallback = async () => {
   if (oidcError) {
     clearOIDCCallbackState('/login')
     await router.replace('/login')
-    MessagePlugin.error(oidcErrorDescription || 'OIDC login failed')
+    toast.error(oidcErrorDescription || 'OIDC login failed')
     return
   }
 
@@ -146,7 +137,7 @@ const handleGlobalOIDCCallback = async () => {
     if (!oidcResult) {
       clearOIDCCallbackState('/login')
       await router.replace('/login')
-      MessagePlugin.error('OIDC login failed')
+      toast.error('OIDC login failed')
       return
     }
 
@@ -160,13 +151,13 @@ const handleGlobalOIDCCallback = async () => {
 
     clearOIDCCallbackState('/login')
     await router.replace('/login')
-    MessagePlugin.error(response.message || 'OIDC login failed')
+    toast.error(response.message || 'OIDC login failed')
   } catch (error: any) {
     console.error('Global OIDC callback handling failed:', error)
     authStore.logout()
     clearOIDCCallbackState('/login')
     await router.replace('/login')
-    MessagePlugin.error(error.message || 'OIDC login failed')
+    toast.error(error.message || 'OIDC login failed')
   }
 }
 
@@ -223,9 +214,8 @@ const showPendingTenantSwitchToast = () => {
   // message verbatim.
   const rawTemplate = tm(templateKey)
   const template = typeof rawTemplate === 'string' ? rawTemplate : ''
-  NotifyPlugin.success({
-    title: t('tenant.switchSuccessTitle'),
-    content: renderWorkspaceNotifyContent({
+  toast.success(t('tenant.switchSuccessTitle'), {
+    description: renderWorkspaceNotifyContent({
       template,
       name: pending.name,
       roleLabel: pending.role,
@@ -233,7 +223,7 @@ const showPendingTenantSwitchToast = () => {
       roleIconName: pending.roleEnum ? roleIcon(pending.roleEnum) : undefined,
     }),
     duration: 6000,
-    closeBtn: true,
+    closeButton: true,
   })
 }
 
@@ -273,7 +263,6 @@ onUnmounted(() => {
 
 </script>
 <template>
-  <t-config-provider :globalConfig="tdGlobalConfig">
     <TooltipProvider :delay-duration="300">
     <div id="app">
       <RouterView />
@@ -287,7 +276,6 @@ onUnmounted(() => {
       <ConfirmHost />
     </div>
     </TooltipProvider>
-  </t-config-provider>
 </template>
 <style>
 html {
