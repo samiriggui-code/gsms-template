@@ -6,7 +6,7 @@
     <aside class="login-showcase relative hidden overflow-hidden lg:flex lg:flex-col gap-10 p-10 xl:p-14 text-white">
       <a :href="landingSiteUrl" target="_blank" rel="noopener noreferrer" class="relative z-10 w-fit"
         :title="$t('common.website')">
-        <img src="@/assets/brand/logo-transparent.svg" alt="Global-IT-SS" class="h-14 w-auto" />
+        <BrandLogo tone="inverse" class="h-14 w-28" />
       </a>
       <div class="relative z-10 mt-auto flex flex-col gap-5 max-w-xl">
         <h1 class="text-3xl font-semibold leading-tight tracking-tight text-balance xl:text-4xl">
@@ -45,7 +45,7 @@
       <header class="flex items-center gap-3 px-4 py-4 sm:px-6">
         <a :href="landingSiteUrl" target="_blank" rel="noopener noreferrer" class="lg:hidden"
           :title="$t('common.website')">
-          <img src="@/assets/brand/logo-transparent.svg" alt="Global-IT-SS" class="h-10 w-auto" />
+          <BrandLogo class="h-10 w-20" />
         </a>
         <div class="header-links ml-auto flex items-center gap-1">
           <Button as="a" variant="ghost" size="sm" :href="landingSiteUrl" target="_blank" rel="noopener noreferrer"
@@ -203,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+import BrandLogo from '@/components/gs/BrandLogo.vue'
 import { ref, reactive, nextTick, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'

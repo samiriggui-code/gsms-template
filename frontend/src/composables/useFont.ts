@@ -213,8 +213,14 @@ const lastApplied: { sans: string; mono: string; scale: string } = {
 function applyFont() {
   const root = document.documentElement
   if (!root) return
-  const sansStack = SANS_STACKS[currentSans.value] ?? SANS_STACKS[DEFAULT_SANS]
-  const monoStack = MONO_STACKS[currentMono.value] ?? MONO_STACKS[DEFAULT_MONO]
+  // « Système » suit la police du thème de couleurs de l'espace (theme/applyColorTheme.ts),
+  // avec la pile du système en repli ; un autre choix de l'utilisateur garde la main.
+  const sansStack = currentSans.value === 'system' || !SANS_STACKS[currentSans.value]
+    ? `var(--theme-font-sans, ${SANS_STACKS.system})`
+    : SANS_STACKS[currentSans.value]
+  const monoStack = currentMono.value === 'system' || !MONO_STACKS[currentMono.value]
+    ? `var(--theme-font-mono, ${MONO_STACKS.system})`
+    : MONO_STACKS[currentMono.value]
   const scale = String(FONT_SCALES[currentSize.value] ?? FONT_SCALES[DEFAULT_SIZE])
   if (lastApplied.sans !== sansStack) {
     root.style.setProperty('--app-font-family', sansStack)

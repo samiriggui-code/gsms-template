@@ -2532,6 +2532,10 @@ export default {
           update: "현재 워크스페이스 기본 정보 수정",
           list_members: "현재 워크스페이스 구성원 조회",
         },
+        workspace_theme: {
+          get: 'Read the workspace colour theme',
+          update: 'Change the workspace colour theme'
+        },
         system: {
           get_info: "버전 및 시스템 정보 조회",
         },
@@ -4354,6 +4358,26 @@ export default {
       'dejavu-serif': 'DejaVu Serif (세리프)',
       'sans-serif': '일반 산세리프'
     }
+  },
+  colorTheme: {
+    title: 'Workspace colour theme',
+    description: 'Colours, corner radius and font of the whole interface, for every member of the workspace and the chat bubble. Light or dark mode stays a personal choice.',
+    adminOnly: 'Only a workspace admin can change the theme.',
+    current: 'Current theme',
+    apply: 'Apply',
+    applied: 'Theme “{name}” applied to the whole workspace',
+    applyFailed: 'The theme could not be saved',
+    import: 'Import a theme',
+    importTitle: 'Import a tweakcn theme',
+    importDescription: 'Create or pick a theme on tweakcn.com, open “Code”, copy the CSS (or the registry JSON) and paste it here.',
+    importName: 'Theme name',
+    importNamePlaceholder: 'My theme',
+    importInvalid: 'No theme found: :root needs at least --background and --primary.',
+    importPreview: 'Preview',
+    importApply: 'Apply to workspace',
+    custom: 'Imported theme',
+    askAssistant: 'Tip: you can also ask the Assistant “switch to the Nature theme”.',
+    cancel: 'Cancel'
   },
   theme: {
     theme: '테마',

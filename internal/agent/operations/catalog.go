@@ -542,9 +542,8 @@ func validateOperation(op Operation) error {
 	if readOnlyRouteAreas[area] && op.Risk.Mutates() {
 		return fmt.Errorf("route %q is in an area an agent may only read", op.Route)
 	}
-	if area == "tenants" && op.Method != http.MethodGet &&
-		(op.Route != "/api/v1/tenants/current" || op.Method != http.MethodPatch || op.Risk != RiskWrite) {
-		return fmt.Errorf("route %q only permits current workspace reads and profile patches", op.Route)
+	if area == "tenants" && op.Method != http.MethodGet && !currentWorkspaceWrite(op) {
+		return fmt.Errorf("route %q only permits current workspace reads, profile patches and theme updates", op.Route)
 	}
 
 	seenNames := map[string]bool{}
@@ -723,6 +722,16 @@ func (c *Catalog) validateRead(op Operation, id, label, item string, itemType Pa
 	return fmt.Errorf("target label %q is not a result field of %q", label, target.ID)
 }
 
+// currentWorkspaceWrite lists, exactly, the writes allowed on the tenants area:
+// the profile patch and the colour theme of the caller's own workspace.
+func currentWorkspaceWrite(op Operation) bool {
+	if op.Risk != RiskWrite {
+		return false
+	}
+	return (op.Route == "/api/v1/tenants/current" && op.Method == http.MethodPatch) ||
+		(op.Route == "/api/v1/tenants/current/ui-theme" && op.Method == http.MethodPut)
+}
+
 // systemAdminReadRoute is deliberately exact: no other platform routes are exposed.
 func systemAdminReadRoute(rest string) bool {
 	switch rest {
@@ -743,7 +752,8 @@ func parseRoute(route string) (map[string]bool, string, error) {
 	}
 	rest := strings.TrimPrefix(route, base)
 	area, _, _ := strings.Cut(rest, "/")
-	currentWorkspace := rest == "tenants/current" || rest == "tenants/current/members"
+	currentWorkspace := rest == "tenants/current" || rest == "tenants/current/members" ||
+		rest == "tenants/current/ui-theme"
 	allowed := allowedRouteAreas[area] || rest == "system/parser-engines" || rest == "system/info" ||
 		currentWorkspace || systemAdminReadRoute(rest)
 	if !allowed {

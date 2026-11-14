@@ -127,6 +127,9 @@ type Tenant struct {
 	GuardrailsConfig *GuardrailsConfig `yaml:"guardrails_config" json:"-" gorm:"type:jsonb"`
 	// CostConfig is the price list of the cost dashboard.
 	CostConfig *CostConfig `yaml:"cost_config" json:"-" gorm:"type:jsonb"`
+	// UIThemeConfig is the colour theme of the workspace (Settings → General).
+	// Read and written through /tenants/kv/ui-theme only.
+	UIThemeConfig *UIThemeConfig `yaml:"ui_theme_config" json:"-" gorm:"type:jsonb"`
 	// API principal config: controls how X-API-Key requests map to terminal principals.
 	APIPrincipalConfig *APIPrincipalConfig `yaml:"api_principal_config" json:"-" gorm:"type:jsonb"`
 	// Creation time

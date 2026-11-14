@@ -45,6 +45,11 @@
         </div>
       </div>
 
+      <!-- Thème de couleurs de l'espace (réglé par l'admin, appliqué à tous les membres) -->
+      <div class="setting-row setting-row--block">
+        <WorkspaceThemePicker class="w-full" />
+      </div>
+
       <!-- 界面字体 -->
       <div class="setting-row">
         <div class="setting-info">
@@ -126,6 +131,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Switch } from '@/components/ui/switch'
+import WorkspaceThemePicker from '@/components/settings/WorkspaceThemePicker.vue'
 import { toast } from 'vue-sonner'
 import { ref, onMounted, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -278,6 +284,11 @@ const handleFontSizeChange = (val: FontSizeKey) => {
 
 .setting-row {
   .setting-row();
+}
+
+// Le sélecteur de thème occupe toute la largeur (pas de colonne libellé / réglage).
+.setting-row--block {
+  display: block;
 }
 
 .setting-info {

@@ -6028,6 +6028,26 @@ export default {
       settings: '設定',
       close: '設定を閉じる'
     },
+    colorTheme: {
+      title: 'Workspace colour theme',
+      description: 'Colours, corner radius and font of the whole interface, for every member of the workspace and the chat bubble. Light or dark mode stays a personal choice.',
+      adminOnly: 'Only a workspace admin can change the theme.',
+      current: 'Current theme',
+      apply: 'Apply',
+      applied: 'Theme “{name}” applied to the whole workspace',
+      applyFailed: 'The theme could not be saved',
+      import: 'Import a theme',
+      importTitle: 'Import a tweakcn theme',
+      importDescription: 'Create or pick a theme on tweakcn.com, open “Code”, copy the CSS (or the registry JSON) and paste it here.',
+      importName: 'Theme name',
+      importNamePlaceholder: 'My theme',
+      importInvalid: 'No theme found: :root needs at least --background and --primary.',
+      importPreview: 'Preview',
+      importApply: 'Apply to workspace',
+      custom: 'Imported theme',
+      askAssistant: 'Tip: you can also ask the Assistant “switch to the Nature theme”.',
+      cancel: 'Cancel'
+    },
     theme: {
       theme: 'テーマ',
       themeDescription: 'インターフェースの表示テーマを選択します。システム設定に合わせた自動切り替えにも対応しています',
@@ -8004,6 +8024,10 @@ export default {
           get: "現在のワークスペース情報を取得",
           update: "現在のワークスペース情報を変更",
           list_members: "現在のワークスペースのメンバーを取得",
+        },
+        workspace_theme: {
+          get: 'Read the workspace colour theme',
+          update: 'Change the workspace colour theme'
         },
         system: {
           get_info: "バージョンとシステム情報を取得",
