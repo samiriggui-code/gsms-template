@@ -1,54 +1,55 @@
 <template>
-    <div class="refer gs-ui" :class="{ 'refer-timeline': timelineMode }"
-        v-if="session.knowledge_references && session.knowledge_references.length">
-        <div class="refer_header" v-if="!contentOnly" @click="referBoxSwitch">
-            <div class="refer_title">
-                <AppIcon v-if="!timelineMode" name="file" class="refer-title-icon" />
-                <span>{{ headerText }}</span>
-                <div class="refer_show_icon">
-                    <AppIcon :name="showReferBox ? 'chevron-down' : 'chevron-right'" />
-                </div>
-            </div>
-        </div>
-        <div class="refer_box" v-show="contentOnly || showReferBox">
-            <!-- Web search references (ungrouped) -->
-            <div v-for="(item, index) in webSearchRefs" :key="'web-' + index">
-                <a :href="getWebSearchUrl(item)" target="_blank" rel="noopener noreferrer" class="doc doc-web"
-                    @click.stop>
-                    {{ webSearchRefs.length < 2 ? getWebSearchDisplayText(item) : `${index + 1}.
-                        ${getWebSearchDisplayText(item)}` }} </a>
-            </div>
+    <!-- Sources de la réponse (AI Elements « Sources ») : une pastille discrète « N sources » sous la réponse,
+         comme dans l'app Claude ; elle ouvre le panneau des références, ou la liste dépliée ici (intégration). -->
+    <Sources v-if="session.knowledge_references && session.knowledge_references.length"
+        class="refer gs-ui mb-2 w-full text-sm text-foreground" :class="{ 'refer-timeline': timelineMode }"
+        :open="contentOnly || showReferBox" @update:open="() => {}">
+        <SourcesTrigger v-if="!contentOnly" :count="session.knowledge_references.length"
+            class="refer_header inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[13px] text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground"
+            @click="referBoxSwitch">
+            <FileText class="size-3.5 shrink-0" aria-hidden="true" />
+            <span class="refer_title truncate">{{ headerText }}</span>
+            <component :is="showReferBox ? ChevronDown : ChevronRight" class="refer_show_icon size-3.5 shrink-0" aria-hidden="true" />
+        </SourcesTrigger>
+        <SourcesContent class="refer_box mt-2 w-full gap-1.5">
+            <!-- Résultats web (non groupés) -->
+            <Source v-for="(item, index) in webSearchRefs" :key="'web-' + index" :href="getWebSearchUrl(item)"
+                :title="getWebSearchDisplayText(item)"
+                class="doc doc-web min-w-0 rounded-xl border border-border bg-card px-3 py-2 text-foreground hover:bg-accent"
+                rel="noopener noreferrer" @click.stop>
+                <Globe class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span class="truncate">{{ webSearchRefs.length < 2 ? getWebSearchDisplayText(item) : `${index + 1}. ${getWebSearchDisplayText(item)}` }}</span>
+            </Source>
 
-            <!-- Knowledge references grouped by document -->
-            <div v-for="(group, gIdx) in groupedKnowledgeRefs" :key="'grp-' + gIdx" class="doc-group">
-                <div class="doc-group-header" @click="toggleGroup(group.key)">
-                    <div class="doc-group-left">
-                        <AppIcon name="file" size="14px" class="doc-group-icon" />
-                        <span class="doc-group-title" :title="group.title">{{ group.title }}</span>
-                        <span class="doc-group-count">{{ $t('chat.referenceChunkCount', { count: group.chunks.length })
-                            }}</span>
-                    </div>
-                    <div class="doc-group-actions" v-if="!embeddedMode && group.knowledgeBaseId" @click.stop>
-                        <GsTooltip :content="$t('chat.navigateToDocument')">
-                            <a
-                                class="doc-group-navigate"
-                                :href="getDocumentHref(group)"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                            >
-                                <AppIcon name="jump" size="14px" />
-                            </a>
-                        </GsTooltip>
-                    </div>
+            <!-- Références documentaires, groupées par document -->
+            <div v-for="(group, gIdx) in groupedKnowledgeRefs" :key="'grp-' + gIdx"
+                class="doc-group overflow-hidden rounded-xl border border-border bg-card">
+                <div class="doc-group-header flex cursor-pointer items-center gap-2 px-3 py-2 hover:bg-accent" @click="toggleGroup(group.key)">
+                    <FileText class="doc-group-icon size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <span class="doc-group-title min-w-0 flex-1 truncate font-medium" :title="group.title">{{ group.title }}</span>
+                    <span class="doc-group-count shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{{
+                        $t('chat.referenceChunkCount', { count: group.chunks.length }) }}</span>
+                    <GsTooltip v-if="!embeddedMode && group.knowledgeBaseId" :content="$t('chat.navigateToDocument')">
+                        <a
+                            class="doc-group-navigate inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                            :href="getDocumentHref(group)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            :aria-label="$t('chat.navigateToDocument')"
+                            @click.stop
+                        >
+                            <ExternalLink class="size-3.5" />
+                        </a>
+                    </GsTooltip>
                 </div>
-                <div class="doc-group-chunks" v-show="expandedGroups[group.key]">
-                    <div v-for="(chunk, cIdx) in group.chunks" :key="'chunk-' + cIdx" class="doc-chunk-item">
+                <div class="doc-group-chunks border-t border-border" v-show="expandedGroups[group.key]">
+                    <div v-for="(chunk, cIdx) in group.chunks" :key="'chunk-' + cIdx" class="doc-chunk-item px-3 py-1.5">
                         <Popover>
                             <PopoverTrigger as-child>
-                                <span class="doc-chunk-text">
-                                    <span class="doc-chunk-index">{{ $t('chat.chunkLabel', { index: cIdx + 1 }) }}</span>
+                                <button type="button" class="doc-chunk-text w-full cursor-pointer truncate rounded-md px-1 py-0.5 text-left text-[13px] text-muted-foreground hover:bg-muted hover:text-foreground">
+                                    <span class="doc-chunk-index mr-1 font-medium text-foreground">{{ $t('chat.chunkLabel', { index: cIdx + 1 }) }}</span>
                                     {{ truncateContent(chunk.content, 80) }}
-                                </span>
+                                </button>
                             </PopoverTrigger>
                             <PopoverContent side="bottom" align="start" class="gs-ui refer-to-layer p-0">
                                 <ContentPopup :content="safeProcessContent(chunk.content)" :is-html="true" />
@@ -57,12 +58,13 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
+        </SourcesContent>
+    </Sources>
 </template>
 <script setup>
 import GsTooltip from '@/components/gs/GsTooltip.vue'
-import AppIcon from '@/components/gs/AppIcon.vue'
+import { ChevronDown, ChevronRight, ExternalLink, FileText, Globe } from '@lucide/vue'
+import { Source, Sources, SourcesContent, SourcesTrigger } from '@/components/ai-elements/sources'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { computed, ref, reactive } from "vue";
 import { useRouter } from 'vue-router';
@@ -215,294 +217,3 @@ const getWebSearchDisplayText = (item) => {
     return 'Web Search Result';
 };
 </script>
-<style lang="less" scoped>
-.refer {
-    --refer-brand-4: color-mix(in srgb, var(--td-brand-color) 4%, transparent);
-    --refer-brand-8: color-mix(in srgb, var(--td-brand-color) 8%, transparent);
-    --refer-brand-12: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
-
-    display: flex;
-    flex-direction: column;
-    font-size: var(--app-text-sm);
-    width: 100%;
-    border-radius: var(--app-radius-md);
-    background-color: var(--td-bg-color-container);
-    border: .5px solid var(--td-component-stroke);
-    box-shadow: 0 2px 4px var(--refer-brand-8);
-    box-sizing: border-box;
-    overflow: hidden;
-    box-sizing: border-box;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    margin-bottom: 8px;
-
-    &.refer-timeline {
-        --td-brand-color: var(--td-text-color-placeholder);
-        --embed-primary: var(--td-text-color-placeholder);
-        --refer-brand-4: color-mix(in srgb, var(--td-text-color-primary) 4%, transparent);
-        --refer-brand-8: color-mix(in srgb, var(--td-text-color-primary) 6%, transparent);
-        --refer-brand-12: color-mix(in srgb, var(--td-text-color-primary) 8%, transparent);
-
-        width: 100%;
-        border-radius: 0;
-        background-color: transparent;
-        border: 0;
-        box-shadow: none;
-        margin-bottom: 0;
-        font-size: var(--app-text-md);
-
-        .refer_header {
-            padding: 0;
-            font-weight: 400;
-            color: var(--td-text-color-secondary);
-
-            .refer_title span {
-                font-size: var(--app-text-base);
-                white-space: normal;
-            }
-        }
-
-        .refer_header:hover {
-            background-color: transparent;
-        }
-
-        .refer_show_icon {
-            color: var(--td-text-color-placeholder);
-        }
-
-        .refer_box {
-            padding: 2px 0 0 0;
-            border-top: 0;
-        }
-
-        .doc-group {
-            margin-top: 2px;
-        }
-
-        .doc-group-header {
-            padding: 2px 0;
-        }
-
-        .doc-group-title {
-            color: var(--td-text-color-secondary);
-            font-weight: 400;
-            font-size: var(--app-text-md);
-            max-width: min(520px, 100%);
-        }
-
-        .doc-group-count,
-        .doc-chunk-text,
-        .doc-chunk-index {
-            font-size: var(--app-text-sm);
-        }
-
-        .doc-group-icon {
-            color: var(--td-text-color-placeholder);
-        }
-
-        .doc-group-navigate {
-            color: var(--td-text-color-placeholder);
-        }
-
-        .doc {
-            color: var(--td-text-color-secondary);
-            border-bottom-color: color-mix(in srgb, var(--td-text-color-secondary) 30%, transparent);
-        }
-
-        .doc-chunk-item .doc-chunk-text:hover {
-            background-color: var(--refer-brand-4);
-            color: var(--td-text-color-secondary);
-        }
-    }
-
-    .refer_header {
-        display: flex;
-        align-items: center;
-        padding: 6px 14px;
-        color: var(--td-text-color-primary);
-        font-weight: 500;
-
-        .refer_title {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            min-width: 0;
-
-            span {
-                white-space: nowrap;
-                font-size: var(--app-text-sm);
-            }
-        }
-
-        .refer_show_icon {
-            font-size: var(--app-text-base);
-            padding: 0 2px 1px 2px;
-            color: var(--td-brand-color);
-            flex-shrink: 0;
-        }
-    }
-
-    .refer_header:hover {
-        background-color: var(--refer-brand-4);
-        cursor: pointer;
-    }
-
-    .refer_box {
-        padding: 4px 14px 8px 14px;
-        flex-direction: column;
-        border-top: 1px solid var(--td-bg-color-secondarycontainer);
-    }
-}
-
-.refer-title-icon {
-    width: 16px;
-    height: 16px;
-    margin-right: 8px;
-    flex-shrink: 0;
-    color: var(--embed-primary, var(--td-brand-color));
-}
-
-.doc {
-    text-decoration: none;
-    color: var(--td-brand-color);
-    cursor: pointer;
-    display: inline-block;
-    white-space: nowrap;
-    max-width: calc(100% - 24px);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    line-height: 20px;
-    padding: 2px 0;
-    transition: all var(--app-motion-base) ease;
-    border-bottom: 1px dashed var(--td-brand-color);
-
-    &:hover {
-        background-color: var(--refer-brand-8);
-        border-radius: 3px;
-        padding-right: 4px;
-    }
-
-    &.doc-web {
-        white-space: normal;
-        word-break: break-all;
-    }
-}
-
-.doc-group {
-    margin-top: 4px;
-
-    .doc-group-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 4px 4px;
-        border-radius: var(--app-radius-xs);
-        cursor: pointer;
-        transition: background-color var(--app-motion-fast) ease;
-
-        &:hover {
-            background-color: var(--refer-brand-4);
-        }
-
-        .doc-group-left {
-            display: flex;
-            align-items: center;
-            min-width: 0;
-            flex: 1;
-        }
-
-        .doc-group-arrow {
-            color: var(--td-text-color-placeholder);
-            flex-shrink: 0;
-            margin-left: 4px;
-        }
-
-        .doc-group-icon {
-            color: var(--td-brand-color);
-            flex-shrink: 0;
-            margin-right: 6px;
-        }
-
-        .doc-group-title {
-            color: var(--td-text-color-primary);
-            font-weight: 500;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 200px;
-        }
-
-        .doc-group-count {
-            color: var(--td-text-color-placeholder);
-            font-size: var(--app-text-xs);
-            margin-left: 6px;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
-
-        .doc-group-actions {
-            flex-shrink: 0;
-            margin-left: 8px;
-        }
-
-        .doc-group-navigate {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 22px;
-            height: 22px;
-            border-radius: var(--app-radius-xs);
-            color: var(--td-brand-color);
-            cursor: pointer;
-            text-decoration: none;
-            transition: all var(--app-motion-fast) ease;
-
-            &:hover {
-                background-color: var(--refer-brand-12);
-            }
-        }
-    }
-
-    .doc-group-chunks {
-        padding-left: 22px;
-    }
-}
-
-.doc-chunk-item {
-    .doc-chunk-text {
-        display: block;
-        color: var(--td-text-color-secondary);
-        font-size: var(--app-text-sm);
-        line-height: 18px;
-        padding: 3px 6px;
-        border-radius: var(--app-radius-xs);
-        cursor: pointer;
-        transition: background-color var(--app-motion-fast) ease;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-
-        &:hover {
-            background-color: var(--refer-brand-4);
-            color: var(--td-brand-color);
-        }
-
-        .doc-chunk-index {
-            color: var(--td-text-color-placeholder);
-            font-size: var(--app-text-xs);
-            margin-right: 4px;
-        }
-    }
-}
-</style>
-
-<style>
-.refer-to-layer {
-    width: 400px;
-    max-width: 500px;
-    max-height: 400px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    word-wrap: break-word;
-    word-break: break-word;
-}
-</style>

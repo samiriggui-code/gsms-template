@@ -297,7 +297,7 @@ const uniforms = {
 
 loader.setCrossOrigin('anonymous')
 loader.load(
-  'https://storage.googleapis.com/eleven-public-cdn/images/perlin-noise.png',
+  `${import.meta.env.BASE_URL}elevenlabs/perlin-noise.png`,
   (texture) => {
     texture.wrapS = THREE.RepeatWrapping
     texture.wrapT = THREE.RepeatWrapping
@@ -314,7 +314,13 @@ loader.load(
 function getInitialInverted() {
   if (typeof document === 'undefined')
     return 0
-  return document.documentElement.classList.contains('dark') ? 1 : 0
+  return isDarkDocument() ? 1 : 0
+}
+
+// GsKnora : le mode sombre est porté par l'attribut theme-mode (useTheme), la classe dark reste acceptée.
+function isDarkDocument() {
+  const root = document.documentElement
+  return root.classList.contains('dark') || root.getAttribute('theme-mode') === 'dark'
 }
 
 // Watch props for immediate color updates
@@ -325,7 +331,7 @@ watch(() => props.colors, (newCols) => {
 
 // Dark mode tracking observer
 function updateInverted() {
-  const isDark = document.documentElement.classList.contains('dark')
+  const isDark = isDarkDocument()
   uniforms.uInverted.value = isDark ? 1 : 0
 }
 
@@ -334,7 +340,7 @@ onMounted(() => {
   const observer = new MutationObserver(updateInverted)
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: ['class'],
+    attributeFilter: ['class', 'theme-mode'],
   })
   onUnmounted(() => observer.disconnect())
 })

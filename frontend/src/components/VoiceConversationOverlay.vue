@@ -3,10 +3,7 @@
     <!-- Paused for an approval: the overlay steps aside so the card in the
          chat can be answered by hand. Never answered by voice. -->
     <div v-if="active && paused" class="voice-pill gs-ui" role="status" data-testid="voice-conversation-paused">
-      <span class="voice-pill__icon" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" /></svg>
-      </span>
+      <span class="voice-pill__icon" aria-hidden="true"><AudioLines class="size-4" /></span>
       <span class="voice-pill__text">
         {{ awaitingInput ? $t('voice.conversation.pausedForApproval') : $t('voice.conversation.pausedReady') }}
       </span>
@@ -14,7 +11,7 @@
         {{ $t('voice.conversation.resume') }}
       </button>
       <button type="button" class="voice-pill__close" :aria-label="$t('voice.conversation.end')" @click="close">
-        <AppIcon name="close" size="18px" />
+        <X class="size-[18px]" />
       </button>
     </div>
 
@@ -25,14 +22,14 @@
         <span class="voice-overlay__title">{{ $t('voice.conversation.title') }}</span>
         <button ref="closeRef" type="button" class="voice-round voice-round--ghost"
           :aria-label="$t('voice.conversation.backToText')" @click="close">
-          <AppIcon name="chevron-down" size="22px" />
+          <ChevronDown class="size-[22px]" />
         </button>
       </header>
 
       <main class="voice-overlay__stage">
         <template v-if="machine.state === 'error'">
           <div class="voice-error" role="alert">
-            <AppIcon :name="errorIcon" size="40px" class="voice-error__icon" />
+            <component :is="errorIcon" class="voice-error__icon size-10" />
             <p class="voice-error__title">{{ errorMessage }}</p>
             <p v-if="errorDetail" class="voice-error__detail">{{ errorDetail }}</p>
             <div class="voice-error__actions">
@@ -46,14 +43,14 @@
           </div>
         </template>
         <template v-else>
+          <!-- Orbe ElevenLabs UI (WebGL), aux couleurs du thème ; elle écoute, réfléchit et parle
+               selon l'état de la conversation. Sans WebGL, un disque dégradé en jetons la remplace. -->
           <button type="button" class="voice-orb" :class="`is-${machine.state}`" :aria-label="orbLabel"
             data-testid="voice-conversation-orb" @click="tapOrb">
-            <span class="voice-orb__ring voice-orb__ring--outer" aria-hidden="true"></span>
             <span class="voice-orb__ring" aria-hidden="true"></span>
-            <span class="voice-orb__core" aria-hidden="true">
-              <span v-for="(weight, index) in bars" :key="index" class="voice-orb__bar"
-                :style="{ '--bar': index, '--bar-weight': weight }"></span>
-            </span>
+            <Orb v-if="webgl" class="voice-orb__canvas" :colors="orbColors" :agent-state="orbState"
+              volume-mode="manual" :manual-input="orbInput" :manual-output="orbOutput" :seed="7" />
+            <span v-else class="voice-orb__core" aria-hidden="true"></span>
           </button>
           <p class="voice-overlay__status" aria-live="polite">{{ statusLabel }}</p>
           <p class="voice-overlay__hint">{{ hintLabel }}</p>
@@ -65,16 +62,12 @@
         <button type="button" class="voice-round" :class="{ 'is-on': muted }"
           :aria-pressed="muted" :aria-label="muted ? $t('voice.conversation.unmute') : $t('voice.conversation.mute')"
           :disabled="machine.state === 'error'" @click="toggleMute">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" />
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-            <path v-if="muted" d="M3 3l18 18" />
-          </svg>
+          <MicOff v-if="muted" class="size-[22px]" aria-hidden="true" />
+          <Mic v-else class="size-[22px]" aria-hidden="true" />
         </button>
         <button type="button" class="voice-round voice-round--end" :aria-label="$t('voice.conversation.end')"
           data-testid="voice-conversation-end" @click="close">
-          <AppIcon name="close" size="24px" />
+          <X class="size-6" />
         </button>
       </footer>
     </div>
@@ -82,9 +75,10 @@
 </template>
 
 <script setup lang="ts">
-import AppIcon from '@/components/gs/AppIcon.vue'
+import { AudioLines, ChevronDown, CircleAlert, Mic, MicOff, WifiOff, X } from '@lucide/vue'
 import { Button } from '@/components/ui/button'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useThemeColors } from '@/lib/useThemeColors'
 import { useI18n } from 'vue-i18n'
 import { useVoiceConversation, type VoiceScope } from '@/composables/useVoiceConversation'
 
@@ -97,8 +91,33 @@ const {
 // Only the chat whose button was pressed shows the voice screen.
 const active = computed(() => voiceActive.value && voiceScope.value === props.scope)
 
-// Height weight of each bar of the orb: tallest in the middle.
-const bars = [0.55, 0.8, 1, 0.8, 0.55]
+// L'orbe (three.js) n'est chargée qu'à l'ouverture de la conversation vocale.
+const Orb = defineAsyncComponent(() => import('@/components/elevenlabs/orb/Orb.vue'))
+const webgl = (() => {
+  try {
+    const canvas = document.createElement('canvas')
+    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'))
+  } catch {
+    return false
+  }
+})()
+// Deux teintes tirées du thème actif : la couleur principale et un mélange plus clair.
+const themeColors = useThemeColors([
+  'var(--primary)',
+  'color-mix(in oklab, var(--primary) 60%, var(--background))',
+])
+const orbColors = computed(() => [themeColors.value[0], themeColors.value[1]] as [string, string])
+const orbState = computed(() => {
+  switch (machine.value.state) {
+    case 'listening': return 'listening'
+    case 'transcribing':
+    case 'thinking': return 'thinking'
+    case 'speaking': return 'talking'
+    default: return null
+  }
+})
+const orbInput = computed(() => (machine.value.state === 'listening' ? Math.min(1, level.value * 1.4) : 0))
+const orbOutput = computed(() => (machine.value.state === 'speaking' ? Math.min(1, level.value * 1.4) : 0))
 const closeRef = ref<HTMLButtonElement | null>(null)
 const paused = computed(() => machine.value.state === 'paused')
 
@@ -146,9 +165,9 @@ const errorMessage = computed(() => {
 const errorIcon = computed(() => {
   switch (machine.value.error) {
     case 'micDenied':
-    case 'micUnsupported': return 'microphone'
-    case 'offline': return 'wifi-off'
-    default: return 'error-circle'
+    case 'micUnsupported': return MicOff
+    case 'offline': return WifiOff
+    default: return CircleAlert
   }
 })
 
@@ -178,7 +197,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <style lang="less" scoped>
 .voice-overlay {
   --voice-level: 0;
-  --voice-accent: var(--app-source-highlight);
+  --voice-accent: var(--primary);
   position: fixed;
   inset: 0;
   z-index: var(--z-drawer);
@@ -192,10 +211,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     max(var(--app-space-4), env(safe-area-inset-right))
     max(var(--app-space-6), env(safe-area-inset-bottom))
     max(var(--app-space-4), env(safe-area-inset-left));
-  color: var(--td-text-color-primary);
+  color: var(--foreground);
   background:
-    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--voice-accent) 16%, transparent), transparent 60%),
-    var(--td-bg-color-container);
+    radial-gradient(circle at 50% 42%, color-mix(in oklab, var(--voice-accent) 10%, transparent), transparent 60%),
+    var(--background);
   overflow: hidden;
   overscroll-behavior: contain;
   animation: voice-overlay-in var(--app-motion-slow) ease-out;
@@ -241,7 +260,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   min-height: 1.5em;
   max-width: 34ch;
   font-size: var(--app-text-base);
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
 }
 
 .voice-overlay__caption {
@@ -249,7 +268,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   max-width: min(560px, 100%);
   font-size: var(--app-text-xl);
   line-height: 1.5;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -272,11 +291,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   -webkit-tap-highlight-color: transparent;
 
   &:focus-visible {
-    outline: 3px solid var(--td-brand-color);
+    outline: 3px solid var(--primary);
     outline-offset: 6px;
   }
 }
 
+.voice-orb__canvas,
 .voice-orb__core,
 .voice-orb__ring {
   position: absolute;
@@ -284,54 +304,32 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   border-radius: 50%;
 }
 
-.voice-orb__core {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6%;
-  background:
-    radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--voice-accent) 70%, var(--td-bg-color-container)), transparent 55%),
-    radial-gradient(circle at 50% 50%, var(--td-brand-color), color-mix(in srgb, var(--td-brand-color) 55%, var(--td-text-color-primary)));
-  box-shadow: 0 0 calc(24px + 40px * var(--voice-level)) color-mix(in srgb, var(--voice-accent) 45%, transparent);
-  transform: scale(calc(0.86 + 0.14 * var(--voice-level)));
+.voice-orb__canvas {
+  overflow: hidden;
+  transform: scale(calc(0.94 + 0.06 * var(--voice-level)));
   transition: transform var(--app-motion-instant) linear;
 }
 
+/* Sans WebGL : disque dégradé aux jetons du thème. */
+.voice-orb__core {
+  background:
+    radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--primary) 45%, var(--background)), transparent 60%),
+    radial-gradient(circle at 50% 50%, var(--primary), color-mix(in oklab, var(--primary) 60%, var(--foreground)));
+  transform: scale(calc(0.88 + 0.12 * var(--voice-level)));
+  transition: transform var(--app-motion-instant) linear;
+}
+
+/* Halo discret qui respire avec la voix. */
 .voice-orb__ring {
-  border: 2px solid color-mix(in srgb, var(--voice-accent) 55%, transparent);
-  transform: scale(calc(0.92 + 0.22 * var(--voice-level)));
-  opacity: calc(0.25 + 0.6 * var(--voice-level));
+  inset: -14px;
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, transparent);
+  transform: scale(calc(0.96 + 0.12 * var(--voice-level)));
+  opacity: calc(0.2 + 0.6 * var(--voice-level));
   transition: transform var(--app-motion-instant) linear, opacity var(--app-motion-instant) linear;
 }
 
-.voice-orb__ring--outer {
-  transform: scale(calc(1 + 0.34 * var(--voice-level)));
-  opacity: calc(0.1 + 0.4 * var(--voice-level));
-}
-
-.voice-orb__bar {
-  width: 7%;
-  border-radius: var(--app-radius-pill);
-  background: var(--td-text-color-anti);
-  height: calc(10% + 48% * var(--voice-level) * var(--bar-weight));
-  transition: height var(--app-motion-instant) linear;
-}
-
-.voice-orb.is-thinking .voice-orb__ring,
-.voice-orb.is-transcribing .voice-orb__ring {
-  border-style: dashed;
-  opacity: 0.7;
-  animation: voice-spin 2.4s linear infinite;
-}
-
-.voice-orb.is-thinking .voice-orb__bar,
-.voice-orb.is-transcribing .voice-orb__bar {
-  animation: voice-breathe 1.2s ease-in-out infinite;
-  animation-delay: calc(var(--bar) * 120ms);
-}
-
+.voice-orb.is-idle .voice-orb__canvas,
 .voice-orb.is-idle .voice-orb__core {
-  filter: saturate(0.5);
   opacity: 0.85;
 }
 
@@ -350,21 +348,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--td-component-border);
+  border: 1px solid var(--border);
   border-radius: 50%;
-  background: var(--td-bg-color-secondarycontainer);
-  color: var(--td-text-color-primary);
+  background: var(--card);
+  color: var(--foreground);
   cursor: pointer;
   transition: background var(--app-motion-fast), color var(--app-motion-fast);
 
-  &:hover:not(:disabled) { background: var(--td-bg-color-secondarycontainer-hover); }
-  &:focus-visible { outline: 2px solid var(--td-brand-color); outline-offset: 3px; }
+  &:hover:not(:disabled) { background: var(--accent); }
+  &:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 
   &.is-on {
-    color: var(--td-error-color);
-    background: var(--td-error-color-1);
-    border-color: var(--td-error-color-3);
+    color: var(--destructive);
+    background: color-mix(in oklab, var(--destructive) 12%, transparent);
+    border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
   }
 }
 
@@ -376,11 +374,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .voice-round--end {
-  color: var(--td-text-color-anti);
-  background: var(--td-error-color);
-  border-color: var(--td-error-color);
+  color: var(--primary-foreground);
+  background: var(--destructive);
+  border-color: var(--destructive);
 
-  &:hover:not(:disabled) { background: var(--td-error-color-active); }
+  &:hover:not(:disabled) { background: color-mix(in oklab, var(--destructive) 85%, var(--foreground)); }
 }
 
 .voice-error {
@@ -391,7 +389,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   max-width: 420px;
 }
 
-.voice-error__icon { color: var(--td-error-color); }
+.voice-error__icon { color: var(--destructive); }
 
 .voice-error__title {
   margin: 0;
@@ -403,7 +401,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .voice-error__detail {
   margin: 0;
   font-size: var(--app-text-base);
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   overflow-wrap: anywhere;
 }
 
@@ -429,16 +427,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   align-items: center;
   gap: var(--app-space-2);
   padding: var(--app-space-2) var(--app-space-2) var(--app-space-2) var(--app-space-3);
-  border: 1px solid color-mix(in srgb, var(--app-source-highlight) 50%, var(--td-component-border));
+  border: 1px solid color-mix(in srgb, var(--primary) 50%, var(--border));
   border-radius: var(--app-radius-pill);
-  background: var(--td-bg-color-container);
-  box-shadow: var(--td-shadow-2);
-  color: var(--td-text-color-primary);
+  background: var(--card);
+  box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--foreground) 25%, transparent);
+  color: var(--foreground);
 }
 
 .voice-pill__icon {
   display: inline-flex;
-  color: var(--app-source-highlight);
+  color: var(--primary);
   flex-shrink: 0;
 }
 
@@ -455,16 +453,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 0 var(--app-space-3);
   border: 0;
   border-radius: var(--app-radius-pill);
-  background: var(--td-brand-color);
-  color: var(--td-text-color-anti);
+  background: var(--primary);
+  color: var(--primary-foreground);
   font: inherit;
   font-size: var(--app-text-md);
   font-weight: 600;
   cursor: pointer;
 
   &:disabled {
-    background: var(--td-bg-color-component);
-    color: var(--td-text-color-placeholder);
+    background: var(--muted);
+    color: var(--muted-foreground);
     cursor: not-allowed;
   }
 }
@@ -479,10 +477,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   cursor: pointer;
 
-  &:hover { background: var(--td-bg-color-secondarycontainer-hover); }
+  &:hover { background: var(--accent); }
 }
 
 @media (max-width: 480px) {
@@ -503,20 +501,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   to { opacity: 1; transform: none; }
 }
 
-@keyframes voice-spin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes voice-breathe {
-  0%, 100% { height: 14%; }
-  50% { height: 40%; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .voice-overlay { animation: none; }
-  .voice-orb.is-thinking .voice-orb__ring,
-  .voice-orb.is-transcribing .voice-orb__ring,
-  .voice-orb.is-thinking .voice-orb__bar,
-  .voice-orb.is-transcribing .voice-orb__bar { animation: none; }
+  .voice-orb__canvas,
+  .voice-orb__core,
+  .voice-orb__ring { transition: none; }
 }
 </style>

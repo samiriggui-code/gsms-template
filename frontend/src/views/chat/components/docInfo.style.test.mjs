@@ -7,12 +7,14 @@ import test from 'node:test'
 const here = dirname(fileURLToPath(import.meta.url))
 const source = readFileSync(join(here, 'docInfo.vue'), 'utf8')
 
-test('timeline references neutralize brand colors via local css variables', () => {
-  assert.match(source, /&\.refer-timeline \{[\s\S]*--td-brand-color:\s*var\(--td-text-color-placeholder\)/)
-  assert.match(source, /\.doc-chunk-item \.doc-chunk-text:hover/)
+test('les sources passent par les composants AI Elements, sans style maison', () => {
+  assert.match(source, /from '@\/components\/ai-elements\/sources'/)
+  assert.match(source, /<Sources[\s\S]*<SourcesTrigger[\s\S]*<SourcesContent/)
+  assert.doesNotMatch(source, /<style/)
+  assert.doesNotMatch(source, /--td-/)
 })
 
 test('doc header uses right/down chevron on the outer title only', () => {
-  assert.match(source, /showReferBox \? 'chevron-down' : 'chevron-right'/)
+  assert.match(source, /showReferBox \? ChevronDown : ChevronRight/)
   assert.doesNotMatch(source, /class="doc-group-arrow"/)
 })

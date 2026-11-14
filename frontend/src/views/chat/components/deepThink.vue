@@ -1,27 +1,18 @@
 <template>
-    <!-- Réflexion repliable (AI Elements « reasoning ») : ouverte pendant la réflexion, repliable ensuite. -->
-    <Reasoning class="deep-think gs-ui" :open="!isFold || !!deepSession?.thinking" :default-open="false"
+    <!-- Réflexion repliable (AI Elements « Reasoning »), comme dans l'app Claude : une ligne discrète
+         « Réflexion… » qui scintille (Shimmer) pendant la réflexion, puis « Réflexion terminée » repliable ;
+         le texte de réflexion est en gris, avec un filet à gauche. Jetons du thème uniquement. -->
+    <Reasoning class="deep-think gs-ui not-prose mb-3 w-full" :open="!isFold || !!deepSession?.thinking" :default-open="false"
         :is-streaming="!!deepSession?.thinking" :disabled="!!deepSession?.thinking" @update:open="onOpenChange">
-        <ReasoningTrigger class="think-header">
-            <span class="think-title">
-                <span v-if="deepSession.thinking" class="thinking-status">
-                    <span class="thinking-indicator">
-                        <span class="indicator-dot"></span>
-                        <span class="indicator-ring"></span>
-                    </span>
-                    <span class="thinking-text">{{ $t('chat.thinking') }}</span>
-                </span>
-                <span v-else class="done-status">
-                    <img class="done-icon" src="@/assets/img/Frame3718.svg" :alt="$t('chat.deepThoughtAlt')">
-                    <span class="done-text">{{ $t('chat.deepThoughtCompleted') }}</span>
-                </span>
-            </span>
-            <span class="toggle-icon-wrapper">
-                <AppIcon :name="isFold ? 'chevron-down' : 'chevron-up'" class="toggle-icon" />
-            </span>
+        <ReasoningTrigger class="think-header group/think inline-flex w-auto items-center gap-1.5 rounded-md py-1 text-sm text-muted-foreground hover:text-foreground disabled:cursor-default">
+            <Lightbulb class="size-4 shrink-0" aria-hidden="true" />
+            <Shimmer v-if="deepSession.thinking" as="span" :duration="1.6" class="thinking-text">{{ $t('chat.thinking') }}</Shimmer>
+            <span v-else class="done-text">{{ $t('chat.deepThoughtCompleted') }}</span>
+            <ChevronDown v-if="!deepSession.thinking" class="size-4 shrink-0 transition-transform duration-200 motion-reduce:transition-none" :class="isFold ? '' : 'rotate-180'" aria-hidden="true" />
         </ReasoningTrigger>
-        <CollapsibleContent class="think-content">
-            <div ref="contentInnerRef" class="content-inner">{{ deepSession.thinkContent }}</div>
+        <CollapsibleContent class="think-content data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-reduce:animate-none">
+            <div ref="contentInnerRef"
+                class="content-inner mt-1.5 max-h-52 overflow-y-auto border-l-2 border-border py-0.5 pl-3 text-sm leading-relaxed whitespace-pre-wrap break-words text-muted-foreground">{{ deepSession.thinkContent }}</div>
         </CollapsibleContent>
     </Reasoning>
 </template>
@@ -30,8 +21,9 @@ import { watch, ref, onMounted, nextTick } from 'vue';
 // Import direct des fichiers : l'index de reasoning charge aussi ReasoningContent (rendu markdown) dont on n'a pas besoin.
 import Reasoning from '@/components/ai-elements/reasoning/Reasoning.vue';
 import ReasoningTrigger from '@/components/ai-elements/reasoning/ReasoningTrigger.vue';
+import Shimmer from '@/components/ai-elements/shimmer/Shimmer.vue';
 import { CollapsibleContent } from '@/components/ui/collapsible';
-import AppIcon from '@/components/gs/AppIcon.vue';
+import { ChevronDown, Lightbulb } from '@lucide/vue';
 import { useI18n } from 'vue-i18n';
 
 const isFold = ref(false)
@@ -86,163 +78,3 @@ const onOpenChange = (open) => {
 }
 
 </script>
-<style lang="less" scoped>
-.deep-think {
-    display: flex;
-    flex-direction: column;
-    font-size: var(--app-text-sm);
-    width: 100%;
-    border-radius: var(--app-radius-md);
-    background-color: var(--td-bg-color-container);
-    border: .5px solid var(--td-component-stroke);
-    box-shadow: 0 2px 4px color-mix(in srgb, var(--td-brand-color) 8%, transparent);
-    overflow: hidden;
-    box-sizing: border-box;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    margin: -8px 0px 10px 0px;
-
-    .think-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 6px 14px;
-        color: var(--td-text-color-primary);
-        font-weight: 500;
-        width: 100%;
-        background: transparent;
-        text-align: left;
-        cursor: pointer;
-        user-select: none;
-
-        &:hover {
-            background-color: color-mix(in srgb, var(--td-brand-color) 4%, transparent);
-        }
-
-        .think-title {
-            display: flex;
-            align-items: center;
-        }
-
-        .thinking-status {
-            display: flex;
-            align-items: center;
-
-            .thinking-indicator {
-                position: relative;
-                width: 16px;
-                height: 16px;
-                margin-right: 8px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-
-                .indicator-dot {
-                    width: 6px;
-                    height: 6px;
-                    border-radius: 50%;
-                    background: var(--td-brand-color);
-                    animation: pulse-dot 1.8s ease-in-out infinite;
-                }
-
-                .indicator-ring {
-                    position: absolute;
-                    inset: 0;
-                    border-radius: 50%;
-                    border: 1.5px solid var(--td-brand-color);
-                    opacity: 0;
-                    animation: pulse-ring 1.8s ease-out infinite;
-                }
-            }
-
-            .thinking-text {
-                font-size: var(--app-text-sm);
-                color: var(--td-text-color-primary);
-                white-space: nowrap;
-            }
-        }
-
-        .done-status {
-            display: flex;
-            align-items: center;
-
-            .done-icon {
-                width: 16px;
-                height: 16px;
-                margin-right: 8px;
-            }
-
-            .done-text {
-                font-size: var(--app-text-sm);
-                color: var(--td-text-color-primary);
-                white-space: nowrap;
-            }
-        }
-
-        .toggle-icon-wrapper {
-            font-size: var(--app-text-base);
-            padding: 0 2px 1px 2px;
-            color: var(--td-brand-color);
-
-            .toggle-icon {
-                transition: transform var(--app-motion-base);
-            }
-        }
-    }
-
-    .think-content {
-        border-top: 1px solid var(--td-bg-color-secondarycontainer);
-
-        .content-inner {
-            padding: 8px 14px;
-            font-size: var(--app-text-sm);
-            line-height: 1.6;
-            color: var(--td-text-color-secondary);
-            max-height: 200px;
-            overflow-y: auto;
-            word-break: break-word;
-            white-space: pre-wrap;
-
-            &::-webkit-scrollbar {
-                width: 4px;
-            }
-
-            &::-webkit-scrollbar-thumb {
-                background: rgba(0, 0, 0, 0.1);
-                border-radius: 2px;
-            }
-        }
-    }
-}
-
-@keyframes pulse-dot {
-    0%, 100% {
-        transform: scale(0.85);
-        opacity: 0.6;
-    }
-    50% {
-        transform: scale(1.1);
-        opacity: 1;
-    }
-}
-
-@keyframes pulse-ring {
-    0% {
-        transform: scale(0.5);
-        opacity: 0.6;
-    }
-    100% {
-        transform: scale(1.2);
-        opacity: 0;
-    }
-}
-
-html[theme-mode="dark"] {
-    .deep-think {
-        .think-content .content-inner {
-            &::-webkit-scrollbar-thumb {
-                background: rgba(255, 255, 255, 0.15);
-            }
-        }
-    }
-}
-</style>
