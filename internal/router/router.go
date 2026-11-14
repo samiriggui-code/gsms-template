@@ -190,6 +190,12 @@ func NewRouter(params RouterParams) *gin.Engine {
 		params.ResourceCatalog,
 	)
 
+	// Colours of the shipped site (homepage, docs), when a workspace dresses it
+	// with its theme. Public and read-only, before the global Auth middleware.
+	if params.TenantService != nil {
+		r.GET("/api/v1/site-theme/:placement", handler.SiteTheme(params.TenantService))
+	}
+
 	// Workspace MCP server surface (/mcp/:endpoint_id): bearer-token auth per
 	// endpoint, so it must precede the global Auth middleware.
 	RegisterMCPServerRoutes(r, params.MCPServer, params.MCPEndpointService, params.TenantService)
