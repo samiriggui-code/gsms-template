@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandSymbol from '../../../../shared/BrandSymbol.vue'
 import { ExternalLink } from '@lucide/vue'
 import Container from './Container.vue'
 import { APP_URL, company } from '@/data/company'
@@ -13,7 +14,7 @@ const year = new Date().getFullYear()
     <Container class="flex flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between">
       <div class="flex flex-col gap-3">
         <a href="/" aria-label="Accueil Global-IT-SS" class="flex w-fit items-center gap-3">
-          <img src="/docs/_home/brand-gis/symbol-claude.svg" alt="" width="40" height="40" loading="lazy" class="size-10" />
+          <BrandSymbol class="size-10" />
           <span class="wk-brand-lockup">
             <span class="wk-brand-name">{{ company.brandName }}</span>
             <span class="wk-brand-tagline">{{ company.brandTagline }}</span>

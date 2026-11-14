@@ -69,11 +69,10 @@ func (h *TenantHandler) saveUITheme(c *gin.Context, tenant *types.Tenant) {
 	if tenant.UIThemeConfig != nil {
 		prevSite = tenant.UIThemeConfig.Site
 	}
+	// Absent from the request (the Assistant, a theme change): keep the choice.
+	// The route is for workspace admins, like the theme itself.
 	if cfg.Site == nil {
 		cfg.Site = prevSite
-	} else if !sameSitePages(prevSite, cfg.Site) && !types.IsSystemAdminFromContext(ctx) {
-		_ = c.Error(errors.NewForbiddenError("Only a system administrator can apply a theme to the public site"))
-		return
 	}
 	if !cfg.Site.Any() {
 		cfg.Site = nil
@@ -93,11 +92,6 @@ func (h *TenantHandler) saveUITheme(c *gin.Context, tenant *types.Tenant) {
 		h.releaseSiteTheme(c, updated.ID, cfg.Site)
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": updated.EffectiveUITheme()})
-}
-
-func sameSitePages(a, b *types.UIThemeSite) bool {
-	return a.Has(types.EmbedSitePlacementHomepage) == b.Has(types.EmbedSitePlacementHomepage) &&
-		a.Has(types.EmbedSitePlacementDocs) == b.Has(types.EmbedSitePlacementDocs)
 }
 
 // releaseSiteTheme takes the pages dressed by workspace keep away from every
@@ -143,7 +137,7 @@ func (h *TenantHandler) releaseSiteTheme(c *gin.Context, keep uint64, taken *typ
 func SiteTheme(tenants interfaces.TenantService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Origin", "*")
-		c.Header("Cache-Control", "public, max-age=60")
+		c.Header("Cache-Control", "no-cache")
 		ctx := c.Request.Context()
 		placement := c.Param("placement")
 		if !types.IsEmbedSitePlacement(placement) {

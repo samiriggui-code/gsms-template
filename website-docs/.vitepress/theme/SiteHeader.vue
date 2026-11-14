@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandSymbol from '../../shared/BrandSymbol.vue'
 import { computed, h, ref, watch, onMounted, onUnmounted } from 'vue'
 import { useData, useRoute } from 'vitepress'
 import Search from 'vitepress/dist/client/theme-default/components/VPNavBarSearch.vue'
@@ -52,7 +53,7 @@ onUnmounted(() => document.removeEventListener('keydown', closeMenu))
   <header class="wk-header wk-docs-header">
     <div class="wk-header-inner">
       <a class="wk-brand" href="/" target="_self" :aria-label="isEn ? 'Global-IT-SS home' : 'Accueil Global-IT-SS'">
-        <img :src="`${homeAssets}/brand-gis/symbol-claude.svg`" alt="" width="36" height="36" style="width: 36px; height: 36px">
+        <BrandSymbol style="width: 36px; height: 36px" />
         <span class="wk-brand-lockup">
           <span class="wk-brand-name">{{ siteBrand.name }}</span>
           <span class="wk-brand-tagline">{{ siteBrand.tagline }}</span>
