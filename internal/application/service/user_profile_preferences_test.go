@@ -52,7 +52,9 @@ func TestUserProfilePreferencesSaveReplaceAndClear(t *testing.T) {
 	require.Equal(t, "Qualité", repo.users["alice"].Preferences.Profile.Department)
 
 	// An empty block clears the profile.
-	prefs, err = users.UpdateUserPreferences(ctx, "alice", types.UserPreferences{Profile: &types.UserProfileInfo{FullName: "  "}})
+	prefs, err = users.UpdateUserPreferences(ctx, "alice", types.UserPreferences{Profile: &types.UserProfileInfo{
+		FullName: "  ",
+	}})
 	require.NoError(t, err)
 	require.Nil(t, prefs.Profile)
 }
