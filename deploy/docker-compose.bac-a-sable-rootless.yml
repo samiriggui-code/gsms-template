@@ -1,0 +1,26 @@
+# Bac à sable Docker sur un Docker « rootless » dédié, au lieu du Docker principal de la machine.
+#
+# Monter /var/run/docker.sock dans l'app revient à lui donner root sur toute la machine (tous les
+# conteneurs, tous les volumes). Ici, l'app parle à un second Docker qui tourne sous l'utilisateur
+# sans privilèges « bacasable » (voir scripts/bac-a-sable-rootless.sh installer) : il ne voit que
+# les conteneurs des bacs à sable, son « root » est remappé sur des uid sans droits, et il n'a pas
+# de réseau bridge (« bridge": "none" dans son daemon.json) : les bacs à sable tournent sans réseau.
+#
+# À ajouter après les autres fichiers compose de l'instance :
+#   docker compose -f docker-compose.yml [overlays…] -f deploy/docker-compose.bac-a-sable-rootless.yml up -d
+# deploy-global-it-ss.sh l'ajoute tout seul quand le .env contient BAC_A_SABLE_ROOTLESS=1.
+#
+# Prérequis : le Docker rootless tourne et sa prise existe dans BAC_A_SABLE_SOCKET_DIR
+# (par défaut /srv/bac-a-sable/run/docker.sock). L'entrypoint de l'app ajoute appuser au groupe
+# de la prise ; il ne change jamais ses droits.
+services:
+  app:
+    environment:
+      # Le backend Docker lit DOCKER_HOST quand la configuration du bac à sable laisse l'hôte vide.
+      - DOCKER_HOST=unix:///run/bac-a-sable/docker.sock
+      # Interrupteur de déploiement du backend Docker (un réglage enregistré dans
+      # « Paramètres système → Sécurité réseau » reste prioritaire).
+      - WEKNORA_SANDBOX_DOCKER_ENABLED=true
+    volumes:
+      # Le dossier de la prise, pas la prise seule : un redémarrage du démon recrée le fichier.
+      - ${BAC_A_SABLE_SOCKET_DIR:-/srv/bac-a-sable/run}:/run/bac-a-sable

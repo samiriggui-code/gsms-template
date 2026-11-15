@@ -59,6 +59,32 @@ Retour en arrière : retirer `DOCREADER_PARTAGE=1` (ou ajouter `COMPOSE_PROFILES
 image docreader, relancer `./scripts/docreader-partage.sh demarrer` pour qu'il la prenne : les analyses en cours sont
 interrompues quelques secondes pour toutes les instances.
 
+## Bac à sable des agents (Docker rootless, sans réseau)
+
+Le bac à sable Docker ne tourne **jamais** sur le Docker principal : monter `/var/run/docker.sock` dans l'app
+donnerait root sur toute la machine, donc sur les autres applications du VPS. Il tourne sur un second Docker,
+« rootless », sous l'utilisateur sans privilèges `bacasable` :
+
+- il ne voit que les conteneurs des bacs à sable ; son root est remappé sur des uid sans droits (`/etc/subuid`) ;
+- son `daemon.json` n'a pas de réseau `bridge` (`"bridge": "none"`) : un bac à sable n'a aucun réseau, et une
+  configuration qui demanderait Internet échoue à la création au lieu de l'obtenir ;
+- les bibliothèques de bureautique (openpyxl, XlsxWriter, pandas, python-docx, python-pptx, matplotlib,
+  reportlab) sont dans l'image : produire un Excel ou un Word ne demande aucun `pip install`.
+
+1. Sur le VPS, une fois : `sudo ./scripts/bac-a-sable-rootless.sh installer` (paquets `uidmap`, `slirp4netns`,
+   utilisateur `bacasable`, Docker rootless lancé au démarrage, prise `/srv/bac-a-sable/run/docker.sock`).
+2. Depuis le PC : `./scripts/bac-a-sable-rootless.sh envoyer-image` construit `gsms-weknora-sandbox:latest`
+   (cible `sandbox`) et la charge dans ce Docker-là. À refaire quand `docker/Dockerfile.sandbox` change.
+3. Dans le `.env` de l'instance : `BAC_A_SABLE_ROOTLESS=1`. Au déploiement suivant, `deploy-global-it-ss.sh`
+   ajoute `deploy/docker-compose.bac-a-sable-rootless.yml` : l'app reçoit `DOCKER_HOST` vers cette prise et
+   `WEKNORA_SANDBOX_DOCKER_ENABLED=true`.
+4. Dans l'app, **Paramètres → Bac à sable** : une configuration Docker avec l'image `gsms-weknora-sandbox:latest`,
+   l'hôte laissé vide et l'accès Internet désactivé.
+
+`sudo ./scripts/bac-a-sable-rootless.sh etat` montre le démon, l'image et les bacs à sable en cours (réseau `none`).
+Retour en arrière : retirer `BAC_A_SABLE_ROOTLESS=1` et redéployer ; le Docker rootless peut rester arrêté
+(`systemctl --user stop docker.service` sous `bacasable`).
+
 ## Fichiers Compose
 
 Trois fichiers fusionnés :
