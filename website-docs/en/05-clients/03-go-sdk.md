@@ -345,7 +345,7 @@ _ = available
 _ = err
 ```
 
-系统管理员创建用户使用 `POST /system/admin/users/create`；当前 SDK 没有该端点的专用方法，可使用前述 Raw 逃生舱机制或 HTTP 客户端，响应见[系统 API](../04-api/02-api-system.md)。完整新增契约见[长期记忆 API](../04-api/02-api-memory.md)、沙箱与技能 API。
+系统管理员创建用户使用 `POST /system/admin/users/create`；当前 SDK 没有该端点的专用方法，可使用前述 Raw 逃生舱机制或 HTTP 客户端，响应见[系统 API](../04-api/02-api-system.md)。完整新增契约见[长期记忆 API](../04-api/02-api-memory.md)、[沙箱与技能 API](../04-api/02-api-sandbox-skills.md)。
 
 ## 流式对话（SSE）
 SDK 的流式接口采用**回调（callback）机制**而非 channel：SDK 内部用 `bufio.Scanner` 逐行解析 SSE（`event:` / `data:` 前缀，空行分帧），每解析出一帧就调用一次回调；回调返回非 nil error 即中止流。SSE 行缓冲上限被提升到 4 MiB（`scanner.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)`），避免 references 大帧触发 "token too long"。

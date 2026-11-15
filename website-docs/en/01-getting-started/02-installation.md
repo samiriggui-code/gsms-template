@@ -135,6 +135,7 @@ Differences from production:
 | `docker/Dockerfile.app` | `wechatopenai/weknora-app` | Three stages: BrowserSkill `bsk` + Chrome extension (`/opt/weknora/browserskill/`, [local browser](../05-clients/09-local-browser.md)); `golang:1.26-bookworm` build (`make build-prod`, `WITH_ANYDOC=1`, DuckDB ext); `debian:12.12-slim` runtime (migrate, python3/node/uvx, ffmpeg, gosu, licenses). Entry `scripts/docker-entrypoint.sh`: fix mount ownership; docker.sock GID group for appuser; run `./WeKnora` as appuser. `EXPOSE 8080` |
 | `docker/Dockerfile.docreader` | `wechatopenai/weknora-docreader` | Python 3.10 + uv; protobuf; LibreOffice, OpenJDK 17, antiword, Playwright webkit, `grpc_health_probe`. Lite build without PaddleOCR. Build args `APT_MIRROR`, `PLAYWRIGHT_*` |
 | `docker/Dockerfile.odl-hybrid` | `weknora-odl-hybrid:local` | `opendataloader-pdf[hybrid]`, port 5002, default `--no-ocr`; local only |
+| `docker/Dockerfile.sandbox` | `wechatopenai/weknora-sandbox` | Agent sandbox: Python 3.12-slim + Node 20; targets `sandbox`, `cube`, `desktop`; see [Sandbox deployment](../06-development/04-sandbox-deployment.md) |
 | `frontend/Dockerfile` | `wechatopenai/weknora-ui` | Multi-stage Node 24 build + pinned `nginx:1.30.3-alpine`; no host `dist/` required |
 
 Build all from source:

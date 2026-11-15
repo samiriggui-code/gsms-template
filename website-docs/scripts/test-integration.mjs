@@ -190,7 +190,7 @@ try {
   await expectTheme(page, false);
   assert.equal(context.pages().length, 1);
 
-  for (const path of ['/docs/03-features/23-memory', '/docs/03-features/23-memory.html']) {
+  for (const path of ['/docs/03-features/22-skills-sandbox', '/docs/03-features/22-skills-sandbox.html', '/docs/03-features/23-memory.html']) {
     const response = await context.request.get(origin + path);
     assert.equal(response.status(), 200, path);
     assert.ok(!(await response.text()).includes('id="hero-title"'), 'A missing docs route must not fall back to the homepage');

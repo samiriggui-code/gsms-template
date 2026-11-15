@@ -40,6 +40,16 @@ type DescriptionCache interface {
 	Put(ctx context.Context, documentID, key string, value Description) error
 }
 
+// Projection is optional. The durable document and cache remain usable when
+// the sandbox is absent, expires, or fails to accept a copy.
+type Projection interface {
+	Document(context.Context, *types.TemporaryDocument) (string, error)
+	Image(
+		ctx context.Context, doc *types.TemporaryDocument, number int,
+		data []byte, mime, key string, description *Description,
+	) (map[string]string, error)
+}
+
 // ImageReader describes requested images and reuses equivalent prior observations.
 type ImageReader struct {
 	Model     string
@@ -50,8 +60,8 @@ type ImageReader struct {
 	slots     chan struct{}
 }
 
-// ReadImages authorizes the document once, then prepares and describes the
-// requested images concurrently.
+// ReadImages authorizes the document once, then prepares, describes and
+// projects the requested images concurrently.
 func (r *Reader) ReadImages(
 	ctx context.Context, documentID string, numbers []int, detail, focus string,
 ) ([]interfaces.AttachmentImageRead, error) {
@@ -97,15 +107,23 @@ func (r *Reader) readImageAt(
 		return nil, fmt.Errorf("failed to prepare image %d: %w", number, err)
 	}
 	result := &interfaces.AttachmentImage{DataURI: prepared.DataURI()}
+	var description *Description
+	var key string
 	if r.Images != nil && r.Images.Describe != nil {
 		text := ""
 		result.Description = &text
-		description, _, err := r.Images.describe(ctx, doc.ID, prepared.Data, detail, focus)
+		description, key, err = r.Images.describe(ctx, doc.ID, prepared.Data, detail, focus)
 		if description != nil {
 			*result.Description = description.Text
 		}
 		if err != nil {
 			result.Warning = "Image description: " + err.Error()
+		}
+	}
+	if r.Projection != nil {
+		result.Files, err = r.Projection.Image(ctx, doc, number, prepared.Data, prepared.MIMEType, key, description)
+		if err != nil {
+			result.Warning = strings.TrimSpace(result.Warning + " Could not sync image to sandbox: " + err.Error())
 		}
 	}
 	return result, nil

@@ -19,7 +19,7 @@ type summarySettings struct{ runtimeTestSettings }
 
 func (summarySettings) List(context.Context) ([]*types.SystemSetting, error) {
 	return []*types.SystemSetting{
-		{Key: "auth.complex_password_enabled", Value: types.JSON(`false`)},
+		{Key: "sandbox.docker_enabled", Value: types.JSON(`false`)},
 		{Key: "unknown", Value: types.JSON(`"secret"`)},
 		{Key: "auth.registration_mode", Value: types.JSON(`"secret"`), IsSecret: true},
 	}, nil
@@ -41,7 +41,7 @@ func TestSystemAdminSettingsProjectionUsesActualResponse(t *testing.T) {
 	r := gin.New()
 	r.GET("/api/v1/system/admin/settings-summary", h.ListSystemSettingSummaries)
 	op, _ := operations.Builtin().Get("system_admin.list_settings")
-	for _, path := range []string{"", "?key=auth.complex_password_enabled", "?key=unknown"} {
+	for _, path := range []string{"", "?key=sandbox.docker_enabled", "?key=unknown"} {
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, httptest.NewRequest("GET", "/api/v1/system/admin/settings-summary"+path, nil))
 		if path == "?key=unknown" {

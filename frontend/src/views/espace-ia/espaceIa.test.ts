@@ -113,17 +113,19 @@ test('état de l\'espace lu dans les réponses de l\'API', () => {
 })
 
 test('Boîte à outils : seuls les onglets qui ne peuvent pas marcher sont cachés', () => {
-  for (const section of ['mcp', 'browserconnection'] as const) {
+  for (const section of ['skills', 'mcp', 'browserconnection'] as const) {
     assert.equal(toolboxSectionWorks(section, UNKNOWN_READINESS), true, `${section} reste visible si on ne sait pas`)
   }
+  assert.equal(toolboxSectionWorks('skills', { ...UNKNOWN_READINESS, sandbox: false }), false)
+  assert.equal(toolboxSectionWorks('skills', { ...UNKNOWN_READINESS, sandbox: true }), true)
   assert.equal(toolboxSectionWorks('browserconnection', { ...UNKNOWN_READINESS, browser: false }), false)
-  assert.equal(toolboxSectionWorks('mcp', { ...UNKNOWN_READINESS, browser: false }), true)
+  assert.equal(toolboxSectionWorks('mcp', { ...UNKNOWN_READINESS, sandbox: false, browser: false }), true)
 })
 
 test('ce que savent faire les agents : ordre et textes présents', () => {
-  const caps = agentCapabilities({ ...UNKNOWN_READINESS, knowledge: true, webSearch: false })
-  assert.deepEqual(caps.map((c) => c.key), ['knowledge', 'documents', 'webSearch'])
-  assert.deepEqual(caps.map((c) => c.state), ['ready', 'ready', 'setup'])
+  const caps = agentCapabilities({ ...UNKNOWN_READINESS, knowledge: true, webSearch: false, sandbox: null })
+  assert.deepEqual(caps.map((c) => c.key), ['knowledge', 'documents', 'webSearch', 'files'])
+  assert.deepEqual(caps.map((c) => c.state), ['ready', 'ready', 'setup', 'unknown'])
   for (const cap of caps) {
     assert.equal(typeof fr.toolbox.capabilities[cap.key].title, 'string')
     assert.equal(typeof en.toolbox.capabilities[cap.key].desc, 'string')

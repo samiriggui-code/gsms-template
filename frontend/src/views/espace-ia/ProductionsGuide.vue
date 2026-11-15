@@ -4,6 +4,16 @@
       <AppIcon name="error-circle" :size="16" aria-hidden="true" />
       <span>{{ t('espaceIa.productions.reviewBanner') }}</span>
     </p>
+    <Alert v-if="readiness.sandbox === false" class="eia-nosandbox mb-2.5 bg-muted text-muted-foreground" role="note">
+      <Info aria-hidden="true" />
+      <AlertDescription class="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+        <span class="min-w-0 flex-[1_1_220px]">{{ t('espaceIa.productions.noSandbox') }}</span>
+        <Button v-if="isAdmin" variant="ghost" size="sm" class="ml-auto min-h-8 text-primary hover:text-primary"
+          @click="uiStore.openSettings('sandbox')">
+          {{ t('espaceIa.setupLinks.sandbox') }}
+        </Button>
+      </AlertDescription>
+    </Alert>
     <EspaceIaGuide :title="t('espaceIa.productions.examplesTitle')"
       :intro="t('espaceIa.productions.examplesIntro')" icon="lightbulb" storage-key="productions">
       <ul class="eia-examples">
@@ -29,19 +39,29 @@
 
 <script setup lang="ts">
 import { Button } from '@/components/ui/button'
+import { Alert, AlertDescription } from '@/components/ui/alert'
+import { Info } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
 /**
- * Productions : rappel « à relire par une personne » et exemples de demandes à copier.
- * Le bac à sable est retiré : les agents répondent dans la conversation ; les fichiers déjà produits restent ici.
+ * Productions : rappel « à relire par une personne », environnement d'exécution
+ * absent (GET /sandbox-configs vide : aucun fichier ne peut être produit) et exemples de demandes à copier.
  */
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import { useAuthStore } from '@/stores/auth'
+import { useUIStore } from '@/stores/ui'
 import EspaceIaGuide from './EspaceIaGuide.vue'
 import { PRODUCTION_EXAMPLES, examplePrompt, type ProductionExample } from './productionExamples'
+import { useWorkspaceReadiness } from './useWorkspaceReadiness'
 
 const { t, locale } = useI18n()
 const router = useRouter()
+const uiStore = useUIStore()
+const authStore = useAuthStore()
+const isAdmin = computed(() => authStore.canAccessAllTenants || authStore.hasRole('admin'))
+const { readiness } = useWorkspaceReadiness(['sandbox'])
 
 async function copy(example: ProductionExample) {
   try {
@@ -72,11 +92,11 @@ async function copy(example: ProductionExample) {
 }
 
 .eia-review {
-  border: 1px solid color-mix(in srgb, var(--td-brand-color) 40%, transparent);
-  background: color-mix(in srgb, var(--td-brand-color) 10%, var(--td-bg-color-container));
-  color: var(--td-text-color-primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  background: color-mix(in srgb, var(--primary) 10%, var(--card));
+  color: var(--foreground);
 
-  > svg { color: var(--td-brand-color); }
+  > svg { color: var(--primary); }
 }
 
 .eia-examples {
@@ -93,9 +113,9 @@ async function copy(example: ProductionExample) {
   gap: 10px;
   min-width: 0;
   padding: 10px 12px;
-  border: 1px solid var(--td-component-stroke);
+  border: 1px solid var(--border);
   border-radius: var(--app-radius-md);
-  background: var(--td-bg-color-container);
+  background: var(--card);
 }
 
 .eia-example__badge {
@@ -106,15 +126,15 @@ async function copy(example: ProductionExample) {
   width: 32px;
   height: 32px;
   border-radius: var(--app-radius-sm);
-  background: color-mix(in srgb, var(--td-brand-color) 14%, transparent);
-  color: var(--td-brand-color);
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  color: var(--primary);
 }
 
 .eia-example__text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 
 .eia-example__title {
   margin: 0;
-  color: var(--td-text-color-primary);
+  color: var(--foreground);
   font-size: var(--app-text-md);
   font-weight: 600;
   line-height: 20px;
@@ -122,7 +142,7 @@ async function copy(example: ProductionExample) {
 
 .eia-example__desc {
   margin: 0;
-  color: var(--td-text-color-secondary);
+  color: var(--muted-foreground);
   font-size: var(--app-text-sm);
   line-height: 18px;
 }

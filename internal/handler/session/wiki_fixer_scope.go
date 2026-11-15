@@ -87,6 +87,9 @@ func resolveBuiltinWikiFixerTenantScope(
 	scopedAgent.Config.KnowledgeBases = []string{kb.ID}
 	scopedAgent.Config.MCPSelectionMode = "none"
 	scopedAgent.Config.MCPServices = nil
+	scopedAgent.Config.SkillsSelectionMode = "none"
+	scopedAgent.Config.SelectedSkills = nil
+	scopedAgent.Config.SandboxConfigID = ""
 	scopedAgent.Config.WebSearchEnabled = false
 	scopedAgent.Config.ModelID = ""
 	scopedAgent.Config.RerankModelID = ""

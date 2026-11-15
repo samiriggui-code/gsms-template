@@ -57,8 +57,8 @@ func TestSessionManagementScope(t *testing.T) {
 				t.Run(operation+"/"+caller.name+"/"+target.name, func(t *testing.T) {
 					svc, db := newTestSessionService(t)
 					require.NoError(t, db.AutoMigrate(&testListSessionsIMChannelSession{}))
-					svc.messageRepo = sessionDeleteMessageRepo{}
-					svc.webSearchStateRepo = sessionDeleteWebSearchState{}
+					svc.messageRepo = deleteForkMessageRepo{}
+					svc.webSearchStateRepo = deleteForkWebSearchState{}
 					ctx := context.WithValue(
 						testSessionScopeContext(1, "admin-user"), types.TenantRoleContextKey, caller.role,
 					)
@@ -132,7 +132,7 @@ func TestBatchDeleteSessionsManagementScopeMixedIDs(t *testing.T) {
 		t.Run(string(role), func(t *testing.T) {
 			svc, db := newTestSessionService(t)
 			require.NoError(t, db.AutoMigrate(&testListSessionsIMChannelSession{}))
-			svc.messageRepo = sessionDeleteMessageRepo{}
+			svc.messageRepo = deleteForkMessageRepo{}
 			cleanup := &sessionManagementCleanupState{}
 			svc.webSearchStateRepo = cleanup
 			ctx := context.WithValue(testSessionScopeContext(1, "alice"), types.TenantRoleContextKey, role)
@@ -167,7 +167,7 @@ func TestSessionManagementRejectsOtherUsersWebSessions(t *testing.T) {
 			t.Run(string(role)+"/"+operation, func(t *testing.T) {
 				svc, db := newTestSessionService(t)
 				require.NoError(t, db.AutoMigrate(&testListSessionsIMChannelSession{}))
-				svc.messageRepo = sessionDeleteMessageRepo{}
+				svc.messageRepo = deleteForkMessageRepo{}
 				cleanup := &sessionManagementCleanupState{}
 				svc.webSearchStateRepo = cleanup
 				ctx := context.WithValue(testSessionScopeContext(1, "alice"), types.TenantRoleContextKey, role)
@@ -222,7 +222,7 @@ func TestSessionManagementPropagatesStorageErrorsBeforeCleanup(t *testing.T) {
 					SessionRepository: svc.sessionRepo,
 					targetID:          rows[1].ID, stage: stage, err: storageErr,
 				}
-				svc.messageRepo = sessionDeleteMessageRepo{}
+				svc.messageRepo = deleteForkMessageRepo{}
 				cleanup := &sessionManagementCleanupState{}
 				svc.webSearchStateRepo = cleanup
 				ctx := context.WithValue(

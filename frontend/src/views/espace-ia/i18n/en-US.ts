@@ -12,6 +12,7 @@ export default {
   setupLinks: {
     knowledgeBases: 'Open knowledge bases',
     websearch: 'Configure web search',
+    sandbox: 'Configure the execution environment',
   },
   needs: {
     knowledge: 'knowledge bases',
@@ -63,8 +64,10 @@ export default {
       'signed.',
     reviewTag: 'To review',
     reviewTagTitle: 'Prepared by AI: to be reviewed by a person',
+    noSandbox: 'No execution environment is configured in this workspace: agents answer in the conversation but ' +
+      'cannot create files yet. An administrator can configure one.',
     examplesTitle: 'Production ideas',
-    examplesIntro: 'Copy a request, open a new conversation and paste it. The answer arrives in the conversation.',
+    examplesIntro: 'Copy a request, open a new conversation and paste it. The resulting file will appear here.',
     copy: 'Copy the request',
     copied: 'Request copied: paste it into a new conversation',
     copyFailed: 'Could not copy automatically. Select the text of the request.',
@@ -105,9 +108,14 @@ export default {
         title: 'Web search',
         desc: 'Useful for keeping watch and following news in your field.',
       },
+      files: {
+        title: 'Produce files',
+        desc: 'Notes, minutes, tables: stored in Productions, to review before sharing.',
+      },
     },
     advanced: 'Advanced settings (tabs above)',
     sections: {
+      skills: 'Skills: know-how added to agents (scripts). They require an execution environment.',
       mcp: 'External services (MCP): connect a compatible online tool. Best left to your IT provider.',
       browserconnection: 'Browser connection: let the agent read web pages in your browser, with an extension.',
     },

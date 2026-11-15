@@ -820,9 +820,9 @@ func writePageContextMessage(sb *strings.Builder, msg *PageContextMessage) {
 	sb.WriteString("    </chat_message>\n")
 }
 
-// buildMustUseBlock emits a short per-turn hint when the user @mentioned MCP.
+// buildMustUseBlock emits a short per-turn hint when the user @mentioned MCP/Skill.
 // Tool names are not listed here — they are already in the function-calling schema.
-func buildMustUseBlock(mcpServices []*PinnedMCPServiceInfo) string {
+func buildMustUseBlock(mcpServices []*PinnedMCPServiceInfo, skills []*PinnedSkillInfo) string {
 	var lines []string
 	for _, svc := range mcpServices {
 		if svc == nil {
@@ -861,6 +861,16 @@ func buildMustUseBlock(mcpServices []*PinnedMCPServiceInfo) string {
 		lines = append(lines, fmt.Sprintf(
 			"Must use MCP tools whose names start with %s (@%s) to answer the question below.",
 			prefix, display,
+		))
+	}
+	for _, skill := range skills {
+		if skill == nil || skill.Name == "" {
+			continue
+		}
+		name := sanitizeMustUseField(skill.Name)
+		lines = append(lines, fmt.Sprintf(
+			"Must call read_file(path=%q) for @Skill %q before answering.",
+			"skill://"+name+"/SKILL.md", name,
 		))
 	}
 	if len(lines) == 0 {
@@ -935,7 +945,7 @@ func (e *AgentEngine) RenderUserTurnContent(sessionID, query string) string {
 	runtimeCtx := buildRuntimeContextBlock(
 		sessionID, e.knowledgeBasesInfo, e.selectedDocs, e.questionOrigin, e.pageContext, e.assistantName)
 	runtimeCtx = e.modelContext.EncodeKnownIssues(e.modelContext.CompactKnownText(runtimeCtx))
-	mustUse := buildMustUseBlock(e.pinnedMCPServices)
+	mustUse := buildMustUseBlock(e.pinnedMCPServices, e.pinnedSkills)
 	return composeUserTurnContent(runtimeCtx, mustUse, query)
 }
 

@@ -10,6 +10,19 @@
                     style="--wails-draggable: drag">{{ welcomeTitle }}</h1>
             </div>
             <div class="create-chat-composer flex w-full flex-col items-stretch gap-2 max-md:order-3">
+                <div v-if="hostSandboxEnabled" class="project-dir-bar flex items-center gap-1">
+                    <Button type="button" variant="outline" size="sm" class="project-dir-bar__btn max-w-full"
+                        :disabled="pickingProjectDir" :title="selectedProjectDir || $t('createChat.openProject')"
+                        @click="openProjectDir">
+                        <Loader2Icon v-if="pickingProjectDir" class="animate-spin" />
+                        <FolderIcon v-else />
+                        <span class="truncate">{{
+                            selectedProjectDir ? projectDirBasename(selectedProjectDir) : $t('createChat.openProject')
+                        }}</span>
+                    </Button>
+                    <Button v-if="selectedProjectDir" type="button" variant="ghost" size="icon-sm"
+                        :aria-label="$t('createChat.clearProject')" @click="clearProjectDir"><XIcon /></Button>
+                </div>
                 <InputField ref="inputFieldRef" @send-msg="sendMsg"></InputField>
             </div>
             <SuggestedQuestions class="max-w-[768px] px-4 max-md:order-2 max-md:px-0" :items="suggestedQuestions" :loading="sqLoading"
@@ -27,11 +40,15 @@
 </template>
 <script setup lang="ts">
 import SuggestedQuestions from '@/components/chat/SuggestedQuestions.vue'
+import { Button } from '@/components/ui/button'
+import { FolderIcon, Loader2Icon, XIcon } from '@lucide/vue'
 import { toast } from 'vue-sonner'
 import { ref, watch, onMounted, computed } from 'vue';
 import ContextualGuide from '@/components/ContextualGuide.vue';
 import InputField from '@/components/Input-field.vue';
 import { createSessions } from "@/api/chat/index";
+import { pickHostProjectDir } from '@/utils/desktopProjectDir';
+import { projectDirBasename, shouldRenderHostProjectSettings, withOptionalProjectDir } from '@/utils/hostWorkspace';
 import { getSuggestedQuestions } from "@/api/agent/index";
 import type { SuggestedQuestion } from "@/api/agent/index";
 import { questionOriginFromSuggestion, type SendMessageOptions } from '@/utils/questionOrigin';
@@ -40,6 +57,7 @@ import { useAssistantStore } from '@/stores/assistant';
 import ThemedIllustration from '@/components/ThemedIllustration.vue';
 import { useSettingsStore } from '@/stores/settings';
 import { useUIStore } from '@/stores/ui';
+import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
 import { useRoute, useRouter, onBeforeRouteLeave } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import KnowledgeBaseEditorModal from '@/views/knowledge/KnowledgeBaseEditorModal.vue';
@@ -57,6 +75,7 @@ onBeforeRouteLeave((to) => {
     }
 });
 const uiStore = useUIStore();
+const deploymentCapabilities = useDeploymentCapabilitiesStore();
 const { t } = useI18n();
 // The welcome line uses the name the workspace gave its assistant, so the
 // product never introduces itself as "WeKnora" once it has been renamed.
@@ -71,6 +90,11 @@ onMounted(() => {
 });
 const { navigateToKnowledgeBaseList } = useKnowledgeBaseCreationNavigation();
 
+const hostSandboxEnabled = computed(() =>
+    shouldRenderHostProjectSettings(deploymentCapabilities.isSupported('settings.sandbox.host')),
+);
+const selectedProjectDir = ref('');
+const pickingProjectDir = ref(false);
 
 const showChatContextualGuide = computed(() => {
     return route.name === 'globalCreatChat' || route.name === 'kbCreatChat';
@@ -179,7 +203,7 @@ async function createNewSession(value: string, modelId: string, mentionedItems: 
     };
 
     try {
-        const res = await createSessions(sessionData);
+        const res = await createSessions(withOptionalProjectDir(sessionData, selectedProjectDir.value));
         if (res.data && res.data.id) {
             await navigateToSession(res.data.id, value, modelId, mentionedItems, imageFiles, attachmentFiles, options);
         } else {
@@ -213,5 +237,21 @@ const handleKBEditorSuccess = (kbId: string) => {
     navigateToKnowledgeBaseList(kbId)
 }
 
+function clearProjectDir() {
+    selectedProjectDir.value = '';
+}
+
+async function openProjectDir() {
+    if (pickingProjectDir.value) return;
+    pickingProjectDir.value = true;
+    try {
+        const picked = await pickHostProjectDir();
+        if (picked) selectedProjectDir.value = picked;
+    } catch (e: any) {
+        toast.error(e?.message || t('createChat.pickFailed'));
+    } finally {
+        pickingProjectDir.value = false;
+    }
+}
 
 </script>

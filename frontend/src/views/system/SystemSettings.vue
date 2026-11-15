@@ -68,7 +68,10 @@
 
     <template v-else>
       <div class="settings-tabbar">
-        <div class="settings-tabs" role="tablist" :aria-label="t('system.globalSettings.title')">
+        <Button v-show="tabsCanLeft" type="button" variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground"
+          :aria-label="t('common.previous')" @click="scrollTabs(-1)"><ChevronLeftIcon /></Button>
+        <div ref="tabsEl" class="settings-tabs" role="tablist" :aria-label="t('system.globalSettings.title')"
+          @scroll="updateTabsArrows" @wheel="onTabsWheel">
           <Button v-for="tab in sectionTabs" :id="`system-settings-tab-${tab.key}`" :key="tab.key"
             type="button" variant="ghost" role="tab" :data-section="tab.key"
             class="relative h-11 shrink-0 gap-1.5 rounded-none px-0.5 text-base font-medium text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:rounded-sm aria-selected:text-foreground aria-selected:[&>svg]:text-primary after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-transparent aria-selected:after:bg-primary dark:hover:bg-transparent"
@@ -79,6 +82,8 @@
             <span>{{ tab.label }}</span>
           </Button>
         </div>
+        <Button v-show="tabsCanRight" type="button" variant="ghost" size="icon-sm" class="shrink-0 text-muted-foreground"
+          :aria-label="t('common.next')" @click="scrollTabs(1)"><ChevronRightIcon /></Button>
         <div id="system-users-toolbar" class="settings-toolbar" v-show="activeSettingsSection === 'users'" />
       </div>
 
@@ -224,7 +229,7 @@ import { Input } from '@/components/ui/input'
 import { NumberField, NumberFieldContent, NumberFieldInput } from '@/components/ui/number-field'
 import { TagsInput, TagsInputInput, TagsInputItem, TagsInputItemDelete, TagsInputItemText } from '@/components/ui/tags-input'
 import GsTooltip from '@/components/gs/GsTooltip.vue'
-import { XIcon } from '@lucide/vue'
+import { ChevronLeftIcon, ChevronRightIcon, XIcon } from '@lucide/vue'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'vue-sonner'
@@ -875,12 +880,48 @@ async function persistSetting(item: SystemSettingItem) {
   }
 }
 
+// Onglets sur une ligne : flèches gauche/droite quand des onglets sont cachés,
+// molette verticale convertie en glissement horizontal.
+const tabsEl = ref<HTMLElement | null>(null)
+const tabsCanLeft = ref(false)
+const tabsCanRight = ref(false)
+function updateTabsArrows() {
+  const el = tabsEl.value
+  if (!el) return
+  tabsCanLeft.value = el.scrollLeft > 1
+  tabsCanRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+}
+function scrollTabs(direction: 1 | -1) {
+  const el = tabsEl.value
+  if (el) el.scrollBy({ left: direction * Math.max(160, el.clientWidth * 0.6) })
+}
+function onTabsWheel(event: WheelEvent) {
+  const el = tabsEl.value
+  if (!el || el.scrollWidth <= el.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+  event.preventDefault()
+  el.scrollLeft += event.deltaY
+}
+let tabsResizeObserver: ResizeObserver | undefined
+watch(tabsEl, (el) => {
+  tabsResizeObserver?.disconnect()
+  if (!el) return
+  tabsResizeObserver = new ResizeObserver(updateTabsArrows)
+  tabsResizeObserver.observe(el)
+  updateTabsArrows()
+})
+watch([activeSettingsSection, () => sectionTabs.value.length], () => nextTick(() => {
+  tabsEl.value?.querySelector<HTMLElement>(`[data-section="${activeSettingsSection.value}"]`)
+    ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  updateTabsArrows()
+}))
+
 onMounted(() => {
   loadSettings()
 })
 
 onUnmounted(() => {
   if (savedKeyTimer) clearTimeout(savedKeyTimer)
+  tabsResizeObserver?.disconnect()
 })
 </script>
 
@@ -970,10 +1011,14 @@ onUnmounted(() => {
   flex: 1;
   min-width: 0;
   display: flex;
+  /* Une seule ligne qui glisse ; les flèches de part et d'autre apparaissent
+     quand des onglets sont cachés. */
   gap: 24px;
   overflow-x: auto;
   scrollbar-width: none;
+  scroll-behavior: smooth;
 }
+.settings-tabs::-webkit-scrollbar { display: none; }
 
 .settings-toolbar { flex-shrink: 0; }
 
@@ -981,7 +1026,6 @@ onUnmounted(() => {
 
 @container (max-width: 900px) {
   .settings-tabbar { flex-wrap: wrap; gap: 0; }
-  .settings-tabs { flex-basis: 100%; }
   .settings-toolbar { width: 100%; padding: 8px 0; }
 }
 

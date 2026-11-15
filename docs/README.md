@@ -12,5 +12,6 @@
 - `docs.go`、`swagger.json`、`swagger.yaml` 与契约测试：参与后端编译和测试，生成物仍由 `make docs` 更新。
 - `LITE.md`：Lite 发布包复制为离线 README。
 - `images/`、`assets/`：README、Helm 等仍使用的图片资源。
+- `poc/docker-sandbox/`：独立 Go 实验模块，保留源码和运行说明，不作为当前产品指南。
 
 这些资源尚有编译、发布或历史实验用途，不能直接整目录删除。新的产品说明不要再放入此处。

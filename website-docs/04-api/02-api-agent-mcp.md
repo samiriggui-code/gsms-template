@@ -461,6 +461,7 @@ curl -X POST $BASE/api/v1/agent/mcp-oauth-resolutions/p-1/cancel -H "Authorizati
 
 ## Compétences, sandbox et variables personnelles
 
+`GET /api/v1/skills?sandbox_config_id=...` renvoie noms/descriptions des compétences disponibles pour la configuration et `skills_available` ; avec `agent_id` + `agent_source_tenant_id`, résultat basé sur l’espace source de l’agent partagé et sa config sandbox — voir [API sandbox et compétences](02-api-sandbox-skills.md#skills-dans-la-sandbox). Catalogue, installation, modèles, progression, fichiers et variables personnelles : [API sandbox et compétences](02-api-sandbox-skills.md).
 
 La config agent inclut `sandbox_config_id` ; avec `skills_selection_mode` et `selected_skills`, cela détermine les compétences disponibles. Les outils shell/fichier s’enregistrent selon les capacités backend ; les anciens `read_skill` / `execute_skill_script` ne sont plus enregistrés.
 

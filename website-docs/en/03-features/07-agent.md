@@ -59,7 +59,7 @@ XLSX 表格分析和表格摘要会跳过只有格式、没有单元格内容的
 MCP 服务需要 OAuth 授权时，可在当前对话中完成授权，成功后系统会重试工具调用。
 
 ## 使用技能、附件和记忆
-智能推理无需沙箱即可按需读取会话附件；绑定沙箱后还可以运行脚本并生成文件。可下载的产物应写入 `/workspace/output`，回答完成后可在会话中预览和下载。每轮回答结束后，系统为 `/workspace` 记录一个 git 检查点，分叉和回滚会话时据此恢复对应轮次的工作区；桌面版直接使用本机目录的会话不记录检查点，分叉和回滚只作用于对话。安装与变量配置见技能目录与沙箱，附件操作见[会话与对话体验](18-chat-experience.md)。
+智能推理无需沙箱即可按需读取会话附件；绑定沙箱后还可以运行脚本并生成文件。可下载的产物应写入 `/workspace/output`，回答完成后可在会话中预览和下载。每轮回答结束后，系统为 `/workspace` 记录一个 git 检查点，分叉和回滚会话时据此恢复对应轮次的工作区；桌面版直接使用本机目录的会话不记录检查点，分叉和回滚只作用于对话。安装与变量配置见[技能目录与沙箱](22-skills-sandbox.md)，附件操作见[会话与对话体验](18-chat-experience.md)。
 
 长期记忆按空间和调用者隔离，智能体可单独关闭记忆读写；完整说明见[跨会话长期记忆](23-memory.md)。
 
@@ -98,6 +98,7 @@ smart-reasoning 下还可选**类型预设**（`Config.AgentType`，定义在 `c
 | Agent | `llm_call_timeout` | 单次模型流式调用允许连续无输出的秒数，0 用默认 120s；总时长由模型传输层控制 |
 | Agent | `allowed_tools` | 工具白名单；未设置/null 回退 DefaultAllowedTools，显式 `[]` 不选内置工具 |
 | MCP | `mcp_selection_mode`（all/selected/none）、`mcp_services`、`mcp_auth_wait_timeout` | OAuth 等待秒数 <=0 用 Gate 默认 |
+| 技能 | `skills_selection_mode`（all/selected/none）、`selected_skills`、`sandbox_config_id` | 选择空间沙箱及其已安装技能，见[技能目录与沙箱](22-skills-sandbox.md) |
 | 记忆 | `memory_enabled` | nil 继承空间，false 禁用本智能体的记忆读写 |
 | 知识库 | `kb_selection_mode`（all/selected/none）、`knowledge_bases`、`retrieve_kb_only_when_mentioned`、`retain_retrieval_history` | retain=true 时历史 KB 检索结果不脱敏 |
 | 多模态 | `image_upload_enabled`、`vlm_model_id`、`audio_upload_enabled`、`asr_model_id`、`image_storage_provider` | VLM 也用于 MCP 工具返回图片的描述 |
@@ -511,6 +512,56 @@ var ToolCapabilityRequirements = map[string]ToolRequirement{
 进入引擎后，`buildMessagesWithLLMContext` 还会做**历史 KB 结果脱敏**（`redactHistoryKBResults`）：除非 Agent 开启 `RetainRetrievalHistory`，历史轮次中 KB 类工具（`search_knowledge`、`read_document`、`list_documents`、`query_knowledge_graph`、`wiki_search`、`wiki_read_page`，以及历史里可能残留的旧名 `knowledge_search`、`grep_chunks`、`list_knowledge_chunks`、`get_document_info`、`wiki_read_source_doc`）的结果一律替换为 `"[Previous retrieval result omitted — knowledge base may have changed. Please perform a fresh search.]"`，强制模型对可能已变更的知识库做新鲜检索。
 
 持久化侧，`SanitizeAgentStepsForStorage` 在把 `AgentSteps` 写入 DB / SSE 重放前剥离 LLM-only 大载荷，只留紧凑摘要。
+
+### 技能（Skills）系统 {#skills}
+使用步骤、安装来源、沙箱连接、网络策略和环境变量见[技能目录与沙箱](22-skills-sandbox.md)。技能依赖智能体选择的空间沙箱配置。
+
+#### 渐进加载和作用域 {#heading-3ac1bab938}
+技能包包含带 YAML frontmatter 的 `SKILL.md`，以及 scripts/templates 等资源。模型先看到名称和说明（Level 1），再通过 `read_file(path="skill://<name>/SKILL.md")` 读取完整说明（Level 2），按需读取附加资源（Level 3）。读取结果同时给出实际执行方式、可用文件和技能目录信息。
+
+`skills_selection_mode` 为 all/selected/none；selected 由 selected_skills 指定。运行时仅暴露所选沙箱中已安装且可用的技能。`@技能` 只把已授权的提及记录为本轮优先项，不收窄原白名单，也不会授权一个原本不可用的技能。
+
+统一入口为 `read_file` 和 `shell_exec(skill_name=..., command=...)`；旧 `read_skill`、`execute_skill_script` 不再注册。技能文件 URI 不是 shell 路径；执行包内脚本使用读取结果给出的目录或 `$WEKNORA_SKILL_DIR`。未选择空间沙箱配置时，脚本执行不可用；macOS 上的 Lite 桌面版改用[本机沙箱](22-skills-sandbox.md#lite-host)。
+
+#### 会话环境与文件 {#heading-cd8fb8b020}
+Docker、Cube、E2B 都提供会话级沙箱。附件暂存、shell 执行和产物收集复用同一实例；沙箱身份绑定到会话，不能通过工具参数切换其他空间的运行环境。默认执行账号为沙箱内 root，隔离边界是沙箱本身。Docker 默认关闭，启用条件见[技能目录与沙箱](22-skills-sandbox.md#选择沙箱后端)。
+
+| 路径 | 用途 |
+| --- | --- |
+| `/workspace/input` | 暂存聊天附件 |
+| `/workspace` | 本轮或后续轮使用的工作文件、脚本 |
+| `/workspace/output` | 可收集、预览和下载的交付文件 |
+| `skill://<name>/...` | 技能包资源的读取地址 |
+| `web://...` | 本会话持久化的网页快照，无沙箱时也可读取 |
+
+沙箱空闲 TTL、技能镜像更新或重建会影响实例中的临时状态。对话产物收集见[会话与对话体验](18-chat-experience.md)，接口见[沙箱与技能 API](../04-api/02-api-sandbox-skills.md)。
+
+#### 文件工具契约 {#heading-7308b01fe0}
+- **写入**：`write_sandbox_file` 只写 /workspace 下的文件，排除只读输入目录 /workspace/input；支持 overwrite/append，单文件最多 8 MiB。模型输出额度用于生成前预算，不作为拒绝完整文件内容的预测字节阈值。截断的工具调用在执行前拒绝，避免把半份内容写入文件。
+- **读取**：`read_file` 使用从 1 开始的 offset 行号、limit 默认 2000 行，并受 max_bytes 和工具输出预算限制；截断时按返回的 next_offset 续读。工作区文本最多 64 KiB/页；网页快照最多 50 KiB/页，超长行使用 line_offset 续读。二进制不会直接作为文本返回。
+- **修改**：`edit_sandbox_file` 接受 `edits:[{old_string,new_string,replace_all?}]`，所有匹配基于同一原始版本解析；匹配失败、歧义或区间重叠时整批拒绝，不部分写入。
+- **并发**：append/edit 是读改写操作，按会话和文件路径串行化；不同路径仍可并行。
+- **技能包**：普通工作区文件工具不直接修改已安装技能包。安装维护使用专门的技能写入工具，不作为普通 Agent 的通用文件编辑入口。
+
+约束放在工具描述中，系统提示词仅说明选型和跨工具流程。底层文件缓存依赖会话、路径、大小、mtime 与文件变更纪元，避免同长度编辑后读到旧内容。
+
+#### 执行流程 {#heading-05c981a6a5}
+```mermaid
+sequenceDiagram
+    participant LLM as Agent
+    participant Reader as read_file
+    participant Manager as 技能管理器
+    participant Shell as shell_exec
+    participant SBX as 会话沙箱
+    LLM->>Reader: skill://name/SKILL.md
+    Reader->>Manager: 校验已授权技能并加载说明
+    Manager-->>LLM: 说明、文件列表、执行方式
+    LLM->>Shell: skill_name + command
+    Shell->>Manager: 解析技能运行环境和个人变量
+    Shell->>SBX: 执行命令，默认工作目录 /workspace
+    SBX-->>LLM: stdout / stderr / exit_code
+    Note over SBX: 交付文件写入 /workspace/output
+```
 
 ### 工具审批机制（Human-in-the-Loop） {#human-in-the-loop}
 v0.9.0 统一了工具执行权限、审批提示与有范围的授权。`internal/agent/policy` 按 read、probe、write、destructive 风险判断允许、拒绝或询问；审批不再只适用于 MCP 工具。

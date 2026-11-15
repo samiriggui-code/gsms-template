@@ -32,4 +32,4 @@ Les automatisations permettent aussi des autorisations durables plus explicites 
 
 « Exécution auto » n’est pas une permission illimitée : systèmes externes, installation de skills ou fichiers locaux restent limités par outils, sandbox locale et autorisations ressources.
 
-Voir aussi : [Assistant GsKnora](26-weknora-assistant.md) · [Automatisations](27-automations.md)
+Voir aussi : [Assistant GsKnora](26-weknora-assistant.md) · [Automatisations](27-automations.md) · [Skills et sandbox](22-skills-sandbox.md)

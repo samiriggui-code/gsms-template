@@ -25,18 +25,23 @@ func TestInheritedChildSnapshotKeepsEffectiveScopeWithoutSecrets(t *testing.T) {
 		SystemPrompt: "effective instructions", ReasoningEffort: "high", MaxCompletionTokens: 24576,
 		MaxIterations: -1, AllowedTools: []string{tools.ToolWikiReadPage},
 		MCPSelectionMode: "selected", MCPServices: []string{"selected-mcp"},
-		LocalBrowserEnabled: true,
-		AssistantAccess:     types.AssistantAccessAutoWrite,
-		KnowledgeBases:      []string{"kb"}, KnowledgeIDs: []string{"doc"},
+		SkillsEnabled: true, AllowedSkills: []string{"selected-skill"},
+		SandboxConfigID: "sandbox", LocalBrowserEnabled: true,
+		AssistantAccess: types.AssistantAccessAutoWrite,
+		KnowledgeBases:  []string{"kb"}, KnowledgeIDs: []string{"doc"},
 		SearchTargets: types.SearchTargets{
 			{
 				Type: types.SearchTargetTypeKnowledge, KnowledgeBaseID: "kb", TenantID: 7,
 				KnowledgeIDs: []string{"doc"}, TagIDs: []string{"tag"},
 			},
 		}, WritableKBIDs: []string{"kb"},
+		TenantSkills:            []*types.TenantSkillEntity{{Name: "selected-skill", Instructions: "private-body"}},
+		AttachmentSandboxCopies: map[string]string{"private-path": "attachment://secret"},
 	}
 	raw, err := inheritedChildSnapshot(ctx, cfg, nil)
 	require.NoError(t, err)
+	require.NotContains(t, raw, "private-body")
+	require.NotContains(t, raw, "attachment://secret")
 	cfg.MCPServices[0] = "later-service"
 	agents.agent.Config.ModelID = "later-model"
 	var saved delegatedConfig
@@ -44,6 +49,7 @@ func TestInheritedChildSnapshotKeepsEffectiveScopeWithoutSecrets(t *testing.T) {
 	require.Equal(t, "input-model", saved.modelID())
 	require.Equal(t, "template-model", saved.Agent.Config.ModelID)
 	require.Equal(t, []string{"selected-mcp"}, saved.Inherited.Config.MCPServices)
+	require.Equal(t, []string{"selected-skill"}, saved.Inherited.SkillNames)
 	svc := &sessionService{knowledgeBaseService: &tagTargetKnowledgeBaseService{
 		kbs: map[string]*types.KnowledgeBase{"kb": {ID: "kb", TenantID: 7}},
 	}}
@@ -68,8 +74,10 @@ func TestInheritedChildSnapshotKeepsEffectiveScopeWithoutSecrets(t *testing.T) {
 	require.Equal(t, "high", restored.ReasoningEffort)
 	require.Equal(t, 24576, restored.MaxCompletionTokens)
 	require.Equal(t, -1, restored.MaxIterations)
+	require.Equal(t, "sandbox", restored.SandboxConfigID)
 	require.True(t, restored.LocalBrowserEnabled)
 	require.True(t, restored.MultiTurnEnabled)
+	require.Empty(t, restored.TenantSkills, "unavailable installed skills must not be restored from stale bodies")
 	tenant.AssistantConfig.MaxAccessLevel = types.AssistantAccessReadOnly
 	restored, err = svc.restoreInheritedConfig(ctx, &assistantChild, tenant)
 	require.NoError(t, err)
@@ -193,13 +201,20 @@ func TestInheritedSnapshotDoesNotAcceptUntrustedOrPrivilegedSource(t *testing.T)
 	ctx = context.WithValue(ctx, childSourceKey{}, childSource{Agent: agents.agent, ModelID: "model"})
 	_, err = inheritedChildSnapshot(ctx, &types.AgentConfig{SharedAgentReadOnly: true}, nil)
 	require.Error(t, err)
+	cfg := &types.AgentConfig{}
+	cfg.EnableSkillInstallMode(types.BuiltinSkillInstallerID, "/install")
+	_, err = inheritedChildSnapshot(ctx, cfg, nil)
+	require.Error(t, err)
 	agents.agent.TenantID = 8
 	_, err = inheritedChildSnapshot(ctx, &types.AgentConfig{}, nil)
 	require.Error(t, err)
 }
 
-func TestInheritedWorkersRequireApprovalForWrites(t *testing.T) {
-	for _, name := range []string{tools.ToolWikiWritePage, tools.ToolWikiDeletePage} {
+func TestInheritedWorkersRequireApprovalForWritesAndShell(t *testing.T) {
+	for _, name := range []string{
+		tools.ToolWikiWritePage, tools.ToolWikiDeletePage, tools.ToolShellExec,
+		tools.ToolWriteSandboxFile, tools.ToolEditSandboxFile,
+	} {
 		t.Run(name, func(t *testing.T) {
 			testChildWikiConfirmation(t, name, types.AssistantAccessConfirm, true)
 		})

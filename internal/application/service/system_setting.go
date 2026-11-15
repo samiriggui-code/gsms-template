@@ -20,6 +20,7 @@ import (
 	"github.com/Tencent/WeKnora/internal/config"
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/models/limiter"
+	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/Tencent/WeKnora/internal/types/interfaces"
 	"github.com/Tencent/WeKnora/internal/utils"
@@ -128,6 +129,17 @@ var registry = map[string]settingSpec{
 			"Prend effet immédiatement. La variable d'environnement SSRF_WHITELIST_EXTRA reste gérée par " +
 			"l'exploitant et n'est pas remplacée ici.",
 	},
+	"sandbox.docker_enabled": {
+		Type:     "bool",
+		EnvName:  sandbox.DockerBackendEnabledEnv,
+		Default:  false,
+		Category: "security",
+		Description: "Autorise ou non le bac à sable Docker. L'accès au docker.sock local équivaut à root sur " +
+			"l'hôte ; désactivé par défaut." +
+			"Activable uniquement par un administrateur système ; prend effet immédiatement, sans redémarrage. À " +
+			"activer seulement sur une installation privée mono-machine avec le socket du daemon monté, ou " +
+			"avec un tcp:// distant protégé par TLS.",
+	},
 	"auth.registration_mode": {
 		Type:     "string",
 		EnvName:  "", // No env fallback — handler passes cfg.Auth.RegistrationMode as default
@@ -173,12 +185,13 @@ var registry = map[string]settingSpec{
 		EnvName:  "",
 		Default:  "",
 		Category: "gallery",
-		Description: "Stratégie des attributs de la galerie (JSON, facultatif). Permet d'activer ou désactiver " +
-			"des sources d'attributs (sources) ou d'en redéfinir l'usage par ID d'attribut" +
-			"（overrides，字段级：in_filter / in_searchfield / in_sortfield），例如：" +
-			"{\"overrides\":{\"system:contain.text\":{\"in_searchfield\":true}}}。" +
-			"Vide = utilise entièrement ce que déclarent les sources. Prend effet immédiatement ; rechargez la " +
-			"page de la galerie pour le voir.",
+		Description: "Réglage avancé de la galerie d'images des bases de connaissances (JSON, facultatif). " +
+			"Choisit quelles informations des images (texte détecté, date, taille…) servent de filtres, " +
+			"de champs de recherche ou de critères de tri. « sources » active ou coupe une source " +
+			"d'informations ; « overrides » change l'usage d'une information précise (in_filter, " +
+			"in_searchfield, in_sortfield). Exemple : " +
+			"{\"overrides\":{\"system:contain.text\":{\"in_searchfield\":true}}} rend le texte des images " +
+			"cherchable. Vide = réglages par défaut. Prend effet au prochain chargement de la galerie.",
 	},
 	// tenant.max_owned_per_user caps how many tenants a single non-superuser
 	// can create (and Own) via self-service POST /tenants. Read on every
@@ -457,6 +470,7 @@ func (s *systemSettingService) preload(ctx context.Context) {
 	// Add new bridges here as more env vars get migrated.
 	s.applySSRFWhitelist(ctx)
 	s.applyModelMaxConcurrency(ctx)
+	s.applyDockerBackendEnabled(ctx)
 }
 
 // encodeDefault produces the JSONB encoding for a spec's built-in
@@ -550,6 +564,8 @@ func (s *systemSettingService) dispatchSideEffects(ctx context.Context, changedK
 		s.applySSRFWhitelist(ctx)
 	case "model.max_concurrency":
 		s.applyModelMaxConcurrency(ctx)
+	case sandbox.DockerBackendEnabledSettingKey:
+		s.applyDockerBackendEnabled(ctx)
 	}
 }
 
@@ -591,6 +607,12 @@ func (s *systemSettingService) applyModelMaxConcurrency(ctx context.Context) {
 	limit := int(s.GetInt(ctx, "model.max_concurrency", "WEKNORA_MODEL_MAX_CONCURRENCY", 32))
 	limiter.SetGlobalLimit(limit)
 	logger.Infof(ctx, "[system_settings] model.max_concurrency applied (limit=%d)", limit)
+}
+
+func (s *systemSettingService) applyDockerBackendEnabled(ctx context.Context) {
+	enabled := s.GetBool(ctx, sandbox.DockerBackendEnabledSettingKey, sandbox.DockerBackendEnabledEnv, false)
+	sandbox.SetDockerBackendEnabled(enabled)
+	logger.Infof(ctx, "[system_settings] sandbox.docker_enabled applied (enabled=%v)", enabled)
 }
 
 // publishChange fans the change out to peers. Best-effort: a Redis

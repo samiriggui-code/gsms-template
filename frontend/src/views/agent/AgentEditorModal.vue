@@ -1256,6 +1256,214 @@
         </div>
       </div>
 
+      <!-- 技能：脚本跑在所选沙箱里，可用列表也来自这份配置 -->
+      <div v-show="currentSection === 'skills' && isAgentMode" class="section">
+        <div class="section-header">
+          <h2>{{ $t('agent.editor.skillsConfig') }}</h2>
+          <p class="section-description">{{ hostOnly ? $t('agent.editor.hostSkillsConfigDesc') : $t('agent.editor.skillsConfigDesc') }}</p>
+        </div>
+
+        <div class="settings-group">
+          <div v-if="!hostOnly" class="setting-row">
+            <div class="setting-info">
+              <label>{{ $t('agent.editor.sandboxBackend') }}</label>
+              <p class="desc">{{ $t('agent.editor.sandboxBackendHint') }}</p>
+            </div>
+            <div class="setting-control sandbox-select-control">
+              <Combobox v-model="selectedSandboxOption" by="id">
+                <ComboboxAnchor as-child>
+                  <ComboboxTrigger as-child>
+                    <Button variant="outline" role="combobox" class="sandbox-config-select justify-between font-normal"
+                      :aria-label="$t('agent.editor.sandboxBackend')">
+                      <span class="truncate" :class="{ 'text-muted-foreground': !formData.config.sandbox_config_id }">
+                        {{ selectedSandboxOption.name }}
+                      </span>
+                      <ChevronsUpDown class="ml-2 size-4 shrink-0 opacity-50" />
+                    </Button>
+                  </ComboboxTrigger>
+                </ComboboxAnchor>
+                <ComboboxList class="sandbox-config-select-popup w-(--reka-combobox-trigger-width) min-w-[260px]">
+                  <ComboboxInput :placeholder="$t('pilotage.search')" />
+                  <ComboboxEmpty class="py-4 text-center text-sm text-muted-foreground">
+                    {{ $t('pilotage.noMatch') }}
+                  </ComboboxEmpty>
+                  <ComboboxGroup class="max-h-64 overflow-y-auto p-1">
+                    <ComboboxItem v-for="cfg in sandboxSelectItems" :key="cfg.id || '__default'" :value="cfg">
+                      <div class="sandbox-option">
+                        <div class="sandbox-option__row">
+                          <span class="sandbox-option__name">{{ cfg.name }}</span>
+                          <span v-if="cfg.sandbox_type" class="sandbox-option__type">{{ backendLabel(cfg.sandbox_type) }}</span>
+                        </div>
+                        <div v-if="cfg.target" class="sandbox-option__target">{{ cfg.target }}</div>
+                      </div>
+                      <ComboboxItemIndicator class="ml-auto">
+                        <Check class="size-4" />
+                      </ComboboxItemIndicator>
+                    </ComboboxItem>
+                  </ComboboxGroup>
+                </ComboboxList>
+              </Combobox>
+              <p v-if="selectedSandboxSummary" class="sandbox-selected-meta">{{ selectedSandboxSummary }}</p>
+              <div class="sandbox-select-links">
+                <a href="javascript:void(0)" class="go-settings-link"
+                  @click.prevent="uiStore.openSettings('sandbox')">
+                  {{ $t('agent.editor.goSandboxSettings') }}
+                </a>
+                <template v-if="hasSandboxSelected && canInstallSkills">
+                  <span class="sandbox-select-links__sep" aria-hidden="true">·</span>
+                  <a
+                    href="javascript:void(0)"
+                    class="go-settings-link"
+                    @click.prevent="openSkillSettings"
+                  >
+                    {{ $t('agent.editor.goSkillSettings') }}
+                  </a>
+                </template>
+              </div>
+              <p v-if="sandboxConfigOptions.length === 0" class="desc empty-hint">
+                {{ $t('agent.editor.sandboxNoConfigs') }}
+              </p>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <label>{{ $t('agent.editor.skillsSelection') }}</label>
+              <p class="desc">{{ skillsSelectionHint }}</p>
+            </div>
+            <div class="setting-control sandbox-select-control">
+              <ToggleGroup type="single" variant="outline" :model-value="skillsSelectionMode" @update:model-value="(v) => { if (v) { skillsSelectionMode = v as typeof skillsSelectionMode } }">
+                <ToggleGroupItem value="all" class="px-3" :disabled="!canEnableSkills">{{ $t('agent.editor.skillsAll') }}</ToggleGroupItem>
+                <ToggleGroupItem value="selected" class="px-3" :disabled="!canEnableSkills">{{ $t('agent.editor.skillsSelected') }}</ToggleGroupItem>
+                <ToggleGroupItem value="none" class="px-3">{{ $t('agent.editor.skillsNone') }}</ToggleGroupItem>
+              </ToggleGroup>
+              <p v-if="!hasSandboxSelected && sandboxConfigOptions.length > 1" class="desc empty-hint">
+                {{ $t('agent.editor.skillsNeedSandbox') }}
+              </p>
+              <p v-else-if="hasSandboxSelected && skillCatalog.length === 0" class="desc empty-hint">
+                <span>{{ $t('agent.editor.noSkillsAvailable') }}</span>
+                <a
+                  v-if="canInstallSkills"
+                  href="javascript:void(0)"
+                  class="go-settings-link"
+                  @click.prevent="openSkillSettings"
+                >
+                  {{ $t('agent.editor.goSkillSettings') }}
+                </a>
+              </p>
+            </div>
+          </div>
+
+          <div v-if="showCatalogSkillList" class="setting-row setting-row-vertical">
+            <div class="setting-control setting-control-full">
+              <div class="skill-pick-list" role="group" :aria-label="$t('agent.editor.skillsSelection')">
+                <section
+                  v-for="group in catalogSkillGroups"
+                  :key="group.key"
+                  class="skill-pick-group"
+                  :class="`skill-pick-group--${group.key}`"
+                >
+                  <header class="skill-pick-group__header">
+                    <span class="skill-pick-group__bar" />
+                    <span class="skill-pick-group__title">{{ group.label }}</span>
+                    <span class="skill-pick-group__count">{{ group.skills.length }}</span>
+                  </header>
+                  <article
+                    v-for="skill in group.skills"
+                    :key="skill.name"
+                    class="skill-pick"
+                    :class="{
+                      'skill-pick--ready': skill.selectable,
+                      'skill-pick--pending': !skill.selectable,
+                      'skill-pick--busy': isSkillBusy(skill),
+                    }"
+                  >
+                    <Checkbox
+                      v-if="skillsSelectionMode === 'selected'"
+                      :model-value="(formData.config.selected_skills || []).includes(skill.name)"
+                      :disabled="!skill.selectable"
+                      :aria-label="skill.name"
+                      class="skill-pick__check"
+                      @update:model-value="(v) => (formData.config.selected_skills = toggleInList(formData.config.selected_skills, skill.name, v === true))"
+                    />
+                    <div class="skill-pick__badge" aria-hidden="true">
+                      <AppIcon :name="SKILL_ICON" :size="16" />
+                    </div>
+                    <div class="skill-pick__body">
+                      <div class="skill-pick__title-row">
+                        <span class="skill-name" :title="skill.name">{{ skill.name }}</span>
+                        <span
+                          v-if="!skill.selectable"
+                          class="skill-pick__hint"
+                          :class="{ 'skill-pick__hint--busy': isSkillBusy(skill) }"
+                        >
+                          <AppIcon :name="skillStatusIcon(skill)" :size="14" />
+                          {{ skillStatusHint(skill) }}
+                        </span>
+                        <span
+                          v-if="skill.selectable && skill.servedNote"
+                          class="skill-pick__hint"
+                          :class="{ 'skill-pick__hint--busy': isSkillBusy(skill) }"
+                        >
+                          <AppIcon :name="isSkillBusy(skill) ? 'refresh' : 'error-circle'" :size="14" />
+                          {{ skill.servedNote }}
+                        </span>
+                        <span
+                          v-if="canUpgradeSkillRow(skill)"
+                          class="skill-pick__hint skill-pick__hint--upgrade"
+                        >
+                          <AppIcon name="arrow-up" :size="14" />
+                          {{ skillUpgradeHint(skill) }}
+                        </span>
+                      </div>
+                      <p
+                        v-if="skill.description"
+                        class="skill-desc"
+                        :title="skill.description"
+                      >{{ skill.description }}</p>
+                    </div>
+                    <Button
+                      v-if="canInstallSkillRow(skill)"
+                      size="sm"
+                      variant="ghost"
+                      class="shrink-0 text-primary hover:text-primary"
+                      :disabled="installingCatalogId === skill.id"
+                      :title="installsAnUpgrade(skill) ? (hostOnly ? $t('agent.editor.hostUpgradeOnThisComputer') : $t('agent.editor.upgradeOnThisSandbox')) : (hostOnly ? $t('agent.editor.hostInstallToThisComputer') : $t('agent.editor.installToThisSandbox'))"
+                      @click.stop="installCatalogToCurrent(skill)"
+                    >
+                      <Spinner v-if="installingCatalogId === skill.id" />
+                      {{ installsAnUpgrade(skill) ? $t('settings.skills.upgrade') : $t('agent.editor.installShort') }}
+                    </Button>
+                    <Button
+                      v-else-if="canUpgradeSkillRow(skill)"
+                      size="sm"
+                      variant="ghost"
+                      class="shrink-0 text-primary hover:text-primary"
+                      :disabled="installingCatalogId === skill.id"
+                      :title="hostOnly ? $t('agent.editor.hostUpgradeOnThisComputer') : $t('agent.editor.upgradeOnThisSandbox')"
+                      @click.stop="installCatalogToCurrent(skill)"
+                    >
+                      <Spinner v-if="installingCatalogId === skill.id" />
+                      {{ $t('settings.skills.upgrade') }}
+                    </Button>
+                    <Button
+                      v-else-if="canInstallSkills && isSkillBusy(skill)"
+                      size="sm"
+                      variant="ghost"
+                      class="shrink-0 text-primary hover:text-primary"
+                      :title="$t('agent.editor.viewInstallProgress')"
+                      @click.stop="openSkillInstallProgress(skill)"
+                    >
+                      {{ $t('agent.editor.viewInstallProgress') }}
+                    </Button>
+                  </article>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 知识库配置 -->
       <div v-show="currentSection === 'knowledge'" class="section">
         <div class="section-header">
@@ -1563,6 +1771,28 @@
     </template>
   </SettingsModalShell>
 
+  <SettingDrawer
+    v-model:visible="showSkillProgress"
+    :title="skillProgressTitle"
+    :description="skillProgressDesc"
+    :icon="SKILL_ICON"
+    width="680px"
+    :min-width="560"
+    :max-width="920"
+    storage-key="setting-drawer:width:skill-catalog-manage"
+    :hide-footer="true"
+  >
+    <SandboxSkillsPanel
+      v-if="showSkillProgress && skillProgressRecord && skillProgressId"
+      :record="skillProgressRecord"
+      mode="list"
+      hide-add
+      :focus-skill-id="skillProgressId"
+      @updated="onSkillProgressUpdated"
+      @skills-changed="onSkillProgressChanged"
+    />
+  </SettingDrawer>
+
   <AgentCreateContextualGuide :when="visible && editorMode === 'create'" :is-agent-mode="isAgentMode" />
 </template>
 
@@ -1572,6 +1802,18 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Combobox,
+  ComboboxAnchor,
+  ComboboxEmpty,
+  ComboboxGroup,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemIndicator,
+  ComboboxList,
+  ComboboxTrigger,
+} from '@/components/ui/combobox'
+import { Check, ChevronsUpDown } from '@lucide/vue'
 import GsSelect from '@/components/gs/GsSelect.vue'
 import GsMultiSelect from '@/components/gs/GsMultiSelect.vue'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -1617,8 +1859,12 @@ import {
 import { type ModelConfig } from '@/api/model';
 import { type AgentNotReadyReasonKey, agentRequiresRerankModel } from '@/utils/agent-readiness';
 import { normalizeLegacyToolNames } from '@/utils/legacy-tool-names';
+import { installSkillCatalog, type SkillCatalogItem } from '@/api/skill';
+import { installUpgradable, servedPreviousText, upgradeVersions } from '@/utils/skillUpgrade';
 import { type WebSearchProviderEntity } from '@/api/web-search-provider';
 import {
+  isNamedSandboxBackend,
+  type SandboxConfigRecord,
   type StorageEngineStatusItem,
   type PromptTemplate,
   type PromptTemplatesConfig,
@@ -1628,16 +1874,21 @@ import { useAuthStore } from '@/stores/auth';
 import { useOrganizationStore } from '@/stores/organization';
 import { useChatResourcesStore } from '@/stores/chatResources';
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities';
+import { HOST_SKILL_TARGET_ID, hostSkillTargetRecord, hostSkillsOnly } from '@/utils/skillTarget';
 import { useEditorResourcesStore } from '@/stores/editorResources';
 import AgentAvatar from '@/components/AgentAvatar.vue';
 import PromptTemplateSelector from '@/components/PromptTemplateSelector.vue';
 import ModelSelector from '@/components/ModelSelector.vue';
+import SandboxSkillsPanel from '@/components/SandboxSkillsPanel.vue';
+import SettingDrawer from '@/components/settings/SettingDrawer.vue';
 import KBParserSettings, { type ParserEngineRule } from '@/views/knowledge/settings/KBParserSettings.vue';
 import AgentShareSettings from '@/components/AgentShareSettings.vue';
+import { SKILL_ICON } from '@/types/mention';
 import { listEmbedChannels } from '@/api/embed';
 import { ASSISTANT_ACCESS_LEVELS, type AssistantAccessLevel } from '@/api/assistant';
 import { getRootZoom, rectToCssPx } from '@/utils/zoom';
 import { integrationSectionKey } from '@/config/settingsRoute';
+import { toolboxLocation } from '@/config/toolbox';
 import {
   deriveKbFilterFromTools,
   type RequirementMissKind,
@@ -1731,10 +1982,9 @@ const copyAgentId = async () => {
   await copyWithToast(editorAgent.value?.id, 'common.copied');
 };
 
-// Les anciens liens vers les onglets Compétences / Bac à sable (retirés) ouvrent les réglages de base.
+// 旧入口把技能沙箱拆成独立 tab；合并后仍接受 section=sandbox。
 const AGENT_EDITOR_SECTION_ALIASES: Record<string, string> = {
-  sandbox: 'basic',
-  skills: 'basic',
+  sandbox: 'skills',
 };
 
 function resolveEditorSection(section?: string | null): string {
@@ -1875,6 +2125,315 @@ const showMcpServiceSelect = computed(() =>
   mcpOptions.value.length > 0 || (formData.value.config.mcp_services?.length ?? 0) > 0,
 );
 const webSearchProviderList = ref<WebSearchProviderEntity[]>([]);
+const skillCatalog = ref<SkillCatalogItem[]>([]);
+const catalogReady = ref(false);
+const installingCatalogId = ref('');
+const skillsSelectionMode = ref<'all' | 'selected' | 'none'>('none');
+const hostOnly = computed(() => hostSkillsOnly(
+  deploymentCapabilities.isSupported('settings.sandbox.remote'),
+  deploymentCapabilities.isSupported('settings.sandbox.host'),
+));
+// Where this agent's skills install and run.
+const skillTargetId = computed(() =>
+  hostOnly.value ? HOST_SKILL_TARGET_ID : (formData.value.config.sandbox_config_id || ''),
+);
+const hasSandboxSelected = computed(() => !!skillTargetId.value);
+const canEnableSkills = computed(() =>
+  hostOnly.value || hasSandboxSelected.value || namedSandboxConfigs().length === 1,
+);
+const canInstallSkills = computed(() => authStore.hasRole('admin'));
+
+type CatalogSkillRow = SkillCatalogItem & {
+  installed: boolean
+  selectable: boolean
+  installStatus: string
+  installEnabled: boolean
+  // The install on this sandbox is still on an archive the catalog has moved past.
+  upgradable: boolean
+  installVersion: string
+  // Set while a newer install runs or after it failed: the sandbox still runs
+  // the previous version, so the skill stays usable.
+  servedNote: string
+}
+
+const catalogSkillRows = computed<CatalogSkillRow[]>(() => {
+  const sandboxId = skillTargetId.value
+  return skillCatalog.value.map((item) => {
+    const inst = sandboxId
+      ? (item.installations || []).find((row) => row.sandbox_config_id === sandboxId)
+      : undefined
+    const installStatus = inst?.status || ''
+    const installEnabled = Boolean(inst?.enabled)
+    const installed = Boolean(inst) && installStatus !== 'removed'
+    const servedNote = inst ? servedPreviousText(t, inst) : ''
+    const selectable = installEnabled && (installStatus === 'ready' || Boolean(servedNote))
+    const upgradable = Boolean(inst && installUpgradable(item, inst))
+    return {
+      ...item, installed, selectable, installStatus, installEnabled,
+      upgradable, installVersion: inst?.version || '', servedNote,
+    }
+  })
+})
+
+const showCatalogSkillList = computed(() =>
+  skillsSelectionMode.value !== 'none'
+  && hasSandboxSelected.value
+  && catalogSkillRows.value.length > 0,
+)
+
+const skillsSelectionHint = computed(() => {
+  if (hostOnly.value) {
+    if (skillsSelectionMode.value === 'all') return t('agent.editor.hostSkillsAllListHint')
+    if (skillsSelectionMode.value === 'selected') return t('agent.editor.hostSelectSkillsDesc')
+    return t('agent.editor.hostSkillsSelectionDesc')
+  }
+  if (skillsSelectionMode.value === 'all') return t('agent.editor.skillsAllListHint')
+  if (skillsSelectionMode.value === 'selected') return t('agent.editor.selectSkillsDesc')
+  return t('agent.editor.skillsSelectionDesc')
+})
+
+const catalogSkillGroups = computed(() => {
+  const ready = catalogSkillRows.value.filter((skill) => skill.selectable)
+  const pending = catalogSkillRows.value.filter((skill) => !skill.selectable)
+  const groups: { key: 'ready' | 'pending'; label: string; skills: CatalogSkillRow[] }[] = []
+  if (ready.length) {
+    groups.push({
+      key: 'ready',
+      label: t('agent.editor.skillsGroupAvailable'),
+      skills: ready,
+    })
+  }
+  if (pending.length) {
+    groups.push({
+      key: 'pending',
+      label: t('agent.editor.skillsGroupUnavailable'),
+      skills: pending,
+    })
+  }
+  return groups
+})
+
+function skillStatusHint(skill: CatalogSkillRow): string {
+  if (!skill.installed) return t('agent.editor.skillNotInstalled')
+  if (skill.installStatus === 'installing') return t('settings.sandbox.skillStatusInstalling')
+  if (skill.installStatus === 'failed') return t('settings.sandbox.skillStatusFailed')
+  if (skill.installStatus === 'removing') return t('settings.sandbox.skillStatusRemoving')
+  if (skill.installStatus === 'ready' && !skill.installEnabled) {
+    return hostOnly.value ? t('agent.editor.hostSkillDisabled') : t('agent.editor.skillDisabledOnSandbox')
+  }
+  return t('agent.editor.skillNotReady')
+}
+
+function skillStatusIcon(skill: CatalogSkillRow): string {
+  if (!skill.installed || skill.installStatus === 'failed') return 'download'
+  if (skill.installStatus === 'installing' || skill.installStatus === 'removing') return 'refresh'
+  if (skill.installStatus === 'ready' && !skill.installEnabled) return 'close-circle'
+  return 'time'
+}
+
+function isSkillBusy(skill: CatalogSkillRow): boolean {
+  return skill.installStatus === 'installing' || skill.installStatus === 'removing'
+}
+
+function canInstallSkillRow(skill: CatalogSkillRow): boolean {
+  if (!canInstallSkills.value || !hasSandboxSelected.value) return false
+  return !skill.installed || skill.installStatus === 'failed'
+}
+
+// Upgrading writes the sandbox image through the same admin-only catalog
+// install, so it is offered, and even mentioned, only to those who can run it.
+function canUpgradeSkillRow(skill: CatalogSkillRow): boolean {
+  return canInstallSkills.value && hasSandboxSelected.value && skill.upgradable
+}
+
+// Installing the catalog version over what this sandbox has is an upgrade:
+// over an outdated install, or over a failed upgrade whose previous version
+// still runs. Only a skill the sandbox has never carried is a plain install.
+function installsAnUpgrade(skill: CatalogSkillRow): boolean {
+  return skill.upgradable || Boolean(skill.servedNote)
+}
+
+function skillUpgradeHint(skill: CatalogSkillRow): string {
+  const versions = upgradeVersions(skill, { version: skill.installVersion })
+  return versions
+    ? t('settings.skills.upgradeFromTo', versions)
+    : t('settings.skills.upgradeAvailable')
+}
+
+function namedSandboxConfigs(): SandboxConfigRecord[] {
+  return chatResources.sandboxConfigs.filter((cfg) => isNamedSandboxBackend(cfg.sandbox_type))
+}
+
+function autoBindSoleSandbox() {
+  if (hostOnly.value) return
+  if (skillsSelectionMode.value === 'none') return
+  if (formData.value.config.sandbox_config_id) return
+  const configs = namedSandboxConfigs()
+  if (configs.length === 1) {
+    formData.value.config.sandbox_config_id = configs[0].id
+  }
+}
+
+function openSkillSettings() {
+  const configId = skillTargetId.value
+  modalShell.requestClose(() => {
+    void router.push(toolboxLocation('skills', configId || undefined))
+  })
+}
+
+const showSkillProgress = ref(false)
+const skillProgressRecord = ref<SandboxConfigRecord | null>(null)
+const skillProgressId = ref('')
+const skillProgressTitle = ref('')
+const skillProgressDesc = computed(() => {
+  const record = skillProgressRecord.value
+  if (!record) return ''
+  return t('settings.skills.manageDrawerDesc', { name: record.name })
+})
+
+function sandboxRecordById(configId: string): SandboxConfigRecord | undefined {
+  if (hostOnly.value && configId === HOST_SKILL_TARGET_ID) return hostSkillTargetRecord(t('settings.skills.hostTarget'))
+  return chatResources.sandboxConfigs.find((cfg) => cfg.id === configId)
+}
+
+function installOnCurrentSandbox(skill: CatalogSkillRow, configId: string) {
+  return (skill.installations || []).find((row) => row.sandbox_config_id === configId)
+}
+
+async function openSkillInstallProgress(skill: CatalogSkillRow) {
+  const configId = skillTargetId.value
+  const record = sandboxRecordById(configId)
+  if (!record) {
+    openSkillSettings()
+    return
+  }
+  let inst = installOnCurrentSandbox(skill, configId)
+  if (!inst?.skill_id) {
+    await syncInstalledSkills(true)
+    const latest = catalogSkillRows.value.find((row) => row.id === skill.id)
+    inst = latest ? installOnCurrentSandbox(latest, configId) : undefined
+  }
+  if (!inst?.skill_id) {
+    openSkillSettings()
+    return
+  }
+  skillProgressRecord.value = record
+  skillProgressId.value = inst.skill_id
+  skillProgressTitle.value = skill.name
+  showSkillProgress.value = true
+}
+
+function onSkillProgressUpdated() {
+  void syncInstalledSkills(true)
+}
+
+function onSkillProgressChanged() {
+  void syncInstalledSkills(true)
+}
+
+function pruneSelectedSkills() {
+  if (!catalogReady.value) return
+  // A skill being upgraded is briefly not ready, and dropping it here would
+  // silently unselect it for good once the agent is saved.
+  const names = new Set(catalogSkillRows.value
+    .filter((skill) => skill.selectable || (skill.installed && isSkillBusy(skill)))
+    .map((skill) => skill.name))
+  const selected: string[] = formData.value.config.selected_skills || []
+  const kept = selected.filter((name: string) => names.has(name))
+  if (kept.length !== selected.length) {
+    formData.value.config.selected_skills = kept
+  }
+}
+
+async function syncInstalledSkills(force = false) {
+  autoBindSoleSandbox()
+  const configId = skillTargetId.value
+  // The editor only edits this workspace's agents, so the sandbox config is
+  // local and needs no source-workspace scope.
+  await editorResources.ensureSkills(configId, undefined, force)
+  try {
+    await editorResources.ensureSkillCatalog(force)
+    skillCatalog.value = [...editorResources.skillCatalog]
+    catalogReady.value = true
+  } catch {
+    catalogReady.value = false
+  }
+  pruneSelectedSkills()
+}
+
+async function installCatalogToCurrent(skill: CatalogSkillRow) {
+  const configId = skillTargetId.value
+  if (!configId || installingCatalogId.value) return
+  installingCatalogId.value = skill.id
+  const upgrading = installsAnUpgrade(skill)
+  try {
+    const res = await installSkillCatalog(skill.id, [configId])
+    const failed = Object.keys(res?.data?.errors || {}).length
+    if (failed > 0) {
+      toast.warning(t('settings.skills.installPartial', { failed }))
+    } else {
+      toast.success(t(upgrading ? 'settings.skills.upgradeAccepted' : 'settings.skills.installAccepted'))
+    }
+    await syncInstalledSkills(true)
+  } catch (e: any) {
+    toast.error(e?.message || t('settings.sandbox.skillUploadFailed'))
+  } finally {
+    installingCatalogId.value = ''
+  }
+}
+// 空间内的具名沙箱后端配置。始终包含当前已选中的那份，即使它已被删除——
+// 否则下拉会静默显示为“不启用沙箱”，看不出该智能体其实指着一份不存在的配置。
+const sandboxConfigOptions = computed(() => {
+  const configs = chatResources.sandboxConfigs.filter((cfg) => isNamedSandboxBackend(cfg.sandbox_type));
+  const selected = formData.value.config.sandbox_config_id;
+  if (!selected || configs.some((cfg) => cfg.id === selected)) return configs;
+  return [
+    ...configs,
+    { id: selected, name: t('agent.editor.sandboxBackendMissing'), sandbox_type: '' } as SandboxConfigRecord,
+  ];
+});
+const backendLabel = (type: string) =>
+  type ? t(`settings.sandbox.backends.${type}`) : t('common.error');
+
+function sandboxTargetLine(cfg: SandboxConfigRecord): string {
+  if (cfg.sandbox_type === 'docker') {
+    return cfg.config?.docker?.image?.trim() || ''
+  }
+  const remote = cfg.config?.e2b || cfg.config?.cube
+  const raw = remote?.api_url?.trim() || ''
+  if (!raw) return ''
+  try {
+    return new URL(raw).host
+  } catch {
+    return raw
+  }
+}
+
+const selectedSandboxSummary = computed(() => {
+  const id = formData.value.config.sandbox_config_id
+  const cfg = sandboxConfigOptions.value.find((item) => item.id === id)
+  if (!cfg?.sandbox_type) return ''
+  const parts = [backendLabel(cfg.sandbox_type), sandboxTargetLine(cfg)]
+  const desc = cfg.description?.trim()
+  if (desc) parts.push(desc)
+  return parts.filter(Boolean).join(' · ')
+})
+// Liste du choix de l'environnement (Combobox shadcn) : « par défaut » (id vide) puis les configurations nommées.
+interface SandboxSelectItem { id: string; name: string; sandbox_type: string; target: string }
+const sandboxSelectItems = computed<SandboxSelectItem[]>(() => [
+  { id: '', name: t('agent.editor.sandboxBackendDefault'), sandbox_type: '', target: '' },
+  ...sandboxConfigOptions.value.map((cfg) => ({
+    id: cfg.id,
+    name: cfg.name,
+    sandbox_type: cfg.sandbox_type || '',
+    target: sandboxTargetLine(cfg),
+  })),
+])
+const selectedSandboxOption = computed<SandboxSelectItem>({
+  get: () => sandboxSelectItems.value.find((item) => item.id === (formData.value.config.sandbox_config_id || ''))
+    ?? sandboxSelectItems.value[0],
+  set: (item) => { formData.value.config.sandbox_config_id = item?.id ?? '' },
+})
 // 存储引擎可用状态（用于图片存储 provider 选择）
 const storageEngineStatus = ref<StorageEngineStatusItem[]>([]);
 const imageStorageOptions = computed(() => {
@@ -1911,10 +2470,15 @@ const defaultRerankTopK = ref(5);
 const defaultRerankThreshold = ref(0.5);
 const defaultQuickAnswerMaxCompletionTokens = 2048;
 const defaultSmartReasoningMaxCompletionTokens = 24576;
+const defaultSandboxWriteMaxCompletionTokens = 24576;
 const defaultTemperature = ref(0.7);
 
-const defaultMaxCompletionTokensFor = (mode: string) => {
-  if (mode === 'smart-reasoning') return defaultSmartReasoningMaxCompletionTokens;
+const defaultMaxCompletionTokensFor = (mode: string, sandboxConfigId?: string) => {
+  if (mode === 'smart-reasoning') {
+    return sandboxConfigId
+      ? defaultSandboxWriteMaxCompletionTokens
+      : defaultSmartReasoningMaxCompletionTokens;
+  }
   return defaultQuickAnswerMaxCompletionTokens;
 };
 
@@ -2263,6 +2827,7 @@ const navItems = computed(() => {
   if (isAgentMode.value) {
     items.push({ key: 'tools', icon: 'tools', label: t('agent.editor.toolsConfig') });
     items.push({ key: 'mcp', icon: 'server', label: t('agentEditor.mcp.label') });
+    items.push({ key: 'skills', icon: SKILL_ICON, label: t('agent.editor.skillsConfig') });
   }
   // 发布（仅编辑模式）
   if (editorMode.value === 'edit' && editorAgent.value?.id && !editorAgent.value?.is_builtin && !authStore.isLiteMode) {
@@ -2290,7 +2855,7 @@ const navGroups = computed(() => {
     {
       key: 'capability',
       label: t('agentEditor.navGroups.capability'),
-      items: pickItems(['multimodal', 'tools', 'mcp']),
+      items: pickItems(['multimodal', 'tools', 'mcp', 'skills']),
     },
     {
       key: 'integration',
@@ -2330,6 +2895,11 @@ const defaultFormData = {
     mcp_auth_wait_timeout: 600,
     // 执行权限上限，默认自动执行
     access_level: 'auto_write' as AssistantAccessLevel,
+    // Skills 设置
+    skills_selection_mode: 'none' as 'all' | 'selected' | 'none',
+    selected_skills: [] as string[],
+    // 技能脚本运行在哪份空间沙箱配置上。留空表示禁用脚本执行。
+    sandbox_config_id: '' as string,
     // 知识库设置：新建智能体默认选择 "全部知识库"，
     // 让用户无需先去勾选 KB 即可上手；如有需要可改为 "selected" / "none"。
     kb_selection_mode: 'all' as 'all' | 'selected' | 'none',
@@ -2465,7 +3035,7 @@ const agentMode = computed({
 const isAgentMode = computed(() => agentMode.value === 'smart-reasoning');
 
 const effectiveDefaultMaxCompletionTokens = computed(() =>
-  defaultMaxCompletionTokensFor(agentMode.value),
+  defaultMaxCompletionTokensFor(agentMode.value, formData.value.config.sandbox_config_id),
 );
 
 const maxCompletionTokensMode = computed({
@@ -3078,6 +3648,7 @@ watch(() => props.visible, async (val) => {
         agentData.config.mcp_auth_wait_timeout = 600;
       }
       if (!agentData.config.access_level) agentData.config.access_level = 'auto_write';
+      if (!agentData.config.selected_skills) agentData.config.selected_skills = [];
       if (!agentData.config.supported_file_types) agentData.config.supported_file_types = [];
       if (!agentData.config.chat_parser_engine_rules) agentData.config.chat_parser_engine_rules = [];
       // 附件解析调优字段：旧数据缺省时置 0（表示使用全局默认）
@@ -3115,6 +3686,7 @@ watch(() => props.visible, async (val) => {
       // 初始化知识库选择模式
       initKbSelectionMode();
       initMcpSelectionMode();
+      initSkillsSelectionMode();
       // 初始化完成后重置标志
       nextTick(() => {
         isInitializing.value = false;
@@ -3165,9 +3737,10 @@ watch(() => props.visible, async (val) => {
         }
       }
       formData.value = newFormData;
-      // 新建智能体：知识库默认 "全部"，MCP 仍默认 "不使用"。
+      // 新建智能体：知识库默认 "全部"，MCP / Skills 仍默认 "不使用"。
       kbSelectionMode.value = 'all';
       mcpSelectionMode.value = 'none';
+      skillsSelectionMode.value = 'none';
 
       // 新建智能推理 agent 时，立即应用默认的 agent_type 预设
       // （补齐 system_prompt / allowed_tools / kb_selection_mode 等），
@@ -3190,6 +3763,7 @@ watch(() => props.visible, async (val) => {
       applyDefaultModelsIfEmpty()
     }
 
+    await syncInstalledSkills()
     if (generation !== editorInitializationGeneration || !props.visible) return;
 
     if (props.initialHighlightField) {
@@ -3214,6 +3788,9 @@ watch(() => props.visible, async (val) => {
     clearFieldHighlight();
     agentIMChannelCount.value = 0;
     agentEmbedChannelCount.value = 0;
+    showSkillProgress.value = false;
+    skillProgressRecord.value = null;
+    skillProgressId.value = '';
   }
 });
 
@@ -3244,6 +3821,20 @@ const initMcpSelectionMode = () => {
     // behaviour so the editor matches what the agent can call.
     mcpSelectionMode.value = 'all';
   }
+};
+
+// 初始化 Skills 选择模式
+const initSkillsSelectionMode = () => {
+  if (formData.value.config.skills_selection_mode) {
+    // 如果有保存的模式，直接使用
+    skillsSelectionMode.value = formData.value.config.skills_selection_mode;
+  } else if (formData.value.config.selected_skills?.length > 0) {
+    // 有指定 Skills
+    skillsSelectionMode.value = 'selected';
+  } else {
+    skillsSelectionMode.value = 'none';
+  }
+  autoBindSoleSandbox();
 };
 
 // 内置智能体：填入系统默认值
@@ -3318,6 +3909,54 @@ watch(() => formData.value.config.mcp_services, () => {
   if (isInitializing.value || mcpSelectionMode.value !== 'selected') return;
   formData.value.config.mcp_selection_mode = 'selected';
 }, { deep: true });
+
+watch(() => formData.value.config.sandbox_config_id, async () => {
+  if (!props.visible) return
+  await syncInstalledSkills()
+})
+
+let catalogPollTimer: number | null = null
+
+function stopCatalogPoll() {
+  if (catalogPollTimer != null) {
+    window.clearInterval(catalogPollTimer)
+    catalogPollTimer = null
+  }
+}
+
+watch(
+  [() => props.visible, catalogSkillRows],
+  () => {
+    const busy = catalogSkillRows.value.some((skill) =>
+      skill.installStatus === 'installing' || skill.installStatus === 'removing',
+    )
+    if (!props.visible || !busy) {
+      stopCatalogPoll()
+      return
+    }
+    if (catalogPollTimer != null) return
+    catalogPollTimer = window.setInterval(() => {
+      void syncInstalledSkills(true)
+    }, 2500)
+  },
+  { flush: 'post' },
+)
+
+// 监听 Skills 选择模式变化
+watch(skillsSelectionMode, (mode) => {
+  formData.value.config.skills_selection_mode = mode;
+  if (mode === 'none') {
+    // 不使用 Skills，清空相关配置
+    formData.value.config.selected_skills = [];
+  } else if (mode === 'all') {
+    // 全部 Skills，清空指定列表
+    formData.value.config.selected_skills = [];
+    autoBindSoleSandbox()
+  } else {
+    autoBindSoleSandbox()
+  }
+  // selected 模式保持 selected_skills 不变
+});
 
 // 监听模式变化，自动调整配置
 watch(agentMode, (val, _oldVal) => {
@@ -3410,6 +4049,9 @@ watch(isAgentMode, (isAgent) => {
   if (isAgent && (currentSection.value === 'advanced' || currentSection.value === 'retrieval')) {
     currentSection.value = 'basic';
   }
+  if (!isAgent && (currentSection.value === 'skills' || currentSection.value === 'sandbox')) {
+    currentSection.value = 'basic';
+  }
 });
 
 // 监听设置弹窗关闭，刷新模型列表
@@ -3419,6 +4061,7 @@ watch(() => uiStore.showSettingsModal, async (visible, prevVisible) => {
       await Promise.all([
         chatResources.ensureModels(true),
         editorResources.ensureStorageEngine(true),
+        chatResources.ensureSandboxConfigs(true),
       ]);
       if (chatResources.allModels.length > 0) {
         allModels.value = chatResources.allModels;
@@ -3426,6 +4069,7 @@ watch(() => uiStore.showSettingsModal, async (visible, prevVisible) => {
       if (editorResources.storageStatus.length > 0) {
         storageEngineStatus.value = editorResources.storageStatus;
       }
+      await syncInstalledSkills(true);
     } catch (e) {
       console.warn('Failed to refresh data after settings closed', e);
     }
@@ -3502,6 +4146,7 @@ const loadDependencies = async () => {
       chatResources.ensureModels(),
       chatResources.ensureKnowledgeBases(),
       chatResources.ensureWebSearchProviders(),
+      chatResources.ensureSandboxConfigs(),
       editorResources.prefetchAgentEditorDeps(),
     ]);
 
@@ -4441,6 +5086,10 @@ const handleSave = async () => {
     delete formData.value.config.intent_prompts;
   }
 
+  pruneSelectedSkills()
+
+  if (hostOnly.value) formData.value.config.sandbox_config_id = ''
+
   const payload = { ...formData.value, config: serializeAgentPrompts({ ...formData.value.config, allowed_tools: allowedToolsToSave() }, promptTemplates.value) };
   saving.value = true;
   try {
@@ -4812,6 +5461,76 @@ const handleSave = async () => {
   gap: 8px;
 }
 
+
+.sandbox-select-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.sandbox-select-links__sep {
+  color: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+  font-size: var(--app-text-sm);
+}
+
+.sandbox-select-control {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.sandbox-config-select {
+  width: 280px;
+}
+
+.sandbox-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+}
+
+.sandbox-option__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sandbox-option__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sandbox-option__type {
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+  font-size: var(--app-text-sm);
+}
+
+.sandbox-option__target {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+  font-size: var(--app-text-sm);
+  line-height: 1.35;
+}
+
+.sandbox-selected-meta {
+  margin: 6px 0 0;
+  max-width: 280px;
+  font-size: var(--app-text-sm);
+  line-height: 1.45;
+  color: var(--muted-foreground);
+  word-break: break-word;
+}
 
 // 名称输入框带头像预览
 .name-input-wrapper {
@@ -5316,6 +6035,158 @@ const handleSave = async () => {
   font-size: var(--app-text-sm);
   color: var(--td-text-color-placeholder);
   font-style: italic;
+}
+
+.skill-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.skill-pick-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-pick-group__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+
+.skill-pick-group__bar {
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+
+.skill-pick-group--pending .skill-pick-group__bar {
+  background: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+}
+
+.skill-pick-group__title {
+  font-size: var(--app-text-md);
+  font-weight: 600;
+  color: var(--foreground);
+  letter-spacing: 0.2px;
+}
+
+.skill-pick-group__count {
+  min-width: 20px;
+  padding: 0 6px;
+  font-size: var(--app-text-xs);
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-radius: var(--app-radius-pill);
+  text-align: center;
+  line-height: 18px;
+}
+
+.skill-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--app-radius-md);
+}
+
+.skill-pick--pending {
+  background: var(--muted);
+}
+
+.skill-pick__check {
+  flex-shrink: 0;
+}
+
+.skill-pick__badge {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.skill-pick--ready .skill-pick__badge {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+.skill-pick--pending .skill-pick__badge {
+  background: var(--card);
+  color: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+}
+
+.skill-pick__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.skill-pick__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.skill-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--app-text-md);
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.skill-pick__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: var(--app-text-sm);
+  color: color-mix(in srgb, var(--muted-foreground) 75%, transparent);
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.skill-pick__hint--upgrade {
+  color: var(--warning);
+}
+
+.skill-pick__hint--busy {
+  color: var(--primary);
+
+  svg {
+    animation: wk-spin 1s linear infinite;
+  }
+}
+
+.skill-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: var(--app-text-sm);
+  color: var(--muted-foreground);
+  line-height: 1.45;
+  white-space: pre-line;
+  word-break: break-word;
 }
 
 .hint-trigger {

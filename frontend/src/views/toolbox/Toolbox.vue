@@ -14,6 +14,12 @@
       </div>
       <p class="m-0 text-sm text-muted-foreground" style="--wails-draggable: drag">
         {{ t(selectedItem?.description ?? 'toolbox.description') }}
+        <GsTooltip v-if="selectedItem && 'help' in selectedItem" :content="t(selectedItem.help)" side="bottom">
+          <button type="button" class="toolbox-help inline-flex size-5 cursor-help items-center justify-center rounded-sm align-middle text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            :aria-label="t(selectedItem.help)" style="--wails-draggable: no-drag">
+            <CircleHelp class="size-4" aria-hidden="true" />
+          </button>
+        </GsTooltip>
       </p>
     </header>
 
@@ -42,7 +48,9 @@
         <!-- Ce que les agents savent faire (views/espace-ia) -->
         <ToolboxGuide :readiness="readiness" :sections="visibleKeys" />
         <div class="toolbox-panel">
-          <McpSettings v-if="selectedItem.key === 'mcp'" ref="panel" @count="counts.mcp = $event" />
+          <SkillSettings v-if="selectedItem.key === 'skills'" ref="panel" :key="sandboxId"
+            :initial-sandbox-id="sandboxId" @count="counts.skills = $event" />
+          <McpSettings v-else-if="selectedItem.key === 'mcp'" ref="panel" @count="counts.mcp = $event" />
           <BrowserConnectionSettings v-else-if="selectedItem.key === 'browserconnection'" />
         </div>
       </TabsContent>
@@ -59,14 +67,16 @@
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Plus } from '@lucide/vue'
+import { CircleHelp, Plus } from '@lucide/vue'
 import AppIcon from '@/components/gs/AppIcon.vue'
+import GsTooltip from '@/components/gs/GsTooltip.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useBrowserConnectionStore } from '@/stores/browserConnection'
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
+import { listSkillCatalog } from '@/api/skill'
 import { listMCPServices } from '@/api/mcp-service'
 import {
   TOOLBOX_ITEMS,
@@ -77,6 +87,7 @@ import {
 import ResourceIcon from '@/components/icons/ResourceIcon.vue'
 import BrowserIcon from '@/components/icons/BrowserIcon.vue'
 import EmptyState from '@/components/EmptyState.vue'
+import SkillSettings from '@/views/settings/SkillSettings.vue'
 import McpSettings from '@/views/settings/McpSettings.vue'
 import BrowserConnectionSettings from '@/views/settings/BrowserConnectionSettings.vue'
 import ToolboxGuide from '@/views/espace-ia/ToolboxGuide.vue'
@@ -93,6 +104,7 @@ const { readiness } = useWorkspaceReadiness()
 const panel = ref<{ openAdd?: () => void } | null>(null)
 const counts = reactive<Partial<Record<ToolboxSection, number>>>({})
 const requestedSection = computed(() => typeof route.params.section === 'string' ? route.params.section : '')
+const sandboxId = computed(() => typeof route.query.sandboxId === 'string' ? route.query.sandboxId : '')
 const visibleItems = computed(() => TOOLBOX_ITEMS.filter((item) => canAccessToolboxSection(item.key, {
   currentTenantRole: authStore.currentTenantRole,
   canAccessAllTenants: authStore.canAccessAllTenants,
@@ -123,6 +135,7 @@ watch([selectedItem, visibleItems], () => {
 
 // Tab badges for tools that are not open; the open panel keeps its own badge current.
 const summaries: Record<ToolboxSection, () => Promise<void>> = {
+  skills: async () => { counts.skills = (await listSkillCatalog())?.data?.length ?? 0 },
   mcp: async () => { counts.mcp = (await listMCPServices()).length },
   browserconnection: async () => { if (!browserConnection.loaded) await browserConnection.refresh() },
 }

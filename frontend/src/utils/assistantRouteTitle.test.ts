@@ -13,9 +13,8 @@ test('routeTitle names the pages the sidebar names', () => {
 })
 
 test('routeTitle adds the toolbox section and skips unnamed routes', () => {
-  assert.equal(routeTitle({ name: 'toolbox', params: { section: 'mcp' } }, t),
-    '<toolbox.title> / <settings.mcpService>')
-  assert.equal(routeTitle({ name: 'toolbox', params: { section: 'skills' } }, t), '<toolbox.title>')
+  assert.equal(routeTitle({ name: 'toolbox', params: { section: 'skills' } }, t),
+    '<toolbox.title> / <settings.skills.title>')
   assert.equal(routeTitle({ name: 'toolbox', params: { section: 'nope' } }, t), '<toolbox.title>')
   assert.equal(routeTitle({ name: 'settings' }, t), '', 'settings names itself as a dialog')
   assert.equal(routeTitle({ name: undefined }, t), '')

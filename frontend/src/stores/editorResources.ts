@@ -11,7 +11,14 @@ import {
   type ParserEngineInfo,
   type SystemInfo,
 } from '@/api/system'
-import { listMCPServices, type MCPAgentScope as AgentScope, type MCPService } from '@/api/mcp-service'
+import { listMCPServices, type MCPService } from '@/api/mcp-service'
+import {
+  listSkillCatalog,
+  listSkills,
+  type AgentScope,
+  type SkillCatalogItem,
+  type SkillInfo,
+} from '@/api/skill'
 import { getAgentTools, getAgentTypePresets, getPlaceholders, type AgentToolCatalog, type AgentTypePreset, type PlaceholdersResponse } from '@/api/agent'
 import { getTenantRetrievalConfig } from '@/api/retrieval'
 import { isStorageConfigDenied } from './storageEngineAccess'
@@ -41,6 +48,8 @@ export function pickUsableStorageProvider(
 type EditorResourceKey =
   | 'storageEngine'
   | 'mcpServices'
+  | 'skills'
+  | 'skillCatalog'
   | 'agentTypePresets'
   | 'agentTools'
   | 'promptTemplates'
@@ -60,6 +69,10 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
   const storageAllowedProviders = ref<string[]>([])
   const mcpServices = ref<MCPService[]>([])
   const mcpServicesScope = ref('')
+  const skills = ref<SkillInfo[]>([])
+  const skillsAvailable = ref(false)
+  const skillsConfigId = ref('')
+  const skillCatalog = ref<SkillCatalogItem[]>([])
   const agentTypePresets = ref<AgentTypePreset[]>([])
   const agentTools = ref<AgentToolCatalog | null>(null)
   const promptTemplates = ref<PromptTemplatesConfig | null>(null)
@@ -91,7 +104,7 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
     },
   )
 
-  // A shared agent's MCP services live in its owner's workspace and
+  // A shared agent's skills and MCP services live in its owner's workspace and
   // are an entirely different set from this workspace's. The cache key has to
   // carry the agent, or switching agents would leave another workspace's
   // entries in the @ picker.
@@ -110,6 +123,45 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
     ({ key, list }) => {
       mcpServicesScope.value = key
       mcpServices.value = list
+    },
+  )
+
+  let skillsRequestScope: { key: string; configId: string; agent?: AgentScope } = { key: '', configId: '' }
+  const skillsResource = createCachedResource(
+    async () => {
+      const scope = skillsRequestScope
+      // No sandbox config means no skills, for a shared agent too: its config
+      // id is part of the agent config this caller already holds. The backend
+      // re-reads it from the agent, so what is sent here only has to be
+      // non-empty when the agent actually has one.
+      if (!scope.configId) {
+        return { key: scope.key, available: false, list: [] as SkillInfo[] }
+      }
+      try {
+        const skillsRes = await listSkills(scope.configId, scope.agent)
+        return {
+          key: scope.key,
+          available: skillsRes.skills_available !== false,
+          list: skillsRes.data && skillsRes.data.length > 0 ? skillsRes.data : [],
+        }
+      } catch {
+        return { key: scope.key, available: false, list: [] as SkillInfo[] }
+      }
+    },
+    ({ key, available, list }) => {
+      skillsConfigId.value = key
+      skillsAvailable.value = available
+      skills.value = list
+    },
+  )
+
+  const skillCatalogResource = createCachedResource(
+    async () => {
+      const res = await listSkillCatalog()
+      return Array.isArray(res?.data) ? res.data : []
+    },
+    (rows) => {
+      skillCatalog.value = rows
     },
   )
 
@@ -186,6 +238,8 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
   const resources: Record<EditorResourceKey, ReturnType<typeof createCachedResource>> = {
     storageEngine: storageEngineResource,
     mcpServices: mcpServicesResource,
+    skills: skillsResource,
+    skillCatalog: skillCatalogResource,
     agentTypePresets: agentTypePresetsResource,
     agentTools: agentToolsResource,
     promptTemplates: promptTemplatesResource,
@@ -216,6 +270,25 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
     }
     mcpServicesRequestScope = { key, agent }
     return mcpServicesResource.ensure(force)
+  }
+
+  async function ensureSkills(
+    sandboxConfigId?: string,
+    agent?: AgentScope,
+    force = false,
+  ): Promise<void> {
+    const configId = sandboxConfigId?.trim() || ''
+    const key = scopeKey(configId, agent)
+    if (key !== skillsRequestScope.key) {
+      skillsResource.invalidate()
+      force = true
+    }
+    skillsRequestScope = { key, configId, agent }
+    return skillsResource.ensure(force)
+  }
+
+  async function ensureSkillCatalog(force = false): Promise<void> {
+    return skillCatalogResource.ensure(force)
   }
 
   async function ensureAgentTypePresets(force = false): Promise<void> {
@@ -270,6 +343,11 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
       mcpServices.value = []
       mcpServicesScope.value = ''
       mcpServicesRequestScope = { key: '' }
+      skills.value = []
+      skillsAvailable.value = false
+      skillsConfigId.value = ''
+      skillsRequestScope = { key: '', configId: '' }
+      skillCatalog.value = []
       agentTypePresets.value = []
       agentTools.value = null
       promptTemplates.value = null
@@ -287,6 +365,9 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
     storageStatus,
     storageAllowedProviders,
     mcpServices,
+    skills,
+    skillsAvailable,
+    skillCatalog,
     agentTypePresets,
     agentTools,
     promptTemplates,
@@ -297,6 +378,8 @@ export const useEditorResourcesStore = defineStore('editorResources', () => {
     ensureStorageEngine,
     resolveUsableStorageProvider,
     ensureMcpServices,
+    ensureSkills,
+    ensureSkillCatalog,
     ensureAgentTypePresets,
     ensureAgentTools,
     ensurePromptTemplates,

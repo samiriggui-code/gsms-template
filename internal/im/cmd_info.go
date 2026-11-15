@@ -95,6 +95,18 @@ func (c *InfoCommand) Execute(ctx context.Context, cmdCtx *CommandContext, _ []s
 		sb.WriteString("  Non configuré\n")
 	}
 
+	// ── Skills ──
+	sb.WriteString("\n⚡ **Skills**\n")
+	if cfg.SkillsSelectionMode == "all" {
+		sb.WriteString("  Toutes activées\n")
+	} else if cfg.SkillsSelectionMode == "selected" && len(cfg.SelectedSkills) > 0 {
+		for _, s := range cfg.SelectedSkills {
+			sb.WriteString(fmt.Sprintf("  · %s\n", s))
+		}
+	} else {
+		sb.WriteString("  Non configuré\n")
+	}
+
 	// ── MCP ──
 	sb.WriteString("\n🔌 **Services MCP**\n")
 	if cfg.MCPSelectionMode == "all" {

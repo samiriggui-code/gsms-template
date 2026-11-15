@@ -168,8 +168,8 @@ type Operation struct {
 	// SystemAdmin requires the independent platform administrator permission.
 	SystemAdmin bool
 	// AlwaysConfirm makes a write ask every time, whatever the access level
-	// and session grants: adding an MCP service connects the workspace to a
-	// new remote endpoint, so it is never pre-approved.
+	// and session grants: installing a skill runs fetched code as root in
+	// the image every later session boots, so it is never pre-approved.
 	AlwaysConfirm bool
 }
 
@@ -329,6 +329,7 @@ var allowedRouteAreas = map[string]bool{
 	"chunks":                 true,
 	"faq":                    true,
 	"agents":                 true,
+	"skills":                 true,
 	// The caller's own automations. Runs, grants and notifications live
 	// in other areas or behind routes left unannotated: the owner approves
 	// standing grants themselves.
@@ -341,6 +342,8 @@ var allowedRouteAreas = map[string]bool{
 	"web-search-providers": true,
 	// Saved data sources: status, connection tests, sync settings and control.
 	"datasource": true,
+	// Sandbox configs hold provider credentials; see sandboxSkillsRoute.
+	"sandbox-configs": true,
 	// The caller's own conversations, read-only; see readOnlyRouteAreas.
 	"sessions":  true,
 	"messages":  true,
@@ -373,6 +376,15 @@ var forbiddenRouteSegments = map[string]bool{
 	"guidance":             true,
 	"transcript":           true,
 	"install-events":       true,
+}
+
+// sandboxSkillsRoute reports whether a route in the sandbox-configs area
+// stays within one config's installed skills. The config itself, its
+// sandboxes and the workspace policy are never reachable.
+func sandboxSkillsRoute(rest string) bool {
+	segments := strings.Split(rest, "/")
+	return len(segments) >= 3 && segments[0] == "sandbox-configs" &&
+		strings.HasPrefix(segments[1], ":") && segments[2] == "skills"
 }
 
 var allowedMethods = map[string]bool{
@@ -756,7 +768,7 @@ func parseRoute(route string) (map[string]bool, string, error) {
 		rest == "tenants/current/ui-theme"
 	allowed := allowedRouteAreas[area] || rest == "system/parser-engines" || rest == "system/info" ||
 		currentWorkspace || systemAdminReadRoute(rest)
-	if !allowed {
+	if !allowed || (area == "sandbox-configs" && !sandboxSkillsRoute(rest)) {
 		return nil, "", fmt.Errorf("route %q is outside the areas an agent may reach", route)
 	}
 	params := map[string]bool{}

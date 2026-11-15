@@ -61,7 +61,7 @@ func TestFetchSavedPageSurvivesCacheEvictionAndModelEncoding(t *testing.T) {
 		}
 	}
 	require.Len(t, fetch.pages, 8)
-	reader := NewReadFileTool().WithWebPages(store)
+	reader := NewReadFileTool(nil).WithWebPages(store)
 	result, err := reader.Execute(t.Context(), json.RawMessage(fmt.Sprintf(`{"path":%q,"offset":2,"limit":1}`, saved)))
 	require.NoError(t, err)
 	require.True(t, result.Success, result.Error)
@@ -81,7 +81,7 @@ func TestSavedWebPageReadsOversizedUnicodeLineWithoutShell(t *testing.T) {
 	store := &memoryWebPages{pages: map[string]string{"web://long": line + "\nlast line"}}
 	registry := NewToolRegistry()
 	registry.SetMaxToolOutputSize(4096)
-	registry.RegisterTool(NewReadFileTool().WithWebPages(store))
+	registry.RegisterTool(NewReadFileTool(nil).WithWebPages(store))
 	offset, within := 1, 0
 	var restored strings.Builder
 	for attempts := 0; attempts < 30; attempts++ {

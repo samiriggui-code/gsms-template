@@ -72,6 +72,7 @@ Les bases de connaissances regroupent les sources ; l’espace de travail gère 
 | Model | Connexion LLM, embedding, rerank, vision ou ASR ; voir [Gestion des modèles](../03-features/06-models.md) |
 | CustomAgent | Agent personnalisé : modèles, sources, outils ; Q&R rapide ou raisonnement avancé |
 | Agents intégrés | Q&R rapide, raisonnement, analyse de données, Wiki ; voir [Moteur Agent](../03-features/07-agent.md) |
+| Skills et sandbox | Catalogue d’skills, installation selon sandbox, liaison à l’agent ; Docker/Cube/E2B, variables perso ; voir [Skills et sandbox](../03-features/22-skills-sandbox.md) |
 | Mémoire long terme | Préférences et faits par espace et appelant ; désactivée par défaut ; voir [Mémoire](../03-features/23-memory.md) |
 | MCPService | Outils externes pour l’agent ; SSE et Streamable HTTP ; auth API Key, Bearer ou OAuth 2.0 |
 

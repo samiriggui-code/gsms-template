@@ -3,6 +3,7 @@ package service
 import (
 	"testing"
 
+	"github.com/Tencent/WeKnora/internal/sandbox"
 	"github.com/stretchr/testify/require"
 )
 
@@ -29,7 +30,7 @@ func TestSessionBusyGateRewindBlocksSend(t *testing.T) {
 	require.True(t, gate.RewindHeld("sess-1"))
 
 	_, err = gate.HoldSend("sess-1")
-	require.ErrorIs(t, err, ErrSessionRewindLocked)
+	require.ErrorIs(t, err, sandbox.ErrSessionRewindLocked)
 
 	unlock()
 	require.False(t, gate.RewindHeld("sess-1"))

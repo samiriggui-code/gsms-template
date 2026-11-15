@@ -1,16 +1,15 @@
 package service
 
 import (
-	"errors"
 	"strings"
 	"sync"
+
+	"github.com/Tencent/WeKnora/internal/sandbox"
 )
 
-// ErrSessionRewindLocked reports that a rewind holds the session, so a new
-// turn cannot start.
-var ErrSessionRewindLocked = errors.New("session: rewind already in progress")
-
-// SessionBusyGate is process-local exclusion between send and rewind.
+// SessionBusyGate is process-local exclusion between send and rewind when
+// there is no sandbox manager (and a second line when there is). Redis turn
+// leases do not cover a process without that manager; this map does.
 type SessionBusyGate struct {
 	mu     sync.Mutex
 	states map[string]*sessionBusyState
@@ -56,7 +55,7 @@ func (g *SessionBusyGate) HoldSend(sessionID string) (func(), error) {
 	defer g.mu.Unlock()
 	st := g.stateLocked(sessionID)
 	if st.rewind {
-		return noop, ErrSessionRewindLocked
+		return noop, sandbox.ErrSessionRewindLocked
 	}
 	st.sendRefs++
 	var once sync.Once

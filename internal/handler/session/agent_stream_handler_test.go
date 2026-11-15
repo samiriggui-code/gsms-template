@@ -34,7 +34,7 @@ func TestAgentStreamHandlerToolResultFailureKeepsToolResultType(t *testing.T) {
 	streams := &capturingStreamManager{}
 	h := NewAgentStreamHandler(
 		context.Background(), "sess-1", "msg-1", "req-1", 1, time.Now(),
-		&types.Message{}, streams, nil, nil,
+		&types.Message{}, streams, nil, nil, nil, nil,
 	)
 
 	err := h.handleToolResult(context.Background(), event.Event{
@@ -62,7 +62,7 @@ func TestAgentStreamHandlerInternalErrorKeepsErrorType(t *testing.T) {
 	streams := &capturingStreamManager{}
 	h := NewAgentStreamHandler(
 		context.Background(), "sess-1", "msg-1", "req-1", 1, time.Now(),
-		&types.Message{}, streams, nil, nil,
+		&types.Message{}, streams, nil, nil, nil, nil,
 	)
 
 	err := h.handleError(context.Background(), event.Event{
@@ -81,7 +81,7 @@ func TestAgentStreamHandlerForwardsOperationDataChange(t *testing.T) {
 	streams := &capturingStreamManager{}
 	h := NewAgentStreamHandler(
 		context.Background(), "sess-1", "msg-1", "req-1", 1, time.Now(),
-		&types.Message{}, streams, nil, nil,
+		&types.Message{}, streams, nil, nil, nil, nil,
 	)
 	marker := map[string]any{"operation": "agent.delete", "area": "agent"}
 	err := h.handleToolResult(context.Background(), event.Event{
@@ -110,6 +110,8 @@ func TestAgentStreamHandlerProgressIsSeparateFromReasoningAndFinalAnswer(t *test
 		streams,
 		bus,
 		nil,
+		nil,
+		nil,
 	)
 	h.Subscribe()
 	require.NoError(
@@ -137,7 +139,7 @@ func TestAgentStreamHandlerProgressIsSeparateFromReasoningAndFinalAnswer(t *test
 func TestPageButtonKeepsTheAnswerBeforeIt(t *testing.T) {
 	h := NewAgentStreamHandler(
 		context.Background(), "s", "m", "r", 1, time.Now(), &types.Message{},
-		&capturingStreamManager{}, nil, nil,
+		&capturingStreamManager{}, nil, nil, nil, nil,
 	)
 	ctx := context.Background()
 	answer := func(id, content string) {
@@ -178,6 +180,8 @@ func TestProtocolAnswerReplacementOnlyResetsMatchingSegment(t *testing.T) {
 		time.Now(),
 		&types.Message{},
 		streams,
+		nil,
+		nil,
 		nil,
 		nil,
 	)

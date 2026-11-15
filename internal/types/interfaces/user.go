@@ -67,10 +67,11 @@ type UserService interface {
 	// missing (old tokens issued before tenant-level RBAC).
 	ValidateToken(ctx context.Context, token string) (*types.User, uint64, error)
 	// GetAccessTokenByValue looks up the stored access-token row for a JWT
-	// string. The Token field is redacted.
+	// string. The Token field is redacted. Used to bind a sandbox-terminal
+	// ticket to the minting session without putting the JWT in the ticket.
 	GetAccessTokenByValue(ctx context.Context, token string) (*types.AuthToken, error)
 	// GetAccessTokenByID looks up a stored access-token row by primary key.
-	// The Token field is redacted.
+	// The Token field is redacted. Used by the sandbox-terminal recheck.
 	GetAccessTokenByID(ctx context.Context, id string) (*types.AuthToken, error)
 	// RefreshToken refreshes access token using refresh token
 	RefreshToken(ctx context.Context, refreshToken string) (accessToken, newRefreshToken string, err error)

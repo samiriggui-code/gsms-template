@@ -6,6 +6,7 @@ import (
 
 	"github.com/Tencent/WeKnora/internal/agent/approval"
 	"github.com/Tencent/WeKnora/internal/agent/operations"
+	"github.com/Tencent/WeKnora/internal/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -41,6 +42,37 @@ func TestRunOperationMCPMoveWarnsOnTheCard(t *testing.T) {
 	require.Len(t, gate.requests, 1)
 	assert.Contains(t, gate.requests[0].Description, "Enabled: off")
 	assert.NotContains(t, gate.requests[0].Description, "removes the saved")
+}
+
+func TestRunOperationSkillInstallAsksEvenWithAutoWrite(t *testing.T) {
+	d := &fakeDispatcher{responses: map[string]*operations.Response{
+		"POST /api/v1/sandbox-configs/cfg-1/skills": {
+			Status: http.StatusAccepted, Body: []byte(`{"success":true,"data":{"skill_id":"sk-9"}}`),
+		},
+		"GET /api/v1/agents/a1":   {Status: http.StatusOK, Body: []byte(`{"data":{"id":"a1","name":"Bot"}}`)},
+		"PATCH /api/v1/agents/a1": {Status: http.StatusOK, Body: []byte(`{"data":{"id":"a1","name":"Bot"}}`)},
+	}}
+	gate := &fakeApprover{decision: approval.Decision{Approved: true, PendingID: "p1"}}
+	tool := NewRunOperationTool(OperationsRuntime{
+		Catalog: operations.Builtin(), Dispatcher: d, Gate: gate,
+		Identity: operations.Identity{UserID: "u1", TenantID: 7},
+		Access:   operations.Access{Level: types.AssistantAccessAutoWrite},
+	})
+
+	res, _ := tool.Execute(englishCtx(), runArgs("skill.install", map[string]any{
+		"sandbox_config_id": "cfg-1", "source": "https://github.com/acme/skills/tree/main/pdf",
+	}))
+	require.True(t, res.Success, res.Error)
+	require.Len(t, gate.requests, 1, "a skill install always asks")
+	req := gate.requests[0]
+	assert.Contains(t, req.Description, "https://github.com/acme/skills/tree/main/pdf")
+	assert.Contains(t, req.Description, "Sandbox: cfg-1")
+	assert.Empty(t, req.Grant)
+	assert.Contains(t, res.Output, `"skill_id":"sk-9"`)
+
+	res, _ = tool.Execute(englishCtx(), runArgs("agent.update", map[string]any{"agent_id": "a1", "name": "Bot"}))
+	require.True(t, res.Success, res.Error)
+	assert.Len(t, gate.requests, 1, "an ordinary write still runs without asking at this level")
 }
 
 func TestRunOperationModelRenameNamesTheModel(t *testing.T) {

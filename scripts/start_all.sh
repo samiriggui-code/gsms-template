@@ -327,6 +327,32 @@ check_platform() {
     log_info "当前平台：$PLATFORM"
 }
 
+# Construit l'image sandbox en local (nécessaire aux Agent Skills ; construite, pas démarrée).
+ensure_sandbox_image() {
+    local sandbox_image="gsms-weknora-sandbox:${WEKNORA_VERSION:-latest}"
+
+    # 检查本地是否已存在沙箱镜像
+    if docker image inspect "$sandbox_image" &> /dev/null; then
+        log_success "沙箱镜像已就绪: $sandbox_image"
+        return 0
+    fi
+
+    log_info "Image sandbox ($sandbox_image) absente : construction locale en arrière-plan..."
+    log_info "Les Agent Skills ont besoin de cette image ; attendre la fin de la construction avant le premier usage."
+
+    # 后台拉取，不阻塞主流程
+    (
+        if PLATFORM=$PLATFORM "$DOCKER_COMPOSE_BIN" $DOCKER_COMPOSE_SUBCMD --profile full build sandbox 2>/dev/null; then
+            log_success "Image sandbox construite : $sandbox_image"
+        else
+            log_warning "Échec de la construction de l'image sandbox : les Agent Skills risquent de ne pas fonctionner."
+            log_warning "Construction manuelle possible plus tard : $DOCKER_COMPOSE_BIN $DOCKER_COMPOSE_SUBCMD --profile full build sandbox"
+        fi
+    ) &
+
+    return 0
+}
+
 # 启动Docker容器
 start_docker() {
     log_info "正在启动Docker容器..."
@@ -373,6 +399,9 @@ start_docker() {
     # 显示容器状态
     log_info "当前容器状态:"
 	"$DOCKER_COMPOSE_BIN" $DOCKER_COMPOSE_SUBCMD ps
+
+    # 预拉取Sandbox镜像（Agent Skills 执行所需，仅拉取不启动）
+    ensure_sandbox_image
 
     return 0
 }
@@ -451,6 +480,11 @@ pull_images() {
         log_error "镜像拉取失败"
         return 1
     fi
+
+    # 拉取 sandbox 镜像（sandbox 在 profile 中，需要单独拉取）
+    log_info "Construction de l'image sandbox depuis ce dépôt (aucun téléchargement Docker Hub)..."
+    PLATFORM=$PLATFORM "$DOCKER_COMPOSE_BIN" $DOCKER_COMPOSE_SUBCMD --profile full build sandbox 2>/dev/null || \
+        log_warning "Échec de la construction de l'image sandbox (facultatif, ignoré)."
 
     log_success "所有镜像已成功拉取到最新版本"
     
@@ -552,6 +586,16 @@ check_environment() {
         fi
     fi
     
+    # 检查沙箱镜像
+    log_info "检查沙箱镜像..."
+    local sandbox_image="gsms-weknora-sandbox:${WEKNORA_VERSION:-latest}"
+    if docker image inspect "$sandbox_image" &> /dev/null; then
+        log_success "沙箱镜像已就绪: $sandbox_image"
+    else
+        log_warning "沙箱镜像未找到: $sandbox_image (Agent Skills 功能需要此镜像)"
+        log_info "Pour la construire : $DOCKER_COMPOSE_BIN $DOCKER_COMPOSE_SUBCMD --profile full build sandbox"
+    fi
+
     # 检查磁盘空间
     log_info "检查磁盘空间..."
     df -h | grep -E "(Filesystem|/$)"
