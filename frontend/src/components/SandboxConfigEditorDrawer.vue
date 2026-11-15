@@ -244,7 +244,7 @@
         </Field>
         <Field class="sandbox-field">
           <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.dockerTlsCertPath') }}</FieldLabel>
-          <Input v-model="docker.tls_cert_path" placeholder="/etc/weknora/docker-certs"
+          <Input v-model="docker.tls_cert_path" placeholder="/etc/gsknora/docker-certs"
             :disabled="retargetFrozen" @input="onFieldInput('tls_cert_path')" />
           <FieldDescription class="sandbox-field__help">{{ $t('settings.sandbox.dockerTlsCertPathHelp') }}</FieldDescription>
         </Field>
@@ -811,7 +811,7 @@ const isMaskedSecret = (value?: string) => value === secretPlaceholder
 // Mirrors DefaultDockerImage on the server, including why it tracks main
 // instead of latest: the latest tag still carries an image whose /workspace
 // the sandbox account cannot write.
-const defaultDockerImage = 'wechatopenai/weknora-sandbox:main'
+const defaultDockerImage = 'gsms-weknora-sandbox:latest'
 
 const clusterGuideUrl = docsUrl('sandboxDeployment')
 const e2bApiKeysUrl = 'https://e2b.dev/dashboard?tab=keys'

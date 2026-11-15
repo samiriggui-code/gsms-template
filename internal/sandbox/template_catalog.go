@@ -127,7 +127,8 @@ func classifyWeKnoraTemplate(name, image string) (standard, desktop bool) {
 // yet another one.
 func isStandardTemplateImage(image string) bool {
 	candidate := normalizeImageRepository(image)
-	return candidate != "" && candidate == normalizeImageRepository(DefaultDockerImage)
+	return candidate != "" && (candidate == normalizeImageRepository(DefaultDockerImage) ||
+		candidate == normalizeImageRepository(DefaultLocalDockerImage))
 }
 
 func isDesktopTemplateImage(image string) bool {

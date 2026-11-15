@@ -55,6 +55,13 @@ const (
 	// directory. Point this back at latest once a release ships that fix.
 	DefaultDockerImage = "wechatopenai/weknora-sandbox:main"
 
+	// DefaultLocalDockerImage is the image the Docker backend proposes by default
+	// in GsKnora: the "sandbox" target of docker/Dockerfile.sandbox, built on the
+	// PC and loaded into the sandbox daemon by scripts/bac-a-sable-rootless.sh
+	// (and by docker compose). It is never pulled from a registry, so remote
+	// templates (E2B) keep DefaultDockerImage.
+	DefaultLocalDockerImage = "gsms-weknora-sandbox:latest"
+
 	// DefaultDesktopDockerImage is the XFCE/x11vnc/websockify variant of
 	// DefaultDockerImage (target "desktop" of docker/Dockerfile.sandbox).
 	// E2B desktop templates are built from it. The Docker backend does not
@@ -372,7 +379,7 @@ func DefaultConfig() *Config {
 	return &Config{
 		Type:           SandboxTypeDisabled,
 		DefaultTimeout: DefaultTimeout,
-		DockerImage:    DefaultDockerImage,
+		DockerImage:    DefaultLocalDockerImage,
 		MaxMemory:      DefaultMemoryLimit,
 		MaxCPU:         DefaultCPULimit,
 		Network:        resolveNetworkPolicy(nil),
