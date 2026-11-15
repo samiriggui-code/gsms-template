@@ -63,7 +63,7 @@ curl -X PUT $BASE/api/v1/chunks/k-1/c-1 -H "Authorization: Bearer $TOKEN" \
 
 在画廊打开图片详情后，有编辑权限的用户可在已有的「图片描述」或「图片文字」下选择「编辑」。保存会复用上述版本检查与索引同步流程；索引失败时可重试索引，版本冲突时需先重新读取。该入口用于纠正已有 OCR／描述，不会创建尚未生成的图片分块。
 
-![画廊中的图片描述编辑（示例图片与本地预览接口）](/screenshots/gallery-image-edit.png)
+![Modifier la description d’une image dans la galerie (image d’exemple et aperçu local)](/screenshots/gallery-image-edit.png)
 
 ### GET /api/v1/chunks/:knowledge_id/:id/revisions
 
