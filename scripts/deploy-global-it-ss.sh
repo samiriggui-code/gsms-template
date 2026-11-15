@@ -40,6 +40,9 @@ Usage: ./scripts/deploy-global-it-ss.sh [--no-cache] [--sans-sauvegarde] [--imag
   DOCREADER_PARTAGE=1 in .env connects the instance to the shared docreader
   (deploy/docreader/, network gsknora-docreader) instead of its own; see docs/deploy-vps.md.
 
+  BAC_A_SABLE_ROOTLESS=1 in .env runs the agents' sandbox on the dedicated rootless Docker
+  (scripts/bac-a-sable-rootless.sh), never on /var/run/docker.sock; see docs/deploy-vps.md.
+
   GIT_DEPLOY_REF (default: main) selects the branch fast-forwarded before the build.
 
   COMPOSE_PROJECT_NAME (typically globalitss) must be set in .env — not passed on the CLI.
@@ -148,6 +151,22 @@ if [[ "${DOCREADER_PARTAGE}" == 1 ]]; then
   fi
   COMPOSE_FILES+=(-f deploy/docker-compose.docreader-partage.yml)
   echo "Docreader partagé : l'instance utilise gsknora-docreader (DOCREADER_PARTAGE=1)."
+fi
+
+# Bac à sable sur le Docker rootless dédié (scripts/bac-a-sable-rootless.sh) : BAC_A_SABLE_ROOTLESS=1
+# dans .env monte sa prise dans l'app (overlay deploy/docker-compose.bac-a-sable-rootless.yml).
+# Jamais /var/run/docker.sock.
+BAC_A_SABLE_ROOTLESS="$(env_get BAC_A_SABLE_ROOTLESS)"
+if [[ "${BAC_A_SABLE_ROOTLESS}" == 1 ]]; then
+  BAC_A_SABLE_SOCKET_DIR="$(env_get BAC_A_SABLE_SOCKET_DIR)"
+  BAC_A_SABLE_SOCKET_DIR="${BAC_A_SABLE_SOCKET_DIR:-/srv/bac-a-sable/run}"
+  if [[ ! -S "${BAC_A_SABLE_SOCKET_DIR}/docker.sock" ]]; then
+    echo "BAC_A_SABLE_ROOTLESS=1 mais ${BAC_A_SABLE_SOCKET_DIR}/docker.sock n'existe pas : installez d'abord le Docker" >&2
+    echo "rootless des bacs à sable (sudo ./scripts/bac-a-sable-rootless.sh installer)." >&2
+    exit 1
+  fi
+  COMPOSE_FILES+=(-f deploy/docker-compose.bac-a-sable-rootless.yml)
+  echo "Bac à sable : Docker rootless dédié (${BAC_A_SABLE_SOCKET_DIR}/docker.sock, BAC_A_SABLE_ROOTLESS=1)."
 fi
 
 echo "Validating Compose configuration…"

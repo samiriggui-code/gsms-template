@@ -311,3 +311,19 @@ ENTRYPOINT ["/usr/local/bin/cube-entrypoint.sh"]
 # runtime: a bare `docker build -f docker/Dockerfile.sandbox .` is expected to
 # produce the image the Docker backend runs, not a Cube or desktop variant.
 FROM runtime AS sandbox
+
+# Bureautique sans réseau : le bac à sable GsKnora tourne sans accès Internet
+# (réseau « none », voir deploy/docker-compose.bac-a-sable-rootless.yml). Un agent
+# qui doit produire un Excel, un Word, un PowerPoint, un PDF ou un graphique ne
+# peut donc pas faire de pip install : les bibliothèques sont dans l'image, à des
+# versions fixées. Elles vont dans le Python système (/usr/local), celui que
+# l'agent appelle avec python3.
+RUN pip install --no-cache-dir \
+        openpyxl==3.1.5 \
+        XlsxWriter==3.2.0 \
+        pandas==2.2.3 \
+        python-docx==1.1.2 \
+        python-pptx==1.0.2 \
+        matplotlib==3.9.2 \
+        reportlab==4.2.5 \
+    && python3 -c "import openpyxl, xlsxwriter, pandas, docx, pptx, matplotlib, reportlab"
