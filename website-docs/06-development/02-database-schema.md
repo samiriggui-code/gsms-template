@@ -261,9 +261,9 @@ subject_id utilise Principal.StorageID(), isolé avec tenant_id. Les vecteurs ne
 
 | Table | Rôle | Champs clés |
 | --- | --- | --- |
-| `data_sources` | Connexion source externe (Feishu/Lark KB et drive, Notion, Confluence, Yuque, DingTalk, IMA, RSS, GitLab, 000029) | `id`, `tenant_id`, `knowledge_base_id`, `type`, `config` (JSONB credentials), `sync_schedule` (cron), `sync_mode` (incremental/full), `conflict_strategy`, `sync_deletions`, `last_sync_at`/`last_sync_cursor`/`last_sync_result` |
+| `data_sources` | Connexion source externe (Notion, Confluence, RSS, GitLab, 000029) | `id`, `tenant_id`, `knowledge_base_id`, `type`, `config` (JSONB credentials), `sync_schedule` (cron), `sync_mode` (incremental/full), `conflict_strategy`, `sync_deletions`, `last_sync_at`/`last_sync_cursor`/`last_sync_result` |
 | `sync_logs` | Enregistrement de chaque sync | `data_source_id` (FK, CASCADE), `status`, `started_at`/`finished_at`, `items_total/created/updated/deleted/skipped/failed`, `error_message` |
-| `im_channels` | Config canal IM (WeCom/Feishu/Slack, etc.) | `tenant_id`, `platform`, `agent_id`, `knowledge_base_id`, `mode` (websocket/webhook ; DingTalk websocket seulement depuis 000096), `output_mode`, `session_mode`, `bot_identity`, `credentials`, `locale` (000110) |
+| `im_channels` | Config canal IM (Slack/Telegram, etc.) | `tenant_id`, `platform`, `agent_id`, `knowledge_base_id`, `mode` (websocket/webhook), `output_mode`, `session_mode`, `bot_identity`, `credentials`, `locale` (000110) |
 | `im_channel_sessions` | Mapping utilisateur/thread IM ↔ session | `im_channel_id`, `session_id`, `agent_id`, identifiants plateforme |
 | `embed_channels` | Widget chat embarqué web (000060) | `tenant_id`, `agent_id`, token public / config domaine |
 | `web_search_providers` | Config moteur recherche web (000030) | `id`, `tenant_id`, `name`, `provider` (bing/google/tavily/searxng…), `parameters` (JSONB clé API), `is_default` |
@@ -272,7 +272,7 @@ subject_id utilise Principal.StorageID(), isolé avec tenant_id. Les vecteurs ne
 
 | Table | Rôle | Champs clés |
 | --- | --- | --- |
-| `storage_backends` | Config backend objet (000068) | `id`, `tenant_id`, `name` (unique locataire), `provider` (local/minio/cos/oss/s3/obs/tos/ks3), `config` (JSONB), `source` (user/system), `legacy_alias` |
+| `storage_backends` | Config backend objet (000068) | `id`, `tenant_id`, `name` (unique locataire), `provider` (local/minio/s3), `config` (JSONB), `source` (user/system), `legacy_alias` |
 | `resources` | Registre unifié ressources (000069) | `id`, `handle` (22 car., unique), `tenant_id`, `storage_backend_id`, `provider`, `physical_path`, `location_hash` (unique locataire), `mime_type`/`original_name`/`size`/`content_hash`, `lifecycle` (persistent/temporary)+`expires_at`, `state` |
 | `resource_bindings` | Liaison polymorphe ressource ↔ propriétaire (message/connaissance/session) | (`resource_id`,`owner_type`,`owner_id`,`relation`) unique |
 | `resource_access_grants` | Jetons d’accès temporaire ressource | `token_hash` (unique), `resource_id`, `access_scope`, `expires_at`/`revoked_at` |

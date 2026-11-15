@@ -1,6 +1,6 @@
 # Import de sources de données (Data Source)
 
-Les sources de données synchronisent en continu le contenu de Feishu, Notion, Confluence, Yuque et d’autres plateformes vers une base de connaissances. Une fois la connexion établie, les ajouts et modifications peuvent être récupérés selon un planning ; les suppressions côté source sont traitées selon la configuration de synchronisation.
+Les sources de données synchronisent en continu le contenu de Notion, Confluence, GitLab et d’autres plateformes vers une base de connaissances. Une fois la connexion établie, les ajouts et modifications peuvent être récupérés selon un planning ; les suppressions côté source sont traitées selon la configuration de synchronisation.
 
 La configuration se fait au niveau de la base de connaissances : ouvrez les paramètres d’édition de la cible, onglet « Sources de données », créez une connexion, renseignez les identifiants, puis choisissez le périmètre et la périodicité. La première synchronisation récupère l’intégralité du contenu ; les suivantes s’appuient sur les capacités du connecteur pour une mise à jour incrémentale.
 
@@ -26,13 +26,8 @@ La mise à jour des identifiants exige une configuration complète, validée en 
 
 | Connecteur | Identifiant | Objets synchronisés |
 | --- | --- | --- |
-| Feishu / Lark Wiki | `feishu` / `lark` | Espaces et nœuds Wiki |
-| Feishu Drive / Lark Drive | `feishu_drive` / `lark_drive` | Dossiers cloud, voir [Feishu Drive](24-feishu-drive.md) |
 | Notion | `notion` | Pages et bases |
 | Confluence | `confluence` | Pages (Server / Data Center ou Cloud) |
-| Yuque | `yuque` | Documents de dépôt |
-| DingTalk Docs | `dingtalk` | Bases, dossiers et docs en ligne |
-| Tencent IMA | `ima` | Fichiers et notes dans la base IMA |
 | GitLab | `gitlab` | Répertoires sur branche/tag choisis |
 | Seafile | `seafile` | Dossiers et fichiers du dépôt |
 | SharePoint / OneDrive | `onedrive` | Dossiers et fichiers d’une bibliothèque SharePoint (fichiers Teams compris) |
@@ -52,64 +47,19 @@ La première sync récupère le périmètre sélectionné ; les suivantes s’ap
 
 #### Comparaison des capacités
 
-| | Feishu / Lark | Notion | Yuque | RSS / Atom |
-| --- | --- | --- | --- | --- |
-| Code | `internal/datasource/connector/feishu/wiki/` (`feishu/core/`) | `connector/notion/` | `connector/yuque/` | `connector/rss/` |
-| Type | `feishu` / `lark` | `notion` | `yuque` | `rss` |
-| Auth | App entreprise `app_id` + `app_secret` (tenant_access_token) | Token intégration interne (`api_key`) | Token perso/équipe (`api_token`, en-tête `X-Auth-Token`) | Aucune ou en-têtes `auth_headers` |
-| Identifiants | `app_id`, `app_secret`, `base_url` (optionnel) | `api_key` (`base_url` dans Settings) | `api_token`, `base_url` (privé) | `auth_headers` (secret) ; `feed_urls` dans Settings |
-| Modèle ressource | Espaces Wiki → arbre (lazy, ID `spaceID:nodeToken`) | Arbre pages/bases (parent en une passe) | Liste plate de books | Une ressource par URL de flux |
-| Contenu | Export → docx/xlsx ; fichiers drive bruts | Blocks → MD ; bases → tableaux | Corps Markdown `.md` | Readability → HTML→MD |
-| Incrémental | `obj_edit_time` (`SpaceNodeTimes`) | `last_edited_time` (`PageEditTimes`) | `content_updated_at` (`BookDocTimes`) | Empreinte flux + SHA-256 contenu |
-| Suppressions | Oui (arbre vs curseur ; skip si liste partielle) | Oui (distinction source vs décochage) | Oui | Non (rotation naturelle du flux) |
-| Sync streaming reprise | Oui (checkpoint 50 nœuds / 30 s) | Non | Non | Non |
-| Rate limit | 429 + backoff ; 5xx retry | — | 300 ms entre `GetDocDetail` | — |
-| Échec partiel | Placeholder par doc | Skip page + log | Placeholder | `PartialFetchError` par flux |
-
-#### Feishu / Lark (`connector/feishu/wiki/`)
-
-Permissions drive, partage dossiers et modes de parsing : [Feishu Drive](24-feishu-drive.md). Sémantique images/pièces `blocks` vs `export` ci-dessous ; avec sync suppressions, les entrées knowledge de cette source sont supprimées.
-
-Feishu et Lark (open.larksuite.com) partagent le **même connecteur** ; `feishu/core/region.go` choisit la région (`RegionFeishu` / `RegionLark`, domaines API distincts). `base_url` peut surcharger (sources historiques).
-
-> **Upgrade** : trois changements si le mode parse est par source :
-> 1. `FEISHU_DOCX_PARSE_MODE` obsolète : repli avec avertissement si la source n’a pas de mode ;
-> 2. Sources sans mode : défaut `export` → `blocks` ;
-> 3. Marqueur resync full one-shot : prochaine sync réindexe tout (embedding/VLM), puis effacement du marqueur.
-
-**Permissions app** (console Feishu/Lark, lecture seule, republier l’app après ajout).
-
-#### Permissions Wiki Feishu / Lark
-
-| Permission | blocks (défaut) | export | Si manquante |
-| --- | --- | --- | --- |
-| `wiki:wiki:readonly` | Requis | Requis | Arbre ressources KO |
-| `docx:document:readonly` | Requis (blocks API) | Non | docx illisible |
-| `drive:drive:readonly` | Requis (médias, file) | Si nodes file | Téléchargement KO |
-| `drive:export:readonly` | sheet/bitable, repli blocks | Requis export async | Export sheet/doc KO |
-
-Permissions optionnelles (blocks, dégradation gracieuse) : sheets, bitable, whiteboard, contacts (@membre), metadata drive (titres de liens cloud).
-
-#### Permissions Feishu Drive
-
-Sans `wiki:wiki:readonly` ; même logique blocks/export pour dossiers cloud.
-
-Au-delà du minimum, d’autres scopes drive/docs existent — principe du moindre privilège. **Autorisation ressource** : admin Wiki ou partage dossier à l’app ([Feishu Drive](24-feishu-drive.md)).
-
-- **Auth** : token tenant, cache verrouillé ;
-- **ListResources** : lazy 3 niveaux (espaces → racine → enfants `spaceID:nodeToken`) ; sync récursive à l’exécution ; `ResolveResourceAncestors` via `parent_node_token` ;
-- **Dossiers** : miroir arborescence Wiki/Drive dans `folder_path` (`/` → `_`) ; **racine synchronisée = dossier top-level nommé** pour distinguer plusieurs sources Feishu ; rename/move Wiki via empreintes ; Drive : moves silencieux en incrémental → full manual ; suppressions nodes → delete knowledge si activé ; raccourcis Wiki dédoublonnés si sous-arbre inclus ;
-- **Mode docx** (`settings.parse_mode`, défaut `blocks`) : « config serveur » pour legacy ; changement effectif → re-fetch docx au prochain sync ;
-  - `blocks` → GFM, tableaux, formules, tâches ; sheet/bitable inline ; types non API → placeholder ;
-  - `export` → tâche async `.docx` + parseur générique ;
-  - `doc`/`sheet`/`bitable` : toujours export ;
-  - **blocks** : rapide, pièces file block ; **export** : lent, sans pièces docx inline, comme upload manuel ;
-- **Objets embarqués (blocks)** : images → stockage GsKnora + OCR/VLM si configuré ; whiteboard block 43 ; >30 images → export docx natif ; pièces PDF/Office séparées dédupliquées ; sheet inline ; vidéo : lien seulement ;
-- **Mentions** : utilisateur, doc cloud (batch meta), placeholders composants ;
-- **fetchNodeContent** par `obj_type` ; mindnote/slides ignorés + tally log ;
-- **Incrémental** : curseur `SpaceNodeTimes` (edit times, chemin, mode parse) ; échec fetch ne avance pas le curseur ;
-- **FetchStream / FetchFullStream** : checkpoints 50 / 30 s ; full garde baseline suppressions ;
-- **Erreurs** : codes i18n `feishu_*` / `sync_failed`.
+| | Notion | RSS / Atom |
+| --- | --- | --- |
+| Code | `connector/notion/` | `connector/rss/` |
+| Type | `notion` | `rss` |
+| Auth | Token intégration interne (`api_key`) | Aucune ou en-têtes `auth_headers` |
+| Identifiants | `api_key` (`base_url` dans Settings) | `auth_headers` (secret) ; `feed_urls` dans Settings |
+| Modèle ressource | Arbre pages/bases (parent en une passe) | Une ressource par URL de flux |
+| Contenu | Blocks → MD ; bases → tableaux | Readability → HTML→MD |
+| Incrémental | `last_edited_time` (`PageEditTimes`) | Empreinte flux + SHA-256 contenu |
+| Suppressions | Oui (distinction source vs décochage) | Non (rotation naturelle du flux) |
+| Sync streaming reprise | Non | Non |
+| Rate limit | — | — |
+| Échec partiel | Skip page + log | `PartialFetchError` par flux |
 
 #### GitLab (`connector/gitlab/`)
 
@@ -131,11 +81,7 @@ Compte de service Google Cloud (clé JSON), portée `drive.readonly`, délégati
 
 Adresses de sites (page d’accueil, rubrique ou sitemap), chemins à inclure ou exclure, plafond de pages. Sitemap trouvé via robots.txt, `/sitemap.xml` ou `/sitemap_index.xml` (index et gzip lus) ; même hôte seulement ; robots.txt et `Crawl-delay` respectés. HTML → Markdown (contenu principal), PDF et Office importés tels quels. Empreinte lastmod + hash du contenu par URL ; pas de suppression si un sitemap imbriqué est illisible ou si le plafond est atteint. Voir [Site web](34-site-web.md).
 
-#### Tencent IMA (`connector/ima/`)
-
-`client_id`, `api_key` ; liste plates de bases ; sync récursive dossiers. Fichiers + URL + notes ; sessions AI/vidéo ignorées. Suppressions après liste complète.
-
-Feishu/Lark : `UpdatedAt` = édition contenu. GitLab/IMA : détection delete. RSS : rotation ≠ delete.
+GitLab : détection delete. RSS : rotation ≠ delete.
 
 #### Notion (`connector/notion/`)
 
@@ -144,14 +90,6 @@ Token interne, API `2026-03-11`. Search → arbre ; `resolveParentID` pour `data
 #### Confluence (`connector/confluence/`)
 
 Server/DC (PAT Bearer ou Basic) ou Cloud (email + API token). Champs credentials vs Settings documentés. Sync espaces publiés, HTML→MD, incrémental par version, streaming checkpoint, garde-fous delete (80 % / 20 pages). Erreurs `confluence_*`.
-
-#### Yuque (`connector/yuque/`)
-
-Token + `base_url`. Repos perso/groupe. Walk docs `Doc` publiés, 300 ms entre détails. `folder_mode` `none`/`toc`, `toc_only` filtre admission (pas purge KB). Sync move TOC-only via full ou edit content.
-
-#### DingTalk (`connector/dingtalk/`)
-
-App Wiki + Union ID. Markdown via Blocks API. `include_uploaded_files` (défaut false, 64 MiB max) ; `preserve_folder_structure`. Incrémental `modifiedTimestamp`, delete reconciliation en full. Blocks niveau 1 + children si présents.
 
 #### RSS / Atom (`connector/rss/`)
 
@@ -213,7 +151,7 @@ File : `types.QueueSync`, `MaxRetry(5)`, `Timeout(2*time.Hour)`, type `types.Typ
 
 - Source ou KB supprimée → SyncLog `canceled`, pas de retry.
 - **Streaming** si `StreamingConnector` ; sinon `FetchAll` / `FetchIncremental` selon `ForceFull` / `SyncMode`.
-- **Curseur streaming** (`streamStartCursor`) : full manuel sans curseur au 1er essai ; retry Asynq et incrémental reprennent au checkpoint. `FullStreamingConnector` (Feishu/Lark, Seafile, Confluence) : `FetchFullStream` + baseline suppressions.
+- **Curseur streaming** (`streamStartCursor`) : full manuel sans curseur au 1er essai ; retry Asynq et incrémental reprennent au checkpoint. `FullStreamingConnector` (Seafile, Confluence) : `FetchFullStream` + baseline suppressions.
 - **`applyFetchedItem` → `ingestItem`** : delete si `IsDeleted` + `sync_deletions` ; fichier → `CreateKnowledgeFromFile` ; URL → `CreateKnowledgeFromURL` ; **mise à jour = delete puis create** ; doublon → Skipped ; metadata `external_id`, `source_*_at` RFC3339.
 - **Auto-tag** du nom de la source (échec non bloquant).
 - **Statut** : tout en échec → `failed` ; RSS/flux partiel → `partial` ; sinon `success` (max 100 `SyncItemError`).
@@ -226,7 +164,7 @@ sequenceDiagram
     participant H as "DataSourceHandler"
     participant S as "DataSourceService"
     participant Q as "Asynq (QueueSync)"
-    participant C as "Connecteur (ex. Feishu)"
+    participant C as "Connecteur (ex. Confluence)"
     participant EXT as "API externe"
     participant K as "KnowledgeService"
     participant DB as "PostgreSQL"
@@ -238,9 +176,9 @@ sequenceDiagram
     Q-->>S: ProcessSync(payload)
     S->>DB: Charge DataSource / SyncLog / KB
     S->>S: ParseConfig() déchiffre identifiants
-    alt "StreamingConnector (Feishu/Lark, GitLab, Confluence)"
+    alt "StreamingConnector (GitLab, Confluence)"
         S->>C: FetchStream(config, cursor, handler)
-        loop "Nœuds Wiki"
+        loop "Éléments"
             C->>EXT: Liste / export
             EXT-->>C: Contenu (.docx, etc.)
             C->>S: handler.Emit(item)
@@ -249,7 +187,7 @@ sequenceDiagram
             S->>DB: LastSyncCursor + progression SyncLog
         end
         C-->>S: curseur final
-    else "Connecteurs batch (Notion, Yuque, DingTalk, IMA, RSS)"
+    else "Connecteurs batch (Notion, RSS)"
         S->>C: FetchAll ou FetchIncremental(cursor)
         C->>EXT: Liste + contenu
         EXT-->>C: Documents / Markdown
@@ -284,9 +222,9 @@ sequenceDiagram
 
 Interface dans `internal/datasource/connector.go` : `Type`, `Validate`, `ListResources`, `ResolveResourceAncestors`, `FetchAll`, `FetchIncremental`.
 
-**`StreamingConnector`** : `Emit` + `Checkpoint` (snapshot complet). Timeout 2 h, reprise au checkpoint. Feishu/Lark, GitLab, Confluence en streaming ; Feishu/Lark, Seafile, Confluence aussi `FullStreamingConnector`. DingTalk reste batch — gros espaces : privilégier l’incrémental.
+**`StreamingConnector`** : `Emit` + `Checkpoint` (snapshot complet). Timeout 2 h, reprise au checkpoint. GitLab, Confluence en streaming ; Seafile, Confluence aussi `FullStreamingConnector`.
 
-**Registre** (`initConnectorRegistry` dans `container.go`) : `feishu`, `lark`, `feishu_drive`, `lark_drive`, `notion`, `confluence`, `yuque`, `dingtalk`, `ima`, `rss`, `gitlab`, `seafile`, `onedrive`, `google_drive`, `web_crawler`. Entrées metadata non implémentées (GitHub, etc.) → `ErrConnectorNotFound`.
+**Registre** (`initConnectorRegistry` dans `container.go`) : `notion`, `confluence`, `rss`, `gitlab`, `seafile`, `onedrive`, `google_drive`, `web_crawler`. Entrées metadata non implémentées (GitHub, etc.) → `ErrConnectorNotFound`.
 
 ### Modèles (`internal/types/datasource.go`)
 

@@ -10,8 +10,8 @@
 //   - control plane (Create/Connect/List) talks to the API URL directly;
 //   - data plane (exec, filesystem) addresses sandboxes as
 //     "49983-{id}.{domain}", which E2B Cloud resolves through public DNS and
-//     TLS. Self-hosted E2B-compatible control planes (CubeSandbox's CubeProxy,
-//     Agent-Sandbox's gateway, e2b-dev/infra's client proxy) instead front
+//     TLS. Self-hosted E2B-compatible control planes (Agent-Sandbox's
+//     gateway, e2b-dev/infra's client proxy) instead front
 //     every sandbox with one gateway address and route on the Host header.
 //
 // Handing an SDK one http.Client for both planes drops that distinction, which
@@ -127,7 +127,7 @@ func gatewayEndpointFor(cfg *Config) (gatewayURL, controlURL string) {
 	case SandboxTypeE2B:
 		return cfg.E2BProxyURL, cfg.E2BAPIURL
 	default:
-		return cfg.CubeProxyURL, cfg.CubeAPIURL
+		return "", ""
 	}
 }
 
@@ -205,7 +205,7 @@ func (t *gatewaySplitTransport) RoundTrip(req *http.Request) (*http.Response, er
 // without a gateway URL keeps sandbox traffic on the control transport, and
 // those requests need the header just as much.
 //
-// An existing header wins: Cube's SDK sets it from the sandbox object, and
+// An existing header wins: a caller may set it from the sandbox handle, and
 // overwriting that with our copy would turn a fresh token into a stale one.
 func (t *gatewaySplitTransport) withInboundToken(req *http.Request) *http.Request {
 	if t.inboundToken == nil || req.Header.Get(InboundTokenHeader) != "" {

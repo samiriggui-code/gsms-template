@@ -37,8 +37,8 @@ Lors de l'ajout d'un modèle, sélectionnez d'abord le type et la source : « 
 
 <Screenshot
   src="/screenshots/model-editor-catalog.png"
-  caption="Ajouter un modèle : choisir dans le catalogue fournisseur et voir le mode d'appel réel"
-  hint="Tiroir « Ajouter un modèle » : type Conversation, source API, fournisseur (ex. Alibaba Cloud DashScope) ; liste déroulante du nom de modèle avec fenêtre de contexte / raisonnement / vision ; panneau « Mode d'appel réel » (protocole, source des capacités, intensité de réflexion) et bouton « Tester la connexion »." />
+  caption="Ajouter un modèle : type (chat, embedding, reclassement, vision, parole, synthèse vocale), source, fournisseur et connexion"
+  hint="Tiroir « Ajouter un modèle » : type Conversation, source API, fournisseur (ex. OpenRouter) ; liste déroulante du nom de modèle avec fenêtre de contexte / raisonnement / vision ; panneau « Mode d'appel réel » (protocole, source des capacités, intensité de réflexion) et bouton « Tester la connexion »." />
 
 Dans « Options avancées », il est également possible de configurer :
 
@@ -87,7 +87,7 @@ La priorité de couverture ici est supérieure à celle de la valeur par défaut
 | Les modèles de pensée hybride déployés par vLLM / SGLang comme Qwen3 ne peuvent pas activer ou désactiver la réflexion | `{"thinking_format": "chat-template-kwargs"}` |
 | La passerelle ne prend pas en charge le retour en flux d'utilisation, les requêtes en flux renvoient une erreur | `{"supports_usage_in_streaming": false}` |
 | La passerelle refuse la structure de message contenant des images | `{"supports_multi_content": false}` (envoyer uniquement du texte, les images seront supprimées) |
-| Nécessite des paramètres propriétaires du fournisseur, comme la recherche connectée Alibaba Cloud | `{"extra_body": {"enable_search": true}}` |
+| Nécessite des paramètres propriétaires du fournisseur | `{"extra_body": {"<paramètre>": true}}` |
 | Erreur lors de la transmission du contenu réfléchi dans les dialogues multi-tours | `{"replay_reasoning_content": false}` |
 | Le service vectoriel auto-hébergé n'accepte que 16 entrées par requête | `{"max_batch_size": 16}` |
 | Modèle vectoriel multimodal déployé par vLLM (VLM2Vec, GME, etc.) | Activez « entrée image ». Si `image_format` et `image_field` ne sont pas remplis, le protocole compatible OpenAI enverra l'image selon le format `messages` de vLLM. Ajoutez `{"image_prompt": "Represent the given image."}` si le modèle nécessite une instruction ; le texte doit également passer par le modèle de dialogue pour être dans le même espace que l'image en ajoutant `{"text_as_messages": true}` |
@@ -146,7 +146,7 @@ Dans le tableau ci-dessous, « Valeur par défaut du protocole » correspond à 
 | --- | --- | --- | --- |
 | `max_tokens_field` | string | `max_completion_tokens` | Nom du champ de limite de sortie : `max_tokens` ou `max_completion_tokens`, n'envoyez qu'un seul |
 | `thinking_format` | string | `none` | Méthode d'activation de la réflexion : `none` ne pas envoyer ; `openai` envoyer seulement `reasoning_effort` ; `thinking-type` envoyer `{"thinking": {"type": ...}}` ; `enable-thinking` envoyer `enable_thinking` (en combinaison avec le champ de budget) ; `chat-template-kwargs` envoyer `chat_template_kwargs.enable_thinking` (vLLM / SGLang) ; `openrouter` envoyer `{"reasoning": ...}` |
-| `thinking_enabled_value` | string | `enabled` | Valeur `type` lors de l'activation de la réflexion par `thinking-type` (par exemple MiniMax utilise `adaptive`) |
+| `thinking_enabled_value` | string | `enabled` | Valeur `type` lors de l'activation de la réflexion par `thinking-type` (par exemple `adaptive`) |
 | `thinking_always_send` | bool | false | Envoyer l'interrupteur même si aucune préférence de réflexion n'est spécifiée |
 | `thinking_disable_on_non_stream` | bool | false | Forcer la désactivation de la réflexion lors d'appels non-flux (certains modèles n'autorisent la réflexion qu'en flux) |
 | `thinking_budget_field` | string | vide | Nom du champ de budget de réflexion, comme `thinking_budget` ; si vide, ne pas envoyer || `thinking_budget_excludes_effort` | bool | false | Le fabricant ne permet pas de mettre true lorsque le budget et `reasoning_effort` apparaissent en même temps, ne conserver que l'intensité de réflexion |
@@ -221,7 +221,7 @@ Dans le tableau ci-dessous, « Valeur par défaut du protocole » correspond à 
 
 | Champ | Type | Valeur par défaut du protocole | Description |
 | --- | --- | --- | --- |
-| `api` | string | Par défaut du fabricant | Protocole vectoriel : `openai-embeddings`, `dashscope-embeddings`, `ark-embeddings`, `google-embeddings` |
+| `api` | string | Par défaut du fabricant | Protocole vectoriel : `openai-embeddings`, `google-embeddings` |
 | `path` | string | vide | Chemin ajouté après `base_url` |
 | `send_encoding_format` | bool | false | Envoyer `encoding_format: "float"` ou non |
 | `dimensions_field` | string | vide | Nom du champ de dimension de sortie ; envoyé uniquement si « Dimension de sortie personnalisée » est activée |
@@ -279,26 +279,11 @@ Seuls les modèles avec des capacités `input` incluant `image` de réarrangemen
 
 ## Fabricants intégrés {#fabricants-integres}
 
-Intègre 30 fournisseurs, et il est également possible de connecter des modèles locaux via Ollama. Les types de modèles pris en charge par chaque fournisseur sont les suivants (✓ indique le support) :
+Intègre 16 fournisseurs, et il est également possible de connecter des modèles locaux via Ollama. Les types de modèles pris en charge par chaque fournisseur sont les suivants (✓ indique le support) :
 
 | Fournisseur | ID | Dialogue | Vecteur | Réorganisation | Visuel | Vocal |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
 | Personnalisé (interface compatible OpenAI) | `generic` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| WeKnora Cloud Service | `weknoracloud` | ✓ | ✓ | ✓ | ✓ | |
-| Alibaba Cloud DashScope | `aliyun` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Zhipu BigModel | `zhipu` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Moteur Volcanique | `volcengine` | ✓ | ✓ | ✓ | ✓ | |
-| Tencent HunYuan | `hunyuan` | ✓ | ✓ | | | |
-| Silicon Flow | `siliconflow` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| MiniMax | `minimax` | ✓ | | | | ✓ |
-| Face Cachée de la Lune Moonshot | `moonshot` | ✓ | | | ✓ | |
-| Xiaomi MiMo | `mimo` | ✓ | | | | ✓ |
-| MoDa ModelScope | `modelscope` | ✓ | ✓ | | ✓ | |
-| Baidu Qianfan | `qianfan` | ✓ | ✓ | ✓ | ✓ | |
-| Qiniu Cloud | `qiniu` | ✓ | | | | |
-| Meituan LongCat | `longcat` | ✓ | | | | |
-| Tencent Cloud LKEAP | `lkeap` | ✓ | | ✓ | | |
-| DeepSeek | `deepseek` | ✓ | | | | |
 | OpenAI | `openai` | ✓ | ✓ | | ✓ | ✓ |
 | Azure OpenAI | `azure_openai` | ✓ | ✓ | | ✓ | |
 | Anthropic | `anthropic` | ✓ | | | | |
@@ -400,7 +385,7 @@ const (
 
 La correspondance des types entre le front-end et le back-end est indiquée dans `internal/handler/model_catalog.go` de `modelTypeToFrontend()` (`KnowledgeQA -> chat`, etc.). L'interface REST pour la création de modèle est conservée telle quelle `type`, l'appelant doit passer la valeur du back-end (`KnowledgeQA`, etc.) ; pour les paramètres de requête `model_type`, les deux écritures sont acceptées.
 
-Les valeurs principales de la source du modèle (`ModelSource`) sont deux : `local` (démarré localement par Ollama) et `remote` (API distante) ; les autres valeurs historiques (`aliyun`, `zhipu`, `openai`, etc.) sont conservées pour compatibilité, et le comportement du routage est équivalent à `remote` + le fournisseur correspondant.
+Les valeurs principales de la source du modèle (`ModelSource`) sont deux : `local` (démarré localement par Ollama) et `remote` (API distante) ; les autres valeurs historiques (`openai`, etc.) sont conservées pour compatibilité, et le comportement du routage est équivalent à `remote` + le fournisseur correspondant.
 
 ### Champs de configuration du modèle {#champs-de-configuration-du-modèle}
 
@@ -412,7 +397,7 @@ Entité du modèle `types.Model` de `Parameters` (`ModelParameters` de `internal
 | `api_key` | string | Vide | Clé API, **cryptée AES-256-GCM dans la base de données** (`ModelParameters.Value/Scan`). Peut être soumise lors de la création ; ensuite, ne peut être modifiée que via la sous-ressource `PUT /models/:id/credentials` |
 | `interface_type` | string | Vide (VLM : local par défaut `ollama`, remote par défaut `openai`) | Type de protocole de l'interface |
 | `embedding_parameters.dimension` | int | 0 | Dimension du vecteur |
-| `embedding_parameters.truncate_prompt_tokens` | int | 0 | Nombre de tokens tronqués côté serveur. Ceci est un paramètre étendu de vLLM, envoyé uniquement à `generic`, `gpustack` (0 signifie utiliser la valeur historique 511) ; la documentation du fournisseur hébergé ne le mentionne pas, ne jamais l'envoyer || `embedding_parameters.supports_dimension_override` | bool | false | Indique si la dimension du vecteur est spécifiée dans la requête. Le nom du champ est déterminé par le fournisseur (OpenAI `dimensions`, Gemini `outputDimensionality`, Baidu Multimodal `parameters.dimension`) ; pour les modèles dont le paramètre n'existe pas dans la documentation du fournisseur (NVIDIA NIM, HunYuan, Novita, ada-002, etc.), il ne sera pas envoyé même s'il est coché |
+| `embedding_parameters.truncate_prompt_tokens` | int | 0 | Nombre de tokens tronqués côté serveur. Ceci est un paramètre étendu de vLLM, envoyé uniquement à `generic`, `gpustack` (0 signifie utiliser la valeur historique 511) ; la documentation du fournisseur hébergé ne le mentionne pas, ne jamais l'envoyer || `embedding_parameters.supports_dimension_override` | bool | false | Indique si la dimension du vecteur est spécifiée dans la requête. Le nom du champ est déterminé par le fournisseur (OpenAI `dimensions`, Gemini `outputDimensionality`) ; pour les modèles dont le paramètre n'existe pas dans la documentation du fournisseur (NVIDIA NIM, Novita, ada-002, etc.), il ne sera pas envoyé même s'il est coché |
 | `parameter_size` | string | vide | Taille des paramètres du modèle Ollama (par ex. "7B"), maintenu par le serveur, non modifiable côté client |
 | `provider` | string | vide (détecté automatiquement selon BaseURL) | ID du fournisseur, valeurs possibles voir [fournisseurs intégrés](#fabricants-integres) |
 | `extra_config` | map[string]string | nil | Champs supplémentaires du fournisseur (voir section suivante) ; clés réservées `api` (protocole de conversation obligatoire), `remote_model_name` (nom du modèle distant), `thinking_control` (ancien format de paramètre de réflexion) |
@@ -421,7 +406,6 @@ Entité du modèle `types.Model` de `Parameters` (`ModelParameters` de `internal
 | `context_window` | int | 0 (retombe à 200000) | Fenêtre de contexte pour la conversation/VLM (token). L'agent charge et compresse l'historique selon cette limite ; il faut remplir la taille de fenêtre réellement supportée par le service, une limite trop élevée empêchera la compression de se déclencher à temps |
 | `max_output_tokens` | int | 0 (utilise la valeur par défaut du répertoire) | Limite de sortie pour une réponse unique de la conversation/VLM |
 | `max_concurrency` | int | 0 (retombe sur le `model.max_concurrency` global) | Limite de concurrence pour les tâches en arrière-plan de ce modèle (valable uniquement pour chat/vlm/embedding) |
-| `app_id` / `app_secret` | string | vide | Vérifications du service cloud WeKnora ; la deuxième partie de la clé réorganisée de LKEAP/Volcengine est également stockée dans `app_secret`. Stockage crypté AES `app_secret` |
 
 Les champs au niveau du modèle incluent également `name` (nom du modèle effectivement appelé à l'exécution), `display_name`, `type`, `source`, `is_default` (par défaut unique dans le même `(tenant_id, type)` seau), `is_builtin`, `managed_by`, `status` (`active` / `downloading` / `download_failed`).
 
@@ -434,8 +418,6 @@ Le fabricant déclare des champs supplémentaires dans la définition, l'éditeu
 | Fournisseur | Champ | Type applicable | Description |
 | --- | --- | --- | --- |
 | Azure OpenAI | `api_version` | Tous | Laisser vide pour utiliser le plan `/openai/v1` ; remplir le numéro de version (par ex. `2025-04-01-preview`) pour utiliser l'ancien chemin `/openai/deployments/{deployment_name}` |
-| Tencent Cloud LKEAP | SecretKey (obligatoire, sauvegardé chiffré par clé), `region` (par défaut `ap-guangzhou`) | Réarrangement | L'interface de réarrangement utilise la signature TC3, remplir la case API Key avec SecretId |
-| Volcan Engine | SecretKey (obligatoire, sauvegardé chiffré par clé), `region` (par défaut `cn-beijing`), `instruction` | Réarrangement | L'interface de réarrangement utilise la signature AK/SK, remplir la case API Key avec Access Key ID ; `instruction` par défaut est le texte original de la console |
 | Personnalisé, GPUStack, LiteLLM | `score_scale` | Réarrangement | « Échelle de score Rerank » : choisissez `probability` lorsque le point de terminaison renvoie une pertinence normalisée de 0 à 1 ; choisissez `logit` lorsque le point de terminaison renvoie le logit brut (appliquer le sigmoid avant de le comparer au seuil de réarrangement). Choisissez selon la convention de sortie côté serveur, ne vous fiez pas uniquement à la famille de modèles |
 | Personnalisé, GPUStack | `truncate_prompt_tokens` | Réarrangement | Paramètre d'extension vLLM, non envoyé par défaut ; ne le remplir que lorsque le back-end renvoie une erreur due à un document trop long |
 
@@ -448,7 +430,6 @@ Le fabricant déclare des champs supplémentaires dans la définition, l'éditeu
 | `POST /models` / `GET /models` / `GET /models/:id` / `PUT /models/:id` / `DELETE /models/:id` | CRUD du modèle |
 | `PUT /models/:id/credentials`, `DELETE /models/:id/credentials/:field` | Sous-ressource d'identification ; `PUT /models/:id` dans le corps de la requête de `api_key` sera obligatoirement ignoré et générera une alerte |
 | `POST /models/:id/debug` | Débogage du modèle (voir ci-dessous) |
-| `GET /models/weknoracloud/status` | État des identifiants du service cloud WeKnora |
 
 Pour voir la requête et la réponse complètes, consultez [Référence API : Modèles et initialisation](../04-api/02-api-model-system.md).
 
@@ -576,7 +557,7 @@ L'accès au modèle est réparti selon le protocole, le fournisseur, le réperto
 
 | Couche | Position | Responsabilité |
 |----|------|------|
-| Couche de protocole | `internal/models/api/<protocol>` | Un protocole filaire par paquet. Dialogue : `openaicompletions`, `openairesponses`, `anthropicmessages`, `googlegenai` ; réorganisation : `cohererank`, `dashscoperank`, `nimrerank`, `tencentlkeap`, `volcengineknowledge`, `teirank`, `pineconerank` ; vecteur : `openaiembeddings`, `dashscopeembeddings`, `arkembeddings`, `googleembeddings` ; voix : `openaitranscriptions`, `openaichataudio`. Chacun détient sa propre structure de requête/réponse et analyse, indépendamment des définitions du fournisseur ou du catalogue de modèles |
+| Couche de protocole | `internal/models/api/<protocol>` | Un protocole filaire par paquet. Dialogue : `openaicompletions`, `openairesponses`, `anthropicmessages`, `googlegenai` ; réorganisation : `cohererank`, `nimrerank`, `teirank`, `pineconerank` ; vecteur : `openaiembeddings`, `googleembeddings` ; voix : `openaitranscriptions`, `openaichataudio`. Chacun détient sa propre structure de requête/réponse et analyse, indépendamment des définitions du fournisseur ou du catalogue de modèles |
 | Couche fournisseur | `internal/models/providers/<id>.go` | Une définition par fournisseur, déclarant les types de modèles pris en charge, l'adresse par défaut pour chaque type, le mode d'authentification, les champs supplémentaires, les valeurs par défaut compatibles avec le protocole et les crochets de point de terminaison spécial ; icône placée à `providers/assets/`, explicitement listée à `Builtins()` de `builtin.go` |
 | Couche catalogue | `internal/models/catalog` | Chargement du catalogue de modèles généré `catalog/data/models.generated.json`, consultation des entrées par type et nom de modèle ; ne contient pas le comportement des fournisseurs |
 | Runtime | `internal/models/runtime` | Combinaison des définitions du fournisseur et du catalogue, superposition du déploiement de l'application (`overlay.go`), fusion de la configuration d'un seul modèle, choix du protocole, assemblage de l'authentification et du point de terminaison, isolation de l'inférence des anciens champs |
@@ -584,7 +565,7 @@ L'accès au modèle est réparti selon le protocole, le fournisseur, le réperto
 L'ordre de fusion de `runtime.Resolve(Ref{Provider, Model, BaseURL, ModelType, Extra, Override})` : du plus bas au plus élevé :
 
 1. Valeurs par défaut du protocole (`DefaultOpenAICompletions()`, etc.) ;
-2. Niveau fabricant `Compat` (déclaré dans `providers/<id>.go`, par exemple `max_tokens_field: max_tokens` de DeepSeek ; le niveau fabricant superposé déployé `compat` se trouve également à ce niveau) ;
+2. Niveau fabricant `Compat` (déclaré dans `providers/<id>.go`, par exemple `max_tokens_field: max_tokens` de Novita ; le niveau fabricant superposé déployé `compat` se trouve également à ce niveau) ;
 3. Entrées correspondantes dans le répertoire (id exact → `aliases` → correspondance générique `match`, préfixe littéral le plus long prioritaire ; `models` / `model_overrides` superposés déployés déjà fusionnés dans le répertoire) ;
 4. `parameters.spec` sur la ligne du modèle (couverture du protocole dans « Avancé » de l’éditeur et JSON de compatibilité) ;
 5. Protocole forcé `extra_config.api`, codage de réflexion ancienne version `extra_config.thinking_control`, `extra_config.remote_model_name`.
@@ -593,13 +574,13 @@ Les paramètres du fabricant sont maintenus selon la documentation du fabricant,
 
 Les champs compat de chaque protocole, les valeurs par défaut du protocole et les usages courants sont présentés dans [Couverture de compatibilité des protocoles](#couverture-compatibilite-protocole-compat-json) ; les définitions de structure se trouvent dans `internal/models/api/compat_settings.go` (protocole de dialogue) ainsi que dans les fichiers `embeddings_settings.go`, `rerank_settings.go`, `transcriptions_settings.go` du même répertoire.
 
-L'intensité de réflexion est uniformisée en interne à `off / auto / minimal / low / medium / high / xhigh / max`, chaque `thinking_levels` du modèle mappe le niveau uniforme aux valeurs du fournisseur (`null` signifie non pris en charge, `"off": null` signifie que la réflexion ne peut pas être désactivée, comme DeepSeek Reasoner, QwQ, Kimi K3). Lorsque le niveau demandé n'est pas pris en charge, choisissez d'abord le niveau pris en charge le plus proche vers le haut, puis vers le bas.
+L'intensité de réflexion est uniformisée en interne à `off / auto / minimal / low / medium / high / xhigh / max`, chaque `thinking_levels` du modèle mappe le niveau uniforme aux valeurs du fournisseur (`null` signifie non pris en charge, `"off": null` signifie que la réflexion ne peut pas être désactivée). Lorsque le niveau demandé n'est pas pris en charge, choisissez d'abord le niveau pris en charge le plus proche vers le haut, puis vers le bas.
 
 #### Choix du protocole
 
-Anthropic utilise le protocole Messages ; Gemini utilise par défaut le natif `generateContent` (`base_url` pointant vers `/v1beta/openai` reste compatible avec OpenAI) ; OpenAI utilise le protocole Responses sur `api.openai.com`, la transmission/le proxy reste Chat Completions ; tout fournisseur `base_url` se terminant par `/anthropic` passe automatiquement au protocole Messages (MiniMax, Zhipu, Kimi compatible Anthropic). La sélection explicite sur la ligne unique `spec.api` prévaut sur l'URL et la déduction du fournisseur ; la configuration compatible avec l'ancien `extra_config.api` a toujours la plus haute priorité. `extra_config.api` peut forcer la spécification du protocole de conversation, ne s'applique qu'à chat / VLM ; le protocole de la ligne embedding est défini dans `spec.compat` de `"api"`, la valeur étant le protocole de vecteur (`openai-embeddings`, `dashscope-embeddings`, `ark-embeddings`, `google-embeddings`).
+Anthropic utilise le protocole Messages ; Gemini utilise par défaut le natif `generateContent` (`base_url` pointant vers `/v1beta/openai` reste compatible avec OpenAI) ; OpenAI utilise le protocole Responses sur `api.openai.com`, la transmission/le proxy reste Chat Completions ; tout fournisseur `base_url` se terminant par `/anthropic` passe automatiquement au protocole Messages. La sélection explicite sur la ligne unique `spec.api` prévaut sur l'URL et la déduction du fournisseur ; la configuration compatible avec l'ancien `extra_config.api` a toujours la plus haute priorité. `extra_config.api` peut forcer la spécification du protocole de conversation, ne s'applique qu'à chat / VLM ; le protocole de la ligne embedding est défini dans `spec.compat` de `"api"`, la valeur étant le protocole de vecteur (`openai-embeddings`, `google-embeddings`).
 
-Les entrées du catalogue sont recherchées par type de modèle : les lignes embedding ne correspondent qu'aux entrées embedding et ne seront pas couvertes par le compat de dialogue des préfixes de nom identiques (comme `qwen3*` de Bairen, `gpt-5*` d'OpenAI). Les nouveaux ID qui ne sont pas encore dans le catalogue et les instantanés datés sont analysés normalement selon les paramètres par défaut du fournisseur.
+Les entrées du catalogue sont recherchées par type de modèle : les lignes embedding ne correspondent qu'aux entrées embedding et ne seront pas couvertes par le compat de dialogue des préfixes de nom identiques (comme `gpt-5*` d'OpenAI). Les nouveaux ID qui ne sont pas encore dans le catalogue et les instantanés datés sont analysés normalement selon les paramètres par défaut du fournisseur.
 
 Il y a aussi une barrière du côté de l'écriture : `runtime.ValidateRow` analysera cette configuration lors de la création / mise à jour du modèle (REST) et du chargement `config/builtin_models.yaml` (démarrage) (tous types de modèles) ; les protocoles inconnus, les clés compat mal orthographiées et les niveaux de réflexion illégaux sont rejetés lors de l'écriture (la ligne YAML ne fera que générer un WARN sans bloquer le démarrage, afin d'éviter de mettre hors ligne le modèle en production après un redémarrage).
 
@@ -616,31 +597,28 @@ Modèle de dialogue (voir les assertions par fabricant `internal/models/parity/p
 1. **La touche `extra_config.api` devient une touche réservée**. Elle est maintenant le sélecteur de protocole (`openai-completions` / `openai-responses` / `anthropic-messages` / `google-generative-ai` / `ollama`), une valeur illégale renverra 400 lors de la création ou de la mise à jour du modèle. Seules les lignes créées manuellement via REST ou écrites en YAML seront concernées, supprimez-les ou changez-les en valeurs légales avant la mise à niveau.
 2. **Les lignes Azure OpenAI sans `api_version` passent au plan de données GA `/openai/v1`**, elles ne sont plus `/openai/deployments/{model}/...?api-version=2024-10-21`. Pour conserver l’ancien chemin, remplissez explicitement un `api_version` dans un champ supplémentaire.
 3. **Le trafic d’une partie de `api.openai.com` passe au protocole Responses**. Les divers intermédiaires / passerelles continuent de passer par Chat Completions.
-4. **Les champs de limitation de sortie des 7 fournisseurs sont corrigés selon la documentation** : hunyuan, modelscope, qiniu, requesty, longcat, novita passent de `max_completion_tokens` à `max_tokens`, moonshot change en sens inverse vers `max_completion_tokens`. aliyun reste `max_completion_tokens`.
+4. **Les champs de limitation de sortie sont corrigés selon la documentation** : requesty et novita passent de `max_completion_tokens` à `max_tokens`.
 
 Modèle de réorganisation (demande de sortie par fabricant, voir `internal/models/rerank/wire_test.go`) :
 
 1. **OpenAI n'apparaît plus dans la liste des fournisseurs réordonnés**. OpenAI n'a pas d'interface rerank ; pour les intermédiaires avec style OpenAI disposant de rerank, créez la ligne `generic`. Les lignes existantes sont analysées comme d'habitude.
-2. **Le rerank Volcan Engine traite au maximum 200 éléments à la fois** (l'implémentation originale les coupait par 50), et la commande par défaut est modifiée en texte original de la console `Whether the document answers the query or matches the content retrieval intent`. Les lignes dans lesquelles la commande a été sauvegardée dans un champ supplémentaire ne sont pas affectées.
 
 Modèle vectoriel (voir les demandes sortantes par fournisseur `internal/models/embedding/wire_test.go`) :
 
 1. **Les fournisseurs gérés ne reçoivent plus `truncate_prompt_tokens`**, `generic` et `gpustack` sont envoyés comme d'habitude.
 2. **La requête de recherche NVIDIA NIM utilise maintenant `input_type: query`** (côté document reste `passage`, les index existants ne sont pas affectés), les entrées trop longues sont tronquées selon `truncate: END`, et `dimensions` n’est plus envoyé ; le répertoire a supprimé les `nv-embed-v1`, `llama-3.2-nemoretriever-300m-embed-v1` et `baai/bge-m3` que NVIDIA a retirés.
-3. **Aliyun redirige selon le modèle** : les modèles de texte utilisent `/compatible-mode/v1/embeddings`, `qwen3-vl-embedding`, `qwen2.5-vl-embedding`, `tongyi-embedding-vision*`, `multimodal-embedding*` utilisent l’interface multimodale native. Lorsque `base_url` ne contient que l’hôte, le site international ou le nom de domaine de l’espace de l’entreprise, cet hôte est conservé.
-4. **L’interface vectorielle textuelle de Volcano Ark a été archivée et retirée**. Les lignes utilisant `doubao-embedding-text*` / `doubao-embedding-large-text*` sont maintenant envoyées à `/api/v3/embeddings` dans le document archivé, les autres passent par l’interface multimodale.
-5. **La réduction de dimension de Gemini est incluse dans `embedContentConfig.outputDimensionality`**, et la demande au niveau supérieur `output_dimensionality` n’est plus envoyée.
-6. **SiliconFlow gère au maximum 32 éléments à la fois, Baolian `text-embedding-v1/v2` au maximum 25**, les excédents sont automatiquement divisés en lots ; v1/v2 fixe 1536 dimensions, `dimensions` n’est pas envoyé.7. **Les `task` de Jina, `taskType` de Gemini, `input_type` d'OpenRouter, `instructions` de Volcan, et les interfaces natives `text_type` / `instruct` de Bailian ne sont pas envoyées**, afin d'éviter que les anciens et nouveaux vecteurs dans la même base de connaissances ne se trouvent pas dans le même espace.
+3. **La réduction de dimension de Gemini est incluse dans `embedContentConfig.outputDimensionality`**, et la demande au niveau supérieur `output_dimensionality` n’est plus envoyée.
+4. **Les `task` de Jina, `taskType` de Gemini et `input_type` d'OpenRouter ne sont pas envoyés**, afin d'éviter que les anciens et nouveaux vecteurs dans la même base de connaissances ne se trouvent pas dans le même espace.
 
 Modèle vocal (voir le formulaire de sortie par fabricant `internal/models/asr/wire_test.go`) :
 
 1. **Ne plus envoyer systématiquement `response_format=verbose_json`**. Seuls les modèles indiqués dans la documentation (OpenAI `whisper-1`) renvoient des segments ; les lignes personnalisées nécessitant des segments peuvent être écrites dans `spec.compat` avec `{"response_format": "verbose_json"}`.
-2. **Vérifier la taille et le format selon la documentation du fabricant avant le téléchargement** : OpenAI / Zhipu / OpenRouter 25 Mo, Requesty 32 Mo, SiliconFlow / MiniMax 50 Mo ; Alibaba Cloud et Xiaomi comptent 10 Mo selon le URI `data:` après codage base64. Zhipu et Xiaomi n'acceptent que wav/mp3.
+2. **Vérifier la taille et le format selon la documentation du fabricant avant le téléchargement** : OpenAI / OpenRouter 25 Mo, Requesty 32 Mo.
 3. **Si le champ `text` n'est pas présent dans la réponse, c'est une erreur** ; un fichier audio silencieux renvoie une chaîne vide `text`, à traiter normalement.
-4. **Nouveaux fournisseurs prenant en charge la voix** : OpenAI compatible avec les formes (téléversement multipart), openai, siliconflow, gpustack, generic, Zhipu (`glm-asr-2512`, fichier unique ≤30 secondes), MiniMax (`asr-1.0`), OpenRouter, Requesty, LiteLLM ; pour la transmission audio via l'interface de conversation : Alibaba Cloud `qwen3-asr-flash`, Xiaomi `mimo-v2.5-asr`. Les autres modèles vocaux d'Alibaba Cloud seront refusés et la raison sera indiquée.
-5. **L’« indication de langue audio » dans la base de connaissances sera envoyée aux fournisseurs pris en charge** (OpenAI / Requesty / OpenRouter / GPUStack / generic / MiniMax / Alibaba Cloud / Xiaomi) ; Zhipu, SiliconFlow, LiteLLM ne prennent pas en charge ce paramètre et ne l’envoient pas. Remplir `auto` équivaut à laisser vide.
+4. **Nouveaux fournisseurs prenant en charge la voix** : OpenAI compatible avec les formes (téléversement multipart), openai, gpustack, generic, OpenRouter, Requesty, LiteLLM.
+5. **L’« indication de langue audio » dans la base de connaissances sera envoyée aux fournisseurs pris en charge** (OpenAI / Requesty / OpenRouter / GPUStack / generic) ; LiteLLM ne prend pas en charge ce paramètre et ne l’envoie pas. Remplir `auto` équivaut à laisser vide.
 
-Les services suivants n'ont pas encore intégré la transcription vocale : Huoshandoubao Voice, Qianfan, Qiniu, Novita, Tencent Cloud ASR, NVIDIA Riva, Gemini, Azure OpenAI (la transcription audio n’est disponible que dans l’interface v1 preview).
+Les services suivants n'ont pas encore intégré la transcription vocale : Novita, NVIDIA Riva, Gemini, Azure OpenAI (la transcription audio n’est disponible que dans l’interface v1 preview).
 
 ### Chaîne d'appels du modèle
 

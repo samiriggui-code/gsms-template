@@ -405,8 +405,8 @@ func (s *ShellJobService) submitRemoteShellJob(ctx context.Context, ref interfac
 					degraded = true
 					return nil
 				}
-				// Cube buffers the whole command and does not call OnOutput.
-				// Feed that buffer once. Docker and E2B already called it, so
+				// A backend that buffers the whole command does not call OnOutput.
+				// Feed that buffer once. Docker and E2B already call it, so
 				// feeding the same bytes again would duplicate the epilogue.
 				if !sawStdout.Load() && execRes != nil && execRes.Stdout != "" {
 					body, _ := stream.Feed([]byte(execRes.Stdout))

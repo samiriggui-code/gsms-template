@@ -819,9 +819,6 @@ onMounted(async () => {
 .store-card--infinity .store-card__badge {
   .provider-card-badge-color(#6235bb);
 }
-.store-card--tencent_vectordb .store-card__badge {
-  .provider-card-badge-color(var(--td-brand-color));
-}
 .store-card--doris .store-card__badge {
   .provider-card-badge-color(#e55a00);
 }
@@ -1094,10 +1091,6 @@ onMounted(async () => {
 .vectorstore-drawer--infinity .setting-drawer__header-icon {
   background: rgba(98, 53, 187, 0.12);
   color: #6235BB;
-}
-.vectorstore-drawer--tencent_vectordb .setting-drawer__header-icon {
-  background: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-  color: var(--td-brand-color);
 }
 .vectorstore-drawer--doris .setting-drawer__header-icon {
   background: rgba(255, 90, 0, 0.12);

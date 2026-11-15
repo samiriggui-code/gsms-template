@@ -34,7 +34,7 @@ flowchart TB
   end
 
   DOC["docreader (Python, gRPC)<br/>sans ebooklib"]
-  SBX["Sandbox<br/>Docker / E2B / Cube"]
+  SBX["Sandbox<br/>Docker / E2B"]
   CI["5. Code Intelligence<br/>sidecar Node (ex-AM engines/code)<br/>réseau interne + jeton de service"]
   PX["Proxy agents de code<br/>sidecar Node (ex-AM MemoryProxy), optionnel"]
   LLM["Fournisseurs LLM<br/>(Ollama local, API distantes)"]

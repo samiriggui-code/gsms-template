@@ -4,11 +4,10 @@
     :description="getModalDescription()" :icon="modelTypeIcon" :confirm-loading="saving" :cancel-disabled="saving"
     :confirm-text="$t('model.editor.saveAndClose')"
     :close-on-overlay-click="!saving" :close-on-esc-keydown="!saving"
-    :confirm-disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'"
     @update:visible="(v: boolean) => dialogVisible = v" @confirm="handleConfirm" @cancel="handleCancel">
 
     <template v-if="formData.source === 'remote'" #footer-left>
-      <Button variant="outline" :disabled="(saving || !formData.modelName || (!formData.baseUrl && formData.provider !== 'weknoracloud') || (formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured')) || (checking)" @click="checkRemoteAPI"><Spinner v-if="checking" /><AppIcon v-else-if="remoteChecked && remoteAvailable" name="check-circle-filled"
+      <Button variant="outline" :disabled="saving || !formData.modelName || !formData.baseUrl || checking" @click="checkRemoteAPI"><Spinner v-if="checking" /><AppIcon v-else-if="remoteChecked && remoteAvailable" name="check-circle-filled"
             class="status-icon available" />
           <AppIcon v-else-if="!checking && remoteChecked && !remoteAvailable" name="close-circle-filled"
             class="status-icon unavailable" />
@@ -178,12 +177,7 @@
           <!-- 厂商选择器 -->
           <div class="form-item">
             <label class="form-label">{{ $t('model.editor.providerLabel') }}</label>
-            <!--
-              Vendors used in France first; the ones aimed at China sit in a
-              collapsed « Autres fournisseurs » group (config/hiddenFeatures.ts).
-              The group opens on demand, while searching, or when the model
-              being edited uses one of them.
-            -->
+            <!-- Vendors used in France first (config/hiddenFeatures.ts). -->
             <Combobox :model-value="formData.provider" :ignore-filter="true"
               @update:model-value="(v) => { formData.provider = String(v ?? ''); handleProviderChange(String(v ?? '')) }"
               @update:open="(open) => { if (!open) providerQuery = '' }">
@@ -206,7 +200,7 @@
                 <ComboboxInput v-model="providerQuery" :placeholder="$t('pilotage.search')" />
                 <div class="max-h-80 overflow-y-auto p-1">
                   <ComboboxGroup>
-                    <ComboboxItem v-for="opt in providerGroups.main.filter(providerMatches)" :key="opt.value" :value="opt.value">
+                    <ComboboxItem v-for="opt in sortedProviderOptions.filter(providerMatches)" :key="opt.value" :value="opt.value">
                     <div class="provider-option">
                       <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
                       <span v-else class="provider-icon provider-icon--placeholder" aria-hidden="true">
@@ -215,41 +209,11 @@
                       <div class="provider-option__text">
                         <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
                         <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
-                        <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
-                          {{ $t(modelProviderDataLocationKey(opt.value)) }}
-                        </span>
-                      </div>
-                    </div>
-                    </ComboboxItem>
-                  </ComboboxGroup>
-                  <ComboboxGroup v-if="providerOthersOpen && providerGroups.others.length">
-                    <div class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{{ $t('hiddenIntegrations.autresFournisseurs') }}</div>
-                    <ComboboxItem v-for="opt in providerGroups.others.filter(providerMatches)" :key="opt.value" :value="opt.value">
-                    <div class="provider-option">
-                      <img v-if="providerIcon(opt)" :src="providerIcon(opt)" class="provider-icon" alt="" />
-                      <span v-else class="provider-icon provider-icon--placeholder" aria-hidden="true">
-                        {{ providerDisplayLabel(opt).slice(0, 1) }}
-                      </span>
-                      <div class="provider-option__text">
-                        <span class="provider-name">{{ providerDisplayLabel(opt) }}</span>
-                        <span class="provider-desc">{{ providerDisplayDescription(opt) }}</span>
-                        <span v-if="modelProviderDataLocationKey(opt.value)" class="provider-desc provider-desc--location">
-                          {{ $t(modelProviderDataLocationKey(opt.value)) }}
-                        </span>
                       </div>
                     </div>
                     </ComboboxItem>
                   </ComboboxGroup>
                 </div>
-                <Button v-if="providerGroups.others.length && !providerOthersForced" type="button" variant="ghost"
-                  class="h-auto min-h-10 w-full justify-start rounded-none border-t border-border px-2 text-xs font-normal text-primary hover:text-primary"
-                  :aria-expanded="providerOthersOpen"
-                  @click="providerOthersExpanded = !providerOthersExpanded">
-                  <AppIcon :name="providerOthersOpen ? 'chevron-up' : 'chevron-down'" :size="14" />
-                  {{ providerOthersOpen
-                    ? $t('hiddenIntegrations.masquerAutres')
-                    : $t('hiddenIntegrations.afficherAutres', { n: providerGroups.others.length }) }}
-                </Button>
               </ComboboxList>
             </Combobox>
             <p v-if="vendorDocLink" class="form-desc provider-doc-link">
@@ -259,47 +223,6 @@
               </a>
             </p>
           </div>
-
-          <!-- WeKnoraCloud 提示信息 -->
-          <template v-if="formData.provider === 'weknoracloud'">
-            <!-- 凭证已配置 -->
-            <div v-if="wkcCredentialState === 'configured'" class="weknoracloud-hint weknoracloud-hint--ok">
-              <AppIcon name="check-circle-filled" class="hint-icon hint-icon--ok" />
-              <div>
-                {{ $t('settings.weknoraCloud.modelHintConfigured') }}
-                <a href="https://developers.weixin.qq.com/doc/aispeech/knowledge/atomic_capability/atomic_interface.html"
-                  target="_blank" rel="noopener noreferrer" class="doc-link">
-                  {{ $t('settings.weknoraCloud.modelHintDocsLink') }}
-                  <AppIcon name="link" class="link-icon" />
-                </a>
-              </div>
-            </div>
-
-            <!-- 未配置 / 失效 -->
-            <div v-else-if="wkcCredentialState !== 'loading'" class="weknoracloud-hint weknoracloud-hint--warn">
-              <AppIcon name="error-circle-filled" class="hint-icon hint-icon--warn" />
-              <div style="flex: 1;">
-                <template v-if="wkcCredentialState === 'expired'">
-                  {{ $t('settings.weknoraCloud.credentialExpired') }}
-                </template>
-                <template v-else>
-                  {{ $t('settings.weknoraCloud.credentialUnconfigured') }}
-                </template>
-                <div style="margin-top: 8px;">
-                  <Button variant="ghost" size="sm" @click="goToWeKnoraCloudSettings" style="padding: 0; height: auto;"><AppIcon name="jump" />
-                    
-                    {{ $t('settings.weknoraCloud.goToSettings') }}
-                  </Button>
-                </div>
-              </div>
-            </div>
-
-            <!-- 加载中 -->
-            <div v-else class="weknoracloud-hint">
-              <AppIcon name="loading" class="spinning hint-icon hint-icon--loading" />
-              <span>{{ $t('settings.weknoraCloud.checkingStatus') }}</span>
-            </div>
-          </template>
 
           <!--
             模型名称：厂商内置目录做候选，同时允许自由输入（filterable + creatable）。
@@ -313,16 +236,14 @@
               用户能打字、但没有任何方式提交，失焦后输入直接丢失。自定义
               (OpenAI 兼容接口) 正是这种情况，所以那里根本填不进模型名。
             -->
-            <Input v-model="formData.modelName" v-if="catalogModelOptions.length === 0" :placeholder="getModelNamePlaceholder()" :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'" autocomplete="off" spellcheck="false" />
+            <Input v-model="formData.modelName" v-if="catalogModelOptions.length === 0" :placeholder="getModelNamePlaceholder()" autocomplete="off" spellcheck="false" />
             <div v-else class="flex min-w-0 items-center gap-1">
               <Combobox :model-value="formData.modelName" :ignore-filter="true"
-                :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'"
                 @update:model-value="(v) => { formData.modelName = String(v ?? ''); handleCatalogModelChange(v) }"
                 @update:open="(open) => { if (!open) catalogQuery = '' }">
                 <ComboboxAnchor as-child>
                   <ComboboxTrigger as-child>
                     <Button variant="outline" role="combobox" class="min-w-0 flex-1 justify-between font-normal"
-                      :disabled="formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured'"
                       :aria-label="$t('model.modelName')">
                       <span class="truncate" :class="{ 'text-muted-foreground': !formData.modelName }">
                         {{ catalogModelOptions.find((o) => o.value === formData.modelName)?.label || formData.modelName || getModelNamePlaceholder() }}
@@ -354,7 +275,7 @@
                   </ComboboxGroup>
                 </ComboboxList>
               </Combobox>
-              <Button v-if="formData.modelName && !(formData.provider === 'weknoracloud' && wkcCredentialState !== 'configured')"
+              <Button v-if="formData.modelName"
                 type="button" variant="ghost" size="icon" class="shrink-0" :aria-label="$t('common.clear')"
                 @click="formData.modelName = ''"><XIcon /></Button>
             </div>
@@ -367,12 +288,12 @@
             <p class="form-desc">{{ $t('model.editor.displayNameDesc') }}</p>
           </div>
 
-          <div v-if="formData.provider !== 'weknoracloud'" class="form-item">
+          <div class="form-item">
             <label class="form-label required">{{ $t('model.editor.baseUrlLabel') }}</label>
             <Input v-model="formData.baseUrl" :placeholder="getBaseUrlPlaceholder()" />
           </div>
 
-          <div v-if="formData.provider !== 'weknoracloud'" class="form-item">
+          <div class="form-item">
             <label class="form-label" :class="{ required: apiKeyRequired }">{{ apiKeyLabel }}</label>
             <!--
               Edit mode: credentials live behind the /credentials subresource
@@ -401,26 +322,6 @@
             <p v-if="apiKeyHint" class="form-desc">{{ apiKeyHint }}</p>
           </div>
 
-          <!--
-            厂商声明的 secret 额外字段（LKEAP / 火山引擎 Rerank 的 SecretKey 等）：
-            创建模式写入 app_secret；编辑模式由上面的 CredentialResource 卡片管理。
-          -->
-          <div v-if="secretExtraField && !isEdit && formData.provider !== 'weknoracloud'" class="form-item">
-            <label class="form-label" :class="{ required: secretExtraField.required }">{{ extraFieldDisplayLabel(secretExtraField) }}</label>
-            <InputGroup class="api-key-input">
-              <InputGroupAddon><LockIcon /></InputGroupAddon>
-              <InputGroupInput v-model="formData.appSecret" :type="revealed['appSecret'] ? 'text' : 'password'"
-                :placeholder="secretExtraField.placeholder || ''" autocomplete="new-password" spellcheck="false" />
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton size="icon-xs" :aria-label="extraFieldDisplayLabel(secretExtraField)" :aria-pressed="!!revealed['appSecret']"
-                  @click="revealed['appSecret'] = !revealed['appSecret']">
-                  <EyeOffIcon v-if="revealed['appSecret']" /><EyeIcon v-else />
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-            <p v-if="secretExtraField.placeholder" class="form-desc">{{ secretExtraField.placeholder }}</p>
-          </div>
-
           <!-- 厂商声明的其余额外字段：按 type 动态渲染，值存入 extra_config[key] -->
           <div v-for="field in plainExtraFields" :key="field.key" class="form-item">
             <label class="form-label" :class="{ required: field.required }">{{ extraFieldDisplayLabel(field) }}</label>
@@ -445,7 +346,7 @@
           </div>
 
           <!-- 自定义 HTTP Header（类似 OpenAI Python SDK 的 extra_headers） -->
-          <div v-if="formData.provider !== 'weknoracloud'" class="form-item">
+          <div class="form-item">
             <div class="custom-headers-header">
               <label class="form-label" style="margin-bottom: 0;">{{ $t('model.editor.customHeadersLabel') }}</label>
               <Button variant="ghost" size="sm" @click="addCustomHeader" class="text-primary hover:text-primary"><AppIcon name="add" />
@@ -619,7 +520,7 @@
           高级：协议覆盖 / 远端模型名 / 目录 compat 覆盖，以及仅旧数据才显示的
           thinking_control 兼容选择。默认折叠，绝大多数用户无需触碰。
         -->
-        <template v-if="formData.source === 'remote' && formData.provider !== 'weknoracloud'">
+        <template v-if="formData.source === 'remote'">
           <Button type="button" variant="ghost" size="sm" class="-ml-2 text-muted-foreground hover:text-foreground" :aria-expanded="advancedOpen" @click="advancedOpen = !advancedOpen">
             <AppIcon name="chevron-right" class="transition-transform duration-150" :class="{ 'rotate-90': advancedOpen }" />
             <span>{{ $t('model.editor.advanced.toggle') }}</span>
@@ -694,7 +595,6 @@ import {
   type ResolvedModelCatalog,
 } from '@/api/initialization'
 import {
-  getWeKnoraCloudStatus,
   putModelCredentials,
   deleteModelCredentialField,
   type ModelCredentialField,
@@ -703,7 +603,7 @@ import {
 import { useI18n } from 'vue-i18n'
 import { useUIStore } from '@/stores/ui'
 import { useModelProvidersStore } from '@/stores/modelProviders'
-import { groupModelProviders, modelProviderDataLocationKey, othersGroupOpen } from '@/config/hiddenFeatures'
+import { sortModelProviders } from '@/config/hiddenFeatures'
 import {
   credentialLabelForModelType,
   extraFieldLabel,
@@ -725,7 +625,6 @@ import CredentialResource, {
   type CredentialResourceApi,
 } from '@/components/credentials/CredentialResource.vue'
 import { shouldShowOllamaUnavailableTip } from '@/components/modelEditorSourceState'
-import { WEKNORA_CLOUD_PROVIDER, WKC_MODEL_KINDS, WKC_MODEL_NAME_BY_KIND } from '@/utils/weknoraCloudModels'
 import { docsUrl } from '@/utils/docsUrl'
 
 interface CustomHeaderItem {
@@ -737,7 +636,7 @@ interface ModelFormData {
   id: string
   name: string
   source: 'local' | 'remote'
-  provider?: string // Provider identifier: openai, aliyun, zhipu, generic, etc.
+  provider?: string // Provider identifier: openai, anthropic, openrouter, generic, etc.
   modelName: string
   displayName?: string
   baseUrl?: string
@@ -773,8 +672,6 @@ interface ModelFormData {
   spec?: ModelSpecOverride | null
   // 自定义 HTTP 请求头（类似 OpenAI Python SDK 的 extra_headers）
   customHeaders?: CustomHeaderItem[]
-  /** 第二段密钥（厂商 secret 额外字段，如 LKEAP / 火山引擎 Rerank 的 SecretKey）；创建时写入 app_secret */
-  appSecret?: string
 }
 
 /** Protocols the backend accepts in extra_config.api (internal/models/api.API). */
@@ -858,19 +755,9 @@ const loadProviders = async (force = false) => {
 const providerOptions = computed<ModelProviderOption[]>(() => providersStore.providersFor(activeModelType.value))
 
 // Picker order for this deployment (config/hiddenFeatures.ts): preferred
-// vendors first, the ones aimed at China hidden. providerOptions
-// itself keeps the catalog order.
-const providerGroups = computed(() => groupModelProviders(providerOptions.value, {
-  current: formData.value.provider,
-}))
-const providerOthersExpanded = ref(false)
+// vendors first. providerOptions itself keeps the catalog order.
+const sortedProviderOptions = computed(() => sortModelProviders(providerOptions.value))
 const providerQuery = ref('')
-// Open regardless of the toggle: a search is typed, or the edited model uses one.
-const providerOthersForced = computed(() => othersGroupOpen(providerGroups.value.others, {
-  current: formData.value.provider,
-  query: providerQuery.value,
-}))
-const providerOthersOpen = computed(() => providerOthersExpanded.value || providerOthersForced.value)
 // Recherche dans la liste des fournisseurs (nom affiché ou identifiant).
 const providerMatches = (opt: ModelProviderOption) => {
   const q = providerQuery.value.trim().toLowerCase()
@@ -909,8 +796,7 @@ const extraFieldDisplayOptionLabel = (option: ModelProviderExtraFieldOption) =>
 
 /**
  * Vendors whose API is not a bearer-token API name their first credential
- * themselves (LKEAP rerank takes a SecretId, Volcengine rerank an Access Key
- * ID). Falling back to the generic "API Key" wording is what led operators to
+ * themselves (e.g. a key ID paired with a secret). Falling back to the generic "API Key" wording is what led operators to
  * paste an `sk-` token into a signature field.
  */
 const credentialLabel = computed(() =>
@@ -929,25 +815,12 @@ const apiKeyHint = computed(() => {
   return pickLocalized(label.hints, currentLocale.value, label.hint)
 })
 
-// 厂商额外字段：按当前模型类型过滤；secret 字段走 app_secret 凭证，其余进 extra_config。
+// 厂商额外字段：按当前模型类型过滤，值进 extra_config。
 const visibleExtraFields = computed<ModelProviderExtraField[]>(() =>
   extraFieldsForModelType(selectedProvider.value?.extraFields, activeModelType.value)
     .filter(field => !RESERVED_EXTRA_CONFIG_KEYS.has(field.key)),
 )
-/**
- * A credential-bearing vendor field. `secret` is the backend's own marker;
- * `type: 'password'` is treated the same way so a vendor that forgets the flag
- * still cannot get its value echoed back from GET /models into extra_config.
- */
-const isSecretExtraField = (field: ModelProviderExtraField) => field.secret === true || field.type === 'password'
-// Only one credential slot (app_secret) exists per model, so the first such
-// field wins; vendors today declare at most one (LKEAP / Volcengine rerank).
-const secretExtraField = computed<ModelProviderExtraField | undefined>(() =>
-  visibleExtraFields.value.find(isSecretExtraField),
-)
-const plainExtraFields = computed<ModelProviderExtraField[]>(() =>
-  visibleExtraFields.value.filter(field => !isSecretExtraField(field)),
-)
+const plainExtraFields = computed<ModelProviderExtraField[]>(() => visibleExtraFields.value)
 
 /** extra_config keys that belong to the connection, not to the vendor. */
 const VENDOR_NEUTRAL_EXTRA_CONFIG_KEYS = ['api', 'remote_model_name'] as const
@@ -998,16 +871,6 @@ interface CatalogModelOption {
 
 const catalogEntries = computed<ModelCatalogEntry[]>(() => {
   const entries = selectedProvider.value?.models || []
-  // Managed aliases are already used by the cloud setup page. They have no
-  // published limits, so the backend catalog is empty, but they can still be
-  // offered by name without inventing context windows or embedding dimensions.
-  if (formData.value.provider === WEKNORA_CLOUD_PROVIDER && entries.length === 0) {
-    const kind = WKC_MODEL_KINDS.find(kind => kind === activeModelType.value)
-    if (kind) {
-      const name = WKC_MODEL_NAME_BY_KIND[kind]
-      return [{ id: name, name, type: kind === 'vllm' ? 'chat' : kind, input: kind === 'vllm' ? ['text', 'image'] : ['text'] }]
-    }
-  }
   // The list is already scoped: providers are fetched per model type, so the
   // backend returned exactly the entries that type can use. Filtering again
   // here on entry.type was wrong for 视觉 — a VLM entry is a chat model that
@@ -1143,8 +1006,7 @@ const isChatLike = computed(() => activeModelType.value === 'chat' || activeMode
 const showResolvedPanel = computed(() =>
   isChatLike.value
   && formData.value.source === 'remote'
-  && !!formData.value.provider
-  && formData.value.provider !== 'weknoracloud',
+  && !!formData.value.provider,
 )
 
 const resolvedThinkingLevels = computed(() => supportedLevels(resolved.value?.capabilities))
@@ -1266,19 +1128,9 @@ const modelTypeIcon = computed(() => {
 })
 
 // Credential resource binding for the shared <CredentialResource> component.
-// A vendor-declared secret extra field (LKEAP / Volcengine rerank SecretKey)
-// is stored as the app_secret credential, so it shows up here in edit mode.
-const credentialFields = computed<CredentialFieldDef<ModelCredentialField>[]>(() => {
-  const fields: CredentialFieldDef<ModelCredentialField>[] = [
-    { key: 'api_key', label: t('model.editor.apiKeyOptional') as string },
-  ]
-  if (formData.value.provider === 'weknoracloud') {
-    fields.push({ key: 'app_secret', label: 'App Secret' })
-  } else if (secretExtraField.value) {
-    fields.push({ key: 'app_secret', label: extraFieldDisplayLabel(secretExtraField.value) })
-  }
-  return fields
-})
+const credentialFields = computed<CredentialFieldDef<ModelCredentialField>[]>(() => [
+  { key: 'api_key', label: t('model.editor.apiKeyOptional') as string },
+])
 
 const credentialApi = computed<CredentialResourceApi<ModelCredentialField>>(() => {
   const id = props.modelData?.id ?? ''
@@ -1298,7 +1150,6 @@ const credentialApi = computed<CredentialResourceApi<ModelCredentialField>>(() =
 // renders the correct "Configured" state on dialog open.
 const credentialMeta = computed(() => (props.modelData as any)?.credentials ?? {
   api_key: { configured: false },
-  app_secret: { configured: false },
 })
 
 // Placeholder hint for the create-mode API key input. Edit mode replaces
@@ -1377,34 +1228,6 @@ let downloadInterval: any = null
 const ollamaServiceStatus = ref<boolean | null>(null)
 const checkingOllamaStatus = ref(false)
 
-// WeKnoraCloud 凭证状态
-const wkcCredentialState = ref<'loading' | 'unconfigured' | 'configured' | 'expired'>('loading')
-
-const checkWkcCredentialStatus = async () => {
-  wkcCredentialState.value = 'loading'
-  try {
-    const status = await getWeKnoraCloudStatus()
-    if (status.needs_reinit) {
-      wkcCredentialState.value = 'expired'
-    } else if (status.has_models) {
-      wkcCredentialState.value = 'configured'
-    } else {
-      wkcCredentialState.value = 'unconfigured'
-    }
-  } catch {
-    wkcCredentialState.value = 'unconfigured'
-  }
-}
-
-const goToWeKnoraCloudSettings = async () => {
-  emit('update:visible', false)
-  if (uiStore.showSettingsModal) {
-    uiStore.closeSettings()
-    await nextTick()
-  }
-  uiStore.openSettings('weknoracloud')
-}
-
 const formData = ref<ModelFormData>({
   id: '',
   name: '',
@@ -1428,7 +1251,6 @@ const formData = ref<ModelFormData>({
   specCompat: '',
   spec: null,
   customHeaders: [],
-  appSecret: '',
 })
 
 // 接入诊断的触发源：可见性 / 来源 / 厂商 / 模型名 / Base URL / 高级覆盖 / 模型类型
@@ -1580,7 +1402,6 @@ const initializeVisibleForm = (val: boolean) => {
         formData.value = {
           ...props.modelData,
           apiKey: '',
-          appSecret: '',
           extraConfig: loadedExtra,
           thinkingControl: props.modelData.thinkingControl || '',
           spec: loadedSpec,
@@ -1605,11 +1426,6 @@ const initializeVisibleForm = (val: boolean) => {
       // ReRank 模型强制使用 remote 来源（Ollama 不支持 ReRank）
       if (activeModelType.value === 'rerank') {
         formData.value.source = 'remote'
-      }
-
-      // 如果当前 provider 是 WeKnoraCloud，检查凭证状态
-      if (formData.value.provider === 'weknoracloud') {
-        checkWkcCredentialStatus()
       }
     } finally {
       nextTick(() => {
@@ -1638,7 +1454,7 @@ watch(
   () => [
     activeModelType.value, props.modelData?.id, formData.value.source,
     formData.value.provider, formData.value.modelName, formData.value.baseUrl,
-    formData.value.apiKey, formData.value.appSecret, formData.value.customHeaders,
+    formData.value.apiKey, formData.value.customHeaders,
     formData.value.dimension, formData.value.supportsDimensionOverride,
     formData.value.extraConfig, formData.value.thinkingControl,
  formData.value.specCompat, formData.value.spec,
@@ -1680,7 +1496,6 @@ const resetForm = () => {
     specCompat: '',
     spec: null,
     customHeaders: [],
-    appSecret: '',
   }
   catalogFilled.value = {}
   advancedOpen.value = false
@@ -1711,8 +1526,8 @@ const resetForm = () => {
  * Drop a model name the new vendor does not serve, along with whatever the
  * catalog filled in for it.
  *
- * The same id does exist at several vendors — deepseek-v4-pro is sold by
- * DeepSeek, Aliyun, Volcengine and the gateways — so switching between them
+ * The same id does exist at several vendors — an open-weight model is sold
+ * by its maker and by the gateways — so switching between them
  * should keep the selection. Anything else is a name from the previous
  * vendor: left in place it is saved verbatim, resolves as an uncatalogued
  * model and fails at the first call.
@@ -1758,15 +1573,10 @@ const handleProviderChange = (value: string) => {
   remoteChecked.value = false
   remoteAvailable.value = false
   remoteMessage.value = ''
-  // WeKnoraCloud: 检查凭证状态
-  if (value === 'weknoracloud') {
-    checkWkcCredentialStatus()
-  }
   if (hydratingForm.value) return
   resetModelSelectionForVendor()
   // 换厂商：丢掉上一家的厂商字段（保留协议 / 远端模型名等高级覆盖），再灌入新厂商默认值
   formData.value.extraConfig = keepVendorNeutralExtraConfig()
-  formData.value.appSecret = ''
   applyExtraFieldDefaults()
 }
 
@@ -1934,7 +1744,7 @@ const buildExtraConfig = (): Record<string, string> => {
 // 检查 Remote API 连接（根据模型类型调用不同的接口）
 const checkRemoteAPI = async () => {
   if (checking.value || saving.value) return
-  if (!formData.value.modelName || (!formData.value.baseUrl && formData.value.provider !== 'weknoracloud')) {
+  if (!formData.value.modelName || !formData.value.baseUrl) {
     toast.warning(t('model.editor.fillModelAndUrl'))
     return
   }
@@ -1978,7 +1788,6 @@ const checkRemoteAPI = async () => {
     const extraPayload = {
       spec: buildSpec(),
       ...(Object.keys(extraConfig).length > 0 ? { extraConfig } : {}),
-      ...(formData.value.appSecret?.trim() ? { appSecret: formData.value.appSecret.trim() } : {}),
     }
 
     switch (activeModelType.value) {
@@ -2105,8 +1914,8 @@ const handleConfirm = async () => {
       return
     }
 
-    // 如果是 remote 类型且非 WeKnoraCloud，必须填写 baseUrl
-    if (formData.value.source === 'remote' && formData.value.provider !== 'weknoracloud') {
+    // remote 类型必须填写 baseUrl
+    if (formData.value.source === 'remote') {
       if (!formData.value.baseUrl || !formData.value.baseUrl.trim()) {
         toast.warning(t('model.editor.remoteBaseUrlRequired'))
         return
@@ -2121,17 +1930,13 @@ const handleConfirm = async () => {
       }
     }
 
-    if (formData.value.source === 'remote' && formData.value.provider !== 'weknoracloud') {
+    if (formData.value.source === 'remote') {
       // 厂商声明的必填额外字段
       for (const field of plainExtraFields.value) {
         if (field.required && !(formData.value.extraConfig?.[field.key] || '').trim()) {
           toast.warning(t('model.editor.validation.extraFieldRequired', { name: extraFieldDisplayLabel(field) }))
           return
         }
-      }
-      if (!isEdit.value && secretExtraField.value?.required && !(formData.value.appSecret || '').trim()) {
-        toast.warning(t('model.editor.validation.extraFieldRequired', { name: extraFieldDisplayLabel(secretExtraField.value) }))
-        return
       }
       if (specCompatError.value) {
         advancedOpen.value = true
@@ -2450,49 +2255,6 @@ const handleCancel = () => {
 
   &.unavailable {
     color: var(--td-error-color);
-  }
-}
-
-// WeKnoraCloud 提示信息
-.weknoracloud-hint {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--app-radius-md);
-  font-size: var(--app-text-md);
-  color: var(--td-text-color-secondary);
-  line-height: 1.5;
-
-  // Theming via tokens so the warn/ok states track light/dark switches
-  // instead of fighting hardcoded `#fff7ed` etc.
-  &--ok {
-    background: var(--td-success-color-light);
-    border: 1px solid var(--td-success-color-focus);
-  }
-
-  &--warn {
-    background: var(--td-warning-color-light);
-    border: 1px solid var(--td-warning-color-focus);
-    border-left: 3px solid var(--td-warning-color);
-  }
-
-  .hint-icon {
-    font-size: var(--app-text-xl);
-    flex-shrink: 0;
-    margin-top: 2px;
-
-    &--ok {
-      color: var(--td-success-color);
-    }
-
-    &--warn {
-      color: var(--td-warning-color);
-    }
-
-    &--loading {
-      color: var(--td-text-color-placeholder);
-    }
   }
 }
 

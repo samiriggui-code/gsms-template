@@ -187,10 +187,10 @@ type ThinkBlockStyle struct {
 }
 
 // MarkdownThinkStyle renders think blocks as markdown blockquotes.
-// Used by DingTalk and Feishu/Lark.
+// Used by markdown-capable platforms.
 //
 // Known limitation: the headers below are Chinese for every platform, including
-// ones whose users are typically not Chinese speakers (Lark, Slack, Telegram,
+// ones whose users are typically not Chinese speakers (Slack, Telegram,
 // Mattermost). Localizing them means threading a locale into
 // FormatIMDisplayContent, which is called from the shared streaming path with no
 // platform context — a cross-platform change rather than a per-platform patch.

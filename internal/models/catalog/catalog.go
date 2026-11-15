@@ -50,8 +50,7 @@ func (c *Catalog) ModelsByType(modelType types.ModelType) []models.ModelSpec {
 // wins). Matching is case-insensitive.
 //
 // The type is part of the key because families share prefixes across types.
-// Aliyun's qwen3* chat glob also matches qwen3.8-text-embedding, and gpt-5*
-// matches gpt-5-embed; an untyped lookup would hand an embedding row the chat
+// The gpt-5* chat glob matches gpt-5-embed; an untyped lookup would hand an embedding row the chat
 // family's compat, which the embedding overlay rejects, and the row could not
 // be built at all. A VLM row is a chat model that accepts images, so it looks
 // among the chat entries.

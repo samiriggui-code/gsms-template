@@ -453,7 +453,7 @@ func modelDebugChatAcceptsImages(model *types.Model) bool {
 	if model.Source == types.ModelSourceLocal {
 		return false
 	}
-	resolved, err := chat.Resolve(chat.ConfigFromModel(model, "", ""))
+	resolved, err := chat.Resolve(chat.ConfigFromModel(model))
 	return err == nil && resolved.Spec.AcceptsImages()
 }
 
@@ -596,7 +596,7 @@ func (h *ModelHandler) DebugModel(c *gin.Context) {
 		if level, _ := api.ParseReasoningEffort(opts.ReasoningEffort); level != "" {
 			chatOpts.ReasoningEffort = level
 		}
-		chatConfig := chat.ConfigFromModel(model, "", "")
+		chatConfig := chat.ConfigFromModel(model)
 		thinkingControl := chat.EffectiveThinkingControl(chatConfig)
 		requestedLevel, requested := chatOpts.Reasoning()
 		observations["stream"] = true
@@ -812,31 +812,22 @@ func (h *ModelHandler) UpdateModel(c *gin.Context) {
 		_ = c.Error(errors.NewBadRequestError(err.Error()))
 		return
 	}
-	// Credentials (api_key, app_secret) NEVER flow through this endpoint —
+	// Credentials (api_key) NEVER flow through this endpoint —
 	// they live behind the /credentials subresource. Force-preserve them by
 	// snapshotting the stored values before copying request fields in, so
 	// that even a misbehaving caller that puts api_key in the body cannot
 	// clobber a stored credential. Log a warning to spot stale callers.
 	storedAPIKey := model.Parameters.APIKey
-	storedAppSecret := model.Parameters.AppSecret
 	if req.Parameters.APIKey != "" && req.Parameters.APIKey != storedAPIKey {
 		logger.Warnf(ctx,
 			"deprecated: api_key in PUT /models/%s body is ignored; use PUT /credentials instead", id)
 	}
-	if req.Parameters.AppSecret != "" && req.Parameters.AppSecret != storedAppSecret {
-		logger.Warnf(ctx,
-			"deprecated: app_secret in PUT /models/%s body is ignored; use PUT /credentials instead", id)
-	}
 	newParams := req.Parameters
 	newParams.APIKey = storedAPIKey
-	newParams.AppSecret = storedAppSecret
 	// Preserve backend-managed fields not sent by the frontend either.
 	newParams.ParameterSize = model.Parameters.ParameterSize
 	if newParams.InterfaceType == "" {
 		newParams.InterfaceType = model.Parameters.InterfaceType
-	}
-	if newParams.AppID == "" {
-		newParams.AppID = model.Parameters.AppID
 	}
 	// extra_config is replaced wholesale here, but GET redacts the vendor's
 	// secret extra fields (dto.NewModelResponse), so a UI round-trip carries

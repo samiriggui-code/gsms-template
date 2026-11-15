@@ -120,7 +120,7 @@ func TestBaselineFormIsFileAndModel(t *testing.T) {
 }
 
 // The language hint goes where the vendor documents it: a form field on
-// OpenAI's shape, a request header on MiniMax's, nowhere otherwise.
+// OpenAI's shape, nowhere otherwise.
 func TestLanguageGoesWhereTheVendorDeclares(t *testing.T) {
 	for _, tc := range []struct {
 		param      string
@@ -129,7 +129,6 @@ func TestLanguageGoesWhereTheVendorDeclares(t *testing.T) {
 	}{
 		{param: "", wantField: "", wantHeader: ""},
 		{param: api.LanguageForm, wantField: "zh", wantHeader: ""},
-		{param: api.LanguageHeader, wantField: "", wantHeader: "zh"},
 	} {
 		t.Run("param="+tc.param, func(t *testing.T) {
 			server, got := serve(t, http.StatusOK, jsonResponse)
@@ -148,7 +147,7 @@ func TestLanguageGoesWhereTheVendorDeclares(t *testing.T) {
 // be reported without asking for segments.
 func TestDurationIsReadFromTheReply(t *testing.T) {
 	for name, reply := range map[string]string{
-		// MiniMax's default json, from its reference.
+		// A compatible server's default json.
 		"top-level duration": `{"text": "x", "duration": 26.325, "trace_id": "021785229015510a2c883cf675b9804d"}`,
 		// OpenRouter's reference example.
 		"usage.seconds": `{"text": "x", "usage": {"cost": 0.000508, "input_tokens": 83, "output_tokens": 30, ` +

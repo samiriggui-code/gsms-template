@@ -266,9 +266,9 @@ OCR 的模型调用和输出校验分别记录处理状态。失败、截断或�
 
 #### 存储配置 {#heading-ecab6e1c19}
 
-- **StorageProviderConfig**（新）：`provider ∈ {local, minio, cos, tos, s3, oss, ks3, obs}`；
+- **StorageProviderConfig**（新）：`provider ∈ {local, minio, s3}`；
 - **StorageBackendID**：绑定具体存储后端实例；
-- **StorageConfig**（遗留 `cos_config` 列）：`secret_id / secret_key / region / bucket_name / app_id / path_prefix / provider / endpoint / use_ssl / force_path_style`。
+- **StorageConfig**（遗留 `cos_config` 列）：`secret_id / secret_key / region / bucket_name / path_prefix / provider / endpoint / use_ssl / force_path_style`。
 
 #### KB 计算字段 {#kb-2}
 
@@ -319,7 +319,7 @@ OCR 的模型调用和输出校验分别记录处理状态。失败、截断或�
 
 实现中，`Knowledge.CustomMetadataText()` 按键排序生成 `键: 值` 文本，供摘要生成和文档级模型上下文使用。字段由迁移 `000078` 引入。
 
-摄入渠道常量：`web`、`api`、`browser_extension`、`wechat`、`wecom`、`feishu`、`feishu_drive`、`lark_drive`、`dingtalk`、`slack`、`im`、`notion`、`confluence`、`yuque`、`rss`、`ima`。
+摄入渠道常量：`web`、`api`、`browser_extension`、`slack`、`im`、`notion`、`confluence`、`rss`、`seafile`、`onedrive`、`google_drive`、`web_crawler`。
 
 解析状态机：
 
@@ -379,7 +379,7 @@ stateDiagram-v2
 | `keyword` | 按文件名 / 标题搜索 |
 | `file_type` | 文件类型过滤（`pdf` / `manual` / `url` …） |
 | `parse_status` | 解析状态过滤 |
-| `source` | 摄入渠道过滤（`api` / `web` / `feishu` …） |
+| `source` | 摄入渠道过滤（`api` / `web` / `notion` …） |
 | `tag_ids` | 标签过滤，逗号分隔多个（**OR 语义**） |
 | `start_time` / `end_time` | 更新时间范围（RFC3339） |
 | `folder_path` | 按文件夹筛选。**是否传这个参数决定列表模式**：不传是全库扁平视图，传空字符串是知识库根目录（不含子目录） |

@@ -20,7 +20,7 @@ func TestValidateConnectorBaseURLAllowsPublicHTTPS(t *testing.T) {
 	secutils.ResetSSRFWhitelistForTest()
 	t.Cleanup(secutils.ResetSSRFWhitelistForTest)
 
-	if err := ValidateConnectorBaseURL("https://open.feishu.cn"); err != nil {
+	if err := ValidateConnectorBaseURL("https://api.notion.com"); err != nil {
 		t.Fatalf("expected public base_url to pass: %v", err)
 	}
 }

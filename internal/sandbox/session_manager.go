@@ -5,7 +5,7 @@
 // treats the authoritative session→sandbox binding as external state that
 // lives in SessionSandboxBindingStore (Redis in production, memory in tests
 // and single-process deployments). This makes the manager provider-neutral
-// (Cube , E2B) and multi-instance safe: two WeKnora processes
+// (E2B) and multi-instance safe: two WeKnora processes
 // concurrently servicing the same session never allocate duplicate sandboxes,
 // and a restart never loses the session's remote resource.
 //
@@ -18,7 +18,7 @@
 //   - An Execute call with an empty SessionID falls through to a stateless
 //     RemoteSandbox, which allocates a fresh sandbox, runs the script, and
 //     tears the sandbox down after Execute returns.
-//   - Cube and E2B reap idle sandboxes themselves. Docker has no provider TTL,
+//   - E2B reaps idle sandboxes themselves. Docker has no provider TTL,
 //     so that backend runs its own idle sweep against activity-marker mtimes.
 package sandbox
 
@@ -231,8 +231,6 @@ func NewSessionBoundManager(deps SessionBoundManagerConfig) (*SessionBoundManage
 	// applied here: this constructor also serves named configs, which must be
 	// told what they are missing rather than handed a built-in localhost value.
 	switch provider {
-	case SandboxTypeCube:
-		applyCubeRuntimeDefaults(cfg)
 	case SandboxTypeE2B:
 		applyE2BRuntimeDefaults(cfg)
 	case SandboxTypeDocker:
@@ -985,8 +983,8 @@ func (m *SessionBoundManager) WriteSessionFile(
 	if err != nil {
 		return err
 	}
-	// resetSkillDir already created this folder with mkdir -p. Cube's MakeDir
-	// then reports the existing directory as an error; ignoreExistingDir keeps
+	// resetSkillDir already created this folder with mkdir -p. envd's MakeDir
+	// may then report the existing directory as an error; ignoreExistingDir keeps
 	// that from aborting the seed of SKILL.md.
 	if err := ignoreExistingDir(m.client.MakeDir(ctx, handle, path.Dir(clean))); err != nil {
 		return fmt.Errorf("sandbox: create install directory: %w", err)
@@ -1285,7 +1283,7 @@ func (m *SessionBoundManager) SessionFileStore() SessionFileStore {
 
 // SessionTerminalManager advertises the interactive-terminal capability while
 // a real remote backend is active and the provider implements PTY streaming
-// (E2B, Cube and Docker all do).
+// (E2B and Docker all do).
 func (m *SessionBoundManager) SessionTerminalManager() SessionTerminalManager {
 	if m == nil || m.remoteDisabled() {
 		return nil
@@ -1429,7 +1427,7 @@ var _ SessionTerminalProvider = (*SessionBoundManager)(nil)
 
 // SessionDesktopManager advertises the graphical-desktop capability while a
 // real remote backend is active, the provider can relay a data-plane
-// WebSocket (E2B and Cube do; Docker is not scheduled), and this config's
+// WebSocket (E2B does; Docker is not scheduled), and this config's
 // base image is a desktop template. DesktopEnabled is the stored bit that
 // survives skill snapshots replacing template_id with a UUID; without it the
 // tab would Exec ensure.sh on a CLI image and only then report unsupported.
@@ -1714,7 +1712,7 @@ type forkSnapshotCreator interface {
 }
 
 // createForkOrProviderSnapshot uses a fork-specific commit when the client
-// has one (Docker's weknora-fork/ namespace). Cube and E2B have no extra
+// has one (Docker's weknora-fork/ namespace). E2B has no extra
 // namespace, so they keep using CreateSnapshot.
 func createForkOrProviderSnapshot(
 	ctx context.Context,
@@ -1746,7 +1744,7 @@ func (m *SessionBoundManager) resolveSession(
 // peekBoundSandboxState reads provider listing for the bound sandbox without
 // Connect. The bool is "a binding exists for this provider", not "List
 // returned a row": a list miss still reports bound so lookup cannot pretend
-// the session has no sandbox. E2B/Cube Connect resumes a paused instance,
+// the session has no sandbox. E2B Connect resumes a paused instance,
 // so the lookup-only terminal path must List first.
 func (m *SessionBoundManager) peekBoundSandboxState(
 	ctx context.Context,
@@ -2544,39 +2542,20 @@ func cleanSessionWorkDir(workDir string, allowSkillsRoot bool) (string, error) {
 //
 // The provider parameter (derived from RemoteSandboxClient.Provider()) is the
 // authoritative source of identity — it selects the correct Config fields so
-// Cube and E2B never read each other's templates or TTLs.
+// providers never read each other's templates or TTLs.
 func buildSessionCreateRequest(provider RemoteProvider, cfg *Config) (RemoteCreateRequest, error) {
 	envVars := withWorkspaceEnvDefaults(cloneMetadata(cfg.EnvVars))
 
 	switch provider {
-	case SandboxTypeCube:
-		ttl := cfg.CubeSandboxTTL
-		if ttl <= 0 {
-			ttl = DefaultCubeSandboxTTL
-		}
-		return RemoteCreateRequest{
-			TemplateID:   cfg.CubeTemplate,
-			FromSnapshot: cfg.TemplateFromSnapshot,
-			EnvVars:      envVars,
-			Network:      cfg.Network,
-			Timeout: RemoteTimeoutPolicy{
-				Mode:       RemoteTimeoutExplicit,
-				Value:      ttl,
-				Action:     RemoteOnTimeoutPause,
-				AutoResume: true,
-			},
-		}, nil
-
 	case SandboxTypeE2B:
 		ttl := cfg.E2BSandboxTTL
 		if ttl <= 0 {
 			ttl = DefaultE2BSandboxTTL
 		}
 		return RemoteCreateRequest{
-			TemplateID:   cfg.E2BTemplate,
-			FromSnapshot: cfg.TemplateFromSnapshot,
-			EnvVars:      envVars,
-			Network:      cfg.Network,
+			TemplateID: cfg.E2BTemplate,
+			EnvVars:    envVars,
+			Network:    cfg.Network,
 			Timeout: RemoteTimeoutPolicy{
 				Mode:       RemoteTimeoutExplicit,
 				Value:      ttl,
@@ -2619,15 +2598,10 @@ func buildSessionCreateRequest(provider RemoteProvider, cfg *Config) (RemoteCrea
 
 // effectiveHTTPTimeout returns the HTTP timeout for health probes and API
 // calls against the provider's control plane. The provider parameter is
-// authoritative: Cube and E2B each read their own timeout field and fall back
+// authoritative: each provider reads its own timeout field and fall back
 // to their own package-level default.
 func effectiveHTTPTimeout(provider RemoteProvider, cfg *Config) time.Duration {
 	switch provider {
-	case SandboxTypeCube:
-		if cfg.CubeHTTPTimeout > 0 {
-			return cfg.CubeHTTPTimeout
-		}
-		return DefaultCubeHTTPTimeout
 	case SandboxTypeE2B:
 		if cfg.E2BHTTPTimeout > 0 {
 			return cfg.E2BHTTPTimeout
@@ -2639,7 +2613,7 @@ func effectiveHTTPTimeout(provider RemoteProvider, cfg *Config) time.Duration {
 		}
 		return DefaultDockerHTTPTimeout
 	default:
-		return DefaultCubeHTTPTimeout
+		return DefaultE2BHTTPTimeout
 	}
 }
 

@@ -14,9 +14,7 @@ import { createRenderer, h, nextTick, reactive, ref } from 'vue'
 // a request without a knowledge base (ErrKnowledgeBaseNotFound) or without a
 // registered connector type (ErrConnectorNotFound) is rejected before the
 // connector is reached, so it is never sent, never reported, and only logged.
-// These tests pin that contract for the generic picker and for the Feishu/Lark
-// Drive root loader, which obtains the same draft the same way (and additionally
-// has to flush the folder token before listing): the four scenarios (normal
+// These tests pin that contract for the generic picker: the four scenarios (normal
 // load, missing parameters, retry after restoring them, error report), the four
 // things a shared draft has to get right (one creation for concurrent callers,
 // an answer without an id treated as a failure, a failed attempt the next one
@@ -37,15 +35,6 @@ const compiled = ts.transpileModule(script, {
 const TREE_RESOURCES = [
   { external_id: 'page-1', name: 'Handbook', type: 'page', has_children: false },
   { external_id: 'page-2', name: 'Policies', type: 'page', has_children: false },
-]
-
-// A Drive root listing: the folder token is the root, and the single row below
-// it is what makes loadDriveRoot reveal the tree.
-const DRIVE_RESOURCES = [
-  {
-    external_id: 'folderTokenSynthetic:fileA', name: 'A.docx', type: 'file',
-    parent_id: 'folderTokenSynthetic', has_children: false,
-  },
 ]
 
 async function fixture({
@@ -304,229 +293,6 @@ test('a failed create is not remembered and is retried', async () => {
   } finally { f.close() }
 })
 
-test('a Drive root load creates the draft, lists the folder and reveals the tree', async () => {
-  for (const type of ['feishu_drive', 'lark_drive']) {
-    const f = await fixture({ resources: DRIVE_RESOURCES })
-    try {
-      f.vm.form.type = type
-      f.vm.driveFolderToken = 'folderTokenSynthetic'
-      await f.vm.loadDriveRoot()
-      assert.equal(f.creates(), 1, type)
-      assert.equal(f.calls[0].args[0].type, type)
-      assert.equal(f.calls[0].args[0].knowledge_base_id, 'kb-one')
-      assert.equal(f.calls[0].args[0].status, 'paused')
-      assert.equal(f.vm.tempDsId, 'temp-one', type)
-      assert.deepEqual(f.resourceCalls, ['temp-one'], type)
-      assert.equal(f.vm.driveRootLoaded, true, type)
-      assert.deepEqual([...f.vm.resources].map((r: any) => r.external_id), ['folderTokenSynthetic:fileA'], type)
-      assert.deepEqual(f.messages, [], type)
-    } finally { f.close() }
-  }
-})
-
-test('a Drive root load without a connector type or a knowledge base sends nothing', async () => {
-  for (const type of ['feishu_drive', 'lark_drive']) {
-    const f = await fixture({ resources: DRIVE_RESOURCES })
-    try {
-      f.vm.driveFolderToken = 'folderTokenSynthetic'
-      // No connector type picked yet: the token is kept, the request is not sent.
-      await f.vm.loadDriveRoot()
-      assert.deepEqual(f.calls, [], type)
-      assert.deepEqual(f.resourceCalls, [], type)
-      assert.equal(f.vm.tempDsId, '', type)
-      assert.equal(f.vm.driveRootLoaded, false, type)
-      assert.equal(f.vm.driveFolderToken, 'folderTokenSynthetic', type)
-      assert.deepEqual(f.messages, [], type)
-
-      f.vm.form.type = '   '
-      await f.vm.loadDriveRoot()
-      assert.deepEqual(f.calls, [], type)
-      assert.deepEqual(f.resourceCalls, [], type)
-
-      f.vm.form.type = type
-      f.props.kbId = '  '
-      await nextTick()
-      await f.vm.loadDriveRoot()
-      assert.deepEqual(f.calls, [], type)
-      assert.deepEqual(f.resourceCalls, [], type)
-      assert.equal(f.vm.driveRootLoaded, false, type)
-      assert.deepEqual(f.messages, [], type)
-      assert.equal(f.vm.loadingResources, false, type)
-    } finally { f.close() }
-  }
-})
-
-test('restoring the parameters lets the Drive root load proceed', async () => {
-  for (const type of ['feishu_drive', 'lark_drive']) {
-    const f = await fixture({ resources: DRIVE_RESOURCES })
-    try {
-      f.vm.driveFolderToken = 'folderTokenSynthetic'
-      await f.vm.loadDriveRoot()
-      assert.equal(f.creates(), 0, type)
-
-      f.vm.form.type = type
-      f.props.kbId = 'kb-one'
-      await nextTick()
-      await f.vm.loadDriveRoot()
-      assert.equal(f.creates(), 1, type)
-      assert.equal(f.vm.tempDsId, 'temp-one', type)
-      assert.deepEqual(f.resourceCalls, ['temp-one'], type)
-      assert.equal(f.vm.driveRootLoaded, true, type)
-      assert.deepEqual(f.messages, [], type)
-    } finally { f.close() }
-  }
-})
-
-test('a Drive root load on an existing draft updates it instead of creating one', async () => {
-  for (const type of ['feishu_drive', 'lark_drive']) {
-    const f = await fixture({ resources: DRIVE_RESOURCES })
-    try {
-      f.vm.form.type = type
-      // A draft already exists (edit mode, or a previous listing): the guard
-      // must not stand in the way of persisting the new folder token.
-      f.vm.tempDsId = 'source-one'
-      f.vm.driveFolderToken = 'folderTokenSynthetic'
-      await f.vm.loadDriveRoot()
-      assert.equal(f.creates(), 0, type)
-      assert.deepEqual(f.calls.map(call => call.method), ['updateDataSource'], type)
-      assert.equal(f.calls[0].args[0], 'source-one', type)
-      assert.equal(f.calls[0].args[1].config.resource_ids[0], 'folderTokenSynthetic', type)
-      assert.deepEqual(f.resourceCalls, ['source-one'], type)
-      assert.equal(f.vm.driveRootLoaded, true, type)
-    } finally { f.close() }
-  }
-})
-
-test('a Drive root load that fails reports the error and clears the spinner', async () => {
-  const f = await fixture({ resources: DRIVE_RESOURCES })
-  try {
-    f.vm.form.type = 'feishu_drive'
-    f.vm.driveFolderToken = 'folderTokenSynthetic'
-    // A folder the app was never shared with: the user gets the actionable
-    // hint, not the raw Feishu body.
-    f.state.listFails = new Error('status=403 forbidden')
-    await f.vm.loadDriveRoot()
-    assert.deepEqual(f.messages, ['datasource.drive.loadForbiddenHint'])
-    assert.equal(f.vm.driveRootLoaded, false)
-    assert.equal(f.vm.loadingResources, false)
-  } finally { f.close() }
-})
-
-test('a Drive root load whose draft create fails reports it and keeps no draft', async () => {
-  const f = await fixture({ resources: DRIVE_RESOURCES })
-  try {
-    f.vm.form.type = 'feishu_drive'
-    f.vm.driveFolderToken = 'folderTokenSynthetic'
-    f.state.createFails = true
-    await f.vm.loadDriveRoot()
-    assert.deepEqual(f.messages, ['create failed'])
-    assert.equal(f.vm.tempDsId, '')
-    assert.deepEqual(f.resourceCalls, [])
-    assert.equal(f.vm.driveRootLoaded, false)
-    assert.equal(f.vm.loadingResources, false)
-
-    // The failure is not remembered: the next attempt creates the draft.
-    f.state.createFails = false
-    await f.vm.loadDriveRoot()
-    assert.equal(f.creates(), 2)
-    assert.equal(f.vm.tempDsId, 'temp-one')
-    assert.deepEqual(f.resourceCalls, ['temp-one'])
-    assert.equal(f.vm.driveRootLoaded, true)
-  } finally { f.close() }
-})
-
-test('a Drive root load with no folder token reports the inline error and sends nothing', async () => {
-  const f = await fixture({ resources: DRIVE_RESOURCES })
-  try {
-    f.vm.form.type = 'feishu_drive'
-    f.vm.driveFolderToken = ''
-    await f.vm.loadDriveRoot()
-    assert.equal(f.vm.driveFolderTokenError, 'datasource.drive.folderTokenRequired')
-    assert.deepEqual(f.calls, [])
-    assert.deepEqual(f.resourceCalls, [])
-    assert.deepEqual(f.messages, [])
-  } finally { f.close() }
-})
-
-test('two concurrent Drive root loads share one draft creation', async () => {
-  for (const type of ['feishu_drive', 'lark_drive']) {
-    const f = await fixture({ resources: DRIVE_RESOURCES })
-    try {
-      f.vm.form.type = type
-      f.vm.driveFolderToken = 'folderTokenSynthetic'
-      // The input binds Enter to loadDriveRoot and Enter is not gated by the
-      // button's :loading state, so two quick presses reach the create before
-      // either has an id. The second must join the first: a second row would
-      // never be deleted, because only one id can be remembered.
-      await Promise.all([f.vm.loadDriveRoot(), f.vm.loadDriveRoot()])
-      assert.equal(f.creates(), 1, type)
-      assert.equal(f.vm.tempDsId, 'temp-one', type)
-      assert.deepEqual(f.resourceCalls, ['temp-one', 'temp-one'], type)
-      assert.equal(f.vm.driveRootLoaded, true, type)
-      assert.deepEqual(f.messages, [], type)
-    } finally { f.close() }
-  }
-})
-
-test('a Drive root load whose create answers without an id reports it and sends no listing', async () => {
-  for (const type of ['feishu_drive', 'lark_drive']) {
-    const f = await fixture({ resources: DRIVE_RESOURCES })
-    try {
-      f.vm.form.type = type
-      f.vm.driveFolderToken = 'folderTokenSynthetic'
-      f.state.createResult = { data: {} }
-      await f.vm.loadDriveRoot()
-      assert.equal(f.creates(), 1, type)
-      // No id means there is nothing a listing could go through: the request
-      // that would have been sent as /datasource//resources is not sent, and
-      // the user is told the create failed instead of nothing happening.
-      assert.deepEqual(f.resourceCalls, [], type)
-      assert.equal(f.vm.tempDsId, '', type)
-      assert.equal(f.vm.driveRootLoaded, false, type)
-      assert.equal(f.vm.loadingResources, false, type)
-      assert.deepEqual(f.deletes, [], type)
-      assert.deepEqual(f.messages, ['datasource.saveFailed'], type)
-
-      // The id-less answer is not remembered: the next attempt creates a
-      // usable draft and normal loading resumes.
-      f.state.createResult = { id: 'temp-two' }
-      await f.vm.loadDriveRoot()
-      assert.equal(f.creates(), 2, type)
-      assert.equal(f.vm.tempDsId, 'temp-two', type)
-      assert.deepEqual(f.resourceCalls, ['temp-two'], type)
-      assert.equal(f.vm.driveRootLoaded, true, type)
-    } finally { f.close() }
-  }
-})
-
-test('a Drive root load in edit mode flushes the new folder token before listing', async () => {
-  const f = await fixture({ resources: DRIVE_RESOURCES })
-  try {
-    // Edit mode: the row already exists, so ensureTempDataSource must not skip
-    // the update — the listing reads the folder token from the stored row, and
-    // a skipped flush would list the old folder instead of the new one.
-    f.props.dataSource = {
-      id: 'source-one', type: 'feishu_drive', name: 'Drive',
-      config: { resource_ids: ['oldToken'] },
-    }
-    f.props.visible = false
-    await nextTick()
-    f.props.visible = true
-    await nextTick()
-    assert.equal(f.vm.tempDsId, 'source-one')
-
-    f.vm.driveFolderToken = 'newToken'
-    await f.vm.loadDriveRoot()
-    assert.equal(f.creates(), 0)
-    assert.deepEqual(f.calls.map(call => call.method), ['updateDataSource'])
-    assert.equal(f.calls[0].args[0], 'source-one')
-    assert.equal(f.calls[0].args[1].config.resource_ids[0], 'newToken')
-    assert.deepEqual(f.resourceCalls, ['source-one'])
-    assert.equal(f.vm.driveRootLoaded, true)
-    assert.deepEqual(f.messages, [])
-  } finally { f.close() }
-})
-
 test('closing the drawer while the draft create is in flight deletes the row it answers with', async () => {
   const f = await fixture({ resources: TREE_RESOURCES, deferCreates: 1 })
   try {
@@ -591,13 +357,6 @@ test('a skipped create leaves a diagnostic behind', async () => {
     assert.equal(f.creates(), 0)
     assert.equal(f.warnings.length, 1)
     assert.match(f.warnings[0], /skipped creating a temporary data source/)
-
-    // The Drive path reports the same way.
-    f.vm.driveFolderToken = 'folderTokenSynthetic'
-    await f.vm.loadDriveRoot()
-    assert.equal(f.creates(), 0)
-    assert.equal(f.warnings.length, 2)
-    assert.match(f.warnings[1], /skipped creating a temporary data source/)
     assert.deepEqual(f.messages, [])
   } finally { f.close() }
 })

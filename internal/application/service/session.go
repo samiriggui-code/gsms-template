@@ -950,7 +950,7 @@ func (s *sessionService) notifyBackgroundDelete(ctx context.Context, session *ty
 // the configured sandbox backend supports session-scoped instances.
 //
 // Only SessionBoundManager implements the DestroySession method, which every
-// session-scoped backend resolves to (Cube, E2B, Docker). For Disabled
+// session-scoped backend resolves to (E2B, Docker). For Disabled
 // the type assertion fails and the call is a no-op — that backend holds no
 // resources keyed on session ID.
 //

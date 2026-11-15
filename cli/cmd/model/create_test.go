@@ -37,8 +37,8 @@ func (f *fakeCreateSvc) ListModelProviders(_ context.Context, _ string) ([]sdk.M
 	return []sdk.ModelProvider{
 		{Value: "openai", ModelTypes: []string{"chat", "embedding"},
 			DefaultURLs: map[string]string{"chat": "https://api.openai.com/v1", "embedding": "https://api.openai.com/v1"}},
-		{Value: "aliyun", ModelTypes: []string{"chat", "embedding", "rerank"},
-			DefaultURLs: map[string]string{"embedding": "https://dashscope.example/v1"}},
+		{Value: "jina", ModelTypes: []string{"chat", "embedding", "rerank"},
+			DefaultURLs: map[string]string{"embedding": "https://api.jina.example/v1"}},
 	}, nil
 }
 

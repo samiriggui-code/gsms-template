@@ -16,7 +16,7 @@ WeKnora est un cadre open source de gestion des connaissances d'entreprise basé
 
 ## Motivations
 
-Dans une entreprise, le savoir est dispersé entre Confluence, Feishu, Notion, des dépôts Git et bien d'autres outils. La recherche plein texte classique comprend mal le sens des phrases, et un LLM seul manque de sources fiables. WeKnora vise à apporter :
+Dans une entreprise, le savoir est dispersé entre Confluence, Notion, des dépôts Git et bien d'autres outils. La recherche plein texte classique comprend mal le sens des phrases, et un LLM seul manque de sources fiables. WeKnora vise à apporter :
 
 - **Connexion multi-sources** : extraire, nettoyer et vectoriser les contenus dispersés
 - **Recherche multi-stratégies** : rappel dense, creux et par graphe de connaissances, fusionné par RRF
@@ -43,9 +43,8 @@ Le choix se fait avec la variable d'environnement \`RETRIEVE_DRIVER\` :
 
 ### Connecteurs de sources de données
 
-- **Feishu** : synchronisation automatique des bases et de l'arborescence, mises à jour incrémentales
 - **Notion** : extraction des pages et bases de données par API
-- **Yuque** : import par groupe, avec conservation des dossiers
+- **Confluence** : import par espace, avec conservation de l'arborescence des pages
 
 Chaque connecteur implémente l'interface commune \`DataSource\` ; une nouvelle source représente environ 200 lignes de code.
 

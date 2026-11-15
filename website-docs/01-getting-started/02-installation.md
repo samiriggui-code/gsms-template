@@ -39,7 +39,7 @@ flowchart TB
 ## Exigences matérielles et dépendances
 
 - **Déploiement Docker standard** : Docker 20.10+ et Docker Compose v2 (v1 `docker-compose` également pris en charge ; `scripts/start_all.sh` détecte automatiquement) ; 4 cœurs CPU / 8 Go RAM recommandés au minimum (docreader inclut Playwright et l'OCR, gourmands en mémoire), espace disque selon la taille de la base de connaissances (volume Postgres + volume fichiers `/data/files`). Activer Milvus / OpenSearch / Langfuse, etc. augmente les besoins en RAM.
-- **Service de modèles** : inférence locale via [Ollama](https://ollama.com) (adresse par défaut `http://host.docker.internal:11434` ; si indisponible avec `OLLAMA_OPTIONAL=true`, avertissement sans blocage) ; ou toute API compatible OpenAI (DeepSeek, Tongyi, Zhipu, SiliconFlow, etc.). Les 8 Go de départ n’incluent pas les poids des modèles Ollama ; Neo4j est désactivé par défaut (profile `neo4j` requis).
+- **Service de modèles** : inférence locale via [Ollama](https://ollama.com) (adresse par défaut `http://host.docker.internal:11434` ; si indisponible avec `OLLAMA_OPTIONAL=true`, avertissement sans blocage) ; ou toute API compatible OpenAI (OpenRouter, OpenAI, etc.). Les 8 Go de départ n’incluent pas les poids des modèles Ollama ; Neo4j est désactivé par défaut (profile `neo4j` requis).
 - **Compilation depuis les sources** : Go 1.26 (voir `docker/Dockerfile.app`, étape builder `golang:1.26-bookworm`), CGO (`libsqlite3-dev`), Node.js + npm (frontend), Python 3.10 + uv (docreader).
 - **Kubernetes** : >= 1.25.0 (`helm/Chart.yaml`).
 
@@ -107,7 +107,7 @@ Activer selon les besoins avec `docker compose --profile <name> up -d` :
 | `dex` (incl. `full`) | `dex` | 5556 | IdP OIDC de test (config dans `misc/dex-config.yaml`) |
 | `langfuse` (incl. `full`) | `langfuse-db-init`, `langfuse-clickhouse`, `langfuse-minio`, `langfuse-worker`, `langfuse-web` | 3000 (UI) / 9100/9101 (MinIO dédié) | Stack Langfuse auto-hébergée, réutilise postgres GsKnora (base `langfuse`) et redis (DB 1) |
 | `odl-hybrid` | `odl-hybrid` | expose 5002 | Backend PDF hybride OpenDataLoader/Docling (build local uniquement, avec `DOCREADER_ODL_HYBRID`) |
-| `full` | `sandbox`, `mcp` et services marqués full ci-dessus | mcp: `${MCP_PORT:-8082}:8000` | `sandbox` sert au build/pull d’image (`command: ["true"]`, non résident). Sandbox Docker désactivée par défaut ; `WEKNORA_SANDBOX_DOCKER_ENABLED=true` et montage `docker.sock` (équivalent root hôte). Cube/E2B n’utilisent pas le daemon local. `mcp` = serveur MCP |
+| `full` | `sandbox`, `mcp` et services marqués full ci-dessus | mcp: `${MCP_PORT:-8082}:8000` | `sandbox` sert au build/pull d’image (`command: ["true"]`, non résident). Sandbox Docker désactivée par défaut ; `WEKNORA_SANDBOX_DOCKER_ENABLED=true` et montage `docker.sock` (équivalent root hôte). E2B n’utilise pas le daemon local. `mcp` = serveur MCP |
 
 Le bloc `environment` du conteneur app liste toutes les variables (base, vectoriel, stockage, réglages docreader, tenant, OIDC, etc.), voir [04-configuration.md](./04-configuration.md).
 
@@ -135,7 +135,7 @@ Différences avec la prod :
 | `docker/Dockerfile.app` | `wechatopenai/weknora-app` | Trois étapes : build BrowserSkill `bsk` + extension Chrome (`/opt/weknora/browserskill/`, voir [Navigateur local](../05-clients/09-local-browser.md)) ; compile avec `golang:1.26-bookworm` (`make build-prod`, défaut `WITH_ANYDOC=1`, version injectée, extension DuckDB `cmd/download/duckdb`) → runtime `debian:12.12-slim` (`migrate`, python3/node/uvx pour MCP stdio, ffmpeg ASR, gosu, licences tierces). Entrée `scripts/docker-entrypoint.sh` : propriétaire des montages ; si docker.sock monté, ajoute appuser au GID du socket (compose `group_add` inefficace après gosu), puis `./WeKnora` en appuser. `EXPOSE 8080` |
 | `docker/Dockerfile.docreader` | `wechatopenai/weknora-docreader` | Python 3.10 + uv verrouillé ; protobuf ; base `python:3.10-slim` ; runtime antiword, Playwright (webkit), `grpc_health_probe` ; sans LibreOffice ni Java (Word, Excel et PowerPoint sont lus par le moteur Go avec `WITH_ANYDOC`). Version légère sans PaddleOCR. `EXPOSE 50051`. Args `APT_MIRROR`, `PLAYWRIGHT_DOWNLOAD_HOST`, `PLAYWRIGHT_WEBKIT_DOWNLOAD_HOST` |
 | `docker/Dockerfile.odl-hybrid` | `weknora-odl-hybrid:local` | `opendataloader-pdf[hybrid]` (Docling), port 5002, défaut `--no-ocr` ; build local non publié |
-| `docker/Dockerfile.sandbox` | `wechatopenai/weknora-sandbox` | Image sandbox de session Agent. Python 3.12-slim + Node 20 + uv/pnpm, `root` par défaut, `user` (UID 1000) optionnel. Cible `sandbox` pour Docker ; aussi `cube`, `desktop` / `desktop-cube`, voir [Déploiement sandbox](../06-development/04-sandbox-deployment.md) |
+| `docker/Dockerfile.sandbox` | `wechatopenai/weknora-sandbox` | Image sandbox de session Agent. Python 3.12-slim + Node 20 + uv/pnpm, `root` par défaut, `user` (UID 1000) optionnel. Cible `sandbox` pour Docker ; aussi `desktop`, voir [Déploiement sandbox](../06-development/04-sandbox-deployment.md) |
 | `frontend/Dockerfile` | `wechatopenai/weknora-ui` | Deux étapes : `node:24-bookworm-slim` digest verrouillé (`$BUILDPLATFORM`) `npm ci` + `npm run build` (`VITE_IS_DOCKER` / `VITE_FRONTEND_COMMIT`), `NPM_REGISTRY` / `NODE_MAX_OLD_SPACE_SIZE` optionnels ; runtime `nginx:1.30.3-alpine` digest fixe. Pas besoin de `dist/` pré-buildé sur l’hôte |
 
 Build de toutes les images depuis les sources :
@@ -202,7 +202,7 @@ app:
   env:
     GIN_MODE: release
     RETRIEVE_DRIVER: postgres      # postgres / elasticsearch_v7 / elasticsearch_v8 / qdrant ...
-    STORAGE_TYPE: local            # local / minio / cos / tos / s3
+    STORAGE_TYPE: local            # local / minio / s3
     STREAM_MANAGER_TYPE: redis
 postgresql:
   enabled: true
@@ -242,7 +242,7 @@ Le mode Lite via `EDITION=lite` à la compilation et `.env.lite` à l’exécuti
 - **File / flux** : `STREAM_MANAGER_TYPE=memory` (`internal/stream/factory.go`), pas de Redis ; file Asynq distribuée en no-op / mémoire en Lite ;
 - **Frontend** : `make build-lite` copie `frontend/dist` vers `web/` à la racine ; le binaire sert les statiques (`WEKNORA_WEB_DIR`, `serveFrontendStatic`) ;
 - **Parsing** : docreader local optionnel (`DOCREADER_ADDR=127.0.0.1:50051`) ;
-- **Sandbox** : pas de backend préconfiguré au démarrage binaire ; réglages par espace Docker, CubeSandbox ou E2B ; l’app bureau utilise le sandbox OS local sans sandbox distant, voir [Client bureau](../05-clients/05-desktop.md).
+- **Sandbox** : pas de backend préconfiguré au démarrage binaire ; réglages par espace Docker ou E2B ; l’app bureau utilise le sandbox OS local sans sandbox distant, voir [Client bureau](../05-clients/05-desktop.md).
 
 ```bash
 cp .env.lite.example .env.lite      # SYSTEM_AES_KEY (openssl rand -hex 16) et JWT_SECRET

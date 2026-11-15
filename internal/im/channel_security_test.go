@@ -6,18 +6,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDingtalkOnlySupportsStream(t *testing.T) {
+// A channel row whose platform no longer has an adapter (for instance a
+// platform removed from the product) must fail to start with an error that
+// LoadAndStartChannels logs, never a panic.
+func TestStartChannelWithoutFactoryFailsGracefully(t *testing.T) {
 	service := &Service{}
-	channel := &IMChannel{Platform: "dingtalk", Mode: "webhook"}
-	// No database/connection factory is installed: reject before persistence or IO.
-	require.Error(t, service.CreateChannel(channel))
-	require.Error(t, service.UpdateChannel(channel))
-	require.Error(t, service.StartChannel(channel))
-	channel.Mode = "websocket"
-	require.NoError(t, validateChannelTransport(channel))
-	channel.Mode = ""
-	require.NoError(t, validateChannelTransport(channel))
-	channel.Platform = "slack"
-	channel.Mode = "webhook"
-	require.NoError(t, validateChannelTransport(channel))
+	channel := &IMChannel{ID: "legacy", Platform: "retired-platform", Mode: "websocket"}
+	require.NotPanics(t, func() {
+		err := service.StartChannel(channel)
+		require.ErrorContains(t, err, "no adapter factory for platform")
+	})
+	require.NoError(t, validateChannelTransport(&IMChannel{Platform: "slack", Mode: "webhook"}))
 }

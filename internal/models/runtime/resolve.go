@@ -233,8 +233,8 @@ func resolveWithVendor(ref Ref, vendor *Provider) (*Resolved, error) {
 }
 
 // silenceThinkingForNonReasoningModel drops every thinking field for a
-// catalogued model the vendor documents as non-reasoning (DeepSeek's
-// non-thinking alias, LKEAP's V3-0324 generation, plain instruct models).
+// catalogued model the vendor documents as non-reasoning (non-thinking
+// aliases, plain instruct models).
 // Without this, a caller that asks for thinking — an agent whose config says
 // so, or the model debug drawer — would send a switch the model does not
 // understand, and some vendors answer 400.
@@ -557,7 +557,7 @@ func resolveTranscriptions(
 	}
 	settings.API = protocol
 	switch settings.LanguageParam {
-	case "", api.LanguageForm, api.LanguageHeader, api.LanguageASROptions:
+	case "", api.LanguageForm:
 	default:
 		return nil, fmt.Errorf("catalog: unknown language_param %q for %s/%s",
 			settings.LanguageParam, vendor.ID, spec.ID)

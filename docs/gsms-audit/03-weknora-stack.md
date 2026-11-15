@@ -11,7 +11,7 @@ WeKnora est une **plateforme RAG + agents multi-tenant** composée de :
 | **app** (Go) | API REST (≈ 434 routes Gin), agents ReAct, RAG, wiki, mémoire, sandbox, MCP, IM, connecteurs, tâches asynchrones | 8080 | `docker-compose.yml` (service `app`), `cmd/server/`, `internal/router/` |
 | **frontend** (Vue 3) | SPA servie par Nginx (proxy `/api`) | 80 | `frontend/Dockerfile`, `frontend/nginx.conf` |
 | **docreader** (Python) | Parsing documentaire (PDF, DOCX, XLSX, PPTX, EPUB, HTML, images/OCR…) exposé en **gRPC** | 50051 (interne) | `docreader/main.py`, `docreader/proto/docreader.proto`, `.env.lite.example` (`DOCREADER_TRANSPORT=grpc`) |
-| **sandbox** | Exécution des Skills/outils (Docker, E2B ou Cube Sandbox) | — | `docker/Dockerfile.sandbox`, `internal/sandbox/` |
+| **sandbox** | Exécution des Skills/outils (Docker ou E2B) | — | `docker/Dockerfile.sandbox`, `internal/sandbox/` |
 | **mcp-server** (Python) | Serveur MCP externe qui expose WeKnora | 8082→8000 | `mcp-server/`, `docker-compose.yml` (service `mcp`) |
 | CLI, SDK Go, desktop | `cli/` (module Go séparé), `client/` (SDK Go), `cmd/desktop` (Wails v2) | — | `cli/go.mod`, `client/go.mod`, `go.mod` (`wailsapp/wails/v2`) |
 
@@ -52,7 +52,7 @@ Volumétrie : ≈ 509 700 lignes Go hors tests, **1 884 fichiers `_test.go`**, 2
 - Parsing : `docreader/parser/*.py` (≈ 30 parseurs, dont `pdf_parser.py`, `docx_parser.py`, `excel_parser.py`, `epub_parser.py`, `image_parser.py`, `web_parser.py`) ; parseur Go `firecrawl/anydoc` (`third_party/anydoc-go`).
 - Chunking : `internal/infrastructure/chunker/` (heading splitter, heuristique, profils adaptatifs, validation).
 - Traitement : `internal/application/service/knowledge_process*.go`, post-traitement (résumés, questions générées, tags auto, graphe, wiki).
-- Connecteurs : Confluence, DingTalk, Feishu, GitLab, IMA, Notion, RSS, Seafile, Yuque (`internal/datasource/connector/`), planifiés (`internal/datasource/scheduler.go`).
+- Connecteurs : Confluence, DingTalk, GitLab, IMA, Notion, RSS, Seafile, Yuque (`internal/datasource/connector/`), planifiés (`internal/datasource/scheduler.go`).
 
 ### 3.2 Recherche hybride, RAG, citations, évaluation — *Production* (évaluation : *Implémenté*)
 - Pipeline par plugins événementiels : `internal/application/service/chat_pipeline/` (`query_understand.go`, `query_expansion.go`, `search_parallel.go`, `rerank.go`, `merge*.go`, `wiki_boost.go`, `memory_recall.go`, `citation_sources.go`, `references.go`).
@@ -75,7 +75,7 @@ Volumétrie : ≈ 509 700 lignes Go hors tests, **1 884 fichiers `_test.go`**, 2
 ### 3.5 Skills, sandbox, outils, MCP — *Production*
 - Skills au format « Agent Skills » (SKILL.md + frontmatter, divulgation progressive) : `internal/agent/skills/`, catalogue / installation / snapshots / vérification par tenant (`tenant_skill_*.go`, tables `tenant_skills`, `tenant_skill_snapshots`, `tenant_skill_catalog`).
 - Versionnement : champ `Version` + `SkillServedVersion` (version servie) — `internal/types/tenant_skill.go:64,105,153`. **Pas d'extraction automatique de Skills depuis les conversations.**
-- Sandbox : Docker, E2B, Cube (`internal/sandbox/docker_*.go`, `e2b_*.go`, `cube_*.go`), terminal et bureau distants, sandbox locale (`internal/localsandbox/`).
+- Sandbox : Docker, E2B (`internal/sandbox/docker_*.go`, `e2b_*.go`), terminal et bureau distants, sandbox locale (`internal/localsandbox/`).
 - Approbation humaine : `internal/agent/approval/` (politique d'outils, risque MCP, `ask_user`), `mcp_tool_approvals`.
 - Outils agents : ≈ 90 fichiers dans `internal/agent/tools/` (recherche KB, mémoire, web, shell, fichiers, base de données, analyse de données, navigateur…).
 
@@ -93,7 +93,7 @@ Volumétrie : ≈ 509 700 lignes Go hors tests, **1 884 fichiers `_test.go`**, 2
 
 | Statut | Capacités |
 |---|---|
-| Production | Ingestion multi-format, chunking, RAG hybride + rerank, multi-KB, agents ReAct, Skills + sandbox, MCP client/serveur, wiki LLM, graphe, mémoire utilisateur, multi-tenant + RBAC + audit, IM (Slack, Telegram, Feishu, WeCom, DingTalk, Mattermost, QQ, WeChat), connecteurs |
+| Production | Ingestion multi-format, chunking, RAG hybride + rerank, multi-KB, agents ReAct, Skills + sandbox, MCP client/serveur, wiki LLM, graphe, mémoire utilisateur, multi-tenant + RBAC + audit, IM (Slack, Telegram, WeCom, DingTalk, Mattermost, QQ, WeChat), connecteurs |
 | Implémenté (persistance partielle) | Évaluation RAG (résultats en mémoire) |
 | Preview | CLI `weknora` (« preview » en v0.5.2, `README.md:225`) |
 | Absent | Indexation/analyse de code, mémoire d'équipe/agent/tâche, proxy LLM transparent pour agents de code |

@@ -8,12 +8,9 @@
 
 ```go
 registry.Add(infra_web_search.Spec{Type: "duckduckgo", Search: infra_web_search.NewDuckDuckGoProvider})
-// ... google、bing、tavily、ollama、baidu、searxng、keenable、zhipu、exa、metaso、bocha 同上
+// ... google、bing、tavily、ollama、searxng、keenable、exa 同上
 registry.Add(infra_web_search.Spec{Type: "brave", FilteredSearch: infra_web_search.NewBraveProvider})
 registry.Add(infra_web_search.Spec{Type: "serply", FilteredSearch: infra_web_search.NewSerplyProvider})
-registry.Add(infra_web_search.Spec{
-	Type: "deepseek", Search: infra_web_search.NewDeepSeekProvider, Fetch: infra_web_search.NewDeepSeekFetch,
-})
 ```
 
 提供商类型决定调用流程：`FilteredSearch` 注册的引擎让 `web_search` 带上 `country` / `freshness` 参数；注册了 `Fetch` 的引擎由自身 API 读页，其余引擎使用本地读页。
@@ -25,26 +22,18 @@ registry.Add(infra_web_search.Spec{
 | Bing | `bing.go` | 是 | `https://api.bing.microsoft.com/v7.0/search`（硬编码） | |
 | Tavily | `tavily.go` | 是 | `https://api.tavily.com/search`（硬编码） | |
 | Ollama Web Search | `ollama.go` | 是 | `https://ollama.com/api/web_search`（硬编码） | 最多 10 条结果 |
-| 百度千帆 AI 搜索 | `baidu.go` | 是 | `https://qianfan.baidubce.com/v2/ai_search/web_search`（硬编码） | |
 | SearXNG | `searxng.go` | 否 | 租户自填 `base_url`（自托管实例） | 唯一允许自定义地址的引擎，需过 SSRF 校验 |
 | Keenable | `keenable.go` | 可选 | `https://api.keenable.ai`（硬编码） | 无 Key 走公共限速端点，有 Key 解除限制 |
-| 智谱搜索 | `zhipu.go` | 是 | `https://open.bigmodel.cn/api/paas/v4/web_search`（硬编码），默认引擎 `search_std` | |
-| 秘塔 Metaso | `metaso.go` | 是 | `https://metaso.cn/api/v1/search` | extra_config.scope 选择资源范围，默认 webpage |
 | Exa | `exa.go` | 是 | `https://api.exa.ai/search` | 默认 highlights，可用 extra_config.include_text 获取正文 |
-| 博查 Bocha | `bocha.go` | 是 | `https://api.bochaai.com/v1/web-search` | extra_config.freshness、summary |
 | Brave Search | `brave.go` | 是 | `https://api.search.brave.com/res/v1/web/search` | 支持按次传 country/freshness |
 | Serply | `serply.go` | 是 | `https://api.serply.io/v1/search` | Google 结果；支持按次传 country/freshness（仅 pd/pw/pm/py） |
-| DeepSeek | `deepseek.go` | 是 | `https://api.deepseek.com/v1/tools/search`、`/v1/tools/fetch` | 查询最多 128 字符；同时提供读页 API，`web_fetch` 与 `content=true` 改走 DeepSeek Fetch |
 
-当前共注册 15 个引擎。
+当前共注册 10 个引擎。
 
 | 提供商附加配置 | 值 |
 | --- | --- |
-| Metaso scope | webpage（默认）、document、scholar、podcast、video、image |
 | Exa include_text | 字符串布尔值，例如 `"true"`；默认不取正文 |
-| Bocha freshness | noLimit（默认）、oneDay、oneWeek、oneMonth、oneYear |
-| Bocha summary | 默认请求摘要；设为 `"false"` 时关闭 |
-| Brave 按次过滤 | country/freshness 是 web_search 工具参数，见下文；与 Bocha 固定配置的字段取值不同 |
+| Brave 按次过滤 | country/freshness 是 web_search 工具参数，见下文 |
 | Serply 按次过滤 | 同 Brave；country 映射为 Google 的 gl，freshness 只接受 pd/pw/pm/py，不支持日期区间 |
 
 除 SearXNG 外，所有引擎端点均硬编码、租户不可配置——这是防 SSRF 的第一道措施（源码注释：`Not configurable by tenants — prevents SSRF`）。
@@ -58,7 +47,7 @@ registry.Add(infra_web_search.Spec{
 | `engine_id` | string | 空 | 仅 Google Custom Search 需要 |
 | `base_url` | string | 空 | 仅 SearXNG：自托管实例地址；经 `utils.ValidateURLForSSRF` 校验，内网地址须加入 `SSRF_WHITELIST` |
 | `proxy_url` | string | 空 | 可选出站 HTTP/HTTPS 代理（仅隧道流量，不替换 API 端点），同样过 SSRF 校验 |
-| `extra_config` | map[string]string | nil | 提供商特定参数，如 Metaso scope、Exa include_text、Bocha freshness/summary |
+| `extra_config` | map[string]string | nil | 提供商特定参数，如 Exa include_text |
 
 CRUD 路由（`RegisterWebSearchProviderRoutes`，`internal/router/routes_infra.go`）：`/web-search-providers` 下的增删改查、`POST /test`（用未保存的参数试连）、`POST /:id/test`（测试已保存配置）、`PUT /:id/credentials` 与 `DELETE /:id/credentials/:field`，测试与写操作均需 Admin；另有 `GET /web-search/providers` 返回可用引擎类型目录。完整接口见[基础设施 API](../04-api/02-api-infra.md)。
 
@@ -113,7 +102,7 @@ flowchart TD
 - HTML 先用 Readability 提取正文；成功时直接转换完整提取结果，失败时才回退到 main/article/body，避免二次选择内部 `.content` 节点丢失相邻段落。转为 Markdown 后，保留标题、段落、链接、表格和代码。相对链接以最终 HTTP URL 解析；嵌入资源不会自动下载。
 - 纯文本、Markdown、JSON/XML 直接读取，避免把 `<...>` 当 HTML 丢掉。二进制格式明确报告 `unsupported_content`。
 - HTTP 优先，现有 Chromium 动态页面兜底保留。网络请求继续经过共享 SSRF 校验、安全客户端与 DNS pinning。
-- 当前搜索引擎自带读页 API（目前为 DeepSeek）时，`web_fetch` 与 `web_search` 的 `content=true` 改由该 API 读取。URL 发出前同样经过 `utils.ValidateURLForSSRF`，内网地址不会转发给第三方；DeepSeek 拒绝 API Key 时返回 `provider_auth_failed`。引擎配置无法加载时退回本地读页。
+- 当前搜索引擎自带读页 API（通过 `Fetch` 注册）时，`web_fetch` 与 `web_search` 的 `content=true` 改由该 API 读取。URL 发出前同样经过 `utils.ValidateURLForSSRF`，内网地址不会转发给第三方；提供商拒绝 API Key 时返回 `provider_auth_failed`。引擎配置无法加载时退回本地读页。
 - 每批最多 8 项；相同规范 URL、offset、limit 去重。各项独立返回 `success` / `failed` / `skipped`，部分失败保留成功正文。
 - `offset` 是从 0 开始的 Unicode 字符偏移，`limit` 默认及上限均为 8,000。批次按输出预算分配正文空间，返回 `offset`、`returned_chars`、`content_length`、`truncated`；有剩余内容时返回 `next_offset`。
 - 使用同一 URL 与 `offset=next_offset` 续读。内存缓存最多 8 个页面快照，仅用于本次运行的字符续读；快照被淘汰后可通过返回的 `full_output_path` 继续读取同一份完整正文，不必重新抓网页。旧式字符续读在缓存失效时返回可重试的 `snapshot_expired`（从 offset 0 重抓，或改用 `read_file`），避免拼接不同版本页面。同一批里的续读会等首次抓取完成。
@@ -190,4 +179,4 @@ func (r *Registry) NewSearcher(providerType string, params types.WebSearchProvid
 2. 在 `internal/types/web_search_provider.go` 增加 `WebSearchProviderType` 常量。
 3. 在 `internal/container/container.go` 的 `registerWebSearchProviders()` 中追加 `infra_web_search.Spec{Type: "<engine>", Search: infra_web_search.New<Engine>Provider}`；支持过滤条件时设 `Filters: true`，有自带读页 API 时设 `Fetch`。
 4. 如需密钥/额外参数校验，在 web search provider service 的参数校验分支中补充（参考 `ValidateSearxngBaseURL` 的共享校验模式），并为前端 `GET /web-search/providers` 目录补充展示信息。
-5. 参考 `searxng_test.go` / `zhipu_test.go` 用 `httptest` 模拟上游编写单测。
+5. 参考 `searxng_test.go` / `exa_test.go` 用 `httptest` 模拟上游编写单测。

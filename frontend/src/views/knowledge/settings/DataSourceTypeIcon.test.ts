@@ -36,18 +36,18 @@ async function render(type: string, locale: 'fr-FR' | 'en-US') {
 // The icon carries the same localized name the card subtitle and the type picker show,
 // so screen readers and copied page text never see the internal connector identifier.
 test('a connected source names its icon with the localized display name, not the raw type', async () => {
-  const html = await render('dingtalk', 'fr-FR')
-  const expected = fr.datasource.connector.dingtalk
+  const html = await render('rss', 'fr-FR')
+  const expected = fr.datasource.connector.rss
   assert.ok(html.includes('ds-type-icon__img'), 'the icon image must render, otherwise this asserts nothing')
   assert.ok(html.includes(`alt="${expected}"`), `expected the fr-FR display name, got: ${html}`)
-  assert.ok(!html.includes('alt="dingtalk"'), `the raw type leaked into alt: ${html}`)
+  assert.ok(!html.includes('alt="rss"'), `the raw type leaked into alt: ${html}`)
 })
 
 test('the icon name follows the active locale', async () => {
-  const html = await render('dingtalk', 'en-US')
+  const html = await render('rss', 'en-US')
   assert.ok(html.includes('ds-type-icon__img'), 'the icon image must render, otherwise this asserts nothing')
-  assert.ok(html.includes('alt="DingTalk Docs"'), `expected the en-US display name, got: ${html}`)
-  assert.ok(!html.includes('alt="dingtalk"'), `the raw type leaked into alt: ${html}`)
+  assert.ok(html.includes('alt="RSS / Atom Feed"'), `expected the en-US display name, got: ${html}`)
+  assert.ok(!html.includes('alt="rss"'), `the raw type leaked into alt: ${html}`)
 })
 
 test('every icon-backed connector uses its localized name', async () => {

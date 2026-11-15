@@ -305,7 +305,7 @@ func (h *Handler) GetSession(c *gin.Context) {
 // @Param        page_size  query     int     false  "每页数量"  minimum(1)  maximum(1000)  extensions(x-agent,x-agent-maximum=20)
 // @Param        kind       query     string  false  "会话类型：空值仅普通会话；assistant 仅当前用户的助手会话" Enums(assistant)  extensions(x-agent)
 // @Param        keyword    query     string  false  "标题模糊搜索"  extensions(x-agent)
-// @Param        source     query     string  false  "来源过滤：web / embed / api / feishu / wechat / slack / ...（api、embed、IM 渠道需 Admin+）"
+// @Param        source     query     string  false  "来源过滤：web / embed / api / slack / telegram / ...（api、embed、IM 渠道需 Admin+）"
 // @Param        agent_id   query     string  false  "按 Agent 过滤（仅对 IM 会话生效）"
 // @Param        assistant_id  query  string  false  "按会话最后一次请求使用的 Agent 过滤（last_request_state.agent_id）"
 // @Param        has_messages  query  bool    false  "true 时仅返回至少有一条消息的会话"

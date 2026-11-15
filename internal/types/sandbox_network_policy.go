@@ -39,43 +39,9 @@ type SandboxNetworkPolicy struct {
 	// domain: denial is a pure longest-prefix match on the destination IP.
 	DenyOut []string `json:"deny_out,omitempty"`
 
-	// CubeRules are validated whenever present and consumed only by the Cube
-	// provider adapter.
-	CubeRules []CubeEgressRule `json:"cube_rules,omitempty"`
-
 	// E2BHostRules are validated whenever present and consumed only by the E2B
 	// provider adapter.
 	E2BHostRules []E2BHostRule `json:"e2b_host_rules,omitempty"`
-}
-
-// CubeEgressRule mirrors cubesandbox.Rule. Match fields are AND-ed; Methods is
-// OR-ed internally.
-type CubeEgressRule struct {
-	Name    string   `json:"name"`
-	Scheme  string   `json:"scheme,omitempty"`
-	SNI     string   `json:"sni,omitempty"`
-	Host    string   `json:"host,omitempty"`
-	Methods []string `json:"methods,omitempty"`
-	Path    string   `json:"path,omitempty"`
-
-	// Deny inverts the action, which defaults to allow. A deny rule still
-	// needs Host or SNI: the target has to reach CubeEgress for it to answer
-	// with a request-level 403 instead of the network layer dropping it.
-	Deny bool `json:"deny,omitempty"`
-
-	// Audit is none | metadata | full. Empty uses the server default.
-	Audit string `json:"audit,omitempty"`
-
-	// Inject adds credential headers on allowed HTTPS requests.
-	Inject []CubeHeaderInject `json:"inject,omitempty"`
-}
-
-// CubeHeaderInject mirrors cubesandbox.Inject. Secret is a credential and is
-// encrypted at rest; Header and Format are not.
-type CubeHeaderInject struct {
-	Header string `json:"header"`
-	Secret string `json:"secret"`
-	Format string `json:"format,omitempty"`
 }
 
 // E2BHostRule mirrors one entry of e2b.NetworkConfig.Rules. Host must also
@@ -100,24 +66,6 @@ func (p *SandboxNetworkPolicy) CloneWithSecrets(
 	out := *p
 	out.AllowOut = append([]string(nil), p.AllowOut...)
 	out.DenyOut = append([]string(nil), p.DenyOut...)
-
-	if p.CubeRules != nil {
-		rules := make([]CubeEgressRule, len(p.CubeRules))
-		for i, rule := range p.CubeRules {
-			copied := rule
-			copied.Methods = append([]string(nil), rule.Methods...)
-			if rule.Inject != nil {
-				injects := make([]CubeHeaderInject, len(rule.Inject))
-				for j, inject := range rule.Inject {
-					injects[j] = inject
-					injects[j].Secret = transform(inject.Secret)
-				}
-				copied.Inject = injects
-			}
-			rules[i] = copied
-		}
-		out.CubeRules = rules
-	}
 
 	if p.E2BHostRules != nil {
 		hostRules := make([]E2BHostRule, len(p.E2BHostRules))
@@ -153,14 +101,6 @@ const (
 // SDK exports it as e2b.AllTraffic with this value).
 const DenyAllIPv4 = "0.0.0.0/0"
 
-var (
-	cubeAuditLevels = map[string]bool{"": true, "none": true, "metadata": true, "full": true}
-	httpMethods     = map[string]bool{
-		"GET": true, "HEAD": true, "POST": true, "PUT": true, "PATCH": true,
-		"DELETE": true, "CONNECT": true, "OPTIONS": true, "TRACE": true,
-	}
-)
-
 // ValidateSandboxNetworkPolicy rejects a policy the provider would refuse, or
 // would silently accept without doing what the admin meant. Errors are plain
 // values; the service layer wraps them as bad-request responses.
@@ -173,11 +113,11 @@ func ValidateSandboxNetworkPolicy(cfg *TenantSandboxConfig) error {
 
 	if backend == "docker" &&
 		(len(p.AllowOut) > 0 || len(p.DenyOut) > 0 ||
-			len(p.CubeRules) > 0 || len(p.E2BHostRules) > 0) {
+			len(p.E2BHostRules) > 0) {
 		return errors.New(
 			"le backend docker ne peut qu'activer ou couper tout l'accès sortant ; il ne sait pas autoriser par " +
 				"IP, domaine ou règle HTTP ; " +
-				"videz les listes d'autorisation/refus, ou passez au backend cube / e2b")
+				"videz les listes d'autorisation/refus, ou passez au backend e2b")
 	}
 
 	allowKeys := make(map[string]string, len(p.AllowOut))
@@ -226,9 +166,6 @@ func ValidateSandboxNetworkPolicy(cfg *TenantSandboxConfig) error {
 				"blanche ne sert à rien")
 	}
 
-	if err := validateCubeEgressRules(p.CubeRules); err != nil {
-		return err
-	}
 	return validateE2BHostRules(p.E2BHostRules, allowKeys)
 }
 
@@ -363,89 +300,6 @@ func classifyDomainTarget(
 	return targetDomain, key, nil
 }
 
-func validateCubeEgressRules(rules []CubeEgressRule) error {
-	names := make(map[string]bool, len(rules))
-	for _, rule := range rules {
-		name := strings.TrimSpace(rule.Name)
-		if name == "" {
-			return errors.New("chaque règle HTTP Cube doit avoir un name, utilisé pour l'audit et la fusion des " +
-				"modèles")
-		}
-		if names[name] {
-			return fmt.Errorf("le nom de règle HTTP cube %q est en double", name)
-		}
-		names[name] = true
-
-		if strings.TrimSpace(rule.Host) == "" && strings.TrimSpace(rule.SNI) == "" {
-			return fmt.Errorf(
-				"la règle HTTP cube %q doit renseigner host ou sni : la couche réseau n'extrait la cible "+
-					"autorisée que de ces deux champs ; "+
-					"une règle avec seulement method / path n'atteint jamais CubeEgress", name)
-		}
-		if host := strings.TrimSpace(rule.Host); host != "" {
-			if _, _, err := classifyNetworkTarget(hostWithoutPort(host), true); err != nil {
-				return fmt.Errorf("règle HTTP cube %q, host %q : %w", name, rule.Host, err)
-			}
-		}
-		if sni := strings.TrimSpace(rule.SNI); sni != "" {
-			kind, _, err := classifyNetworkTarget(sni, true)
-			if err != nil {
-				return fmt.Errorf("règle HTTP cube %q, sni %q : %w", name, rule.SNI, err)
-			}
-			if kind != targetDomain {
-				return fmt.Errorf("le sni de la règle HTTP cube %q doit être un domaine, pas une IP", name)
-			}
-		}
-		switch strings.ToLower(strings.TrimSpace(rule.Scheme)) {
-		case "", "http", "https":
-		default:
-			return fmt.Errorf("le scheme de la règle HTTP cube %q doit être http ou https", name)
-		}
-		if !cubeAuditLevels[strings.ToLower(strings.TrimSpace(rule.Audit))] {
-			return fmt.Errorf("l'audit de la règle HTTP cube %q doit valoir none, metadata ou full", name)
-		}
-		for _, method := range rule.Methods {
-			if !httpMethods[strings.ToUpper(strings.TrimSpace(method))] {
-				return fmt.Errorf("la method %[2]q de la règle HTTP cube %[1]q n'est pas une méthode HTTP "+
-					"standard", name, method)
-			}
-		}
-		injectHeaders := make(map[string]bool, len(rule.Inject))
-		for _, inject := range rule.Inject {
-			header := strings.TrimSpace(inject.Header)
-			if header == "" {
-				return fmt.Errorf("le nom de header injecté de la règle HTTP cube %q est obligatoire", name)
-			}
-			if err := validateHTTPHeaderName(header); err != nil {
-				return fmt.Errorf("règle %q, nom de header injecté %q : %w", name, header, err)
-			}
-			if injectHeaders[header] {
-				return fmt.Errorf("le nom de header injecté %[2]q de la règle HTTP cube %[1]q est en "+
-					"double", name, header)
-			}
-			injectHeaders[header] = true
-			if err := validateHTTPHeaderValue(inject.Secret); err != nil {
-				return fmt.Errorf("règle %q, valeur du header injecté %q : %w", name, header, err)
-			}
-			if err := validateHTTPHeaderValue(inject.Format); err != nil {
-				return fmt.Errorf("règle %q, format du header injecté %q : %w", name, header, err)
-			}
-			if rule.Deny && inject.Secret != "" {
-				return fmt.Errorf("la règle HTTP cube %q est une règle de refus : le header injecté n'aura aucun "+
-					"effet", name)
-			}
-		}
-	}
-	return nil
-}
-
-func hostWithoutPort(host string) string {
-	if h, _, err := net.SplitHostPort(host); err == nil {
-		return h
-	}
-	return host
-}
-
 func validateE2BHostRules(rules []E2BHostRule, allowKeys map[string]string) error {
 	if len(rules) > e2bMaxRuleDomains {
 		return fmt.Errorf("e2b accepte au plus %d domaines de règles host par bac à sable", e2bMaxRuleDomains)
@@ -504,7 +358,7 @@ func validateE2BHostRules(rules []E2BHostRule, allowKeys map[string]string) erro
 
 // validateHTTPHeaderName rejects names that cannot be a single HTTP field
 // name. CR/LF would let an injected header smuggle a second field through
-// CubeEgress / E2B request transforms.
+// E2B request transforms.
 func validateHTTPHeaderName(name string) error {
 	if name == "" {
 		return errors.New("ne peut pas être vide")

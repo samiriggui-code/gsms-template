@@ -76,7 +76,7 @@ func TestStoredASRSpecReachesWire(t *testing.T) {
 				Compat: map[string]any{
 					"path":            "/custom-transcriptions",
 					"response_format": "verbose_json",
-					"language_param":  "header",
+					"language_param":  "form",
 				},
 			},
 		},
@@ -87,7 +87,7 @@ func TestStoredASRSpecReachesWire(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "/custom-transcriptions", got.path)
 	require.Equal(t, "verbose_json", got.fields["response_format"])
-	require.Equal(t, "zh", got.language)
+	require.Equal(t, "zh", got.fields["language"])
 	require.Len(t, result.Segments, 1)
 	row.Parameters.Spec.Compat = map[string]any{"misspelled_option": true}
 	_, err = newASR(ConfigFromModel(row))

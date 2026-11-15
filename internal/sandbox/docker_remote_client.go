@@ -229,7 +229,7 @@ func (c *DockerRemoteClient) Capabilities() RemoteSandboxCapabilities {
 		SupportsTimeoutRefresh:        false,
 		SupportsFilesystemEnumeration: true,
 		// docker commit produces a local image whose tag is a template ID,
-		// which is what skill install uses on Cube/E2B. The snapshot is
+		// which is what skill install uses on E2B. The snapshot is
 		// filesystem-only (no memory) and lives on this daemon.
 		SupportsSnapshots: true,
 		SupportsVolumes:   false,
@@ -279,8 +279,7 @@ func (c *DockerRemoteClient) Create(
 			User: dockerSandboxPID1User,
 			// Entrypoint rather than Cmd, with Cmd explicitly emptied: the
 			// daemon prepends the image's own ENTRYPOINT to Cmd, so an image
-			// that declares one (the cube target of docker/Dockerfile.sandbox
-			// does, and so do most custom images) would take over PID 1. The
+			// that declares one (most custom images do) would take over PID 1. The
 			// activity marker would then never exist and every exec would run
 			// against whatever that entrypoint started instead.
 			Entrypoint: dockerSandboxEntrypoint,
@@ -846,8 +845,7 @@ func dockerExecCommand(req RemoteExecRequest, timeout time.Duration) []string {
 // function is the single choke point for every exec the daemon runs, so the
 // account a caller lands on when it names none is decided here rather than by
 // whatever the image happens to declare. It also makes the backends agree —
-// E2B authenticates its data plane as DefaultSandboxExecUser and Cube hands a
-// blank field to envd, which defaults the same way.
+// E2B authenticates its data plane as DefaultSandboxExecUser.
 //
 // Root is safe to default to because a sandbox belongs to exactly one session:
 // there is no second account inside it whose files the kernel would be keeping

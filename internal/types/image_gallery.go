@@ -19,7 +19,7 @@ type ImageAsset struct {
 	// ChunkType is the owning chunk's type; empty for images discovered on a
 	// text (document) chunk. Helps the UI label the source.
 	ChunkType string `json:"chunk_type"`
-	// URL is the rendered image URL (COS / storage provider).
+	// URL is the rendered image URL (storage provider).
 	URL string `json:"url"`
 	// OriginalURL is the pre-transform source reference, when different.
 	OriginalURL string `json:"original_url"`

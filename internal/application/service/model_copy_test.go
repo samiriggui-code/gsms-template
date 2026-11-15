@@ -57,10 +57,9 @@ func TestCopyModel_CopiesCredentialsAndKeepsName(t *testing.T) {
 		IsDefault:   true,
 		Status:      types.ModelStatusActive,
 		Parameters: types.ModelParameters{
-			BaseURL:   "https://api.example.com/v1",
-			APIKey:    "sk-live",
-			AppSecret: "app-secret",
-			Provider:  "openai",
+			BaseURL:  "https://api.example.com/v1",
+			APIKey:   "sk-live",
+			Provider: "openai",
 			ExtraConfig: map[string]string{
 				"region":     "us",
 				"secret_key": "stored-secret",
@@ -88,7 +87,6 @@ func TestCopyModel_CopiesCredentialsAndKeepsName(t *testing.T) {
 	assert.False(t, copied.IsDefault)
 	assert.False(t, copied.IsBuiltin)
 	assert.Equal(t, "sk-live", copied.Parameters.APIKey)
-	assert.Equal(t, "app-secret", copied.Parameters.AppSecret)
 	assert.Equal(t, "stored-secret", copied.Parameters.ExtraConfig["secret_key"])
 	assert.Equal(t, "https://api.example.com/v1", copied.Parameters.BaseURL)
 	assert.Zero(t, repo.updates)

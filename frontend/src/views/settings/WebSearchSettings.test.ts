@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { reactive } from 'vue'
 import { change, fixture, flush } from '../../test-utils/vueFixture.ts'
-import * as hiddenFeatures from '../../config/hiddenFeatures.ts'
 import { shadcnStubs } from '../../test-utils/shadcnStubs.ts'
 
 test('assistant provider changes refresh settings and the shared picker snapshot', async t => {
@@ -20,7 +19,6 @@ test('assistant provider changes refresh settings and the shared picker snapshot
     '@/stores/chatResources': { useChatResourcesStore: () => resources },
     '@/components/settings/useConfirmDelete': { useConfirmDelete: () => ({}) },
     './providerLogos': { providerLogo: () => '' },
-    '@/config/hiddenFeatures': hiddenFeatures,
     '@/api/web-search-provider': { listWebSearchProviderTypes: async () => [] },
   })
   await flush()

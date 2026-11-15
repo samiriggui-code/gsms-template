@@ -158,69 +158,7 @@
           <AlertDescription class="compact-alert__message">{{ $t('settings.sandbox.identityFieldHint') }}</AlertDescription>
         </Alert>
 
-        <template v-if="backend === 'cube'">
-          <Field class="sandbox-field">
-            <FieldLabel class="sandbox-field__label">{{ requiredLabel('apiUrl') }}</FieldLabel>
-            <Input v-model="cube.api_url" placeholder="http://cube.example.com:33000"
-              :aria-invalid="fieldStatus('api_url') === 'error' ? true : undefined"
-              :disabled="retargetFrozen" @input="onConnectionInput('api_url')" />
-            <FieldError v-if="fieldTip('api_url')" class="sandbox-field__tip">{{ fieldTip('api_url') }}</FieldError>
-          </Field>
-          <div class="form-grid form-grid--two">
-            <Field class="sandbox-field">
-              <FieldLabel class="sandbox-field__label">{{ requiredLabel('proxyUrl') }}</FieldLabel>
-              <Input v-model="cube.proxy_url" placeholder="http://cube.example.com:80"
-                :aria-invalid="fieldStatus('proxy_url') === 'error' ? true : undefined"
-                :disabled="retargetFrozen" @input="onConnectionInput('proxy_url')" />
-              <FieldError v-if="fieldTip('proxy_url')" class="sandbox-field__tip">{{ fieldTip('proxy_url') }}</FieldError>
-            </Field>
-            <Field class="sandbox-field">
-              <FieldLabel class="sandbox-field__label">{{ requiredLabel('sandboxDomain') }}</FieldLabel>
-              <Input v-model="cube.sandbox_domain" placeholder="cube.app"
-                :aria-invalid="fieldStatus('sandbox_domain') === 'error' ? true : undefined"
-                :disabled="retargetFrozen" @input="onConnectionInput('sandbox_domain')" />
-              <FieldError v-if="fieldTip('sandbox_domain')" class="sandbox-field__tip">
-                {{ fieldTip('sandbox_domain') }}
-              </FieldError>
-            </Field>
-          </div>
-          <Field class="sandbox-field">
-            <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.apiKey') }}</FieldLabel>
-            <Input v-model="cube.api_key" type="password" :placeholder="secretInputPlaceholder('cube')"
-              :disabled="retargetFrozen" @input="invalidateConnection" />
-            <div class="field-hints">
-              <p class="section-help">
-                {{ storedSecrets.cube
-                  ? $t('settings.sandbox.secretConfigured')
-                  : $t('settings.sandbox.cubeApiKeyOptional') }}
-              </p>
-              <a class="inline-guide-link" :href="clusterGuideUrl" target="_blank" rel="noopener noreferrer">
-                <LinkIcon class="inline-guide-link__icon" />
-                {{ $t('settings.sandbox.cubeApiKeyWhere') }}
-              </a>
-            </div>
-          </Field>
-          <Field class="sandbox-field">
-            <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.cubeDnsServers') }}</FieldLabel>
-            <TagsInput :model-value="cube.dns_servers || []" :disabled="retargetFrozen" class="dns-tags"
-              @update:model-value="onDnsServersChange">
-              <TagsInputItem v-for="entry in cube.dns_servers || []" :key="entry" :value="entry">
-                <TagsInputItemText />
-                <TagsInputItemDelete />
-              </TagsInputItem>
-              <TagsInputInput :placeholder="$t('settings.sandbox.cubeDnsServersPlaceholder')"
-                :aria-label="$t('settings.sandbox.cubeDnsServers')" />
-              <Button v-if="cube.dns_servers?.length && !retargetFrozen" type="button" variant="ghost"
-                size="icon-xs" class="dns-tags__clear" :aria-label="$t('common.clear')"
-                @click="onDnsServersChange([])">
-                <X />
-              </Button>
-            </TagsInput>
-            <FieldDescription class="sandbox-field__help">{{ $t('settings.sandbox.cubeDnsServersHelp') }}</FieldDescription>
-          </Field>
-        </template>
-
-        <template v-else-if="backend === 'e2b'">
+        <template v-if="backend === 'e2b'">
           <Field class="sandbox-field">
             <FieldLabel class="sandbox-field__label">{{ requiredLabel('apiKey') }}</FieldLabel>
             <Input v-model="e2b.api_key" type="password" :placeholder="secretInputPlaceholder('e2b')"
@@ -478,19 +416,13 @@
             <template v-if="isRemoteBackend">
               <Field class="sandbox-field">
                 <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.httpTimeout') }}</FieldLabel>
-                <Input v-if="backend === 'cube'" type="number" :model-value="cube.http_timeout_sec" :min="0"
-                  placeholder="30"
-                  @update:model-value="(v) => (cube.http_timeout_sec = toNumberInput(v, 0))" />
-                <Input v-else type="number" :model-value="e2b.http_timeout_sec" :min="0" placeholder="30"
+                <Input type="number" :model-value="e2b.http_timeout_sec" :min="0" placeholder="30"
                   @update:model-value="(v) => (e2b.http_timeout_sec = toNumberInput(v, 0))" />
                 <FieldDescription class="sandbox-field__help">{{ $t('settings.sandbox.httpTimeoutHelp') }}</FieldDescription>
               </Field>
               <Field class="sandbox-field">
                 <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.sandboxTtl') }}</FieldLabel>
-                <Input v-if="backend === 'cube'" type="number" :model-value="cube.cube_sandbox_ttl_seconds"
-                  :min="0" placeholder="1800"
-                  @update:model-value="(v) => (cube.cube_sandbox_ttl_seconds = toNumberInput(v, 0))" />
-                <Input v-else type="number" :model-value="e2b.e2b_sandbox_ttl_seconds" :min="0" placeholder="300"
+                <Input type="number" :model-value="e2b.e2b_sandbox_ttl_seconds" :min="0" placeholder="300"
                   @update:model-value="(v) => (e2b.e2b_sandbox_ttl_seconds = toNumberInput(v, 0))" />
                 <FieldDescription class="sandbox-field__help">{{ $t('settings.sandbox.sandboxTtlHelp') }}</FieldDescription>
               </Field>
@@ -628,134 +560,6 @@
             <p class="section-help">{{ $t('settings.sandbox.denyOutHelp') }}</p>
           </div>
         </template>
-
-        <div v-if="backend === 'cube'" class="net-list">
-          <div class="section-title-row">
-            <span class="net-list__title">{{ $t('settings.sandbox.cubeL7Rules') }}</span>
-            <Button variant="ghost" size="sm" @click="addCubeRule()">
-              <Plus />
-              {{ $t('settings.sandbox.addRule') }}
-            </Button>
-          </div>
-          <p class="section-help">{{ $t('settings.sandbox.cubeL7RulesHelp') }}</p>
-          <div v-for="(rule, index) in cubeRules" :key="rule.key"
-            class="net-rule net-rule--collapsible" :class="{ 'is-open': rule.expanded }">
-            <div class="net-rule__bar">
-              <button
-                type="button"
-                class="net-rule__toggle"
-                :aria-expanded="rule.expanded"
-                :aria-label="rule.expanded
-                  ? $t('settings.sandbox.collapseRule')
-                  : $t('settings.sandbox.expandRule')"
-                @click="rule.expanded = !rule.expanded"
-              >
-                <component :is="rule.expanded ? ChevronDown : ChevronRight" class="net-rule__icon" />
-                <span class="net-rule__name" :class="{ 'is-empty': !rule.name.trim() }">
-                  {{ rule.name.trim() || $t('settings.sandbox.ruleUntitled') }}
-                </span>
-              </button>
-              <div class="net-rule__actions">
-                <button type="button" class="net-rule__move"
-                  :disabled="index === 0"
-                  :aria-label="$t('settings.sandbox.moveRuleUp')"
-                  @click="moveCubeRule(index, -1)">
-                  <ChevronUp class="net-rule__icon" />
-                </button>
-                <button type="button" class="net-rule__move"
-                  :disabled="index === cubeRules.length - 1"
-                  :aria-label="$t('settings.sandbox.moveRuleDown')"
-                  @click="moveCubeRule(index, 1)">
-                  <ChevronDown class="net-rule__icon" />
-                </button>
-                <button type="button" class="net-rule__remove"
-                  :aria-label="$t('common.delete')" @click="cubeRules.splice(index, 1)">
-                  <X class="net-rule__icon" />
-                </button>
-              </div>
-            </div>
-            <div v-if="rule.expanded" class="net-rule__body">
-              <div class="form-grid form-grid--two">
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.ruleName') }}</FieldLabel>
-                  <Input v-model="rule.name" placeholder="allow-payment-api" />
-                </Field>
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.ruleScheme') }}</FieldLabel>
-                  <GsSelect
-                    :model-value="rule.scheme"
-                    :options="ruleSchemeOptions"
-                    :aria-label="$t('settings.sandbox.ruleScheme')"
-                    clearable
-                    @update:model-value="(v) => (rule.scheme = v ? String(v) : undefined)"
-                  />
-                </Field>
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.ruleSni') }}</FieldLabel>
-                  <Input v-model="rule.sni" placeholder="api.example.com" />
-                </Field>
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.ruleHost') }}</FieldLabel>
-                  <Input v-model="rule.host" placeholder="api.example.com" />
-                </Field>
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.ruleMethods') }}</FieldLabel>
-                  <Input v-model="rule.methodsText" placeholder="POST, GET" />
-                </Field>
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.rulePath') }}</FieldLabel>
-                  <Input v-model="rule.path" placeholder="/v1/*" />
-                </Field>
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.ruleAction') }}</FieldLabel>
-                  <GsSelect
-                    :model-value="rule.deny"
-                    :options="ruleActionOptions"
-                    :aria-label="$t('settings.sandbox.ruleAction')"
-                    @update:model-value="(v) => (rule.deny = v === true)"
-                  />
-                </Field>
-                <Field class="sandbox-field">
-                  <FieldLabel class="sandbox-field__label">{{ $t('settings.sandbox.ruleAudit') }}</FieldLabel>
-                  <GsSelect
-                    :model-value="rule.audit"
-                    :options="ruleAuditOptions"
-                    :aria-label="$t('settings.sandbox.ruleAudit')"
-                    clearable
-                    @update:model-value="(v) => (rule.audit = v ? String(v) : undefined)"
-                  />
-                </Field>
-              </div>
-              <div v-if="!rule.deny" class="net-inject">
-                <span class="net-list__title">{{ $t('settings.sandbox.ruleInject') }}</span>
-                <div v-for="(inject, injectIndex) in rule.inject" :key="`inject-${injectIndex}`"
-                  class="net-row net-row--triple">
-                  <Input v-model="inject.header" :placeholder="$t('settings.sandbox.headerName')" />
-                  <Input v-model="inject.secret" type="password"
-                    :placeholder="isStoredNetworkSecretRecoverable(
-                      inject,
-                      inject.originalRuleName,
-                      inject.originalHeader,
-                      rule.name,
-                      inject.header,
-                    )
-                      ? $t('settings.sandbox.secretKeepHint')
-                      : $t('settings.sandbox.headerValue')" />
-                  <Input v-model="inject.format" placeholder="Bearer ${SECRET}" />
-                  <Button variant="ghost" size="icon-sm"
-                    :aria-label="$t('common.delete')" @click="rule.inject.splice(injectIndex, 1)">
-                    <X />
-                  </Button>
-                </div>
-                <Button variant="ghost" size="sm"
-                  @click="rule.inject.push({ header: '', secret: '', format: '' })">
-                  <Plus />
-                  {{ $t('settings.sandbox.addHeader') }}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
 
         <div v-if="backend === 'e2b'" class="net-list">
           <div class="section-title-row">
@@ -927,7 +731,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  ChevronUp,
   CircleCheckBig,
   CircleMinus,
   CircleX,
@@ -952,13 +755,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Spinner } from '@/components/ui/spinner'
 import { Switch } from '@/components/ui/switch'
-import {
-  TagsInput,
-  TagsInputInput,
-  TagsInputItem,
-  TagsInputItemDelete,
-  TagsInputItemText,
-} from '@/components/ui/tags-input'
 import { tagVariant } from '@/lib/tagVariant'
 import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import { docsUrl } from '@/utils/docsUrl'
@@ -974,7 +770,6 @@ import {
   type SandboxConfig,
   type SandboxConfigRecord,
   type SandboxConflict,
-  type SandboxCubeConfig,
   type SandboxE2BConfig,
   type SandboxDockerConfig,
   type SandboxNetworkPolicy,
@@ -1045,12 +840,11 @@ const backend = ref('')
 const defaultTimeoutSec = ref<number | undefined>(undefined)
 const terminalIdleDisconnectSec = ref<number | undefined>(undefined)
 const allowPrivateEndpoints = ref(false)
-const cube = reactive<SandboxCubeConfig>({})
 const e2b = reactive<SandboxE2BConfig>({})
 const docker = reactive<SandboxDockerConfig>({})
 // Tracks which secrets the tenant already has stored, so an empty input can
 // mean "keep the saved key" instead of "no key configured".
-const storedSecrets = reactive({ cube: false, e2b: false })
+const storedSecrets = reactive({ e2b: false })
 const envRows = ref<{ key: string; value: string; stored?: boolean }[]>([])
 const skillRollout = ref<'next_turn' | 'new_session'>('next_turn')
 const allocationMode = ref<'session' | 'user'>('session')
@@ -1073,26 +867,6 @@ const denyEgressByDefault = ref(false)
 const allowOutRows = ref<string[]>([])
 const denyOutRows = ref<string[]>([])
 
-type CubeRuleForm = {
-  key: string
-  name: string
-  scheme?: string
-  sni?: string
-  host?: string
-  methodsText: string
-  path?: string
-  deny: boolean
-  audit?: string
-  expanded: boolean
-  inject: {
-    header: string
-    secret: string
-    format: string
-    stored?: boolean
-    originalRuleName?: string
-    originalHeader?: string
-  }[]
-}
 type E2BRuleForm = {
   host: string
   expanded: boolean
@@ -1104,15 +878,7 @@ type E2BRuleForm = {
     originalName?: string
   }[]
 }
-const cubeRules = ref<CubeRuleForm[]>([])
 const e2bHostRules = ref<E2BRuleForm[]>([])
-let cubeRuleKeySeq = 0
-
-function newCubeRuleKey(): string {
-  cubeRuleKeySeq += 1
-  return `cube-rule-${cubeRuleKeySeq}`
-}
-
 function isStoredNetworkSecretRecoverable(
   row: { stored?: boolean },
   originalParentIdentity: string | undefined,
@@ -1125,28 +891,12 @@ function isStoredNetworkSecretRecoverable(
     && originalChildIdentity === currentChildIdentity.trim()
 }
 
-function addCubeRule() {
-  for (const rule of cubeRules.value) rule.expanded = false
-  cubeRules.value.push({
-    key: newCubeRuleKey(),
-    name: '', scheme: 'https', sni: '', host: '',
-    methodsText: '', path: '', deny: false, audit: '', expanded: true, inject: [],
-  })
-}
-
-function moveCubeRule(index: number, delta: number) {
-  const next = index + delta
-  if (next < 0 || next >= cubeRules.value.length) return
-  const [row] = cubeRules.value.splice(index, 1)
-  cubeRules.value.splice(next, 0, row)
-}
-
 function addE2BHostRule() {
   for (const rule of e2bHostRules.value) rule.expanded = false
   e2bHostRules.value.push({ host: '', expanded: true, headers: [] })
 }
 
-// Both providers refuse a domain allow-list without a deny-all fallback, and
+// The server refuses a domain allow-list without a deny-all fallback, and
 // for a good reason: destinations never resolved through the sandbox's DNS
 // stay reachable, so the list would be decorative. Warn here rather than
 // letting the save round-trip fail.
@@ -1176,11 +926,11 @@ const wizardStep = ref(0)
 let templatePollTimer: ReturnType<typeof setTimeout> | undefined
 
 // Remote backends additionally expose a template catalog and control-plane
-// settings. Cube, E2B and Docker still share the same save/check API.
-const isRemoteBackend = computed(() => backend.value === 'cube' || backend.value === 'e2b')
+// settings. E2B and Docker still share the same save/check API.
+const isRemoteBackend = computed(() => backend.value === 'e2b')
 const hasImageCatalog = computed(() => isRemoteBackend.value || backend.value === 'docker')
 const currentTemplateId = computed(() => (
-  backend.value === 'cube' ? cube.template_id : backend.value === 'e2b' ? e2b.template_id : ''
+  backend.value === 'e2b' ? e2b.template_id : ''
 )?.trim() || '')
 const selectedTemplate = computed(() => templates.value.find((item) => item.id === currentTemplateId.value))
 const clusterStandardTemplate = computed(() => templates.value.find((item) => item.standard && item.id))
@@ -1209,7 +959,7 @@ const primaryText = computed(() => {
   return t('common.save')
 })
 // Deep check needs the fields that actually get probed. Docker collects
-// the image on the connection step; Cube/E2B still have an empty template_id
+// the image on the connection step; E2B still has an empty template_id
 // there, so the action waits until the template step.
 const canDeepCheck = computed(() => {
   if (backend.value === 'docker' && !dockerBackendEnabled.value) return false
@@ -1295,7 +1045,7 @@ function checkDetail(item: SandboxCheckItem): string {
   if (!item.reason) return ''
   return t(`settings.sandbox.skipReasons.${item.reason}`, item.reason)
 }
-const secretInputPlaceholder = (target: 'cube' | 'e2b') => (
+const secretInputPlaceholder = (target: 'e2b') => (
   storedSecrets[target] ? t('settings.sandbox.secretKeepHint') : t('settings.sandbox.apiKeyPlaceholder')
 )
 
@@ -1311,34 +1061,15 @@ function toNumberInput(value: string | number, min?: number, max?: number): numb
   return n
 }
 
-function onDnsServersChange(values: unknown[]) {
-  cube.dns_servers = values.map((value) => String(value).trim()).filter(Boolean)
-  invalidateConnection()
-}
-
 const dockerNetworkOptions = computed(() => [
   { value: 'bridge', label: t('settings.sandbox.dockerNetworkBridge') },
   { value: 'none', label: t('settings.sandbox.dockerNetworkNone') },
 ])
-const ruleSchemeOptions = [
-  { value: 'https', label: 'https' },
-  { value: 'http', label: 'http' },
-]
-const ruleActionOptions = computed(() => [
-  { value: false, label: t('settings.sandbox.ruleAllow') },
-  { value: true, label: t('settings.sandbox.ruleDeny') },
-])
-const ruleAuditOptions = [
-  { value: 'metadata', label: 'metadata' },
-  { value: 'full', label: 'full' },
-  { value: 'none', label: 'none' },
-]
 
 // Mirrors sandbox.MissingRequiredFields on the server. Duplicated on purpose:
 // the server stays the authority, this only spares the admin a round-trip and
 // points at the offending input instead of showing one combined message.
 const REQUIRED_FIELDS: Record<string, string[]> = {
-  cube: ['api_url', 'proxy_url', 'sandbox_domain', 'template_id'],
   e2b: ['api_key', 'template_id'],
   docker: ['image'],
 }
@@ -1365,7 +1096,6 @@ function onConnectionInput(field: string) {
 // Snapshot of the active backend block as it will be submitted, so a secret the
 // admin left blank on purpose still counts as filled in.
 function submittedBackendValues(): Record<string, unknown> {
-  if (backend.value === 'cube') return withStoredSecret({ ...cube }, storedSecrets.cube)
   if (backend.value === 'e2b') return withStoredSecret({ ...e2b }, storedSecrets.e2b)
   return { ...docker }
 }
@@ -1389,7 +1119,7 @@ const affectedSessionCount = computed(() => conflict.value?.inventory?.session_i
 function defaultBackendType(): string {
   const fromRecord = props.record?.config?.sandbox_type || props.presetType || ''
   if (isNamedSandboxBackend(fromRecord)) return fromRecord
-  return 'cube'
+  return 'e2b'
 }
 
 function reset() {
@@ -1405,19 +1135,14 @@ function reset() {
   allowPrivateEndpoints.value = cfg.allow_private_endpoints === true
   // Replace rather than merge: a reused reactive object would otherwise carry
   // the previously edited config's fields into the next one opened.
-  Object.keys(cube).forEach((key) => delete (cube as Record<string, unknown>)[key])
   Object.keys(e2b).forEach((key) => delete (e2b as Record<string, unknown>)[key])
   Object.keys(docker).forEach((key) => delete (docker as Record<string, unknown>)[key])
-  Object.assign(cube, cfg.cube || {})
   Object.assign(e2b, cfg.e2b || {})
   Object.assign(docker, cfg.docker || {})
-  if (!Array.isArray(cube.dns_servers)) cube.dns_servers = []
   if (backend.value === 'docker' && !docker.image) {
     docker.image = defaultDockerImage
   }
-  storedSecrets.cube = isMaskedSecret(cube.api_key)
   storedSecrets.e2b = isMaskedSecret(e2b.api_key)
-  if (storedSecrets.cube) cube.api_key = ''
   if (storedSecrets.e2b) e2b.api_key = ''
   envRows.value = Object.entries(cfg.env_vars || {}).map(([key, value]) => (
     isMaskedSecret(value) ? { key, value: '', stored: true } : { key, value }
@@ -1431,28 +1156,6 @@ function reset() {
   denyEgressByDefault.value = net.deny_egress_by_default === true
   allowOutRows.value = [...(net.allow_out || [])]
   denyOutRows.value = [...(net.deny_out || [])]
-  cubeRules.value = (net.cube_rules || []).map((rule) => ({
-    key: newCubeRuleKey(),
-    name: rule.name || '',
-    scheme: rule.scheme || '',
-    sni: rule.sni || '',
-    host: rule.host || '',
-    methodsText: (rule.methods || []).join(', '),
-    path: rule.path || '',
-    deny: rule.deny === true,
-    audit: rule.audit || '',
-    expanded: false,
-    inject: (rule.inject || []).map((inject) => ({
-      header: inject.header || '',
-      // A stored secret arrives masked; keep the input empty and say
-      // "configured", exactly like the env var rows do.
-      secret: isMaskedSecret(inject.secret) ? '' : (inject.secret || ''),
-      format: inject.format || '',
-      stored: isMaskedSecret(inject.secret),
-      originalRuleName: rule.name?.trim() || '',
-      originalHeader: inject.header?.trim() || '',
-    })),
-  }))
   e2bHostRules.value = (net.e2b_host_rules || []).map((rule) => ({
     host: rule.host || '',
     expanded: false,
@@ -1513,9 +1216,7 @@ watch(() => props.visible, (open) => {
 
 function connectionReady(): boolean {
   if (!isRemoteBackend.value) return true
-  const required = backend.value === 'cube'
-    ? ['api_url', 'proxy_url', 'sandbox_domain']
-    : ['api_key']
+  const required = ['api_key']
   const values = submittedBackendValues()
   const errors: Record<string, string> = {}
   for (const field of required) {
@@ -1528,13 +1229,11 @@ function connectionReady(): boolean {
 }
 
 function selectTemplate(value: string | number) {
-  if (backend.value === 'cube') cube.template_id = String(value)
-  else e2b.template_id = String(value)
+  e2b.template_id = String(value)
   onFieldInput('template_id')
 }
 
 function clearTemplateSelection() {
-  if (backend.value === 'cube') cube.template_id = ''
   if (backend.value === 'e2b') e2b.template_id = ''
   delete fieldErrors.value.template_id
 }
@@ -1679,7 +1378,7 @@ async function loadTemplates(opts: {
   if (!opts.silent) templatesLoading.value = true
   templatesError.value = ''
   try {
-    // Cube/E2B: listing ensures the published CLI image when it is missing.
+    // E2B: listing ensures the published CLI image when it is missing.
     // Desktop is opt-in: XFCE images are much heavier, so they are created
     // only when the admin clicks the desktop offer row.
     const ensureFirstParty = isRemoteBackend.value
@@ -1809,7 +1508,6 @@ function collectPayload(): SandboxConfig {
   }
   // Send only the selected backend's block so an unused one cannot fail
   // validation (e.g. a stale private URL left in the other tab).
-  if (backend.value === 'cube') payload.cube = withStoredSecret({ ...cube }, storedSecrets.cube)
   if (backend.value === 'e2b') payload.e2b = withStoredSecret({ ...e2b }, storedSecrets.e2b)
   if (backend.value === 'docker') payload.docker = { ...docker }
   return payload
@@ -1833,41 +1531,6 @@ function collectNetworkPolicy(): SandboxNetworkPolicy {
     if (denyOut.length) policy.deny_out = denyOut
   }
 
-  if (backend.value === 'cube' && cubeRules.value.length) {
-    policy.cube_rules = cubeRules.value.map((rule) => ({
-      name: rule.name.trim(),
-      scheme: rule.scheme || undefined,
-      sni: rule.sni?.trim() || undefined,
-      host: rule.host?.trim() || undefined,
-      methods: rule.methodsText
-        .split(',')
-        .map((method) => method.trim().toUpperCase())
-        .filter(Boolean),
-      path: rule.path?.trim() || undefined,
-      deny: rule.deny || undefined,
-      audit: rule.audit || undefined,
-      inject: rule.deny
-        ? undefined
-        : rule.inject
-          .filter((inject) => inject.header.trim())
-          .map((inject) => ({
-            header: inject.header.trim(),
-            // Re-attach the placeholder only while the server-side lookup key
-            // remains the identity under which this credential was loaded.
-            secret: isStoredNetworkSecretRecoverable(
-              inject,
-              inject.originalRuleName,
-              inject.originalHeader,
-              rule.name,
-              inject.header,
-            )
-              && inject.secret === ''
-              ? secretPlaceholder
-              : inject.secret,
-            format: inject.format?.trim() || undefined,
-          })),
-    }))
-  }
   if (backend.value === 'e2b' && e2bHostRules.value.length) {
     policy.e2b_host_rules = e2bHostRules.value.map((rule) => {
       const headers: Record<string, string> = {}
@@ -2305,15 +1968,6 @@ onUnmounted(stopTemplatePolling)
   white-space: normal;
 }
 
-.dns-tags {
-  position: relative;
-  min-height: 36px;
-}
-
-.dns-tags__clear {
-  margin-left: auto;
-}
-
 .section-title-row {
   display: flex;
   align-items: center;
@@ -2604,10 +2258,6 @@ onUnmounted(stopTemplatePolling)
   grid-template-columns: minmax(140px, 0.7fr) minmax(160px, 1.3fr) 32px;
 }
 
-.net-row--triple {
-  grid-template-columns: minmax(120px, 0.6fr) minmax(140px, 1fr) minmax(120px, 0.8fr) 32px;
-}
-
 .net-rule {
   border: 1px solid var(--input);
   border-radius: calc(var(--radius) - 4px);
@@ -2633,11 +2283,6 @@ onUnmounted(stopTemplatePolling)
   align-items: center;
   min-height: 26px;
   padding: 0 2px;
-}
-
-.net-rule__actions {
-  display: flex;
-  align-items: center;
 }
 
 .net-rule__icon {
@@ -2680,7 +2325,6 @@ onUnmounted(stopTemplatePolling)
   color: color-mix(in srgb, var(--muted-foreground) 70%, transparent);
 }
 
-.net-rule__move,
 .net-rule__remove {
   display: flex;
   align-items: center;
@@ -2695,16 +2339,6 @@ onUnmounted(stopTemplatePolling)
   border-radius: calc(var(--radius) - 6px);
 }
 
-.net-rule__move:hover:not(:disabled) {
-  color: var(--foreground);
-  background: var(--accent);
-}
-
-.net-rule__move:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
 .net-rule__remove:hover {
   color: var(--destructive);
   background: var(--accent);
@@ -2713,10 +2347,6 @@ onUnmounted(stopTemplatePolling)
 .net-rule__body {
   padding: 8px 10px 10px;
   border-top: 1px solid var(--input);
-}
-
-.net-inject {
-  margin-top: 8px;
 }
 
 .env-rows {
@@ -2899,10 +2529,6 @@ onUnmounted(stopTemplatePolling)
   .net-row--double,
   .env-row {
     grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr) 32px;
-  }
-
-  .net-row--triple {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) 32px;
   }
 }
 </style>

@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CircleMinus, Cloud, Server } from '@lucide/vue'
+import { CircleMinus, Cloud } from '@lucide/vue'
 import { providerLogo } from '@/views/settings/providerLogos'
 
 // The sandbox list and the config drawer must show the same mark for a backend,
@@ -20,7 +20,6 @@ const props = withDefaults(defineProps<{
 const logo = computed(() => providerLogo('sandbox', props.type))
 
 const icon = computed(() => {
-  if (props.type === 'cube') return Server
   if (props.type === 'disabled') return CircleMinus
   return Cloud
 })

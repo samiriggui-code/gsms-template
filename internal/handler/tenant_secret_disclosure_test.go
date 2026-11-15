@@ -56,10 +56,6 @@ func (s *stubTenantService) GetTenantByIDForUser(context.Context, uint64, string
 	return s.tenant, nil
 }
 
-func (s *stubTenantService) GetWeKnoraCloudCredentials(context.Context) *types.WeKnoraCloudCredentials {
-	return nil
-}
-
 func newTenantHandlerTestEngine(t *testing.T, role types.TenantRole, tenant *types.Tenant) *gin.Engine {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
@@ -136,7 +132,7 @@ func TestGetTenantKVAdminReturnsRedactedSecrets(t *testing.T) {
 		Data    types.ParserEngineConfig `json:"data"`
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &payload))
-	assert.Equal(t, types.RedactedSecretPlaceholder, payload.Data.MinerUAPIKey)
+	assert.Equal(t, types.RedactedSecretPlaceholder, payload.Data.MinerUServerAPIKey)
 	assert.NotContains(t, rec.Body.String(), "parser-secret-123")
 }
 
@@ -148,7 +144,7 @@ func secretTenantFixture() *types.Tenant {
 			APIKey: "legacy-search-secret-999",
 		},
 		ParserEngineConfig: &types.ParserEngineConfig{
-			MinerUAPIKey: "parser-secret-123",
+			MinerUServerAPIKey: "parser-secret-123",
 		},
 		StorageEngineConfig: &types.StorageEngineConfig{
 			MinIO: &types.MinIOEngineConfig{
@@ -173,14 +169,14 @@ func TestPutTenantParserConfigAdminPreservesRedactedSecrets(t *testing.T) {
 	tenant := secretTenantFixture()
 	engine := newTenantHandlerTestEngine(t, types.TenantRoleAdmin, tenant)
 
-	body := `{"mineru_api_key":"***","mineru_endpoint":"https://example.com/mineru"}`
+	body := `{"mineru_server_api_key":"***","mineru_endpoint":"https://example.com/mineru"}`
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPut, "/tenants/kv/parser-engine-config", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	engine.ServeHTTP(rec, req)
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.NotNil(t, tenant.ParserEngineConfig)
-	assert.Equal(t, "parser-secret-123", tenant.ParserEngineConfig.MinerUAPIKey)
+	assert.Equal(t, "parser-secret-123", tenant.ParserEngineConfig.MinerUServerAPIKey)
 	assert.Equal(t, "https://example.com/mineru", tenant.ParserEngineConfig.MinerUEndpoint)
 }
 

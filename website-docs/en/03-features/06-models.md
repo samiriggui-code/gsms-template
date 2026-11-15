@@ -34,7 +34,7 @@
 <Screenshot
   src="/screenshots/model-editor-catalog.png"
   caption="添加模型：从厂商目录选择模型并查看实际调用方式"
-  hint="打开「添加模型」抽屉，类型选对话、来源选 API，服务商选一个国内厂商（如阿里云 DashScope），展开模型名称下拉以显示上下文窗口 / 推理 / 视觉标记，同时露出下方「实际调用方式」面板（请求协议、能力来源、可选思考强度）和底部「测试连接」按钮。" />
+  hint="打开「添加模型」抽屉，类型选对话、来源选 API，服务商选一个厂商（如 OpenRouter），展开模型名称下拉以显示上下文窗口 / 推理 / 视觉标记，同时露出下方「实际调用方式」面板（请求协议、能力来源、可选思考强度）和底部「测试连接」按钮。" />
 
 「高级选项」中还可以设置：
 
@@ -80,7 +80,7 @@
 | vLLM / SGLang 部署的 Qwen3 等混合思考模型无法关闭或开启思考 | `{"thinking_format": "chat-template-kwargs"}` |
 | 网关不支持流式返回用量，流式请求报错 | `{"supports_usage_in_streaming": false}` |
 | 网关拒绝带图片的消息结构 | `{"supports_multi_content": false}`（只发送文字，图片会被丢弃） |
-| 需要附带厂商私有参数，如阿里云联网搜索 | `{"extra_body": {"enable_search": true}}` |
+| 需要附带厂商私有参数 | `{"extra_body": {"<参数>": true}}` |
 | 多轮对话回传思考内容时报错 | `{"replay_reasoning_content": false}` |
 | 自建向量服务一次请求只接受 16 条 | `{"max_batch_size": 16}` |
 | vLLM 部署的多模态向量模型（VLM2Vec、GME 等） | 打开「图片输入」即可。未填 `image_format` 和 `image_field` 时，OpenAI 兼容协议按 vLLM 的 `messages` 格式发图片。模板需要指令时加 `{"image_prompt": "Represent the given image."}`；文本也必须经过对话模板才和图片同空间时加 `{"text_as_messages": true}` |
@@ -137,7 +137,7 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 | --- | --- | --- | --- |
 | `max_tokens_field` | string | `max_completion_tokens` | 输出上限的字段名：`max_tokens` 或 `max_completion_tokens`，只发其中一个 |
 | `thinking_format` | string | `none` | 思考开关的写法：`none` 不发；`openai` 只发 `reasoning_effort`；`thinking-type` 发 `{"thinking": {"type": ...}}`；`enable-thinking` 发 `enable_thinking`（配合预算字段）；`chat-template-kwargs` 发 `chat_template_kwargs.enable_thinking`（vLLM / SGLang）；`openrouter` 发 `{"reasoning": ...}` |
-| `thinking_enabled_value` | string | `enabled` | `thinking-type` 写法开启思考时的 `type` 值（如 MiniMax 用 `adaptive`） |
+| `thinking_enabled_value` | string | `enabled` | `thinking-type` 写法开启思考时的 `type` 值（如 `adaptive`） |
 | `thinking_always_send` | bool | false | 未指定思考偏好时也发送开关 |
 | `thinking_disable_on_non_stream` | bool | false | 非流式调用时强制关闭思考（部分模型只允许在流式下思考） |
 | `thinking_budget_field` | string | 空 | 思考预算的字段名，如 `thinking_budget`；空则不发 |
@@ -215,7 +215,7 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 
 | 字段 | 类型 | 协议默认 | 说明 |
 | --- | --- | --- | --- |
-| `api` | string | 厂商默认 | 向量协议：`openai-embeddings`、`dashscope-embeddings`、`ark-embeddings`、`google-embeddings` |
+| `api` | string | 厂商默认 | 向量协议：`openai-embeddings`、`google-embeddings` |
 | `path` | string | 空 | 追加在 `base_url` 之后的路径 |
 | `send_encoding_format` | bool | false | 是否发送 `encoding_format: "float"` |
 | `dimensions_field` | string | 空 | 指定输出维度的字段名；仅在开启「自定义输出维度」时发送 |
@@ -272,26 +272,11 @@ WeMM 的模板已经包含所需特殊 token，保留 vLLM 的 `add_special_toke
 | `request_timeout_seconds` | int | 300 | 单次请求超时（秒） |
 
 ## 内置厂商
-内置 30 个厂商，另可通过 Ollama 接入本地模型。各厂商支持的模型类型如下（✓ 表示支持）：
+内置 16 个厂商，另可通过 Ollama 接入本地模型。各厂商支持的模型类型如下（✓ 表示支持）：
 
 | 厂商 | ID | 对话 | 向量 | 重排 | 视觉 | 语音 |
 | --- | --- | :-: | :-: | :-: | :-: | :-: |
 | 自定义（OpenAI 兼容接口） | `generic` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| WeKnora 云服务 | `weknoracloud` | ✓ | ✓ | ✓ | ✓ | |
-| 阿里云 DashScope | `aliyun` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| 智谱 BigModel | `zhipu` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| 火山引擎 | `volcengine` | ✓ | ✓ | ✓ | ✓ | |
-| 腾讯混元 | `hunyuan` | ✓ | ✓ | | | |
-| 硅基流动 | `siliconflow` | ✓ | ✓ | ✓ | ✓ | ✓ |
-| MiniMax | `minimax` | ✓ | | | | ✓ |
-| 月之暗面 Moonshot | `moonshot` | ✓ | | | ✓ | |
-| 小米 MiMo | `mimo` | ✓ | | | | ✓ |
-| 魔搭 ModelScope | `modelscope` | ✓ | ✓ | | ✓ | |
-| 百度千帆 | `qianfan` | ✓ | ✓ | ✓ | ✓ | |
-| 七牛云 | `qiniu` | ✓ | | | | |
-| 美团 LongCat | `longcat` | ✓ | | | | |
-| 腾讯云 LKEAP | `lkeap` | ✓ | | ✓ | | |
-| DeepSeek | `deepseek` | ✓ | | | | |
 | OpenAI | `openai` | ✓ | ✓ | | ✓ | ✓ |
 | Azure OpenAI | `azure_openai` | ✓ | ✓ | | ✓ | |
 | Anthropic | `anthropic` | ✓ | | | | |
@@ -383,7 +368,7 @@ const (
 
 前后端类型映射见 `internal/handler/model_catalog.go` 的 `modelTypeToFrontend()`（`KnowledgeQA -> chat` 等）。创建模型的 REST 接口按原样保存 `type`，调用方应传后端取值（`KnowledgeQA` 等）；`model_type` 查询参数则两种写法都接受。
 
-模型来源（`ModelSource`）核心取值为两个：`local`（本地 Ollama 拉起）与 `remote`（远程 API）；其余历史值（`aliyun`、`zhipu`、`openai` 等）为兼容保留，路由行为等同 `remote` + 对应 provider。
+模型来源（`ModelSource`）核心取值为两个：`local`（本地 Ollama 拉起）与 `remote`（远程 API）；其余历史值（`openai` 等）为兼容保留，路由行为等同 `remote` + 对应 provider。
 
 ### 模型配置字段
 模型实体 `types.Model` 的 `Parameters`（`internal/types/model.go` 的 `ModelParameters`）：
@@ -395,7 +380,7 @@ const (
 | `interface_type` | string | 空（VLM：local 默认 `ollama`，remote 默认 `openai`） | 接口协议类型 |
 | `embedding_parameters.dimension` | int | 0 | 向量维度 |
 | `embedding_parameters.truncate_prompt_tokens` | int | 0 | 服务端截断 token 数。这是 vLLM 的扩展参数，只发给 `generic`、`gpustack`（为 0 时沿用历史值 511）；托管厂商的文档里没有它，一律不发 |
-| `embedding_parameters.supports_dimension_override` | bool | false | 是否在请求里指定向量维度。字段名由厂商决定（OpenAI 系 `dimensions`、Gemini `outputDimensionality`、百炼多模态 `parameters.dimension`）；厂商文档里没有该参数的模型（NVIDIA NIM、混元、Novita、ada-002 等）即使勾选也不发 |
+| `embedding_parameters.supports_dimension_override` | bool | false | 是否在请求里指定向量维度。字段名由厂商决定（OpenAI 系 `dimensions`、Gemini `outputDimensionality`）；厂商文档里没有该参数的模型（NVIDIA NIM、Novita、ada-002 等）即使勾选也不发 |
 | `parameter_size` | string | 空 | Ollama 模型参数规模（如 "7B"），后端维护、前端不可改 |
 | `provider` | string | 空（按 BaseURL 自动检测） | 厂商 ID，取值见[内置厂商](#内置厂商) |
 | `extra_config` | map[string]string | nil | 厂商额外字段（见下节）；保留键 `api`（强制对话协议）、`remote_model_name`（远端模型名）、`thinking_control`（旧版思考参数格式） |
@@ -405,7 +390,6 @@ const (
 | `context_window` | int | 0（回落到 200000） | 对话/VLM 上下文窗口（token）。智能体按此上限加载与压缩历史；应填写服务实际支持的窗口大小，过高会导致压缩无法及时触发 |
 | `max_output_tokens` | int | 0（沿用目录默认） | 对话/VLM 单次回复的输出上限 |
 | `max_concurrency` | int | 0（回落到全局 `model.max_concurrency`） | 该模型后台任务并发上限（仅 chat/vlm/embedding 生效） |
-| `app_id` / `app_secret` | string | 空 | WeKnora 云服务凭证；LKEAP / 火山引擎重排的第二段密钥也存于 `app_secret`。`app_secret` AES 加密存储 |
 
 模型级字段还包括 `name`（运行期实际调用的模型名）、`display_name`、`type`、`source`、`is_default`（同一 `(tenant_id, type)` 桶内唯一默认）、`is_builtin`、`managed_by`、`status`（`active` / `downloading` / `download_failed`）。
 
@@ -417,8 +401,6 @@ const (
 | 厂商 | 字段 | 适用类型 | 说明 |
 | --- | --- | --- | --- |
 | Azure OpenAI | `api_version` | 全部 | 留空走 `/openai/v1` 数据面；填写版本号（如 `2025-04-01-preview`）则走旧的 `/openai/deployments/{部署名}` 路径 |
-| 腾讯云 LKEAP | SecretKey（必填，按密钥加密保存）、`region`（默认 `ap-guangzhou`） | 重排 | 重排接口使用 TC3 签名，API Key 一栏填 SecretId |
-| 火山引擎 | SecretKey（必填，按密钥加密保存）、`region`（默认 `cn-beijing`）、`instruction` | 重排 | 重排接口使用 AK/SK 签名，API Key 一栏填 Access Key ID；`instruction` 默认为控制台原文 |
 | 自定义、GPUStack、LiteLLM | `score_scale` | 重排 | 「Rerank 分数标度」：端点已返回归一化的 0~1 相关度时选 `probability`；端点返回原始 logit 时选 `logit`（应用 sigmoid 后再与重排阈值比较）。按服务端输出约定选择，不能仅凭模型族判断 |
 | 自定义、GPUStack | `truncate_prompt_tokens` | 重排 | vLLM 扩展参数，默认不发送；只在后端因文档过长报错时填写 |
 
@@ -430,7 +412,6 @@ const (
 | `POST /models` / `GET /models` / `GET /models/:id` / `PUT /models/:id` / `DELETE /models/:id` | 模型 CRUD |
 | `PUT /models/:id/credentials`、`DELETE /models/:id/credentials/:field` | 凭证子资源；`PUT /models/:id` 请求体中的 `api_key` 会被强制忽略并告警 |
 | `POST /models/:id/debug` | 模型调试（见下文） |
-| `GET /models/weknoracloud/status` | WeKnora 云服务凭证状态 |
 
 完整请求与响应见 [API 参考：模型与初始化](../04-api/02-api-model-system.md)。
 
@@ -550,7 +531,7 @@ builtin_models:
 
 | 层 | 位置 | 职责 |
 |----|------|------|
-| 协议层 | `internal/models/api/<protocol>` | 一个 wire 协议一个包。对话：`openaicompletions`、`openairesponses`、`anthropicmessages`、`googlegenai`；重排：`cohererank`、`dashscoperank`、`nimrerank`、`tencentlkeap`、`volcengineknowledge`、`teirank`、`pineconerank`；向量：`openaiembeddings`、`dashscopeembeddings`、`arkembeddings`、`googleembeddings`；语音：`openaitranscriptions`、`openaichataudio`。各自持有请求/响应结构与解析，不依赖厂商定义或模型目录 |
+| 协议层 | `internal/models/api/<protocol>` | 一个 wire 协议一个包。对话：`openaicompletions`、`openairesponses`、`anthropicmessages`、`googlegenai`；重排：`cohererank`、`nimrerank`、`teirank`、`pineconerank`；向量：`openaiembeddings`、`googleembeddings`；语音：`openaitranscriptions`、`openaichataudio`。各自持有请求/响应结构与解析，不依赖厂商定义或模型目录 |
 | 厂商层 | `internal/models/providers/<id>.go` | 一个厂商一份定义，声明支持的模型类型、各类型默认地址、鉴权方式、额外字段、协议兼容默认值与特殊端点钩子；图标放 `providers/assets/`，在 `builtin.go` 的 `Builtins()` 显式列出 |
 | 目录层 | `internal/models/catalog` | 加载生成的模型目录 `catalog/data/models.generated.json`，按类型和模型名查询条目；不含厂商行为 |
 | 运行时 | `internal/models/runtime` | 组合厂商定义与目录、应用部署叠加（`overlay.go`），合并单个模型配置、选择协议、组装认证和端点，隔离旧字段推断 |
@@ -558,7 +539,7 @@ builtin_models:
 `runtime.Resolve(Ref{Provider, Model, BaseURL, ModelType, Extra, Override})` 的合并顺序从低到高：
 
 1. 协议默认值（`DefaultOpenAICompletions()` 等）；
-2. 厂商级 `Compat`（`providers/<id>.go` 里声明，例如 DeepSeek 的 `max_tokens_field: max_tokens`；部署叠加的厂商级 `compat` 也在这一层）；
+2. 厂商级 `Compat`（`providers/<id>.go` 里声明，例如 Novita 的 `max_tokens_field: max_tokens`；部署叠加的厂商级 `compat` 也在这一层）；
 3. 目录中匹配到的条目（精确 id → `aliases` → `match` 通配，最长字面前缀优先；部署叠加的 `models` / `model_overrides` 已合入目录）；
 4. 模型行上的 `parameters.spec`（编辑器「高级」里的协议覆盖与 compat JSON）；
 5. `extra_config.api` 强制协议、`extra_config.thinking_control` 旧版思考编码、`extra_config.remote_model_name`。
@@ -567,12 +548,12 @@ builtin_models:
 
 各协议的 compat 字段、协议默认值与常见用法见[协议兼容覆盖](#协议兼容覆盖-compat-json)；结构定义在 `internal/models/api/compat_settings.go`（对话协议）以及同目录的 `embeddings_settings.go`、`rerank_settings.go`、`transcriptions_settings.go`。
 
-思考强度在内部统一为 `off / auto / minimal / low / medium / high / xhigh / max`，每个模型的 `thinking_levels` 把统一等级映射到厂商取值（`null` 表示不支持，`"off": null` 表示无法关闭思考，如 DeepSeek Reasoner、QwQ、Kimi K3）。请求的等级不受支持时，先向上、再向下取最近的已支持等级。
+思考强度在内部统一为 `off / auto / minimal / low / medium / high / xhigh / max`，每个模型的 `thinking_levels` 把统一等级映射到厂商取值（`null` 表示不支持，`"off": null` 表示无法关闭思考）。请求的等级不受支持时，先向上、再向下取最近的已支持等级。
 
 #### 协议选择
-Anthropic 走 Messages 协议；Gemini 默认走原生 `generateContent`（`base_url` 指向 `/v1beta/openai` 则保持 OpenAI 兼容）；OpenAI 在 `api.openai.com` 上走 Responses 协议，中转/代理保持 Chat Completions；任何厂商 `base_url` 以 `/anthropic` 结尾时自动切到 Messages 协议（MiniMax、智谱、Kimi 的 Anthropic 兼容口）。单行 `spec.api` 的明确选择优先于 URL 和厂商推断；兼容旧配置的 `extra_config.api` 仍具有最高优先级。`extra_config.api` 可强制指定对话协议，只对 chat / VLM 行生效；embedding 行的协议覆盖写在 `spec.compat` 的 `"api"` 里，取值是向量协议（`openai-embeddings`、`dashscope-embeddings`、`ark-embeddings`、`google-embeddings`）。
+Anthropic 走 Messages 协议；Gemini 默认走原生 `generateContent`（`base_url` 指向 `/v1beta/openai` 则保持 OpenAI 兼容）；OpenAI 在 `api.openai.com` 上走 Responses 协议，中转/代理保持 Chat Completions；任何厂商 `base_url` 以 `/anthropic` 结尾时自动切到 Messages 协议。单行 `spec.api` 的明确选择优先于 URL 和厂商推断；兼容旧配置的 `extra_config.api` 仍具有最高优先级。`extra_config.api` 可强制指定对话协议，只对 chat / VLM 行生效；embedding 行的协议覆盖写在 `spec.compat` 的 `"api"` 里，取值是向量协议（`openai-embeddings`、`google-embeddings`）。
 
-目录条目按模型类型查找：embedding 行只匹配 embedding 条目，不会被同名前缀的对话通配（如百炼的 `qwen3*`、OpenAI 的 `gpt-5*`）套上对话的 compat。目录里还没有的新 id、带日期的快照照常按厂商默认解析。
+目录条目按模型类型查找：embedding 行只匹配 embedding 条目，不会被同名前缀的对话通配（如 OpenAI 的 `gpt-5*`）套上对话的 compat。目录里还没有的新 id、带日期的快照照常按厂商默认解析。
 
 写入侧也有一道闸：`runtime.ValidateRow` 会在创建 / 更新模型（REST）和加载 `config/builtin_models.yaml`（启动）时解析这行配置（全部模型类型），未知协议、拼错的 compat 键、非法的思考档位在写入时就被拒绝（YAML 行只打 WARN 不阻塞启动，避免一次重启把线上模型下线）。
 
@@ -588,32 +569,28 @@ Anthropic 走 Messages 协议；Gemini 默认走原生 `generateContent`（`base
 1. **`extra_config.api` 变成保留键**。它现在是协议选择器（`openai-completions` / `openai-responses` / `anthropic-messages` / `google-generative-ai` / `ollama`），取值非法会在创建、更新模型时返回 400。只有手工调 REST 或写 YAML 造出来的行会受影响，升级前删掉或改成合法取值。
 2. **Azure OpenAI 未填 `api_version` 的行改走 `/openai/v1` GA 数据面**，不再是 `/openai/deployments/{model}/...?api-version=2024-10-21`。要保留旧路径，在额外字段里显式填一个 `api_version`。
 3. **`api.openai.com` 的一方流量改走 Responses 协议**。各类中转 / 网关仍走 Chat Completions。
-4. **7 家厂商的输出上限字段按文档纠正**：hunyuan、modelscope、qiniu、requesty、longcat、novita 由 `max_completion_tokens` 改回 `max_tokens`，moonshot 反向改为 `max_completion_tokens`。aliyun 保持 `max_completion_tokens`。
+4. **输出上限字段按文档纠正**：requesty、novita 由 `max_completion_tokens` 改回 `max_tokens`。
 
 重排模型（逐厂商出站请求见 `internal/models/rerank/wire_test.go`）：
 
 1. **OpenAI 不再出现在重排的厂商列表里**。OpenAI 没有 rerank 接口；架在 OpenAI 风格地址后面、自带 rerank 的中转请建成 `generic` 行。已有的行照常解析。
-2. **火山引擎重排每次最多 200 条**（原实现按 50 条切分），默认指令改为控制台原文 `Whether the document answers the query or matches the content retrieval intent`。已在额外字段里保存了指令的行不受影响。
 
 向量模型（逐厂商出站请求见 `internal/models/embedding/wire_test.go`）：
 
 1. **托管厂商不再收到 `truncate_prompt_tokens`**，`generic`、`gpustack` 照旧发送。
 2. **NVIDIA NIM 的检索查询改用 `input_type: query`**（文档侧仍是 `passage`，已有索引不受影响），超长输入按 `truncate: END` 截断，不再发送 `dimensions`；目录移除了 NVIDIA 已下线的 `nv-embed-v1`、`llama-3.2-nemoretriever-300m-embed-v1`、`baai/bge-m3`。
-3. **阿里云按模型分流**：文本模型走 `/compatible-mode/v1/embeddings`，`qwen3-vl-embedding`、`qwen2.5-vl-embedding`、`tongyi-embedding-vision*`、`multimodal-embedding*` 走原生多模态接口。`base_url` 只填主机、国际站或业务空间域名时保留该主机。
-4. **火山方舟的文本向量接口已归档下线**。沿用 `doubao-embedding-text*` / `doubao-embedding-large-text*` 的行改发到归档文档里的 `/api/v3/embeddings`，其余走多模态接口。
-5. **Gemini 的缩维放进 `embedContentConfig.outputDimensionality`**，不再发请求顶层的 `output_dimensionality`。
-6. **SiliconFlow 每次最多 32 条、百炼 `text-embedding-v1/v2` 最多 25 条**，超出时自动拆批；v1/v2 固定 1536 维，不发 `dimensions`。
-7. **Jina 的 `task`、Gemini 的 `taskType`、OpenRouter 的 `input_type`、火山的 `instructions`、百炼原生接口的 `text_type` / `instruct` 都不发**，以免同一知识库里新旧向量不在同一空间。
+3. **Gemini 的缩维放进 `embedContentConfig.outputDimensionality`**，不再发请求顶层的 `output_dimensionality`。
+4. **Jina 的 `task`、Gemini 的 `taskType`、OpenRouter 的 `input_type` 都不发**，以免同一知识库里新旧向量不在同一空间。
 
 语音模型（逐厂商出站表单见 `internal/models/asr/wire_test.go`）：
 
 1. **不再一律发 `response_format=verbose_json`**。只有文档写明支持的模型（OpenAI `whisper-1`）返回分段；需要分段的自建行可在 `spec.compat` 里写 `{"response_format": "verbose_json"}`。
-2. **上传前按厂商文档检查大小与格式**：OpenAI / 智谱 / OpenRouter 25 MB、Requesty 32 MB、SiliconFlow / MiniMax 50 MB；阿里云与小米按 base64 编码后的 `data:` URI 计 10 MB。智谱、小米只收 wav/mp3。
+2. **上传前按厂商文档检查大小与格式**：OpenAI / OpenRouter 25 MB、Requesty 32 MB。
 3. **回复里没有 `text` 字段即报错**；静音音频返回空字符串 `text`，照常处理。
-4. **新增支持语音的厂商**：OpenAI 兼容形状（multipart 上传）的 openai、siliconflow、gpustack、generic、智谱（`glm-asr-2512`，单文件 ≤30 秒）、MiniMax（`asr-1.0`）、OpenRouter、Requesty、LiteLLM；经对话接口传音频的阿里云 `qwen3-asr-flash`、小米 `mimo-v2.5-asr`。阿里云的其他语音模型名会被拒绝并说明原因。
-5. **知识库的「音频语言提示」会发给支持的厂商**（OpenAI / Requesty / OpenRouter / GPUStack / generic / MiniMax / 阿里云 / 小米）；智谱、SiliconFlow、LiteLLM 不支持该参数，不发。填 `auto` 等同留空。
+4. **新增支持语音的厂商**：OpenAI 兼容形状（multipart 上传）的 openai、gpustack、generic、OpenRouter、Requesty、LiteLLM。
+5. **知识库的「音频语言提示」会发给支持的厂商**（OpenAI / Requesty / OpenRouter / GPUStack / generic）；LiteLLM 不支持该参数，不发。填 `auto` 等同留空。
 
-以下服务暂未接入语音转写：火山豆包语音、千帆、七牛、Novita、腾讯云 ASR、NVIDIA Riva、Gemini、Azure OpenAI（音频转写只在 v1 preview 接口中提供）。
+以下服务暂未接入语音转写：Novita、NVIDIA Riva、Gemini、Azure OpenAI（音频转写只在 v1 preview 接口中提供）。
 
 ### 模型调用链
 ```mermaid

@@ -10,7 +10,7 @@ them and they must come from vendor documentation.
 Usage:
     scripts/model_catalog_diff.py                # fetch https://models.dev/api.json
     scripts/model_catalog_diff.py --api api.json # use a downloaded copy
-    scripts/model_catalog_diff.py --vendor deepseek
+    scripts/model_catalog_diff.py --vendor openai
     scripts/model_catalog_diff.py --exit-code      # non-zero when anything differs
 
 Findings are advisory: `+` is a model upstream has and we do not, `~` is a

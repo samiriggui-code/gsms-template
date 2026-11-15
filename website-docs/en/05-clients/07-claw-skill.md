@@ -50,4 +50,4 @@ For Q&A, Wiki tools, or fine-grained tool/base limits, prefer the MCP server; fo
 ## Related documentation {#related-documentation}
 - Credentials and capability restriction: [Tenants, users, and authentication](../03-features/01-tenant-auth.md)
 - Underlying interfaces: [API overview](../04-api/01-api-overview.md)
-- Other integrations: [Chrome extension](06-chrome-extension.md), [MCP integration](../03-features/08-mcp.md)
+- Other integrations: [MCP integration](../03-features/08-mcp.md)

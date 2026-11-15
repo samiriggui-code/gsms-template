@@ -11,11 +11,11 @@ import {
 } from './sessionSidebarBuckets.ts'
 
 const imDef: BucketDefinition = {
-  key: 'im:feishu',
-  apiSource: 'feishu',
-  label: 'Feishu',
+  key: 'im:telegram',
+  apiSource: 'telegram',
+  label: 'Telegram',
   kind: 'im',
-  platform: 'feishu',
+  platform: 'telegram',
 }
 
 test('bucketVisible hides channel buckets until count is known', () => {
@@ -60,7 +60,7 @@ test('prependSessionToWebBucket is idempotent for existing session', () => {
 
 test('buildBucketDefinitions hides channel buckets unless admin', () => {
   const defs = buildBucketDefinitions(
-    ['feishu'],
+    ['telegram'],
     { ch1: 'Embed' },
     {
       web: 'Chats',
@@ -72,7 +72,7 @@ test('buildBucketDefinitions hides channel buckets unless admin', () => {
   assert.deepEqual(defs.map((def) => def.key), ['web'])
 
   const adminDefs = buildBucketDefinitions(
-    ['feishu'],
+    ['telegram'],
     { ch1: 'Embed' },
     {
       web: 'Chats',
@@ -84,6 +84,6 @@ test('buildBucketDefinitions hides channel buckets unless admin', () => {
   )
   assert.deepEqual(
     adminDefs.map((def) => def.key),
-    ['im:feishu', 'embed:ch1', 'api', 'web'],
+    ['im:telegram', 'embed:ch1', 'api', 'web'],
   )
 })

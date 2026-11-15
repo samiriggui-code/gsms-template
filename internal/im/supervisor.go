@@ -8,7 +8,7 @@ import (
 )
 
 // defaultRecycleInterval is how often a supervised long connection is proactively
-// torn down and rebuilt. Some IM SDKs (e.g. DingTalk, Feishu) delegate reconnection
+// torn down and rebuilt. Some IM SDKs delegate reconnection
 // to internal logic that can silently enter a "zombie" state on long-running
 // connections — the connection object stays alive but no longer receives messages.
 // Periodically recreating the connection bounds the worst-case outage to this
@@ -20,7 +20,7 @@ const defaultSupervisorRetryDelay = 5 * time.Second
 
 // SupervisorConfig configures RunSupervised.
 type SupervisorConfig struct {
-	// Name identifies the supervised connection in logs (e.g. "DingTalk channel xxx").
+	// Name identifies the supervised connection in logs (e.g. "Slack channel xxx").
 	Name string
 
 	// MaxConnAge is the interval between proactive reconnections.

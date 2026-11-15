@@ -2261,10 +2261,6 @@ func (r *installConfigRepo) GetByID(
 			e2b := *r.entity.Config.E2B
 			cfg.E2B = &e2b
 		}
-		if r.entity.Config.Cube != nil {
-			cube := *r.entity.Config.Cube
-			cfg.Cube = &cube
-		}
 		if r.entity.Config.SkillImage != nil {
 			image := *r.entity.Config.SkillImage
 			cfg.SkillImage = &image
@@ -3400,7 +3396,7 @@ func (s *installModelService) ListModels(context.Context) ([]*types.Model, error
 }
 func (s *installModelService) UpdateModel(context.Context, *types.Model) error { return nil }
 func (s *installModelService) DeleteModel(context.Context, string) error       { return nil }
-func (s *installModelService) UpdateModelCredentials(context.Context, string, *string, *string) (*types.Model, error) {
+func (s *installModelService) UpdateModelCredentials(context.Context, string, *string) (*types.Model, error) {
 	return nil, nil
 }
 

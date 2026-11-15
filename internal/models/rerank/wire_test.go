@@ -57,11 +57,6 @@ func newUpstream(t *testing.T) *upstream {
 	}))
 	t.Cleanup(server.Close)
 	u.url = server.URL
-
-	// LKEAP's SDK always calls the public API host; point it here.
-	savedEndpoint, savedScheme := lkeapEndpoint, lkeapScheme
-	lkeapEndpoint, lkeapScheme = strings.TrimPrefix(server.URL, "http://"), "HTTP"
-	t.Cleanup(func() { lkeapEndpoint, lkeapScheme = savedEndpoint, savedScheme })
 	return u
 }
 
@@ -72,7 +67,7 @@ func texts(v any) []string {
 		switch d := item.(type) {
 		case string:
 			out = append(out, d)
-		case map[string]any: // NIM passages, Volcengine datas
+		case map[string]any: // NIM passages
 			if image, ok := d["image"].(string); ok {
 				// An image scores by its decoded size, so a test can tell
 				// which image a score belongs to.
@@ -97,16 +92,6 @@ func logit(doc string) float64       { return float64(utf8.RuneCountInString(doc
 func answer(r *http.Request, body map[string]any) string {
 	var parts []string
 	switch {
-	case r.Header.Get("X-TC-Action") == "RunRerank": // LKEAP: scores in input order
-		for _, doc := range texts(body["Docs"]) {
-			parts = append(parts, fmt.Sprint(probability(doc)))
-		}
-		return `{"Response":{"ScoreList":[` + strings.Join(parts, ",") + `],"RequestId":"r"}}`
-	case strings.HasSuffix(r.URL.Path, "/api/knowledge/service/rerank"): // Volcengine
-		for _, doc := range texts(body["datas"]) {
-			parts = append(parts, fmt.Sprint(probability(doc)))
-		}
-		return `{"code":0,"message":"success","data":{"scores":[` + strings.Join(parts, ",") + `]}}`
 	case strings.HasSuffix(r.URL.Path, "/reranking"): // NIM
 		docs := texts(body["passages"])
 		for i := len(docs) - 1; i >= 0; i-- {
@@ -126,12 +111,6 @@ func answer(r *http.Request, body map[string]any) string {
 			parts = append(parts, fmt.Sprintf(`{"index":%d,"score":%v}`, i, probability(docs[i])))
 		}
 		return `[` + strings.Join(parts, ",") + `]`
-	case strings.Contains(r.URL.Path, "/text-rerank"): // DashScope
-		docs := texts(body["input"].(map[string]any)["documents"])
-		for i := len(docs) - 1; i >= 0; i-- {
-			parts = append(parts, fmt.Sprintf(`{"index":%d,"relevance_score":%v}`, i, probability(docs[i])))
-		}
-		return `{"output":{"results":[` + strings.Join(parts, ",") + `]}}`
 	case r.Header.Get("X-Pinecone-Api-Version") != "": // Pinecone Inference
 		docs := texts(body["documents"])
 		for i := len(docs) - 1; i >= 0; i-- {
@@ -182,7 +161,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 		}
 		return body
 	}
-	const volcInstruction = "Whether the document answers the query or matches the content retrieval intent"
 
 	cases := []struct {
 		name       string
@@ -190,8 +168,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 		model      string
 		base       string // appended to the upstream URL
 		extra      map[string]string
-		appID      string
-		appSecret  string
 		docs       []string
 		logitScale bool // the protocol answers raw logits (NIM)
 		// cohereLogs marks a Cohere-shape vendor that declares a logit scale
@@ -224,22 +200,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 			wantBody: cohere("rerank-v3.5", three, nil),
 		},
 		{
-			name: "zhipu on its full rerank URL", provider: "zhipu", model: "rerank", base: "/api/paas/v4/rerank",
-			wantPath: "/api/paas/v4/rerank", wantAuth: [2]string{"Authorization", "Bearer k"},
-			wantBody: cohere("rerank", three, map[string]any{"return_documents": true}),
-		},
-		{
-			name: "zhipu splits at 128 documents", provider: "zhipu", model: "rerank", base: "/api/paas/v4/rerank",
-			docs: documents(129), wantRequests: 2,
-			wantPath: "/api/paas/v4/rerank", wantAuth: [2]string{"Authorization", "Bearer k"},
-			wantBody: cohere("rerank", documents(128), map[string]any{"return_documents": true}),
-		},
-		{
-			name: "siliconflow", provider: "siliconflow", model: "BAAI/bge-reranker-v2-m3", base: "/v1",
-			wantPath: "/v1/rerank", wantAuth: [2]string{"Authorization", "Bearer k"},
-			wantBody: cohere("BAAI/bge-reranker-v2-m3", three, nil),
-		},
-		{
 			name: "pinecone native objects and version", provider: "pinecone", model: "bge-reranker-v2-m3",
 			wantPath: "/rerank", wantAuth: [2]string{"Api-Key", "k"}, wantVersion: "2026-07",
 			wantBody: map[string]any{
@@ -250,12 +210,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 				"top_n": float64(3), "rank_fields": []any{"text"}, "return_documents": false,
 				"parameters": map[string]any{"truncate": "END"},
 			},
-		},
-		{
-			name: "qianfan splits at 64 documents", provider: "qianfan", model: "bce-reranker-base", base: "/v2",
-			docs: documents(65), wantRequests: 2,
-			wantPath: "/v2/rerank", wantAuth: [2]string{"Authorization", "Bearer k"},
-			wantBody: cohere("bce-reranker-base", documents(64), nil),
 		},
 		{
 			name: "gpustack sends the row's truncation budget and answers logits", provider: "gpustack",
@@ -299,23 +253,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 			wantBody: cohere("cohere/rerank-v3.5", three, nil),
 		},
 		{
-			name: "weknoracloud signs its own path", provider: "weknoracloud", model: "rerank",
-			appID: "app", appSecret: "s",
-			wantPath: "/api/v1/rerank", wantAuth: [2]string{"X-APPID", "app"},
-			wantBody: cohere("rerank", three, nil),
-		},
-		{
-			name: "aliyun wraps input and parameters", provider: "aliyun", model: "gte-rerank-v2",
-			base:     "/api/v1/services/rerank/text-rerank/text-rerank",
-			wantPath: "/api/v1/services/rerank/text-rerank/text-rerank",
-			wantAuth: [2]string{"Authorization", "Bearer k"},
-			wantBody: map[string]any{
-				"model":      "gte-rerank-v2",
-				"input":      map[string]any{"query": query, "documents": anyStrings(three)},
-				"parameters": map[string]any{"return_documents": true, "top_n": float64(3)},
-			},
-		},
-		{
 			name: "nvidia sends passages and answers logits", provider: "nvidia",
 			model: "nvidia/nv-rerankqa-mistral-4b-v3", base: "/v1/retrieval/nvidia/reranking", logitScale: true,
 			wantPath: "/v1/retrieval/nvidia/reranking", wantAuth: [2]string{"Authorization", "Bearer k"},
@@ -327,26 +264,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 				},
 				"truncate": "END",
 			},
-		},
-		{
-			name: "volcengine through the Knowledge Service SDK", provider: "volcengine", model: "doubao-seed-rerank",
-			appSecret: "secret-test",
-			wantPath:  "/api/knowledge/service/rerank", wantAuth: [2]string{"Authorization", "Credential=k/"},
-			wantBody: map[string]any{
-				"rerank_model":       "doubao-seed-rerank",
-				"rerank_instruction": volcInstruction,
-				"datas": []any{
-					map[string]any{"query": query, "content": "a"},
-					map[string]any{"query": query, "content": "bbb"},
-					map[string]any{"query": query, "content": "cc"},
-				},
-			},
-		},
-		{
-			name: "lkeap through the Tencent Cloud SDK", provider: "lkeap", model: "lke-reranker-base",
-			appSecret: "secret-test",
-			wantPath:  "/", wantAuth: [2]string{"Authorization", "Credential=k/"},
-			wantBody: map[string]any{"Query": query, "Docs": anyStrings(three), "Model": "lke-reranker-base"},
 		},
 	}
 
@@ -364,7 +281,7 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 			reranker, err := NewReranker(&RerankerConfig{
 				Source: types.ModelSourceRemote, Provider: tc.provider, ModelName: tc.model,
 				BaseURL: up.url + tc.base, APIKey: "k", ExtraConfig: tc.extra,
-				AppID: tc.appID, AppSecret: tc.appSecret, CustomHeaders: headers,
+				CustomHeaders: headers,
 			})
 			require.NoError(t, err)
 
@@ -382,10 +299,6 @@ func TestRerankWireFormatPerVendor(t *testing.T) {
 				assert.Contains(t, req.header.Get(tc.wantAuth[0]), tc.wantAuth[1])
 				if tc.wantVersion != "" {
 					assert.Equal(t, tc.wantVersion, req.header.Get("X-Pinecone-Api-Version"))
-				}
-				if tc.appSecret != "" {
-					assert.NotContains(t, req.header.Get("Authorization"), tc.appSecret,
-						"a secret key signs the request and must never travel")
 				}
 				bodies = append(bodies, req.body)
 			}

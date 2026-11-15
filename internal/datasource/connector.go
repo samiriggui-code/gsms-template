@@ -7,9 +7,9 @@ import (
 )
 
 // Connector is the interface that all external data source connectors must implement.
-// Each connector (Feishu, Notion, Confluence, etc.) provides an implementation of this interface.
+// Each connector (Notion, Confluence, GitLab, etc.) provides an implementation of this interface.
 type Connector interface {
-	// Type returns the connector type identifier (e.g., "feishu", "notion")
+	// Type returns the connector type identifier (e.g., "notion", "confluence")
 	Type() string
 
 	// Validate verifies that the provided configuration is valid by testing connectivity
@@ -20,7 +20,7 @@ type Connector interface {
 	// Returns a list of Resource objects that the user can select for syncing.
 	//
 	// parentID controls lazy (on-demand) loading of hierarchical resources:
-	//   - parentID == "" → return the top-level resources (e.g. Feishu wiki spaces).
+	//   - parentID == "" → return the top-level resources (e.g. Confluence spaces).
 	//   - parentID != "" → return only the direct children of that resource.
 	// Connectors whose listing is already flat or returns the full tree in a single
 	// call may ignore parentID for the root call and return an empty slice for any
@@ -32,10 +32,10 @@ type Connector interface {
 	// lazily-loaded picker can reveal a pre-existing (possibly deeply nested)
 	// selection. The returned set is deduplicated and unordered.
 	//
-	// It exists so connectors that load their tree one level at a time (e.g. the
-	// Feishu wiki) can expose, in O(depth) per selection, the path back to the
+	// It exists so connectors that load their tree one level at a time (e.g. Confluence
+	// spaces) can expose, in O(depth) per selection, the path back to the
 	// root without re-traversing the whole tree. Connectors that already return
-	// the full tree (Notion) or a flat list (Yuque) have nothing to reveal and
+	// the full tree (Notion) or a flat list have nothing to reveal and
 	// return an empty slice.
 	ResolveResourceAncestors(
 		ctx context.Context, config *types.DataSourceConfig, resourceIDs []string,
@@ -174,38 +174,6 @@ type ConnectorMetadata struct {
 // GetConnectorMetadata returns metadata for all available connectors
 // This is used by the frontend to display connector options
 var ConnectorMetadataRegistry = map[string]ConnectorMetadata{
-	types.ConnectorTypeFeishu: {
-		Type:         types.ConnectorTypeFeishu,
-		Name:         "Feishu",
-		Description:  "Sync documents, wikis, and content from Feishu",
-		Priority:     0,
-		AuthType:     "oauth2",
-		Capabilities: []string{"incremental", "deletion_sync"},
-	},
-	types.ConnectorTypeLark: {
-		Type:         types.ConnectorTypeLark,
-		Name:         "Lark",
-		Description:  "Sync documents, wikis, and content from Lark (Feishu international)",
-		Priority:     0,
-		AuthType:     "oauth2",
-		Capabilities: []string{"incremental", "deletion_sync"},
-	},
-	types.ConnectorTypeFeishuDrive: {
-		Type:         types.ConnectorTypeFeishuDrive,
-		Name:         "Feishu Drive",
-		Description:  "Sync documents and files from a Feishu Drive folder",
-		Priority:     0,
-		AuthType:     "oauth2",
-		Capabilities: []string{"incremental", "deletion_sync"},
-	},
-	types.ConnectorTypeLarkDrive: {
-		Type:         types.ConnectorTypeLarkDrive,
-		Name:         "Lark Drive",
-		Description:  "Sync documents and files from a Lark Drive folder",
-		Priority:     0,
-		AuthType:     "oauth2",
-		Capabilities: []string{"incremental", "deletion_sync"},
-	},
 	types.ConnectorTypeNotion: {
 		Type:         types.ConnectorTypeNotion,
 		Name:         "Notion",
@@ -219,22 +187,6 @@ var ConnectorMetadataRegistry = map[string]ConnectorMetadata{
 		Name:         "Confluence",
 		Description:  "Sync spaces and pages from Atlassian Confluence",
 		Priority:     2,
-		AuthType:     "api_key",
-		Capabilities: []string{"incremental", "deletion_sync"},
-	},
-	types.ConnectorTypeYuque: {
-		Type:         types.ConnectorTypeYuque,
-		Name:         "Yuque",
-		Description:  "Sync knowledge bases and documents from Yuque",
-		Priority:     3,
-		AuthType:     "api_key",
-		Capabilities: []string{"incremental"},
-	},
-	types.ConnectorTypeIMA: {
-		Type:         types.ConnectorTypeIMA,
-		Name:         "Tencent IMA (ima.qq.com)",
-		Description:  "Sync knowledge bases and documents from Tencent IMA",
-		Priority:     3,
 		AuthType:     "api_key",
 		Capabilities: []string{"incremental", "deletion_sync"},
 	},
@@ -261,14 +213,6 @@ var ConnectorMetadataRegistry = map[string]ConnectorMetadata{
 		Priority:     6,
 		AuthType:     "oauth2",
 		Capabilities: []string{"incremental", "hierarchical", "deletion_sync"},
-	},
-	types.ConnectorTypeDingTalk: {
-		Type:         types.ConnectorTypeDingTalk,
-		Name:         "DingTalk",
-		Description:  "Sync online documents from DingTalk knowledge bases",
-		Priority:     7,
-		AuthType:     "oauth2",
-		Capabilities: []string{"incremental", "deletion_sync"},
 	},
 	types.ConnectorTypeWebCrawler: {
 		Type:         types.ConnectorTypeWebCrawler,

@@ -9,7 +9,7 @@ flowchart TB
   subgraph Users["Utilisateurs & clients"]
     UI["Frontend Vue 3<br/>frontend/ · shell /platform"]
     CLI["CLI weknora<br/>cli/"]
-    IM0["IM existants<br/>Feishu, Slack, WeCom…"]
+    IM0["IM existants<br/>Slack, WeCom…"]
     EXT["MCP / API keys"]
   end
 

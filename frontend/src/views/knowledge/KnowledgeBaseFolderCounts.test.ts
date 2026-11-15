@@ -12,7 +12,7 @@ import { pluralRules } from '../../i18n/pluralizationRules'
 
 const source = readFileSync(new URL('./KnowledgeBase.vue', import.meta.url), 'utf8')
 
-// Mirrors the deployed DingTalk sync, which produces multi-level folders:
+// Mirrors a synced data source that produces multi-level folders:
 // 售后 holds 2 documents of its own plus a video sub-folder with 1 more, so its
 // direct, sub-folder and recursive numbers are all different. The root has 3
 // documents of its own and 5 top-level folders, and the whole base holds 17.
@@ -100,7 +100,7 @@ test('the breadcrumb counts the documents and sub-folders the page can show', as
   // 3 is the recursive document total (2 direct + 1 in the video sub-folder),
   // which is what used to be shown next to a list of only 2.
   assert.notEqual(f.vm.folderContentsCount.documents, 3)
-  // Fed through the real fr-FR bundle, the pair renders as DingTalk does.
+  // Fed through the real fr-FR bundle, the pair renders as a synced tree does.
   assert.equal(renderFolderContents('fr-FR', f.vm.folderContentsCount), '2 documents / 1 dossier')
 })
 

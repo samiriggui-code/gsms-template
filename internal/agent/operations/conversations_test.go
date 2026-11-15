@@ -42,7 +42,7 @@ func TestBuiltinSessionList(t *testing.T) {
 	// source and agent_id switch an admin to every member's channel
 	// conversations, so the model cannot set them.
 	for _, hidden := range []string{"source", "agent_id"} {
-		_, err := op.Build(map[string]json.RawMessage{hidden: json.RawMessage(`"feishu"`)})
+		_, err := op.Build(map[string]json.RawMessage{hidden: json.RawMessage(`"slack"`)})
 		require.Error(t, err, hidden)
 	}
 	call, err := op.Build(map[string]json.RawMessage{
@@ -57,7 +57,7 @@ func TestBuiltinSessionList(t *testing.T) {
 		"meta":{"total":1,"page":1,"page_size":10}}`,
 		projectJSON(t, op, `{"success":true,"total":1,"page":1,"page_size":10,"data":[{"id":"s1",
 		"title":"部署问题","user_id":"u1","tenant_id":7,"is_pinned":true,"kind":"",
-		"last_request_state":{"agent_id":"a1"},"im_platform":"feishu","im_user_id":"ou_1",
+		"last_request_state":{"agent_id":"a1"},"im_platform":"slack","im_user_id":"ou_1",
 		"created_at":"2026-10-01T08:00:00Z","updated_at":"2026-10-15T08:00:00Z"}]}`))
 }
 

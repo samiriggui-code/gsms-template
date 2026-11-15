@@ -77,10 +77,7 @@ const PARSER_ENGINE_NAMES = [
   'docling',
   'mistral_ocr',
   'mineru',
-  'mineru_cloud',
   'paddleocr_vl',
-  'paddleocr_vl_cloud',
-  'weknoracloud',
   'markitdown',
   'opendataloader',
 ] as const
@@ -311,23 +308,6 @@ test('Seafile picker texts and sync error codes remain localized after pruning',
     ...seafileErrors.map(code => `syncError.seafile_${code}`),
   ].map(key => `datasource.${key}`)
   keys.push('knowledgeBase.channelSeafile')
-  for (const key of keys) {
-    assert.ok(referencedKeys.has(key), `pruning would remove ${key}`)
-    for (const [locale, bundle] of Object.entries(LOCALE_BUNDLES)) {
-      assert.equal(typeof getLocaleValueAtPath(bundle, key), 'string', `${locale}: missing ${key}`)
-    }
-  }
-})
-
-test('DingTalk configuration and sync failures remain localized after pruning', () => {
-  const keys = [
-    'connector.dingtalk', 'connectorDesc.dingtalk',
-    'field.clientId', 'field.clientSecret', 'field.operatorId', 'field.operatorIdHint',
-    'prereqBarText_dingtalk', 'prereqOpenConsole_dingtalk',
-    ...[1, 2, 3].flatMap(step => [`prereqStep${step}Brief_dingtalk`, `prereqStep${step}Desc_dingtalk`]),
-    'syncError.dingtalk_document_failed', 'syncError.dingtalk_document_too_large',
-    'syncError.dingtalk_resource_failed',
-  ].map(key => `datasource.${key}`)
   for (const key of keys) {
     assert.ok(referencedKeys.has(key), `pruning would remove ${key}`)
     for (const [locale, bundle] of Object.entries(LOCALE_BUNDLES)) {

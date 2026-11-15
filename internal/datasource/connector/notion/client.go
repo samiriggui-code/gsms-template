@@ -515,7 +515,7 @@ func (c *notionClient) DownloadFile(ctx context.Context, fileURL string) ([]byte
 // maxPaginationHops bounds every cursor-paginated loop in this file. A vendor
 // (or gateway) that keeps answering has_more=true would otherwise keep the
 // client paging until the sync task hits its deadline; the value mirrors the
-// guard Confluence and DingTalk already carry.
+// guard Confluence already carries.
 const maxPaginationHops = 10000
 
 // advancePaginationCursor validates the progress of a cursor-paginated loop

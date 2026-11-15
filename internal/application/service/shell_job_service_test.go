@@ -808,7 +808,7 @@ func TestSubmitRegistersAJobWhoseEpilogueIsLostButStillRuns(t *testing.T) {
 }
 
 // stderr that looks like an epilogue must not be parsed as the job's status.
-// A later replica-silent backend (Cube) also has to be parsed from the
+// A replica-silent backend also has to be parsed from the
 // buffered exec result, and that buffer must not be fed a second time.
 func TestSubmitIgnoresStderrWhenParsingTheEpilogue(t *testing.T) {
 	svc, _, _, _ := newRemoteServiceFixture(t)

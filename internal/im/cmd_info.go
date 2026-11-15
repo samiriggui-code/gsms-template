@@ -30,7 +30,7 @@ func (c *InfoCommand) Description() string {
 func (c *InfoCommand) Execute(ctx context.Context, cmdCtx *CommandContext, _ []string) (*CommandResult, error) {
 	var sb strings.Builder
 
-	// Note: Feishu card markdown only renders **bold** when it occupies the
+	// Note: some IM markdown renderers only render **bold** when it occupies the
 	// entire inline segment. "**label：**value" on the same line will show
 	// raw asterisks. Always keep bold text self-contained on its own line.
 

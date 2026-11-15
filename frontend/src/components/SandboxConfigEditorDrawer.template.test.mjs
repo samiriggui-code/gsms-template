@@ -32,7 +32,7 @@ test('desktop templates have a sibling create offer like CLI, and listing does n
   )
 })
 
-test('listing Cube/E2B templates does not auto-ensure the desktop image', () => {
+test('listing E2B templates does not auto-ensure the desktop image', () => {
   assert.match(
     source,
     /ensure_desktop:\s*Boolean\(opts\.ensureDesktop\)/,

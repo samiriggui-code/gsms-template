@@ -7,8 +7,6 @@ import (
 	"time"
 
 	"github.com/Tencent/WeKnora/internal/models/api"
-	"github.com/Tencent/WeKnora/internal/models/api/arkembeddings"
-	"github.com/Tencent/WeKnora/internal/models/api/dashscopeembeddings"
 	"github.com/Tencent/WeKnora/internal/models/api/googleembeddings"
 	"github.com/Tencent/WeKnora/internal/models/api/openaiembeddings"
 	"github.com/Tencent/WeKnora/internal/models/imageprep"
@@ -46,7 +44,7 @@ func newRemoteEmbedder(config Config, pooler EmbedderPooler) (Embedder, error) {
 	vendor := resolved.Vendor
 	endpoint, err := resolved.Endpoint(types.ModelTypeEmbedding, modelruntime.Connection{
 		ModelID:     config.ModelID,
-		Credentials: api.Credentials{APIKey: config.APIKey, AppID: config.AppID, AppSecret: config.AppSecret},
+		Credentials: api.Credentials{APIKey: config.APIKey},
 		Headers:     config.CustomHeaders,
 		Extra:       config.ExtraConfig,
 		Client:      newEmbeddingHTTPClient(time.Duration(resolved.Embeddings.RequestTimeout) * time.Second),
@@ -74,14 +72,6 @@ func newRemoteEmbedder(config Config, pooler EmbedderPooler) (Embedder, error) {
 	switch resolved.EmbeddingAPI {
 	case api.EmbeddingOpenAI:
 		client = openaiembeddings.New(openaiembeddings.Config{
-			Endpoint: endpoint, Settings: settings, Dimensions: dimensions, Retry: retry,
-		})
-	case api.EmbeddingDashScope:
-		client = dashscopeembeddings.New(dashscopeembeddings.Config{
-			Endpoint: endpoint, Settings: settings, Dimensions: dimensions, Retry: retry,
-		})
-	case api.EmbeddingArk:
-		client = arkembeddings.New(arkembeddings.Config{
 			Endpoint: endpoint, Settings: settings, Dimensions: dimensions, Retry: retry,
 		})
 	case api.EmbeddingGoogle:

@@ -68,8 +68,8 @@ func TestProcessSyncOversizedFilesKeepSchedule(t *testing.T) {
 				c := itemFailureConnector{
 					items: []types.FetchedItem{{Title: "large.pptx", Metadata: map[string]string{
 						"error":             "document exceeds the download limit",
-						"error_reason_code": "dingtalk_document_too_large",
-						"error_reason":      "DingTalk file exceeds the 64 MiB download limit",
+						"error_reason_code": "document_too_large",
+						"error_reason":      "File exceeds the 64 MiB download limit",
 					}}},
 					cursor: &types.SyncCursor{ConnectorCursor: map[string]interface{}{
 						"revision": "healthy-advanced-failed-retained",
@@ -87,12 +87,12 @@ func TestProcessSyncOversizedFilesKeepSchedule(t *testing.T) {
 					}
 					if scenario == "mixed-failures" {
 						c.items = append(c.items, types.FetchedItem{Title: "temporary", Metadata: map[string]string{
-							"error": "temporary API error", "error_reason_code": "dingtalk_document_failed",
+							"error": "temporary API error", "error_reason_code": "document_failed",
 						}})
 					}
 				case "transient-only":
 					c.items[0].Metadata = map[string]string{
-						"error": "temporary API error", "error_reason_code": "dingtalk_document_failed",
+						"error": "temporary API error", "error_reason_code": "document_failed",
 					}
 				case "mixed-permanent":
 					healthy.FileName = "unsupported.mp4"
@@ -144,7 +144,7 @@ func TestProcessSyncOversizedFilesKeepSchedule(t *testing.T) {
 				result, err := log.ParseResult()
 				require.NoError(t, err)
 				require.NotEmpty(t, result.Errors)
-				require.Equal(t, "dingtalk_document_too_large", result.Errors[0].Code)
+				require.Equal(t, "document_too_large", result.Errors[0].Code)
 				require.Contains(t, result.Errors[0].Message, "64 MiB")
 				require.JSONEq(t, string(mustCursorJSON(t, c.cursor)), string(h.ds.LastSyncCursor))
 				if scenario == "many-oversized" {
@@ -198,7 +198,7 @@ func TestSchedulerRestartsAfterOversizedFiles(t *testing.T) {
 				ID: f.ds.KnowledgeBaseID, TenantID: f.ds.TenantID,
 			}}
 			c := itemFailureConnector{items: []types.FetchedItem{{Title: "large.pptx", Metadata: map[string]string{
-				"error": "document exceeds the download limit", "error_reason_code": "dingtalk_document_too_large",
+				"error": "document exceeds the download limit", "error_reason_code": "document_too_large",
 			}}}}
 			var connector datasource.Connector = c
 			if stream {

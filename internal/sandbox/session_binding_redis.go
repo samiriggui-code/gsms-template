@@ -656,8 +656,8 @@ func (s *RedisSessionSandboxBindingStore) bindingKey(key SessionSandboxKey) stri
 }
 
 func (s *RedisSessionSandboxBindingStore) lockKey(key SessionSandboxKey) string {
-	// Keep the historical suffix used by the saved multi-node Cube
-	// implementation so rolling upgrades serialize on the same lock.
+	// Keep the historical suffix so rolling upgrades serialize on the
+	// same lock.
 	return s.keyBase(key.Machine()) + ":create-lock"
 }
 

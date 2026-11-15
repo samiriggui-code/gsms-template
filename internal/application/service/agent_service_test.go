@@ -159,7 +159,7 @@ func TestCreateAgentEngineOpensSandboxToolsOnlyForInstallMode(t *testing.T) {
 		svc := &agentService{
 			sandboxResolver: stubSandboxResolver{
 				mgr: &capableManager{
-					typ:   sandbox.SandboxTypeCube,
+					typ:   sandbox.SandboxTypeE2B,
 					shell: &stubShellExecutor{},
 					// The manager advertises a session file store, the way
 					// every real remote backend does. The installer still
@@ -197,7 +197,7 @@ func TestCreateAgentEngineOpensSandboxToolsOnlyForInstallMode(t *testing.T) {
 		svc := &agentService{
 			sandboxResolver: stubSandboxResolver{
 				mgr: &capableManager{
-					typ:          sandbox.SandboxTypeCube,
+					typ:          sandbox.SandboxTypeE2B,
 					shell:        &stubShellExecutor{},
 					files:        stubSessionFileStore{},
 					installShell: &stubInstallShellExecutor{},
@@ -228,7 +228,7 @@ func TestCreateAgentEngineOpensSandboxToolsOnlyForInstallMode(t *testing.T) {
 		svc := &agentService{
 			sandboxResolver: stubSandboxResolver{
 				mgr: &capableManager{
-					typ:   sandbox.SandboxTypeCube,
+					typ:   sandbox.SandboxTypeE2B,
 					shell: &stubShellExecutor{},
 					files: stubSessionFileStore{},
 				},
@@ -259,7 +259,7 @@ func TestCreateAgentEngineOpensSandboxToolsOnlyForInstallMode(t *testing.T) {
 		svc := &agentService{
 			sandboxResolver: stubSandboxResolver{
 				mgr: &capableManager{
-					typ:   sandbox.SandboxTypeCube,
+					typ:   sandbox.SandboxTypeE2B,
 					shell: &stubShellExecutor{},
 					files: stubSessionFileStore{},
 				},
@@ -292,7 +292,7 @@ func TestCreateAgentEngineOpensSandboxToolsOnlyForInstallMode(t *testing.T) {
 		svc := &agentService{
 			sandboxResolver: stubSandboxResolver{
 				mgr: &capableManager{
-					typ:   sandbox.SandboxTypeCube,
+					typ:   sandbox.SandboxTypeE2B,
 					shell: &stubShellExecutor{},
 					files: stubSessionFileStore{},
 				},
@@ -331,7 +331,7 @@ func TestSkillToolsFollowSkillsEnabled(t *testing.T) {
 		registry := tools.NewToolRegistry()
 		svc := &agentService{
 			sandboxResolver: stubSandboxResolver{
-				mgr: &capableManager{typ: sandbox.SandboxTypeCube, shell: &stubShellExecutor{}},
+				mgr: &capableManager{typ: sandbox.SandboxTypeE2B, shell: &stubShellExecutor{}},
 			},
 		}
 		ctx := context.WithValue(context.Background(), types.TenantIDContextKey, uint64(7))
@@ -353,7 +353,7 @@ func TestSkillToolsFollowSkillsEnabled(t *testing.T) {
 		registry := tools.NewToolRegistry()
 		svc := &agentService{
 			sandboxResolver: stubSandboxResolver{
-				mgr: &capableManager{typ: sandbox.SandboxTypeCube, shell: &stubShellExecutor{}},
+				mgr: &capableManager{typ: sandbox.SandboxTypeE2B, shell: &stubShellExecutor{}},
 			},
 		}
 		ctx := context.WithValue(context.Background(), types.TenantIDContextKey, uint64(7))
@@ -383,7 +383,7 @@ func TestCreateAgentEngineShellFollowsSkillsEnabledWithoutInstalledSkills(t *tes
 	svc := &agentService{
 		sandboxResolver: stubSandboxResolver{
 			mgr: &capableManager{
-				typ:          sandbox.SandboxTypeCube,
+				typ:          sandbox.SandboxTypeE2B,
 				shell:        &stubShellExecutor{},
 				files:        stubSessionFileStore{},
 				installShell: &stubInstallShellExecutor{},
@@ -421,7 +421,7 @@ func TestSkillsManagerOffersTheInjectedInstalledSkills(t *testing.T) {
 	newSvc := func() *agentService {
 		return &agentService{
 			sandboxResolver: stubSandboxResolver{
-				mgr: &capableManager{typ: sandbox.SandboxTypeCube, shell: &stubShellExecutor{}},
+				mgr: &capableManager{typ: sandbox.SandboxTypeE2B, shell: &stubShellExecutor{}},
 			},
 		}
 	}
@@ -864,7 +864,7 @@ func TestLookupSessionWorkspaceLayoutKeepsRemoteWhenNamedConfigFails(t *testing.
 	ctx := context.WithValue(context.Background(), types.TenantIDContextKey, uint64(7))
 
 	layout := svc.lookupSessionWorkspaceLayout(ctx, "sess-1", &types.AgentConfig{
-		SandboxConfigID: "cfg-cube",
+		SandboxConfigID: "cfg-e2b",
 	})
 
 	require.Equal(t, sandbox.RemoteWorkspaceLayout(), layout)

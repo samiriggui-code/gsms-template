@@ -47,7 +47,7 @@ help:
 	@echo "模型厂商目录:"
 	@echo "  model-catalog-check   校验厂商目录（不变量 + 新旧行为对照 + 厂商测试）"
 	@echo "  model-catalog-diff    对比 models.dev，输出模型元数据差异报告（需人工审阅）"
-	@echo "                        可选: make model-catalog-diff VENDOR=deepseek"
+	@echo "                        可选: make model-catalog-diff VENDOR=openai"
 	@echo ""
 	@echo "环境检查:"
 	@echo "  check-env         检查环境配置"

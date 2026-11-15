@@ -32,7 +32,7 @@ type localFetchModeKey struct{}
 
 // WithPipelineFetch selects the quick-answer local reader: 15 seconds, HTTP
 // only, and a smaller body. It only affects the local reader; provider fetch
-// APIs such as DeepSeek ignore it, so the caller must bound ctx itself. The
+// APIs ignore it, so the caller must bound ctx itself. The
 // flag rides on ctx because WebFetcher.Fetch has no mode parameter.
 func WithPipelineFetch(ctx context.Context) context.Context {
 	return context.WithValue(ctx, localFetchModeKey{}, true)

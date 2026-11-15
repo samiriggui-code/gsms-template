@@ -24,8 +24,7 @@ func (s *stubFillSecretsModelService) GetModelByID(ctx context.Context, id strin
 func TestFillSecretsFromStoredModel_FillsExtraConfig(t *testing.T) {
 	stored := &types.Model{
 		Parameters: types.ModelParameters{
-			APIKey:    "sk-stored",
-			AppSecret: "app-secret-stored",
+			APIKey: "sk-stored",
 			ExtraConfig: map[string]string{
 				"thinking_control": "none",
 				"api_version":      "2024-10-21",
@@ -41,8 +40,8 @@ func TestFillSecretsFromStoredModel_FillsExtraConfig(t *testing.T) {
 
 	h.fillSecretsFromStoredModel(context.Background(), req)
 
-	if req.APIKey != "sk-stored" || req.AppSecret != "app-secret-stored" {
-		t.Fatalf("secrets not filled from stored model: apiKey=%q appSecret=%q", req.APIKey, req.AppSecret)
+	if req.APIKey != "sk-stored" {
+		t.Fatalf("secret not filled from stored model: apiKey=%q", req.APIKey)
 	}
 	if req.ExtraConfig == nil {
 		t.Fatalf("ExtraConfig not filled from stored model: got nil, want thinking_control/api_version")
@@ -69,7 +68,6 @@ func TestFillSecretsFromStoredModel_RequestExtraConfigWins(t *testing.T) {
 	req := &ModelTestRequest{
 		ModelID:     "m-1",
 		APIKey:      "sk-typed",
-		AppSecret:   "app-typed",
 		ExtraConfig: map[string]string{"thinking_control": "enabled"},
 	}
 
@@ -78,8 +76,8 @@ func TestFillSecretsFromStoredModel_RequestExtraConfigWins(t *testing.T) {
 	if req.ExtraConfig["thinking_control"] != "enabled" {
 		t.Fatalf("request ExtraConfig overwritten: %v", req.ExtraConfig)
 	}
-	if req.APIKey != "sk-typed" || req.AppSecret != "app-typed" {
-		t.Fatalf("request secrets overwritten: %q %q", req.APIKey, req.AppSecret)
+	if req.APIKey != "sk-typed" {
+		t.Fatalf("request secret overwritten: %q", req.APIKey)
 	}
 }
 
@@ -92,7 +90,6 @@ func TestFillSecretsFromStoredModel_SecretsStillFilledWithoutExtraConfig(t *test
 	stored := &types.Model{
 		Parameters: types.ModelParameters{
 			APIKey:      "sk-stored",
-			AppSecret:   "app-secret-stored",
 			ExtraConfig: map[string]string{"remote_model_name": "gpt-x"},
 		},
 	}
@@ -101,7 +98,7 @@ func TestFillSecretsFromStoredModel_SecretsStillFilledWithoutExtraConfig(t *test
 			getModelByID: func(context.Context, string) (*types.Model, error) { return stored, nil },
 		},
 	}
-	req := &ModelTestRequest{ModelID: "m-1", APIKey: "sk-typed", AppSecret: "app-typed"}
+	req := &ModelTestRequest{ModelID: "m-1", APIKey: "sk-typed"}
 
 	h.fillSecretsFromStoredModel(context.Background(), req)
 

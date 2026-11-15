@@ -14,7 +14,7 @@ GsKnora est le nom de la plateforme de connaissances et d’agents IA éditée p
 
 WeKnora, Tencent et les autres noms de produits ou de sociétés cités dans cette documentation sont des marques de leurs propriétaires respectifs. Ils ne sont utilisés ici que pour décrire l’origine du code. GsKnora n’est pas un produit de Tencent, et Tencent ne le cautionne pas.
 
-Certains éléments gardent volontairement le nom d’origine parce que ce sont des noms techniques ou des services tiers : la commande `weknora`, les variables d’environnement `WEKNORA_*`, l’en-tête `X-WeKnora-Signature`, les images Docker, ou encore le service hébergé WeKnora Cloud de Tencent.
+Certains éléments gardent volontairement le nom d’origine parce que ce sont des noms techniques ou des services tiers : la commande `weknora`, les variables d’environnement `WEKNORA_*`, l’en-tête `X-WeKnora-Signature` ou les images Docker.
 
 ## English
 

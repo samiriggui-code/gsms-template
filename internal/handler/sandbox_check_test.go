@@ -44,10 +44,10 @@ func TestRunStatelessSandboxCheckRemovedWithLocalBackend(t *testing.T) {
 // default allows egress.
 func TestDeepSandboxCheckUsesConfiguredNetworkPolicy(t *testing.T) {
 	incoming := &types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
-			APIURL: "https://203.0.113.20", ProxyURL: "https://203.0.113.20",
-			SandboxDomain: "cube.app", TemplateID: "tpl-1",
+		SandboxType: "e2b",
+		E2B: &types.E2BSandboxConfig{
+			APIURL: "https://203.0.113.20", APIKey: "key",
+			SandboxDomain: "e2b.app", TemplateID: "tpl-1",
 		},
 		Network: &types.SandboxNetworkPolicy{
 			DenyEgressByDefault: true,
@@ -66,7 +66,7 @@ func TestDeepSandboxCheckUsesConfiguredNetworkPolicy(t *testing.T) {
 // Under a deny-by-default policy a blocked probe is the policy working, not a
 // misconfiguration, so it must not be reported as a failure.
 func TestDeepSandboxCheckReportsEgressRestrictedRatherThanFailed(t *testing.T) {
-	result := &SandboxCheckResponse{OK: true, Provider: "cube"}
+	result := &SandboxCheckResponse{OK: true, Provider: "e2b"}
 	denied := false
 
 	reportEgressProbe(result, sandbox.RemoteNetworkPolicy{
@@ -88,7 +88,7 @@ func TestDeepSandboxCheckReportsEgressRestrictedRatherThanFailed(t *testing.T) {
 // designed when the probe is blocked, so reporting a hard failure would cry
 // wolf over a correct configuration.
 func TestDeepSandboxCheckReportsEgressRestrictedForDenyOutSpelling(t *testing.T) {
-	result := &SandboxCheckResponse{OK: true, Provider: "cube"}
+	result := &SandboxCheckResponse{OK: true, Provider: "e2b"}
 	allowed := true
 
 	reportEgressProbe(result, sandbox.RemoteNetworkPolicy{
@@ -108,7 +108,7 @@ func TestDeepSandboxCheckReportsEgressRestrictedForDenyOutSpelling(t *testing.T)
 // A deny list that does not cover everything leaves the probe target reachable
 // by default, so a blocked probe there is a genuine failure.
 func TestDeepSandboxCheckStillFailsEgressWhenDenyListIsPartial(t *testing.T) {
-	result := &SandboxCheckResponse{OK: true, Provider: "cube"}
+	result := &SandboxCheckResponse{OK: true, Provider: "e2b"}
 	allowed := true
 
 	reportEgressProbe(result, sandbox.RemoteNetworkPolicy{
@@ -123,7 +123,7 @@ func TestDeepSandboxCheckStillFailsEgressWhenDenyListIsPartial(t *testing.T) {
 }
 
 func TestDeepSandboxCheckStillFailsEgressWhenPolicyAllowsAll(t *testing.T) {
-	result := &SandboxCheckResponse{OK: true, Provider: "cube"}
+	result := &SandboxCheckResponse{OK: true, Provider: "e2b"}
 	allowed := true
 
 	reportEgressProbe(result, sandbox.RemoteNetworkPolicy{

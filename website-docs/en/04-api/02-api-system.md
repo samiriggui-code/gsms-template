@@ -68,7 +68,7 @@ curl $BASE/api/v1/system/storage-engine-status -H "Authorization: Bearer $TOKEN"
 ```
 
 ### POST /api/v1/system/storage-engine-check
-用途：校验存储配置（SSRF 防护后探测）。权限：Admin+。请求体：`provider`（必填，`minio/cos/tos/s3/oss/ks3/obs`）+ 对应 `minio|cos|tos|s3|oss|ks3|obs` 配置对象。
+用途：校验存储配置（SSRF 防护后探测）。权限：Admin+。请求体：`provider`（必填，`minio/s3`）+ 对应 `minio|s3` 配置对象。
 
 响应：200 `{"code":0,"data":{"ok","message","bucket_created"}}`
 

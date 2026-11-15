@@ -1011,7 +1011,7 @@ func (s *ImageMultimodalService) imageReader() knowledgeImageReader {
 }
 
 // readImageBytes loads the image bytes for one image of a multimodal payload.
-//   - For provider:// URLs (local://, minio://, s3://, cos://, ...) it reads via
+//   - For provider:// URLs (local://, minio://, s3://, ...) it reads via
 //     the resolved FileService and NEVER falls back to HTTP — handing a
 //     provider:// URL to the HTTP downloader is what caused issue #1282.
 //   - For legacy in-flight payloads with ImageLocalPath set, it tries the local

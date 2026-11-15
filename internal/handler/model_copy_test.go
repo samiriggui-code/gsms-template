@@ -37,9 +37,8 @@ func TestCopyModelResponseOmitsCredentials(t *testing.T) {
 			Source:      types.ModelSourceRemote,
 			Status:      types.ModelStatusActive,
 			Parameters: types.ModelParameters{
-				BaseURL:   "https://api.example.com/v1",
-				APIKey:    "sk-live",
-				AppSecret: "app-secret",
+				BaseURL: "https://api.example.com/v1",
+				APIKey:  "sk-live",
 			},
 		},
 	}

@@ -194,7 +194,7 @@ class XlsxUnreadableRangesTest(unittest.TestCase):
         broken = _xlsx_with_sheet_fragment(
             f'<dataValidations count="1">{_validation("C:C")}</dataValidations>'
         )
-        document = ExcelParser(file_name="feishu.xlsx", file_type="xlsx").parse_into_text(
+        document = ExcelParser(file_name="export.xlsx", file_type="xlsx").parse_into_text(
             broken
         )
         self.assertIn("apple", document.content)
@@ -204,7 +204,7 @@ class XlsxUnreadableRangesTest(unittest.TestCase):
             f'<dataValidations count="1">{_validation("C:C")}</dataValidations>'
         )
         document = StdMarkitdownParser(
-            file_name="feishu.xlsx", file_type="xlsx"
+            file_name="export.xlsx", file_type="xlsx"
         ).parse_into_text(broken)
         self.assertIn("apple", document.content)
 

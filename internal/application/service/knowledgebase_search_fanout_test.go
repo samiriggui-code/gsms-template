@@ -92,7 +92,6 @@ func TestIsKnownEngineType(t *testing.T) {
 		types.WeaviateRetrieverEngineType,
 		types.SQLiteRetrieverEngineType,
 		types.InfinityRetrieverEngineType,
-		types.TencentVectorDBRetrieverEngineType,
 		types.DorisRetrieverEngineType,
 	}
 	for _, k := range known {

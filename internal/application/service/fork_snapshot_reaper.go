@@ -6,8 +6,8 @@
 // process can crash before the session row is committed; those IDs live in
 // fork_snapshot_leases so this reaper can still find them.
 //
-// The happy path tries to delete at consume time. Cube often refuses while
-// the source and child sandboxes still hold runtime refs, so this reaper
+// The happy path tries to delete at consume time. A provider may refuse while
+// the source and child sandboxes still reference the snapshot, so this reaper
 // retries leftover snapshot IDs after those refs drop, and still collects
 // forks that were never opened.
 package service
@@ -319,7 +319,7 @@ type resolverForkSnapshotDeleter struct {
 }
 
 // NewResolverForkSnapshotDeleter deletes fork snapshots through the tenant's
-// sandbox manager. Cube and E2B credentials are per-tenant, so an ID-only
+// sandbox manager. E2B credentials are per-tenant, so an ID-only
 // delete cannot reach them.
 func NewResolverForkSnapshotDeleter(
 	resolver sandbox.TenantSandboxResolver, fallback sandbox.Manager,

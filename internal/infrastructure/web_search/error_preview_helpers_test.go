@@ -6,8 +6,8 @@ import (
 	"unicode/utf8"
 )
 
-// readErrorPreview stops on a byte count, so a Chinese error body can end
-// mid-rune. Seven providers use it; the preview must stay valid UTF-8.
+// readErrorPreview stops on a byte count, so a multi-byte error body can end
+// mid-rune. Several providers use it; the preview must stay valid UTF-8.
 func TestReadErrorPreviewKeepsValidUTF8(t *testing.T) {
 	preview := readErrorPreview(strings.NewReader(strings.Repeat("错", maxErrorPreviewBytes)))
 	if !utf8.ValidString(preview) {

@@ -14,7 +14,7 @@ import (
 // legacyModelParametersJSON is a `models.parameters` value written by the old
 // code, carrying every field the pre-refactor ModelParameters struct had.
 const legacyModelParametersJSON = `{
-  "base_url": "https://api.deepseek.com/v1",
+  "base_url": "https://api.openai.com/v1",
   "api_key": "sk-stored",
   "interface_type": "openai",
   "embedding_parameters": {
@@ -23,10 +23,10 @@ const legacyModelParametersJSON = `{
     "supports_dimension_override": true
   },
   "parameter_size": "7B",
-  "provider": "deepseek",
+  "provider": "openai",
   "extra_config": {
     "thinking_control": "thinking_type",
-    "remote_model_name": "deepseek-reasoner",
+    "remote_model_name": "gpt-4o",
     "api_version": "2024-10-21",
     "secret_key": "sk",
     "region": "ap-guangzhou",
@@ -37,9 +37,7 @@ const legacyModelParametersJSON = `{
   "supports_vision": true,
   "context_window": 128000,
   "max_output_tokens": 8192,
-  "max_concurrency": 4,
-  "app_id": "app",
-  "app_secret": "encrypted"
+  "max_concurrency": 4
 }`
 
 // TestLegacyModelParametersRoundTrip proves that reading an old row and
@@ -86,6 +84,29 @@ func TestLegacyModelParametersRoundTrip(t *testing.T) {
 	}
 	if _, ok := after["spec"]; ok {
 		t.Error("spec must be omitted when unset so untouched rows are not rewritten")
+	}
+}
+
+// TestLegacyModelParametersWithRemovedCredentialFieldsLoad covers rows saved
+// for a removed vendor that signed requests with app_id / app_secret: the
+// fields no longer exist, and such a row must still load through the same
+// Scan path the repository uses (the keys are dropped on the next write).
+func TestLegacyModelParametersWithRemovedCredentialFieldsLoad(t *testing.T) {
+	blob := []byte(`{"provider": "weknoracloud", "base_url": "https://weknora.weixin.qq.com", ` +
+		`"api_key": "sk-stored", "app_id": "app", "app_secret": "encrypted"}`)
+	var params ModelParameters
+	if err := params.Scan(blob); err != nil {
+		t.Fatalf("a row carrying app_id / app_secret no longer loads: %v", err)
+	}
+	if params.Provider != "weknoracloud" || params.APIKey != "sk-stored" {
+		t.Fatalf("unexpected parameters: %+v", params)
+	}
+	rewritten, err := json.Marshal(params)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if strings.Contains(string(rewritten), "app_secret") || strings.Contains(string(rewritten), "app_id") {
+		t.Fatalf("removed credential fields survived a rewrite: %s", rewritten)
 	}
 }
 

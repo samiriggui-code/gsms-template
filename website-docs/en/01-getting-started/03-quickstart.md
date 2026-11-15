@@ -89,7 +89,7 @@ If the answer shows and citations open, ingestion and Q&A succeeded.
 
 - [Configure agents](../03-features/07-agent.md): smart reasoning for multi-step questions, web search, MCP tools.
 - [Chunking](../03-features/04-chunking.md) and [retrieval](../03-features/05-retrieval-engines.md).
-- [Data sources](../03-features/10-datasource.md): Feishu, Notion, Yuque, RSS sync.
+- [Data sources](../03-features/10-datasource.md): Notion, Confluence, RSS sync.
 - [IM](../03-features/12-im-integration.md) or [web embed](../03-features/13-embed-channel.md).
 
 ## Same flow via API {#same-flow-via-api}
@@ -179,7 +179,7 @@ Each wizard step has an API for custom admin UIs:
 | Graph trial extract | `POST /api/v1/initialization/extract/text-relation` (with `fabri-text` / `fabri-tag` sample) | Preview entities/relations |
 | Save | `POST /api/v1/initialization/initialize/:kbId` (first) / `PUT /api/v1/initialization/config/:kbId` (update) | Creates/updates Model records and KnowledgeBase config |
 
-`source` is `local` (Ollama) or a remote provider id (`openai`, `deepseek`, `aliyun`, `zhipu`, `siliconflow`, etc.). Valid `chunkSize`: 100–10000.
+`source` is `local` (Ollama) or a remote provider id (`openai`, `openrouter`, `anthropic`, `gemini`, etc.). Valid `chunkSize`: 100–10000.
 
 ### End-to-end sequence
 

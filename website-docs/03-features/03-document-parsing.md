@@ -82,7 +82,7 @@ sequenceDiagram
     participant U as "Utilisateur / UI"
     participant G as "Go App (knowledge_process)"
     participant D as "docreader (Python gRPC :50051)"
-    participant S as "Stockage objet (local/minio/cos/tos)"
+    participant S as "Stockage objet (local/minio/s3)"
     participant M as "OCR / VLM (appel Go)"
 
     U->>G: Upload fichier / URL
@@ -322,9 +322,6 @@ Variables sur le service Go principal :
 | `WEKNORA_DOCREADER_CALL_TIMEOUT` | duration | `30m` | Timeout appel docreader (< document) |
 | `WEKNORA_PADDLEOCR_VL_TIMEOUT` | duration | `1000s` | PaddleOCR-VL self-hosted |
 | `WEKNORA_MINERU_TIMEOUT` | duration | `1000s` | MinerU self-hosted |
-| `WEKNORA_MINERU_CLOUD_TIMEOUT` | duration | `30m` | MinerU cloud (poll par lot) |
-| `WEKNORA_PADDLEOCR_VL_CLOUD_TIMEOUT` | duration | `600s` | PaddleOCR-VL cloud |
-| `WEKNORA_WEKNORACLOUD_TIMEOUT` | duration | `20m` | WeKnoraCloud docreader (< docreader call) |
 
 Marguer les délais du plus interne au plus externe pour les gros fichiers.
 
@@ -398,8 +395,6 @@ Règles explicites prioritaires ; sinon anydoc pour formats complexes si lié ; 
 
 Mapping des paramètres `ParserEngineConfig` entre 4.0 et 3.x (voir doc source). Détails V1 : sha256 dédup, API key même origine, poll backoff, DELETE job on cancel, état en RAM, test connexion avec job list.
 
-`mineru_cloud` : API batch v4 inchangée.
-
 ---
 
 ### Aide-mémoire
@@ -409,11 +404,3 @@ Mapping des paramètres `ParserEngineConfig` entre 4.0 et 3.x (voir doc source).
 - **OCR/VLM** : zéro dans docreader ; Go pour OCR et légendes.
 - **Images** : octets inline ; stockage Go.
 - **Chunks** : chunker Go en prod ; Python 512/80 pour sidecar.
-
-### Découpe automatique des gros PDF MinerU Cloud
-
-Mode cloud : qpdf, tranches ≤100 pages, >10 MiB subdivisé par pages. Numéros de page et images préservés. qpdf requis hors image Docker app (Debian/Fedora/macOS/Windows — voir releases qpdf).
-
-Sans qpdf : repli fichier entier ; gros fichiers peuvent être refusés.
-
-Timeouts : PUT/ZIP download 10 min ; `WEKNORA_MINERU_CLOUD_TIMEOUT` 30 min par lot ; toujours borné par `WEKNORA_DOCREADER_CALL_TIMEOUT` (30 min) et `WEKNORA_DOCUMENT_PROCESS_TIMEOUT` (2 h). Config exemple 4 h / 6 h pour très gros ouvrages. Pas de reprise de job cloud entre retries.

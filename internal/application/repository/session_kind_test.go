@@ -23,7 +23,7 @@ func TestSessionKindListingsAndDeleteAll(t *testing.T) {
 	}
 	require.NoError(t, db.Create(&rows).Error)
 	require.NoError(t, db.Model(&rows[1]).Update("updated_at", time.Now().Add(time.Hour)).Error)
-	for _, source := range []string{"", "web", "api", "embed", "feishu"} {
+	for _, source := range []string{"", "web", "api", "embed", "slack"} {
 		items, _, err := repo.QueryPaged(ctx, &types.SessionListQuery{TenantID: 1, Source: source})
 		require.NoError(t, err)
 		for _, item := range items {

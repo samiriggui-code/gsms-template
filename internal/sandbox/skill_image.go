@@ -48,13 +48,6 @@ func SkillImageActive(tenantCfg *types.TenantSandboxConfig) bool {
 	// accidental. Keep the fingerprint guard, or make this switch take the
 	// global fallback too.
 	switch SandboxType(tenantCfg.SandboxType) {
-	case SandboxTypeCube:
-		if tenantCfg.Cube == nil {
-			return false
-		}
-		return skillImageTemplateOverride(
-			tenantCfg.SkillImage, "cube", tenantCfg.Cube.APIKey, tenantCfg.Cube.APIURL,
-		) != ""
 	case SandboxTypeE2B:
 		if tenantCfg.E2B == nil {
 			return false
@@ -76,10 +69,6 @@ func SkillOwnerFingerprint(tenantCfg *types.TenantSandboxConfig) string {
 		return ""
 	}
 	switch SandboxType(tenantCfg.SandboxType) {
-	case SandboxTypeCube:
-		if tenantCfg.Cube != nil {
-			return SkillImageFingerprint("cube", tenantCfg.Cube.APIKey, tenantCfg.Cube.APIURL)
-		}
 	case SandboxTypeE2B:
 		if tenantCfg.E2B != nil {
 			return SkillImageFingerprint("e2b", tenantCfg.E2B.APIKey, tenantCfg.E2B.APIURL)
@@ -102,7 +91,7 @@ func SkillOwnerFingerprint(tenantCfg *types.TenantSandboxConfig) string {
 // the config forever, so nothing ever reclaimed the images either.
 //
 // The account-rotation reasoning that fingerprint exists for does not carry
-// over to a local daemon anyway. A rotated Cube/E2B key addresses a different
+// over to a local daemon anyway. A rotated E2B key addresses a different
 // account where our snapshot IDs genuinely do not exist; a re-detected local
 // host is almost always the same daemon holding the same images on the same
 // disk. An explicitly configured host is still part of the identity, because

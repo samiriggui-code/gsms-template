@@ -141,11 +141,11 @@ func TestOpenPageLinksCheckedTargets(t *testing.T) {
 func TestOpenPageDrafts(t *testing.T) {
 	tool, d := openPageFixture(types.TenantRoleAdmin)
 	result := runOpenPage(t, tool, `{"page":"settings_models","model_draft":{
-		"type":"chat","provider":"aliyun","model_name":"qwen-max","base_url":"https://dashscope.aliyuncs.com/v1"}}`)
+		"type":"chat","provider":"openrouter","model_name":"openai/gpt-4o","base_url":"https://openrouter.ai/api/v1"}}`)
 	require.True(t, result.Success, result.Error)
-	assert.Equal(t, "New model: qwen-max", result.Data["detail"])
+	assert.Equal(t, "New model: openai/gpt-4o", result.Data["detail"])
 	assert.Equal(t, map[string]any{
-		"type": "chat", "provider": "aliyun", "model_name": "qwen-max", "base_url": "https://dashscope.aliyuncs.com/v1",
+		"type": "chat", "provider": "openrouter", "model_name": "openai/gpt-4o", "base_url": "https://openrouter.ai/api/v1",
 	}, result.Data["model_draft"])
 
 	result = runOpenPage(t, tool, `{"page":"mcp_services","mcp_service_draft":{

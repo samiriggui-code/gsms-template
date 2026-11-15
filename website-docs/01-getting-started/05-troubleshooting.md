@@ -25,13 +25,11 @@ Après modification de `.env`, recréez le conteneur avec `docker compose up -d 
 | Login renvoie du HTML 404 | `SEARXNG_PORT` identique à `APP_PORT` (8080 par défaut). Sous Linux, SearXNG sur `127.0.0.1:8080` intercepte `localhost:8080`. Gardez SearXNG sur 8888 ou un port libre |
 | Pull MinIO : `pull access denied` ou `401 UNAUTHORIZED` | MinIO a fermé le pull anonyme sur Docker Hub et quay.io. Compose et Helm actuels utilisent `pgsty/minio` ; alignez vos fichiers d’orchestration |
 | Après montée : embed ou liens signés invalides (`embed session signing key is not configured`, log `[startup-env] no usable signing key`) | Clé de signature : `SYSTEM_SIGNING_KEY`, sinon repli sur `SYSTEM_AES_KEY` ; clés d’exemple ou &lt; 16 caractères ne signent pas. Générez avec `openssl rand -hex 32` et configurez `SYSTEM_SIGNING_KEY` **sans changer `SYSTEM_AES_KEY`** (sinon déchiffrement des secrets impossible). v0.8.2 a changé l’algorithme : sessions embed antérieures invalides, visiteurs à repasser ; multi-réplicas : même clé partout |
-| Après montée : le bot DingTalk ne répond plus | Depuis v0.8.2, DingTalk en mode Stream uniquement ; la migration passe `webhook` → `websocket`. Activez Stream dans la console développeur DingTalk ; voir [Intégration IM](../03-features/12-im-integration.md) |
 | File de tâches qui s’accumule | Âge de la plus vieille tâche, workers actifs, quotas aval ; plus de workers ≠ plus de quota fournisseur ; voir [Dimensionnement](../02-architecture/05-async-tasks.md#capacity-planning) |
 | Skill dans le catalogue mais non exécutable | Catalogue ≠ installation sandbox ; vérifiez l’installation, le sandbox de l’agent et le périmètre des skills ; voir [Skills et sandbox](../03-features/22-skills-sandbox.md) |
-| Sandbox Local introuvable après montée | Backend `local` retiré ; reconfigurez Docker, CubeSandbox ou E2B ; voir [Déploiement sandbox](../06-development/04-sandbox-deployment.md) |
+| Sandbox Local introuvable après montée | Backend `local` retiré ; reconfigurez Docker ou E2B ; voir [Déploiement sandbox](../06-development/04-sandbox-deployment.md) |
 | Navigateur local appairé mais pas de tâche web | Activer le navigateur local dans l’entrée de raisonnement intelligent ; reprendre les tâches en pause ; voir [Navigateur local](../05-clients/09-local-browser.md) |
 | Page embed en échec ou 403 | Liste blanche avec l’Origin réel ; CSP, proxy inverse, exchange en mode sécurisé ; voir [Canal embed](../03-features/13-embed-channel.md) |
-| Test Feishu OK mais dossiers vides | Le test valide l’app, pas les dossiers — autorisation dossier requise ; voir [Feishu Drive](../03-features/24-feishu-drive.md) |
 
 ## Échec des migrations base de données {#database-migrations}
 

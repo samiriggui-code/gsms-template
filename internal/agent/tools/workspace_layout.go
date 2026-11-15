@@ -74,7 +74,7 @@ const layoutRootToken = "\x00WEKNORA_LAYOUT_ROOT\x00"
 
 // lookupWorkspaceLayout is the Execute-time lookup.
 //
-// No provider keeps the remote /workspace contract (Cube/E2B/Docker that do
+// No provider keeps the remote /workspace contract (E2B/Docker that do
 // not advertise a layout). A provider that errors or returns an empty Root
 // is fail-closed: callers must not resolve relative paths under /workspace.
 func lookupWorkspaceLayout(

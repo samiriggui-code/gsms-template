@@ -36,7 +36,7 @@ func (b *recordingBootstrapper) AfterCreate(
 
 func newLifecycleForTest(t *testing.T) (*remoteSessionLifecycle, *fakeRemoteClient, SessionSandboxBindingStore) {
 	t.Helper()
-	client := newFakeRemoteClient(SandboxTypeCube)
+	client := newFakeRemoteClient(SandboxTypeE2B)
 	store := NewMemorySessionSandboxBindingStore()
 	lc := newTestRemoteSessionLifecycle(
 		t, client, store, &fakeSessionExistenceChecker{exists: true},
@@ -52,7 +52,6 @@ func TestCreateAndBindUsesTemplateOverride(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, "snap-1", client.lastCreateRequest.TemplateID)
-	require.True(t, client.lastCreateRequest.FromSnapshot)
 }
 
 func TestCreateAndBindKeepsConfigTemplateWithoutOverride(t *testing.T) {
@@ -63,7 +62,6 @@ func TestCreateAndBindKeepsConfigTemplateWithoutOverride(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, lc.createRequest.TemplateID, client.lastCreateRequest.TemplateID)
-	require.False(t, client.lastCreateRequest.FromSnapshot)
 }
 
 // 最重要的一条：override 绝不能污染跨 session 复用的 l.createRequest。
@@ -148,7 +146,7 @@ func TestCreateFailureWithOverrideNotifiesBootstrapper(t *testing.T) {
 	}
 	lc.bootstrapper = handler
 	client.createErr = NewRemoteError(
-		SandboxTypeCube, "Create", RemoteErrorKindNotFound, "template gone", nil,
+		SandboxTypeE2B, "Create", RemoteErrorKindNotFound, "template gone", nil,
 	)
 
 	_, err := lc.Resolve(context.Background(), testSessionKey)
@@ -164,7 +162,7 @@ func TestCreateFailureWithoutOverrideDoesNotNotifyBootstrapper(t *testing.T) {
 	handler := &recordingCreateFailureHandler{}
 	lc.bootstrapper = handler
 	client.createErr = NewRemoteError(
-		SandboxTypeCube, "Create", RemoteErrorKindNotFound, "template gone", nil,
+		SandboxTypeE2B, "Create", RemoteErrorKindNotFound, "template gone", nil,
 	)
 
 	_, err := lc.Resolve(context.Background(), testSessionKey)
@@ -180,7 +178,7 @@ func TestTransientCreateFailureWithOverrideStillNotifiesBootstrapper(t *testing.
 	}
 	lc.bootstrapper = handler
 	client.createErr = NewRemoteError(
-		SandboxTypeCube, "Create", RemoteErrorKindUnavailable, "provider down", nil,
+		SandboxTypeE2B, "Create", RemoteErrorKindUnavailable, "provider down", nil,
 	)
 
 	_, err := lc.Resolve(context.Background(), testSessionKey)

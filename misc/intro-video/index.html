@@ -408,10 +408,9 @@ function trunc(html,n){const c=tpl(html).cloneNode(true);let left=n;(function w(
 function stream(el,html,t,a,cps=90,caret=true){const L=hlen(html),n=Math.floor(cl((t-a)*cps,0,L));const key=n+'|'+html.length;if(el._k===key)return;el._k=key;el.innerHTML=trunc(html,n)+(caret&&n>0&&n<L?'<span class="caret"></span>':'');}
 function setHTML(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
 
-/* Brand icons are shared with the homepage (see website-docs/homepage/BRAND-ASSETS.md);
-   only the Feishu IM glyph lives in the frontend asset library. */
+/* Brand icons are shared with the homepage (see website-docs/homepage/BRAND-ASSETS.md). */
 const BRANDS='../../website-docs/homepage/public/docs/_home/brands/';
-const A=f=>f==='feishu.svg'?'../../frontend/src/assets/img/im/feishu.svg':BRANDS+f;
+const A=f=>BRANDS+f;
 
 /* ================= icons ================= */
 const IC={
@@ -467,7 +466,7 @@ const HIST=['After-sales KB retrieval strategy','Q3 support SLA review','Humanoi
 
 /* ================= opening chips ================= */
 const CHIPS=[
- ['feishu.ico','Feishu wiki',-640,-300],['confluence.svg','Confluence',560,-310],['notion.ico','Notion',-760,-60],['gitlab.png','GitLab',690,-80],
+ ['confluence.svg','Confluence',560,-310],['notion.ico','Notion',-760,-60],['gitlab.png','GitLab',690,-80],
  ['yuque.ico','Yuque',-560,190],['dingtalk.svg','DingTalk docs',560,200],['ima.png','Tencent IMA',-230,-380],['rss.svg','RSS feeds',230,-380],
  ['PDF','handbook_2026.pdf',-300,300],['DOCX','POC-tech-plan.docx',310,310],['XLSX','Q3-tickets.xlsx',-800,330],['PPTX','roadmap.pptx',800,340],
  ['MD','onboarding.md',-850,-250],['PNG','whiteboard.png',850,-250],['XMIND','product-map.xmind',0,-470],['CSV','sla-metrics.csv',0,420]];
@@ -640,8 +639,8 @@ $('wkWin').appendChild(docsEl);
 })();
 
 /* ================= Ecosystem ================= */
-const SRC=[['feishu.ico','Feishu / Lark'],['confluence.svg','Confluence'],['notion.ico','Notion'],['gitlab.png','GitLab'],['yuque.ico','Yuque'],['dingtalk.svg','DingTalk docs'],['ima.png','Tencent IMA'],['rss.svg','RSS']];
-const OUT=[['wecom.svg','WeCom'],['feishu.svg','Feishu'],['slack.svg','Slack'],['telegram.svg','Telegram'],['wechat-dialog.png','WeChat Dialog Platform'],['#widget','Website widget'],['mcp.svg','MCP for Cursor, Claude'],['#api','REST API & CLI']];
+const SRC=[['confluence.svg','Confluence'],['notion.ico','Notion'],['gitlab.png','GitLab'],['yuque.ico','Yuque'],['dingtalk.svg','DingTalk docs'],['ima.png','Tencent IMA'],['rss.svg','RSS']];
+const OUT=[['wecom.svg','WeCom'],['slack.svg','Slack'],['telegram.svg','Telegram'],['wechat-dialog.png','WeChat Dialog Platform'],['#widget','Website widget'],['mcp.svg','MCP for Cursor, Claude'],['#api','REST API & CLI']];
 const MODELS=['openai.svg','deepseek-color.svg','qwen-color.svg','hunyuan-color.svg','gemini-color.svg','anthropic.svg','zhipu.svg','moonshot.svg','minimax.svg','volcengine.svg','ollama.svg','litellm.ico'];
 const eItem=([ic,l],p,i)=>`<div class="ei" id="${p}${i}">${ic[0]==='#'?`<span class="gi">${I(ic.slice(1))}</span>`:`<img src="${A(ic)}">`}${l}</div>`;
 $('ecoL').innerHTML+=SRC.map((x,i)=>eItem(x,'el',i)).join('');

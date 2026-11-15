@@ -30,16 +30,16 @@ ConfigResponse 为 `{id,name,description,sandbox_type,config,created_at,updated_
 ### config 字段
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `sandbox_type` | string | docker/cube/e2b；local 已移除；Lite 桌面的 host 不能保存为配置 |
+| `sandbox_type` | string | docker/e2b；local 已移除；Lite 桌面的 host 不能保存为配置 |
 | `default_timeout_sec` | int | 执行超时，0 使用内置默认 |
 | `terminal_idle_disconnect_sec` | int | 终端/桌面无操作多久断开，0 为默认 900 秒，生效范围 60 秒–24 小时 |
-| `desktop_enabled` | bool | 声明所选模板是 Cube/E2B 桌面模板；已安装技能后不能切换 |
+| `desktop_enabled` | bool | 声明所选模板是 E2B 桌面模板；已安装技能后不能切换 |
 | `allow_private_endpoints` | bool | 允许私网集群地址，不放行 link-local/云元数据 |
 | `env_vars` | map[string]string | 该沙箱配置的环境，值加密保存 |
 | `skill_rollout` | string | next_turn（默认）/new_session；`allocation_mode=user` 时不生效，已有共用机器始终保留当前镜像 |
 | `allocation_mode` | string | session（默认，每会话一台）/user（同一用户共用）；只影响首次分配，不迁移已有会话 |
-| `network` | object | Cube/E2B 网络策略，见下 |
-| `cube` / `e2b` / `docker` | object | 与 sandbox_type 对应的连接配置 |
+| `network` | object | E2B 网络策略，见下 |
+| `e2b` / `docker` | object | 与 sandbox_type 对应的连接配置 |
 | `volume_mount` | object | 可选卷配置；后端能力决定是否生效，不能仅凭字段存在认定支持 |
 | `skill_image` | object | 安装服务维护的快照信息，只读 |
 
@@ -49,7 +49,6 @@ volume_mount 字段包括 enabled、mount_path、provider、volume_id、volume_n
 
 | 后端 | 字段 |
 | --- | --- |
-| cube | api_url、proxy_url、sandbox_domain、template_id；api_key 按集群需要；http_timeout_sec、cube_sandbox_ttl_seconds、dns_servers |
 | e2b | api_key、template_id 必填；api_url、sandbox_domain、proxy_url 用于自托管；http_timeout_sec、e2b_sandbox_ttl_seconds |
 | docker | image 必填；host（空为本机 socket）、tls_cert_path（TCP 必需）、cpu_limit、memory_limit_mb、pids_limit、network_mode（bridge/none）、runtime、idle_ttl_seconds、http_timeout_sec |
 
@@ -72,11 +71,10 @@ curl "$BASE/api/v1/sandbox-configs/cfg-1/sandboxes" \
 | `deny_egress_by_default` | false 默认允许出站；true 默认拒绝 |
 | `allow_out` | IPv4/CIDR/域名或单标签通配域名，域名用于默认拒绝模式 |
 | `deny_out` | IPv4/CIDR 拒绝清单 |
-| `cube_rules` | Cube 的 name/scheme/sni/host/methods/path/deny/audit/inject 规则，顺序有意义 |
 | `e2b_host_rules` | E2B 的 host/headers 规则；host 也须列入 allow_out |
 | `allow_public_inbound` | 兼容旧输入，保存时清除，入站始终要求凭据 |
 
-`cube_rules[].inject` 为 `[{header,secret,format}]`，`e2b_host_rules[].headers` 为 header→secret，秘密字段加密保存并脱敏。Docker 用 `docker.network_mode`，不支持这些 L7 规则。
+`e2b_host_rules[].headers` 为 header→secret，秘密字段加密保存并脱敏。Docker 用 `docker.network_mode`，不支持这些 L7 规则。
 
 ```json
 {
@@ -160,7 +158,7 @@ curl -N "$BASE/api/v1/sandbox-configs/cfg-1/skills/skill-1/install-events" \
 同时传 `agent_id` 和 `agent_source_tenant_id`（共享智能体的来源空间 ID）时，列出该共享智能体可 @ 的技能：沙箱配置取自智能体本身，忽略查询中的 `sandbox_config_id`；智能体技能范围为 `selected` 时只返回指定技能，禁用时返回空列表且 `skills_available:false`。调用者无权使用该智能体时返回 403。
 
 ## 会话交互终端
-对话侧栏的终端通过 WebSocket 连接本会话的远程沙箱，仅 Cube/E2B 支持。路由由 `internal/router/routes_chat.go` 注册，尚未进入 Swagger；桌面接口见[会话 API](02-api-chat.md#sandbox-desktop)，代理要求见[沙箱部署](../06-development/04-sandbox-deployment.md#交互终端与图形桌面)。
+对话侧栏的终端通过 WebSocket 连接本会话的远程沙箱，支持 E2B 与 Docker。路由由 `internal/router/routes_chat.go` 注册，尚未进入 Swagger；桌面接口见[会话 API](02-api-chat.md#sandbox-desktop)，代理要求见[沙箱部署](../06-development/04-sandbox-deployment.md#交互终端与图形桌面)。
 
 ### POST /api/v1/sessions/:session_id/sandbox/terminal-ticket
 签发两分钟有效的握手票据。需要会话属主的登录 Bearer access token，API Key 不能调用。

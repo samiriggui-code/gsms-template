@@ -178,16 +178,16 @@ func TestListArtifactLibraryScopesAndGroupsVersions(t *testing.T) {
 	// IM sessions are created without an owner, so they look like legacy
 	// tenant-level rows; only the IM mapping tells them apart. A cleared chat
 	// keeps its soft-deleted mapping and must stay out as well.
-	imChat := createSession(t, db, &types.Session{TenantID: 7, Title: "飞书：张三的私聊"})
+	imChat := createSession(t, db, &types.Session{TenantID: 7, Title: "Slack：张三的私聊"})
 	clearedIMChat := createSession(t, db, &types.Session{TenantID: 7, Title: "企微：已清空"})
 	embedChat := createSession(t, db, &types.Session{
 		TenantID: 7, Title: "网页挂件", Description: types.EmbedSessionMarkerPrefix + "ch-1",
 	})
 	require.NoError(t, db.Create(&testIMChannelSession{
-		ID: "ics-1", SessionID: imChat, Platform: "feishu", TenantID: 7,
+		ID: "ics-1", SessionID: imChat, Platform: "slack", TenantID: 7,
 	}).Error)
 	require.NoError(t, db.Create(&testIMChannelSession{
-		ID: "ics-2", SessionID: clearedIMChat, Platform: "wecom", TenantID: 7,
+		ID: "ics-2", SessionID: clearedIMChat, Platform: "slack", TenantID: 7,
 	}).Error)
 	require.NoError(t, db.Delete(&testIMChannelSession{ID: "ics-2"}).Error)
 

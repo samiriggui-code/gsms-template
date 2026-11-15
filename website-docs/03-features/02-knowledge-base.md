@@ -266,9 +266,9 @@ Tous les champs `custom_instructions` sont validés à la mise à jour par `vali
 
 #### Stockage {#_1-6-stockage}
 
-- **StorageProviderConfig** (nouveau) : `provider ∈ {local, minio, cos, tos, s3, oss, ks3, obs}` ;
+- **StorageProviderConfig** (nouveau) : `provider ∈ {local, minio, s3}` ;
 - **StorageBackendID** : instance de backend ;
-- **StorageConfig** (legacy colonne `cos_config`) : `secret_id / secret_key / region / bucket_name / app_id / path_prefix / provider / endpoint / use_ssl / force_path_style`.
+- **StorageConfig** (legacy colonne `cos_config`) : `secret_id / secret_key / region / bucket_name / path_prefix / provider / endpoint / use_ssl / force_path_style`.
 
 #### Champs calculés KB {#_1-7-champs-calcules-kb}
 
@@ -319,7 +319,7 @@ Bouton « Générer description IA » toujours disponible ; adoption du gist en 
 
 `Knowledge.CustomMetadataText()` : texte `clé: valeur` trié pour résumé et contexte modèle. Migration `000078`.
 
-Canaux : `web`, `api`, `browser_extension`, `wechat`, `wecom`, `feishu`, `feishu_drive`, `lark_drive`, `dingtalk`, `slack`, `im`, `notion`, `confluence`, `yuque`, `rss`, `ima`.
+Canaux : `web`, `api`, `browser_extension`, `slack`, `im`, `notion`, `confluence`, `rss`, `seafile`, `onedrive`, `google_drive`, `web_crawler`.
 
 Machine à états de parsing :
 
@@ -379,7 +379,7 @@ Résumé : `summary_status ∈ {none, pending, processing, completed, failed}`.
 | `keyword` | Recherche nom / titre |
 | `file_type` | Type (`pdf`, `manual`, `url`, …) |
 | `parse_status` | Statut parsing |
-| `source` | Canal (`api`, `web`, `feishu`, …) |
+| `source` | Canal (`api`, `web`, `notion`, …) |
 | `tag_ids` | Tags, séparés par virgules (**OR**) |
 | `start_time` / `end_time` | Plage MAJ (RFC3339) |
 | `folder_path` | **Présence du paramètre = mode liste** : absent = vue plate ; `""` = racine sans sous-dossiers |

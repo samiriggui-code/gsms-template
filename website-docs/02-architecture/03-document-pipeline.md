@@ -177,12 +177,7 @@ La fabrique `NewFileServiceFromStorageConfig()` (`internal/application/service/f
 |----------|----------|----------|------|----------|
 | `local` | `local://` | `file/local.go` | Disque local mono-instance | `LocalEngineConfig.PathPrefix`, répertoire de base `LOCAL_STORAGE_BASE_DIR`, signature URL externe `APP_EXTERNAL_URL` |
 | `minio` | `minio://` | `file/minio.go` | MinIO / compatible S3 | `MinIOEngineConfig` (`mode: docker` → variables `MINIO_ENDPOINT` / `MINIO_ACCESS_KEY_ID` / `MINIO_SECRET_ACCESS_KEY` / `MINIO_BUCKET_NAME` ; `mode: remote` → champs config) |
-| `cos` | `cos://` | `file/cos.go` | Tencent Cloud COS | `SecretID/SecretKey/Region/BucketName/AppID`, bucket temporaire `TempBucketName/TempRegion` |
-| `oss` | `oss://` | `file/oss.go` | Alibaba Cloud OSS | `Endpoint/Region/AccessKey/SecretKey/BucketName`, bucket temporaire |
 | `s3` | `s3://` | `file/s3.go` | AWS S3 / protocole compatible | `Endpoint/Region/AccessKey/SecretKey/BucketName/UseSSL/ForcePathStyle` |
-| `tos` | `tos://` | `file/tos.go` | Volcengine TOS | Idem, bucket temporaire |
-| `obs` | `obs://` | `file/obs.go` | Huawei Cloud OBS | `Endpoint/Region/AccessKey/SecretKey/BucketName/UseSSL` |
-| `ks3` | `ks3://` | `file/ks3.go` | Kingsoft Cloud KS3 | `Endpoint/Region/AccessKey/SecretKey/BucketName` |
 | `dummy` | `dummy://` | `file/dummy.go` | Implémentation vide (tests) | — |
 
 ### Règles d’organisation des clés objet {#_3-3-regles-dorganisation-des-cles-objet}
@@ -277,7 +272,7 @@ Après consommation de `TypeDocumentProcess`, le worker avance en cinq étapes c
    - **builtin** : appel du service Python **docreader** en gRPC (`docparser/grpc_parser.go`) ou HTTP (`http_parser.go`) ;
    - **simple** : parsing natif Go pour md/txt/csv/json/images/audio (`builtin_converter.go` : CSV → table Markdown, JSON → blocs de code découpés récursivement, images/audio → références placeholder) ;
    - **anydoc** : parsing in-process Go pour docx/doc/pptx/ppt/xlsx/xls/odf/rtf/epub/csv/pdf (`anydoc_reader.go`), bibliothèque Rust anydoc liée via cgo. Les images embarquées des documents Office sont réinsérées au bon endroit dans le Markdown ; les PDF scannés sans couche texte basculent vers le rendu page entière **builtin** si DocReader est disponible. Avec extraction d’images activée, les PPTX contenant `ppt/media/*.emf` ou `*.wmf` passent par le chemin MarkItDown de DocReader (rasterisation ImageMagick) ; sans DocReader connecté, erreur explicite. PPTX bitmap classiques et fichiers avec `anydoc_extract_images=false` restent sur anydoc ; cette détection ne couvre pas l’ancien PPT binaire. Si anydoc est lié, les formats complexes sans règle configurée vont par défaut sur anydoc, sauf le PDF qui reste **builtin** par défaut. Disponible uniquement dans les binaires tagués `anydoc` ; sinon le moteur apparaît indisponible dans la liste.
-   - **weknoracloud / mineru / mineru_cloud / paddleocr_vl / paddleocr_vl_cloud** : convertisseurs HTTP (enregistrés dans `engines.go`, disponibilité selon `mineru_endpoint`, `mineru_api_key`, `paddleocr_vl_endpoint`, etc. ; l’instance self-hosted `mineru` détecte automatiquement l’API V1 de MinerU 4.0 et l’ancien `/file_parse`, voir [Service d’analyse documentaire](../03-features/03-document-parsing.md#mineru-self-hosted)).
+   - **mineru / paddleocr_vl** : convertisseurs HTTP (enregistrés dans `engines.go`, disponibilité selon `mineru_endpoint`, `mineru_api_key`, `paddleocr_vl_endpoint`, etc. ; l’instance self-hosted `mineru` détecte automatiquement l’API V1 de MinerU 4.0 et l’ancien `/file_parse`, voir [Service d’analyse documentaire](../03-features/03-document-parsing.md#mineru-self-hosted)).
 
 Le catalogue moteur est centralisé dans `internal/infrastructure/docparser/engines.go` : chaque moteur déclare métadonnées (nom, description, types de fichiers, sonde de disponibilité) et une fabrique `NewReader` ; `docparser.NewReader` dispatch par nom ; les noms non enregistrés (ex. `markitdown`, présent seulement côté docreader) retombent sur le client docreader.
 5. Mode fichier : lecture des octets via `FileService.GetFile(payload.FilePath)` dans `ReadRequest.FileContent`.
@@ -546,7 +541,7 @@ Prérequis : KB source et cible **même type** et **même `EmbeddingModelID`**. 
 
 Parcours complet d’un PDF avec multimodal, génération de questions et graphe :
 
-1. `POST /knowledge-bases/:id/knowledge/file` → dédup MD5 → `cos://tenant/kb/uuid.pdf` → Knowledge(`pending`) → asynq `document:process` ;
+1. `POST /knowledge-bases/:id/knowledge/file` → dédup MD5 → `minio://bucket/tenant/kb/uuid.pdf` → Knowledge(`pending`) → asynq `document:process` ;
 2. Worker : span racine attempt=1 → étape `docreader` gRPC Python → Markdown + octets images → upload images + réécriture URL → `chunking` Go → écriture chunks → `embedding` BatchIndex → `EnableStatus=enabled` (consultable) → une tâche multimodal par image ;
 3. Worker multimodal : OCR + légende par image, sous-chunks `image_caption` / `image_ocr` indexés ; fin → post-process ;
 4. Orchestrateur : `expectedSubtasks` (1 résumé + N/20 lots questions + M graphe + 0/1 Wiki) → `SetFinalizing` → fan-out ; chaque sous-tâche `FinalizeSubtask` → à 0, `completed` ;

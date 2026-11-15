@@ -60,7 +60,7 @@ Knowledge bases hold source material; workspaces manage members and permissions;
 | FAQ | Standard, similar, and counter-example questions with answers; see [FAQ](../03-features/17-faq.md) |
 | WikiPage | Thematic page from documents, with citations and links; edit and version |
 | Entity / Relationship | Graph entities and relations in Neo4j for associated retrieval |
-| DataSource | Continuous sync from external sources: Feishu/Lark, Notion, Confluence, Yuque, DingTalk docs, Tencent IMA, GitLab, RSS; see [Data sources](../03-features/10-datasource.md) |
+| DataSource | Continuous sync from external sources: Notion, Confluence, GitLab, RSS; see [Data sources](../03-features/10-datasource.md) |
 | RetrievalConfig | Candidate counts, thresholds, fusion weights, rerank; see [Retrieval engines](../03-features/05-retrieval-engines.md) |
 
 ### Chat and agents
@@ -72,7 +72,7 @@ Knowledge bases hold source material; workspaces manage members and permissions;
 | Model | LLM, embedding, rerank, vision, or speech connection; see [Model management](../03-features/06-models.md) |
 | CustomAgent | Task-specific models, sources, and tools; quick Q&A or smart reasoning |
 | Built-in agents | Quick Q&A, smart reasoning, data analysis, Wiki; see [Agent engine](../03-features/07-agent.md) |
-| Skills and sandbox | Workspace skill catalog, install per sandbox config, bind to agents; Docker/Cube/E2B, personal vars; see [Skills and sandbox](../03-features/22-skills-sandbox.md) |
+| Skills and sandbox | Workspace skill catalog, install per sandbox config, bind to agents; Docker/E2B, personal vars; see [Skills and sandbox](../03-features/22-skills-sandbox.md) |
 | Long-term memory | Per-workspace and caller facts/preferences; off by default; see [Long-term memory](../03-features/23-memory.md) |
 | MCPService | External tools for agents; SSE and Streamable HTTP; optional API Key, Bearer, or OAuth 2.0 |
 
@@ -93,7 +93,7 @@ flowchart TB
         C["Chunk (text/faq/image/table/entity...)"]
         W["WikiPage"]
         G["Entity / Relationship (graph)"]
-        DS["DataSource (Feishu/Notion/RSS...)"]
+        DS["DataSource (Notion/Confluence/RSS...)"]
     end
     subgraph chat["Chat and agents"]
         S["Session"]
@@ -120,11 +120,11 @@ flowchart TB
 
 ## Feature list
 
-- **Ingestion**: upload (PDF/Office/Markdown/HTML/EPUB/XMind/images/audio…), URL fetch, Markdown entry, whole directories; scheduled sync from Feishu/Lark, Notion, Confluence, Yuque, DingTalk, IMA, GitLab, RSS.
+- **Ingestion**: upload (PDF/Office/Markdown/HTML/EPUB/XMind/images/audio…), URL fetch, Markdown entry, whole directories; scheduled sync from Notion, Confluence, GitLab, RSS.
 - **Document understanding**: layout analysis, scan OCR, tables, multimodal image captions (VLM), audio ASR, per-type parser engines (`ParserEngineRules`, MinerU / OpenDataLoader).
 - **Indexing**: configurable chunking (parent/child, adaptive), vector and full-text indexes, FAQ, Wiki generation, graph extraction, question generation.
 - **Retrieval**: vector + BM25 hybrid, RRF, rerank, query rewrite and expansion, intent routing (greeting, chitchat, web_search… — `config/prompt_templates/intent_prompts.yaml`).
-- **Q&A and Agent**: streaming SSE, context compression, citations; ReAct agent (tools: `search_knowledge`, `read_document`, `list_documents`, `wiki_search`, `data_analysis`, etc.), MCP, Agent Skills (Docker/Cube/E2B), web search.
+- **Q&A and Agent**: streaming SSE, context compression, citations; ReAct agent (tools: `search_knowledge`, `read_document`, `list_documents`, `wiki_search`, `data_analysis`, etc.), MCP, Agent Skills (Docker/E2B), web search.
 - **Chat experience**: follow-up while answering, branch or rollback from history (sandbox checkpoints), thinking intensity per session, cross-session “artifacts” page; see [Chat experience](../03-features/18-chat-experience.md).
 - **Multi-tenant and security**: RBAC (`WEKNORA_TENANT_ENABLE_RBAC`), audit logs (90 days default), registration modes (open, `invite_register`, `invite_only` / `DISABLE_REGISTRATION=true`), OIDC SSO, SSRF (`SSRF_DNS_WHITELIST_ONLY`), AES-256 field encryption. UI: Simplified/Traditional Chinese, English, Japanese, Korean, Russian.
 - **Observability**: Langfuse tracing, health checks, Swagger when `GIN_MODE=debug`.
@@ -142,7 +142,7 @@ flowchart TB
 | sandbox | Python 3.12 + Node 20 | `docker/Dockerfile.sandbox` | — | Agent Skills session sandbox image |
 | Optional: qdrant / milvus / weaviate / doris | — | `docker-compose.yml` profiles | 6334 / 19530 / 9035 / 9030 | Alternative or additional vector engines (`RETRIEVE_DRIVER`) |
 | Optional: opensearch | — | `docker-compose.dev.yml` only | 9200 | Dev; production needs your own cluster |
-| Optional: elasticsearch / tencent_vectordb | — | Not in compose | — | Supported in code; deploy and set `RETRIEVE_DRIVER` |
+| Optional: elasticsearch | — | Not in compose | — | Supported in code; deploy and set `RETRIEVE_DRIVER` |
 | Optional: neo4j | Neo4j | profile `neo4j` | 7474 / 7687 | Knowledge graph (GraphRAG) |
 | Optional: minio | MinIO | profile `minio` | 9000 / 9001 | S3-compatible object storage (`STORAGE_TYPE=minio`) |
 | Optional: searxng | SearXNG | profile `searxng` | 8888 | Self-hosted web search |
@@ -158,10 +158,10 @@ flowchart LR
     APP -- "gRPC :50051" --> DR["docreader (Python parsing)"]
     APP --> PG[("ParadeDB / PostgreSQL :5432 metadata + hybrid search")]
     APP --> RD[("Redis :6379 streams + Asynq")]
-    APP -. "on demand" .-> SB["sandbox (Docker / E2B / Cube session)"]
+    APP -. "on demand" .-> SB["sandbox (Docker / E2B session)"]
     APP -. "optional" .-> VDB[("Qdrant / Milvus / ES / OpenSearch / Doris ...")]
     APP -. "optional" .-> NEO[("Neo4j graph")]
-    APP -. "optional" .-> OSS[("MinIO / COS / S3 / OSS / OBS / TOS")]
+    APP -. "optional" .-> OBJ[("MinIO / S3")]
     APP -. "optional" .-> SX["SearXNG web search :8888"]
     APP -. "optional" .-> LF["Langfuse :3000"]
     APP --> LLM["Ollama local / OpenAI-compatible remote"]

@@ -445,7 +445,7 @@ sequenceDiagram
 - `ExpandText` / `StreamDecoder` : chunk → balise `kb` ; web → `web url title` ; alias inconnu supprimé (fail-closed). Panneau « résultats rappelés » via événement SSE `references` même si citations inline désactivées.
 
 ### Alias de handles de ressources stockage (resources.go) {#alias-de-handles-de-ressources-stockage-resources-go}
-`internal/modelcontext/resources.go` (ex `internal/llmresource/`) : `resource://`, `minio://`, `cos://`, slugs wiki `summary/<uuid>` → `Registry.EncodeMessages` en `res://0001` (ressources avant sources, ordre fixe `registry.go`) ; `StreamDecoder` + `Flush` ; `DecodeToolCalls` pour paramètres outils.
+`internal/modelcontext/resources.go` (ex `internal/llmresource/`) : `resource://`, `minio://`, `s3://`, slugs wiki `summary/<uuid>` → `Registry.EncodeMessages` en `res://0001` (ressources avant sources, ordre fixe `registry.go`) ; `StreamDecoder` + `Flush` ; `DecodeToolCalls` pour paramètres outils.
 
 ## Recherche concurrente multi-KB et fusion (HybridSearch) {#recherche-concurrente-multi-kb-et-fusion-hybridsearch}
 `internal/application/service/knowledgebase_search.go` (pipeline chat, outils Agent, API recherche) :

@@ -29,8 +29,7 @@ const (
 	maxCompareResponseBytes int64 = 128 << 20
 	// maxRawFileBytes bounds a single repository blob. GitLab's tree and
 	// compare endpoints do not report blob sizes, so the download itself is the
-	// only place a limit can be enforced. 512 MiB matches the Feishu connector,
-	// the other connector that pulls arbitrary binary files.
+	// only place a limit can be enforced.
 	maxRawFileBytes int64 = 512 << 20
 )
 

@@ -7,7 +7,7 @@
 //   - Control plane (API URL, API key): every lifecycle call - list, delete,
 //     pause, resume, refresh timeout - is issued against it. Lose it and the
 //     sandboxes can no longer be reclaimed at all.
-//   - Data plane (sandbox domain, and for Cube the proxy endpoint): envd traffic
+//   - Data plane (sandbox domain and proxy endpoint): envd traffic
 //     is routed through it. Lose it and the sandboxes are still deletable but no
 //     longer usable, so every live session on the config fails at once.
 //
@@ -59,12 +59,6 @@ func IdentityOf(tenantCfg *types.TenantSandboxConfig) SandboxIdentity {
 		AllowPrivateEndpoints: tenantCfg.AllowPrivateEndpoints,
 	}
 	switch SandboxType(tenantCfg.SandboxType) {
-	case SandboxTypeCube:
-		if cube := tenantCfg.Cube; cube != nil {
-			identity.APIURL, identity.APIKey = cube.APIURL, cube.APIKey
-			identity.SandboxDomain = cube.SandboxDomain
-			identity.ProxyURL = cube.ProxyURL
-		}
 	case SandboxTypeE2B:
 		if e2bCfg := tenantCfg.E2B; e2bCfg != nil {
 			identity.APIURL, identity.APIKey = e2bCfg.APIURL, e2bCfg.APIKey

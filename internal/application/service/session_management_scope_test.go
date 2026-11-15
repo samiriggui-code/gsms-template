@@ -51,7 +51,7 @@ func TestSessionManagementScope(t *testing.T) {
 				{"embed_api_owner", "api_tenant_key:1:7", types.EmbedSessionMarkerPrefix + "channel", ""},
 				{"other-web-user", "other-web-user", types.EmbedSessionMarkerPrefix + "channel", ""},
 				{"api", "api_tenant_key:1:7", "", ""},
-				{"im", "im-user", "", "feishu"},
+				{"im", "im-user", "", "slack"},
 				{"maintenance", "other-web-user", types.SkillMaintenanceSessionMarker + "skill", ""},
 			} {
 				t.Run(operation+"/"+caller.name+"/"+target.name, func(t *testing.T) {

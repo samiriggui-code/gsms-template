@@ -47,10 +47,6 @@ const titles = {
   '05-clients/02-cli.md': { fr: 'CLI GsKnora (outil en ligne de commande)', en: 'GsKnora CLI (command-line tool)' },
   '05-clients/04-miniprogram.md': { fr: 'Client mini-programme WeChat', en: 'WeChat mini program client' },
   '05-clients/05-desktop.md': { fr: 'Client bureau (WeKnora Lite Desktop)', en: 'Desktop client (WeKnora Lite Desktop)' },
-  '05-clients/06-chrome-extension.md': {
-    fr: 'Extension Chrome (assistant de gestion des connaissances)',
-    en: 'Chrome extension (knowledge assistant)',
-  },
   '05-clients/08-deepseek-harness.md': { fr: 'Plugin DeepSeek Harness', en: 'DeepSeek Harness plugin' },
   '05-clients/09-local-browser.md': {
     fr: 'Navigateur local : intégration et déploiement',
@@ -112,7 +108,6 @@ const enFeatureMirror = [
   '03-features/21-file-access.md',
   '03-features/22-skills-sandbox.md',
   '03-features/23-memory.md',
-  '03-features/24-feishu-drive.md',
   '03-features/25-seafile.md',
   '03-features/26-weknora-assistant.md',
   '03-features/27-automations.md',
@@ -139,7 +134,6 @@ const enFromFr = {
   '03-features/21-file-access.md': 'Public access to images and files',
   '03-features/22-skills-sandbox.md': 'Skills catalog and sandbox',
   '03-features/23-memory.md': 'Cross-session long-term memory',
-  '03-features/24-feishu-drive.md': 'Feishu Drive integration',
   '03-features/25-seafile.md': 'Seafile integration',
   '03-features/26-weknora-assistant.md': 'GsKnora assistant',
   '03-features/27-automations.md': 'Automations',

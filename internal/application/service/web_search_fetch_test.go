@@ -76,18 +76,3 @@ func TestWebSearchResolveFollowsProviderType(t *testing.T) {
 	_, err = svc.Resolve(ctx, "unregistered")
 	require.ErrorContains(t, err, "not registered")
 }
-
-func TestValidateProviderParametersDeepSeek(t *testing.T) {
-	err := validateProviderParameters(types.WebSearchProviderTypeDeepSeek, types.WebSearchProviderParameters{})
-	if err == nil {
-		t.Fatal("missing DeepSeek API key was accepted")
-	}
-	err = validateProviderParameters(
-		types.WebSearchProviderTypeDeepSeek, types.WebSearchProviderParameters{APIKey: "sk-test"})
-	if err != nil {
-		t.Fatalf("saved DeepSeek key rejected: %v", err)
-	}
-	if !isValidProviderType(types.WebSearchProviderTypeDeepSeek) {
-		t.Fatal("DeepSeek provider type is not accepted")
-	}
-}

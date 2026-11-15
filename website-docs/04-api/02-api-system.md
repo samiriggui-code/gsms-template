@@ -78,7 +78,7 @@ curl $BASE/api/v1/system/storage-engine-status -H "Authorization: Bearer $TOKEN"
 
 ### POST /api/v1/system/storage-engine-check
 
-Rôle : Valider une configuration de stockage (sondage après protection SSRF). Permissions : Admin+. Corps : `provider` (obligatoire, `minio/cos/tos/s3/oss/ks3/obs`) + objet de config `minio|cos|tos|s3|oss|ks3|obs` correspondant.
+Rôle : Valider une configuration de stockage (sondage après protection SSRF). Permissions : Admin+. Corps : `provider` (obligatoire, `minio/s3`) + objet de config `minio|s3` correspondant.
 
 Réponse : 200 `{"code":0,"data":{"ok","message","bucket_created"}}`
 

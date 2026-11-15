@@ -173,7 +173,7 @@ test('folder counts separate a folder from its whole subtree', () => {
   assert.equal(folderDocumentCounts(null, 'handbook'), null)
 })
 
-// The regression this guards: the deployed DingTalk tree has a folder whose
+// The regression this guards: a synced tree has a folder whose
 // documents all sit one level down, so its direct count is 0. Reading that as
 // the folder's size made the sidebar and the empty state claim it was empty.
 test('a folder that only groups sub-folders still reports a total', () => {

@@ -212,7 +212,7 @@ type TenantSkillSnapshotEntity struct {
 	// SnapshotID can only be recorded once the provider has answered, so a
 	// process that died in between left a snapshot the ledger could not name
 	// and therefore could never reclaim. Matching is by name because only
-	// Docker's ID is derivable from it; Cube and E2B mint their own and echo
+	// Docker's ID is derivable from it; E2B mints its own and echo
 	// the name back in the listing.
 	PlannedName string `gorm:"type:varchar(255)"`
 

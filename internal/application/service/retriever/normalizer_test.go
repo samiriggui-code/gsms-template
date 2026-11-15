@@ -64,7 +64,7 @@ func TestEngineAwareNormalizer_UnitInterval(t *testing.T) {
 	//     SpaceType.COSINESIMIL.scoreTranslation pre-maps to (1 + cos)/2.
 	//   - Weaviate — driver requests certainty, intrinsically in [0, 1].
 	//   - Postgres pgvector / SQLite sqlite-vec / Qdrant /
-	//     TencentVectorDB / Doris — theoretically [-1, 1] but the
+	//     Doris — theoretically [-1, 1] but the
 	//     IR-normalized embeddings WeKnora targets (BGE / OpenAI /
 	//     Cohere / sentence-transformers) keep the observed range
 	//     in [0, 1]; the silent floor at clamp01(<0) → 0 is the
@@ -91,7 +91,6 @@ func TestEngineAwareNormalizer_UnitInterval(t *testing.T) {
 		types.SQLiteRetrieverEngineType,
 		types.QdrantRetrieverEngineType,
 		types.InfinityRetrieverEngineType,
-		types.TencentVectorDBRetrieverEngineType,
 		types.DorisRetrieverEngineType,
 	} {
 		for _, tc := range cases {

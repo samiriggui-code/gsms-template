@@ -17,16 +17,10 @@ const (
 	SimpleEngineName = "simple"
 	// AnydocEngineName is the in-process anydoc office-document converter.
 	AnydocEngineName = "anydoc"
-	// WeKnoraCloudEngineName is the hosted WeKnora Cloud document reader.
-	WeKnoraCloudEngineName = "weknoracloud"
 	// MinerUEngineName is a self-hosted MinerU service.
 	MinerUEngineName = "mineru"
-	// MinerUCloudEngineName is the MinerU Cloud API.
-	MinerUCloudEngineName = "mineru_cloud"
 	// PaddleOCRVLEngineName is a self-hosted PaddleOCR-VL pipeline.
 	PaddleOCRVLEngineName = "paddleocr_vl"
-	// PaddleOCRVLCloudEngineName is the PaddleOCR-VL AI Studio cloud API.
-	PaddleOCRVLCloudEngineName = "paddleocr_vl_cloud"
 	// DoclingEngineName is a self-hosted docling-serve instance.
 	DoclingEngineName = "docling"
 	// MistralOCREngineName is the Mistral OCR API.
@@ -40,11 +34,8 @@ func init() {
 	RegisterEngine(&anydocEngine{})
 	RegisterEngine(&doclingEngine{})
 	RegisterEngine(&mistralOCREngine{})
-	RegisterEngine(&weKnoraCloudEngine{})
 	RegisterEngine(&mineruEngine{})
-	RegisterEngine(&mineruCloudEngine{})
 	RegisterEngine(&paddleOCRVLEngine{})
-	RegisterEngine(&paddleOCRVLCloudEngine{})
 }
 
 // preferAnydocWhenAvailable is the type-level default override: when the
@@ -162,40 +153,6 @@ func (e *anydocEngine) NewReader(_ context.Context, deps ReaderDeps) (interfaces
 }
 
 // ---------------------------------------------------------------------------
-// weknoracloud — Tenant-scoped WeKnoraCloud docreader with signed requests.
-// ---------------------------------------------------------------------------
-
-type weKnoraCloudEngine struct{}
-
-func (e *weKnoraCloudEngine) Name() string { return WeKnoraCloudEngineName }
-
-func (e *weKnoraCloudEngine) Description() string { return "WeKnoraCloud document reader" }
-
-func (e *weKnoraCloudEngine) FileTypes(_ bool) []string {
-	return []string{"docx", "doc", "pdf", "md", "markdown", "xlsx", "xls", "pptx", "ppt"}
-}
-
-func (e *weKnoraCloudEngine) CheckAvailable(_ bool, overrides map[string]string) (bool, string) {
-	if overrides["weknoracloud_app_id"] != "" {
-		return true, ""
-	}
-	return false, "WeKnora Cloud credentials not configured. Go to Settings → WeKnora Cloud to set up."
-}
-
-func (e *weKnoraCloudEngine) NewReader(
-	ctx context.Context, deps ReaderDeps,
-) (interfaces.DocReader, error) {
-	if deps.WeKnoraCloudCredentials == nil {
-		return nil, errEngineUnavailable(WeKnoraCloudEngineName, "no credential resolver configured")
-	}
-	creds := deps.WeKnoraCloudCredentials(ctx)
-	if creds == nil {
-		return nil, errEngineUnavailable(WeKnoraCloudEngineName, "tenant credentials not configured")
-	}
-	return NewWeKnoraCloudSignedDocumentReader(creds.AppID, creds.AppSecret)
-}
-
-// ---------------------------------------------------------------------------
 // mineru — Go-native, calls self-hosted MinerU API directly
 // ---------------------------------------------------------------------------
 
@@ -222,32 +179,6 @@ func (e *mineruEngine) NewReader(_ context.Context, deps ReaderDeps) (interfaces
 }
 
 // ---------------------------------------------------------------------------
-// mineru_cloud — Go-native, calls MinerU Cloud API directly
-// ---------------------------------------------------------------------------
-
-type mineruCloudEngine struct{}
-
-func (e *mineruCloudEngine) Name() string { return MinerUCloudEngineName }
-
-func (e *mineruCloudEngine) Description() string { return "MinerU Cloud API" }
-
-func (e *mineruCloudEngine) FileTypes(_ bool) []string {
-	return []string{"pdf", "jpg", "jpeg", "png", "bmp", "tiff", "doc", "docx", "ppt", "pptx"}
-}
-
-func (e *mineruCloudEngine) CheckAvailable(_ bool, overrides map[string]string) (bool, string) {
-	apiKey := strings.TrimSpace(overrides["mineru_api_key"])
-	if apiKey == "" {
-		return false, "MinerU API Key not configured"
-	}
-	return PingMinerUCloud(apiKey)
-}
-
-func (e *mineruCloudEngine) NewReader(_ context.Context, deps ReaderDeps) (interfaces.DocReader, error) {
-	return NewMinerUCloudReader(deps.Overrides), nil
-}
-
-// ---------------------------------------------------------------------------
 // paddleocr_vl — Go-native, calls a self-hosted PaddleOCR-VL pipeline service
 // ---------------------------------------------------------------------------
 
@@ -271,34 +202,6 @@ func (e *paddleOCRVLEngine) CheckAvailable(_ bool, overrides map[string]string) 
 
 func (e *paddleOCRVLEngine) NewReader(_ context.Context, deps ReaderDeps) (interfaces.DocReader, error) {
 	return NewPaddleOCRVLReader(deps.Overrides), nil
-}
-
-// ---------------------------------------------------------------------------
-// paddleocr_vl_cloud — Go-native, calls the PaddleOCR-VL AI Studio cloud API
-// ---------------------------------------------------------------------------
-
-type paddleOCRVLCloudEngine struct{}
-
-func (e *paddleOCRVLCloudEngine) Name() string { return PaddleOCRVLCloudEngineName }
-
-func (e *paddleOCRVLCloudEngine) Description() string { return "PaddleOCR-VL Cloud API" }
-
-func (e *paddleOCRVLCloudEngine) FileTypes(_ bool) []string {
-	return []string{"pdf", "jpg", "jpeg", "png", "bmp", "tiff"}
-}
-
-func (e *paddleOCRVLCloudEngine) CheckAvailable(_ bool, overrides map[string]string) (bool, string) {
-	token := strings.TrimSpace(overrides["paddleocr_vl_cloud_token"])
-	if token == "" {
-		return false, "PaddleOCR-VL Cloud Token not configured"
-	}
-	return PingPaddleOCRVLCloud(token)
-}
-
-func (e *paddleOCRVLCloudEngine) NewReader(
-	_ context.Context, deps ReaderDeps,
-) (interfaces.DocReader, error) {
-	return NewPaddleOCRVLCloudReader(deps.Overrides), nil
 }
 
 // ---------------------------------------------------------------------------

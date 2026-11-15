@@ -58,10 +58,10 @@ func registerTestVendors(t *testing.T) {
 		},
 	}...)
 	modelruntime.Register(&providers.Definition{
-		ID: "tencent-lkeap", Name: "LKEAP", API: api.APIOpenAICompletions,
-		URLPatterns: []string{"api.lkeap.cloud.tencent.com", "tencent"},
+		ID: "acme-cloud", Name: "Acme Cloud", API: api.APIOpenAICompletions,
+		URLPatterns: []string{"api.cloud.acme-cloud.example", "acme-cloud"},
 		DefaultBaseURLs: map[types.ModelType]string{
-			types.ModelTypeKnowledgeQA: "https://api.lkeap.cloud.tencent.com/v1",
+			types.ModelTypeKnowledgeQA: "https://api.cloud.acme-cloud.example/v1",
 		},
 		ModelTypes: []types.ModelType{types.ModelTypeKnowledgeQA},
 	})
@@ -151,7 +151,7 @@ func TestResolve_ModelNameInsideAChatGlobStillResolvesForOtherTypes(t *testing.T
 
 func TestDetectByURL_LongestPatternWins(t *testing.T) {
 	registerTestVendors(t)
-	assert.Equal(t, "tencent-lkeap", modelruntime.DetectByURL("https://api.lkeap.cloud.tencent.com/v1"))
+	assert.Equal(t, "acme-cloud", modelruntime.DetectByURL("https://api.cloud.acme-cloud.example/v1"))
 	assert.Equal(t, "acme", modelruntime.DetectByURL("https://api.acme.ai/v1"))
 	assert.Equal(t, providers.GenericID, modelruntime.DetectByURL("http://localhost:8000/v1"))
 	assert.Equal(t, providers.GenericID, modelruntime.DetectByURL(""))

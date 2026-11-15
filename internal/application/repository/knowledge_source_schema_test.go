@@ -50,7 +50,7 @@ func TestKnowledgeSourceSchemaAllowsObjectStorageURLs(t *testing.T) {
 		t.Fatalf("knowledge source column type = %q, want varchar(2048)", sourceType)
 	}
 
-	longURL := "https://example-bucket.cos.ap-beijing.myqcloud.com/test/" +
+	longURL := "https://example-bucket.s3.eu-west-3.amazonaws.com/test/" +
 		strings.Repeat("encoded-path-segment-", 20) + ".docx"
 	knowledge := &types.Knowledge{
 		TenantID:        1,

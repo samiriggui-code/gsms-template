@@ -40,23 +40,19 @@ func testGlobalSandboxConfig() *sandbox.Config {
 func TestSandboxConfigHasSecretsIncludesInjectedHeaders(t *testing.T) {
 	cfg := &types.TenantSandboxConfig{
 		Network: &types.SandboxNetworkPolicy{
-			CubeRules: []types.CubeEgressRule{{
-				Inject: []types.CubeHeaderInject{{Secret: "cube-secret"}},
+			E2BHostRules: []types.E2BHostRule{{
+				Host:    "api.example.com",
+				Headers: map[string]string{"X-Key": "e2b-secret"},
 			}},
 		},
 	}
 	require.True(t, sandboxConfigHasSecrets(cfg))
 
-	cfg.Network.CubeRules = nil
-	cfg.Network.E2BHostRules = []types.E2BHostRule{{
-		Headers: map[string]string{"X-Key": "e2b-secret"},
-	}}
-	require.True(t, sandboxConfigHasSecrets(cfg))
-
 	cfg.Network = &types.SandboxNetworkPolicy{
 		DenyEgressByDefault: true,
-		CubeRules: []types.CubeEgressRule{{
-			Inject: []types.CubeHeaderInject{{Header: "X-Key"}},
+		E2BHostRules: []types.E2BHostRule{{
+			Host:    "api.example.com",
+			Headers: map[string]string{"X-Key": ""},
 		}},
 	}
 	require.False(t, sandboxConfigHasSecrets(cfg))
@@ -72,11 +68,14 @@ func e2bCfg(key, url, domain, template string, ttl int) *types.TenantSandboxConf
 	}
 }
 
-func cubeCfg(key, apiURL, proxyURL, domain string) *types.TenantSandboxConfig {
+// e2bProxyCfg is a self-hosted E2B-compatible config that serves every
+// sandbox through one data-plane gateway (proxy_url).
+func e2bProxyCfg(key, apiURL, proxyURL, domain string) *types.TenantSandboxConfig {
 	return &types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
+		SandboxType: "e2b",
+		E2B: &types.E2BSandboxConfig{
 			APIKey: key, APIURL: apiURL, ProxyURL: proxyURL, SandboxDomain: domain,
+			TemplateID: "t1",
 		},
 	}
 }
@@ -104,7 +103,10 @@ func TestSandboxIdentityChanged(t *testing.T) {
 		{
 			name: "provider switch changes identity",
 			old:  e2bCfg("key-a", "https://api.e2b.app", "e2b.app", "t1", 300),
-			new:  cubeCfg("key-a", "https://cube.example.com", "https://proxy.example.com", "cube.app"),
+			new: &types.TenantSandboxConfig{
+				SandboxType: "docker",
+				Docker:      &types.DockerSandboxConfig{Image: "weknora-sandbox:latest"},
+			},
 			want: true,
 		},
 		// Data plane: the control plane still works so cleanup stays possible,
@@ -117,15 +119,9 @@ func TestSandboxIdentityChanged(t *testing.T) {
 			want: true,
 		},
 		{
-			name: "cube proxy url change strands live sessions",
-			old:  cubeCfg("key-a", "https://cube.example.com", "https://proxy.example.com", "cube.app"),
-			new:  cubeCfg("key-a", "https://cube.example.com", "https://proxy2.example.com", "cube.app"),
-			want: true,
-		},
-		{
-			name: "cube sandbox domain change strands live sessions",
-			old:  cubeCfg("key-a", "https://cube.example.com", "https://proxy.example.com", "cube.app"),
-			new:  cubeCfg("key-a", "https://cube.example.com", "https://proxy.example.com", "cube2.app"),
+			name: "e2b proxy url change strands live sessions",
+			old:  e2bProxyCfg("key-a", "https://e2b.example.com", "https://proxy.example.com", "e2b.example.com"),
+			new:  e2bProxyCfg("key-a", "https://e2b.example.com", "https://proxy2.example.com", "e2b.example.com"),
 			want: true,
 		},
 		// Not identity changes: these only shape FUTURE sandboxes, so refusing
@@ -140,16 +136,6 @@ func TestSandboxIdentityChanged(t *testing.T) {
 			name: "ttl change is not an identity change",
 			old:  e2bCfg("key-a", "https://api.e2b.app", "e2b.app", "t1", 300),
 			new:  e2bCfg("key-a", "https://api.e2b.app", "e2b.app", "t1", 900),
-			want: false,
-		},
-		{
-			name: "cube dns change only affects future templates",
-			old:  cubeCfg("key-a", "https://cube.example.com", "https://proxy.example.com", "cube.app"),
-			new: func() *types.TenantSandboxConfig {
-				cfg := cubeCfg("key-a", "https://cube.example.com", "https://proxy.example.com", "cube.app")
-				cfg.Cube.DNSServers = []string{"8.8.8.8"}
-				return cfg
-			}(),
 			want: false,
 		},
 		{
@@ -180,12 +166,12 @@ func TestSandboxIdentityChanged(t *testing.T) {
 			old: &types.TenantSandboxConfig{
 				SandboxType: "e2b",
 				E2B:         &types.E2BSandboxConfig{APIKey: "key-a"},
-				Cube:        &types.CubeSandboxConfig{APIKey: "stale-a"},
+				Docker:      &types.DockerSandboxConfig{Host: "tcp://203.0.113.30:2376"},
 			},
 			new: &types.TenantSandboxConfig{
 				SandboxType: "e2b",
 				E2B:         &types.E2BSandboxConfig{APIKey: "key-a"},
-				Cube:        &types.CubeSandboxConfig{APIKey: "stale-b"},
+				Docker:      &types.DockerSandboxConfig{Host: "tcp://203.0.113.31:2376"},
 			},
 			want: false,
 		},
@@ -223,8 +209,8 @@ func TestSandboxIdentityChangedAfterMaskMerge(t *testing.T) {
 // Routing this through the SSRF-guarding resolver would lock the config down at
 // the worst possible moment.
 func TestSandboxIdentityChangedJudgesUnreachableOldEndpoint(t *testing.T) {
-	dead := cubeCfg("key-a", "https://decommissioned.invalid", "https://proxy.invalid", "cube.app")
-	live := cubeCfg("key-a", "https://cube.example.com", "https://proxy.invalid", "cube.app")
+	dead := e2bProxyCfg("key-a", "https://decommissioned.invalid", "https://proxy.invalid", "e2b.example.com")
+	live := e2bProxyCfg("key-a", "https://e2b.example.com", "https://proxy.invalid", "e2b.example.com")
 
 	require.True(t, SandboxIdentityChanged(dead, live))
 	require.False(t, SandboxIdentityChanged(dead, dead))
@@ -1039,32 +1025,6 @@ func TestQueryTemplatesEnsureAndReplaceDoNotShareSingleflight(t *testing.T) {
 	require.Equal(t, int32(1), client.replaceCalls.Load())
 }
 
-func TestUpdateRefusesDNSChangeWhenSkillSnapshotExists(t *testing.T) {
-	t.Setenv("SYSTEM_AES_KEY", strings.Repeat("k", 32))
-	stored := cubeCfg("key-a", "https://203.0.113.10", "https://203.0.113.11", "cube.app")
-	stored.Cube.TemplateID = "tpl-1"
-	stored.Cube.DNSServers = []string{"8.8.8.8"}
-	stored.SkillImage = &types.SkillImageConfig{SnapshotID: "snap-1"}
-	repo := &fakeConfigRepo{entity: &types.TenantSandboxConfigEntity{
-		ID:          "cfg-a",
-		TenantID:    7,
-		Name:        "prod",
-		SandboxType: "cube",
-		Config:      stored,
-	}}
-	svc := newTestConfigService(t, repo, &stubProviderClient{}, stubAgentRepo{})
-
-	next := cubeCfg("key-a", "https://203.0.113.10", "https://203.0.113.11", "cube.app")
-	next.Cube.TemplateID = "tpl-1"
-	next.Cube.DNSServers = []string{"1.1.1.1"}
-	_, err := svc.Update(context.Background(), 7, "cfg-a", UpdateSandboxConfigInput{
-		Name:   "prod",
-		Config: next,
-	})
-	require.ErrorIs(t, err, ErrSkillSnapshotBlocksTemplateChange)
-	require.Nil(t, repo.updated)
-}
-
 func TestUpdateRefusesPrivateEndpointChangeWhenSkillSnapshotExists(t *testing.T) {
 	t.Setenv("SYSTEM_AES_KEY", strings.Repeat("k", 32))
 	stored := e2bCfg("key-a", "https://api.e2b.app", "e2b.app", "t1", 300)
@@ -1493,10 +1453,10 @@ func TestSanitizeSandboxConfigPreservesRedactedSecret(t *testing.T) {
 
 func TestSanitizeSandboxConfigRejectsDomainAllowWithoutDenyAll(t *testing.T) {
 	_, err := SanitizeSandboxConfig(&types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
-			APIURL: "https://cube.example.com", ProxyURL: "https://cube.example.com",
-			SandboxDomain: "cube.app", TemplateID: "tpl-1",
+		SandboxType: "e2b",
+		E2B: &types.E2BSandboxConfig{
+			APIURL: "https://e2b.example.com", APIKey: "key",
+			SandboxDomain: "e2b.example.com", TemplateID: "tpl-1",
 		},
 		Network: &types.SandboxNetworkPolicy{AllowOut: []string{"api.example.com"}},
 	}, nil)
@@ -1552,14 +1512,15 @@ func TestSanitizeSandboxConfigRejectsUnknownSkillRollout(t *testing.T) {
 func TestSanitizeSandboxConfigRejectsIncompleteConfig(t *testing.T) {
 	t.Setenv("SYSTEM_AES_KEY", strings.Repeat("k", 32))
 	incoming := &types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube:        &types.CubeSandboxConfig{APIURL: "https://203.0.113.10"},
+		SandboxType: "e2b",
+		E2B:         &types.E2BSandboxConfig{APIURL: "https://203.0.113.10"},
 	}
 
 	_, err := SanitizeSandboxConfig(incoming, nil)
 
 	require.ErrorIs(t, err, sandbox.ErrSandboxConfigIncomplete)
-	require.Contains(t, err.Error(), "proxy_url")
+	require.Contains(t, err.Error(), "api_key")
+	require.Contains(t, err.Error(), "template_id")
 }
 
 // A masked key must still count as present: the merge restores it before the
@@ -1582,23 +1543,6 @@ func TestSanitizeSandboxConfigCountsRedactedSecretAsPresent(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, "t2", out.E2B.TemplateID)
-}
-
-func TestSanitizeSandboxConfigRejectsInvalidCubeDNS(t *testing.T) {
-	t.Setenv("SYSTEM_AES_KEY", strings.Repeat("k", 32))
-	incoming := &types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
-			APIURL: "https://203.0.113.20", DNSServers: []string{"dns.google"},
-		},
-	}
-
-	_, err := SanitizeSandboxConfig(incoming, nil)
-
-	var appErr *apperrors.AppError
-	require.ErrorAs(t, err, &appErr)
-	require.Equal(t, http.StatusBadRequest, appErr.HTTPCode)
-	require.Contains(t, err.Error(), "dns.google")
 }
 
 func TestSanitizeSandboxConfigRejectsUnsafeURL(t *testing.T) {
@@ -1918,7 +1862,7 @@ func TestDeleteAcceptsAnAbandonedBuildThatNeverCommitted(t *testing.T) {
 }
 
 // snapshotReleaseFixture drives Delete through a provider that also implements
-// snapshot deletion, which is the production Cube/E2B split.
+// snapshot deletion, which is how the E2B provider is wired in production.
 type snapshotReleaseFixture struct {
 	events []string
 	repo   *eventRecordingConfigRepo
@@ -2569,8 +2513,8 @@ func TestDeleteConfigSealsCreatesOnTheResolvedManager(t *testing.T) {
 	reg := admission.NewMemory()
 	client := &sealRemoteClient{}
 	cfg := sandbox.DefaultConfig()
-	cfg.Type = sandbox.SandboxTypeCube
-	cfg.CubeTemplate = "tpl-test"
+	cfg.Type = sandbox.SandboxTypeE2B
+	cfg.E2BTemplate = "tpl-test"
 	mgr, err := sandbox.NewSessionBoundManager(sandbox.SessionBoundManagerConfig{
 		Config: cfg, Client: client, Store: sandbox.NewMemorySessionSandboxBindingStore(),
 		Checker: alwaysExistsChecker{}, SkipHealthProbe: true,
@@ -2664,7 +2608,7 @@ type sealRemoteClient struct {
 	creates atomic.Int32
 }
 
-func (c *sealRemoteClient) Provider() sandbox.RemoteProvider { return sandbox.SandboxTypeCube }
+func (c *sealRemoteClient) Provider() sandbox.RemoteProvider { return sandbox.SandboxTypeE2B }
 func (c *sealRemoteClient) Capabilities() sandbox.RemoteSandboxCapabilities {
 	return sandbox.RemoteSandboxCapabilities{SupportsReconnect: true}
 }
@@ -2725,7 +2669,7 @@ func (c *sealRemoteClient) Stat(
 type sealHandle struct{ id string }
 
 func (h sealHandle) ID() string                       { return h.id }
-func (h sealHandle) Provider() sandbox.RemoteProvider { return sandbox.SandboxTypeCube }
+func (h sealHandle) Provider() sandbox.RemoteProvider { return sandbox.SandboxTypeE2B }
 func (h sealHandle) Metadata() map[string]string      { return nil }
 
 // recordingReleaser stands in for WorkspaceCleaner.ReleaseMachine. busy

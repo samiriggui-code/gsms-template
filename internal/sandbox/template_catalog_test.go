@@ -56,8 +56,4 @@ func TestClassifyWeKnoraTemplateNamelessImageUsesTag(t *testing.T) {
 	if standard || !desktop {
 		t.Fatalf("desktop image with no name must be desktop, got standard=%v desktop=%v", standard, desktop)
 	}
-	standard, desktop = classifyWeKnoraTemplate("", DefaultCubeDesktopTemplateImage)
-	if standard || !desktop {
-		t.Fatalf("Cube desktop image with no name must be desktop, got standard=%v desktop=%v", standard, desktop)
-	}
 }

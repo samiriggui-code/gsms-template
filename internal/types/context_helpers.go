@@ -245,7 +245,7 @@ func SessionTenantIDFromContext(ctx context.Context) (uint64, bool) {
 }
 
 // WithSessionID returns a derived context carrying the current session ID.
-// Stateful sandbox backends (e.g. CubeSandbox) rely on this key to route
+// Stateful sandbox backends (E2B, Docker) rely on this key to route
 // script execution to the per-session persistent MicroVM instance.
 func WithSessionID(ctx context.Context, sessionID string) context.Context {
 	if sessionID == "" {

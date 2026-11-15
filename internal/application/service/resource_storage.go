@@ -24,7 +24,7 @@ func NewResourceCatalogWithStorage(
 		case "local", "minio":
 			// The process-wide drivers do not use the workspace path-prefix settings.
 			global.Config.PathPrefix = ""
-		case "s3", "oss", "obs":
+		case "s3":
 			if global.Config.PathPrefix == "" {
 				global.Config.PathPrefix = "weknora/"
 			}
@@ -41,9 +41,10 @@ func (s *resourceCatalog) globalBackendSnapshot(tenantID uint64) *types.StorageB
 	backend.TenantID = tenantID
 	// Credentials can rotate, but changing location creates a separate instance.
 	// This is deliberately not a legacy alias: startup refreshes those in place.
-	identity := fmt.Sprintf("global-storage:%d:%s:%t:%t:%s:%s", tenantID,
-		backend.Config.LocationKey(backend.Provider), backend.Config.UseSSL, backend.Config.ForcePathStyle,
-		backend.Config.TempBucketName, backend.Config.TempRegion)
+	// The two trailing empty segments keep IDs stable for instances created
+	// before the temp-bucket fields were removed.
+	identity := fmt.Sprintf("global-storage:%d:%s:%t:%t::", tenantID,
+		backend.Config.LocationKey(backend.Provider), backend.Config.UseSSL, backend.Config.ForcePathStyle)
 	backend.ID = uuid.NewSHA1(uuid.NameSpaceOID, []byte(identity)).String()
 	backend.Name = fmt.Sprintf("System %s files (%s)", strings.ToUpper(backend.Provider), backend.ID[:8])
 	return &backend
@@ -168,16 +169,7 @@ func resourceMatchesBackend(physical string, backend *types.StorageBackend) bool
 		// local:// paths omit the root/prefix, so different local roots are ambiguous.
 		return true
 	}
-	if u.Host != backend.Config.BucketName &&
-		(u.Host == "" || u.Host != backend.Config.TempBucketName) {
-		return false
-	}
-	if backend.Provider == "cos" {
-		region, _, _ := strings.Cut(strings.TrimPrefix(u.Path, "/"), "/")
-		return region == backend.Config.Region ||
-			(u.Host == backend.Config.TempBucketName && region == backend.Config.TempRegion)
-	}
-	return true
+	return u.Host == backend.Config.BucketName
 }
 
 func resourceBackendLocation(backend *types.StorageBackend) string {
@@ -186,6 +178,6 @@ func resourceBackendLocation(backend *types.StorageBackend) string {
 		// Object paths already include the key prefix; it does not affect reads.
 		c.PathPrefix = ""
 	}
-	return fmt.Sprintf("%s|%t|%t|%s|%s", c.LocationKey(backend.Provider),
-		c.UseSSL, c.ForcePathStyle, c.TempBucketName, c.TempRegion)
+	return fmt.Sprintf("%s|%t|%t", c.LocationKey(backend.Provider),
+		c.UseSSL, c.ForcePathStyle)
 }

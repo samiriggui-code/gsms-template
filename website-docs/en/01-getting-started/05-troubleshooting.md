@@ -25,13 +25,11 @@ After changing `.env`, recreate containers with `docker compose up -d <service>`
 | Login returns HTML 404 | `SEARXNG_PORT` same as `APP_PORT` (default 8080). On Linux, SearXNG on `127.0.0.1:8080` intercepts `localhost:8080`. Keep SearXNG on 8888 or another free port |
 | MinIO pull `pull access denied` or `401 UNAUTHORIZED` | MinIO closed anonymous pulls on Docker Hub and quay.io. Current Compose and Helm use community `pgsty/minio`; update custom compose files |
 | After upgrade: embed or signed links invalid (`embed session signing key is not configured`, log `[startup-env] no usable signing key`) | Signing key is `SYSTEM_SIGNING_KEY`, else falls back to `SYSTEM_AES_KEY`; example keys and length &lt; 16 cannot sign. Generate with `openssl rand -hex 32` and set `SYSTEM_SIGNING_KEY` **without changing `SYSTEM_AES_KEY`** or stored secrets cannot decrypt. v0.8.2 changed embed session signing—old embed sessions invalid, visitors must re-enter; multi-replica needs the same key |
-| After upgrade: DingTalk bot silent | Since v0.8.2 DingTalk is Stream-only; migration changes `webhook` → `websocket`. Enable Stream in DingTalk developer console; see [IM integration](../03-features/12-im-integration.md) |
 | Background queue backlog | Oldest task age, active workers, downstream quotas; more workers ≠ more vendor quota; see [Capacity planning](../02-architecture/05-async-tasks.md#capacity-planning) |
 | Skill in catalog but not runnable | Catalog ≠ sandbox install; check install record, agent sandbox choice, skill scope; see [Skills and sandbox](../03-features/22-skills-sandbox.md) |
-| Local sandbox missing after upgrade | `local` backend removed; reconfigure Docker, CubeSandbox, or E2B; see [Sandbox deployment](../06-development/04-sandbox-deployment.md) |
+| Local sandbox missing after upgrade | `local` backend removed; reconfigure Docker or E2B; see [Sandbox deployment](../06-development/04-sandbox-deployment.md) |
 | Local browser paired but no web tasks | Enable local browser on smart-reasoning input; resume paused tasks explicitly; see [Local browser](../05-clients/09-local-browser.md) |
 | Embed page fails or 403 | Whitelist actual host Origin; CSP, reverse proxy, secure-mode exchange Origin; see [Embed channel](../03-features/13-embed-channel.md) |
-| Feishu app test OK but folders empty | Test validates app identity only—folders need authorization; see [Feishu Drive](../03-features/24-feishu-drive.md) |
 
 ## Database migration failures {#database-migration-failures}
 

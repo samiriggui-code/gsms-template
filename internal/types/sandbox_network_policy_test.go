@@ -27,17 +27,6 @@ func TestSandboxNetworkPolicyCloneWithSecretsTransformsOnlyCredentials(t *testin
 		DenyEgressByDefault: true,
 		AllowOut:            []string{"api.example.com"},
 		DenyOut:             []string{"0.0.0.0/0"},
-		CubeRules: []CubeEgressRule{{
-			Name:   "allow-api",
-			Scheme: "https",
-			SNI:    "api.example.com",
-			Host:   "api.example.com",
-			Inject: []CubeHeaderInject{{
-				Header: "Authorization",
-				Secret: "real-token",
-				Format: "Bearer ${SECRET}",
-			}},
-		}},
 		E2BHostRules: []E2BHostRule{{
 			Host:    "api.example.com",
 			Headers: map[string]string{"X-Key": "real-key"},
@@ -46,17 +35,13 @@ func TestSandboxNetworkPolicyCloneWithSecretsTransformsOnlyCredentials(t *testin
 
 	out := policy.CloneWithSecrets(func(string) string { return "TRANSFORMED" })
 
-	require.Equal(t, "TRANSFORMED", out.CubeRules[0].Inject[0].Secret)
 	require.Equal(t, "TRANSFORMED", out.E2BHostRules[0].Headers["X-Key"])
 	// Everything an operator needs to read stays legible.
-	require.Equal(t, "Authorization", out.CubeRules[0].Inject[0].Header)
-	require.Equal(t, "Bearer ${SECRET}", out.CubeRules[0].Inject[0].Format)
 	require.Equal(t, "X-Key", firstKey(out.E2BHostRules[0].Headers))
 	require.Equal(t, []string{"api.example.com"}, out.AllowOut)
 	require.True(t, out.DenyEgressByDefault)
 
 	// The receiver must not be mutated: Value() is called on a live row.
-	require.Equal(t, "real-token", policy.CubeRules[0].Inject[0].Secret)
 	require.Equal(t, "real-key", policy.E2BHostRules[0].Headers["X-Key"])
 
 	// And the copy must be deep, or a later mutation would reach back.
@@ -71,32 +56,23 @@ func TestSandboxNetworkPolicyCloneWithSecretsNil(t *testing.T) {
 
 func TestSandboxNetworkPolicyCloneWithSecretsDeepCopiesEmptyCollections(t *testing.T) {
 	policy := &SandboxNetworkPolicy{
-		CubeRules: []CubeEgressRule{{
-			Inject: make([]CubeHeaderInject, 0, 1),
-		}},
 		E2BHostRules: []E2BHostRule{{
 			Headers: map[string]string{},
 		}},
 	}
 
 	out := policy.CloneWithSecrets(func(s string) string { return s })
-	out.CubeRules[0].Inject = append(out.CubeRules[0].Inject, CubeHeaderInject{Header: "X-Clone"})
 	out.E2BHostRules[0].Headers["X-Clone"] = "value"
 
-	policy.CubeRules[0].Inject = append(policy.CubeRules[0].Inject, CubeHeaderInject{Header: "X-Original"})
-	require.Equal(t, "X-Clone", out.CubeRules[0].Inject[0].Header)
+	require.Equal(t, "value", out.E2BHostRules[0].Headers["X-Clone"])
 	require.Empty(t, policy.E2BHostRules[0].Headers)
 
 	policy = &SandboxNetworkPolicy{
-		CubeRules:    make([]CubeEgressRule, 0, 1),
 		E2BHostRules: make([]E2BHostRule, 0, 1),
 	}
 	out = policy.CloneWithSecrets(func(s string) string { return s })
-	out.CubeRules = append(out.CubeRules, CubeEgressRule{Name: "clone"})
 	out.E2BHostRules = append(out.E2BHostRules, E2BHostRule{Host: "clone.example.com"})
-	policy.CubeRules = append(policy.CubeRules, CubeEgressRule{Name: "original"})
 	policy.E2BHostRules = append(policy.E2BHostRules, E2BHostRule{Host: "original.example.com"})
-	require.Equal(t, "clone", out.CubeRules[0].Name)
 	require.Equal(t, "clone.example.com", out.E2BHostRules[0].Host)
 }
 
@@ -109,9 +85,9 @@ func firstKey(m map[string]string) string {
 
 func TestValidateSandboxNetworkPolicyAcceptsDefaults(t *testing.T) {
 	require.NoError(t, ValidateSandboxNetworkPolicy(nil))
-	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{SandboxType: "cube"}))
+	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{SandboxType: "e2b"}))
 	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network:     &SandboxNetworkPolicy{},
 	}))
 }
@@ -120,7 +96,7 @@ func TestValidateSandboxNetworkPolicyDomainAllowNeedsDenyAll(t *testing.T) {
 	// A domain allow-list without a deny-all is misleading rather than strict:
 	// destinations the sandbox never resolved through DNS stay reachable.
 	err := ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network:     &SandboxNetworkPolicy{AllowOut: []string{"api.example.com"}},
 	})
 	require.Error(t, err)
@@ -128,14 +104,14 @@ func TestValidateSandboxNetworkPolicyDomainAllowNeedsDenyAll(t *testing.T) {
 
 	// Either of the two ways to express deny-all is enough.
 	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network: &SandboxNetworkPolicy{
 			DenyEgressByDefault: true,
 			AllowOut:            []string{"api.example.com"},
 		},
 	}))
 	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network: &SandboxNetworkPolicy{
 			AllowOut: []string{"api.example.com"},
 			DenyOut:  []string{"0.0.0.0/0"},
@@ -143,7 +119,7 @@ func TestValidateSandboxNetworkPolicyDomainAllowNeedsDenyAll(t *testing.T) {
 	}))
 	// IP-only allow lists never need the fallback.
 	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network:     &SandboxNetworkPolicy{AllowOut: []string{"1.1.1.1", "203.0.113.0/24"}},
 	}))
 }
@@ -177,7 +153,7 @@ func TestDenyOutCoversAllIPv4MatchesValidatorNormalisation(t *testing.T) {
 		{AllowOut: []string{"api.example.com"}, DenyOut: []string{"1.2.3.4/0"}},
 	} {
 		require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-			SandboxType: "cube",
+			SandboxType: "e2b",
 			Network:     policy,
 		}))
 		require.True(t, DenyOutCoversAllIPv4(policy.DenyOut))
@@ -186,7 +162,7 @@ func TestDenyOutCoversAllIPv4MatchesValidatorNormalisation(t *testing.T) {
 
 func TestValidateSandboxNetworkPolicyRejectsDomainInDenyOut(t *testing.T) {
 	err := ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network:     &SandboxNetworkPolicy{DenyOut: []string{"api.example.com"}},
 	})
 	require.Error(t, err)
@@ -199,7 +175,7 @@ func TestValidateSandboxNetworkPolicyRejectsBadTargets(t *testing.T) {
 		"api.*.example.com", "example.com:443", "999.999.999.999", "*.999.999", "",
 	} {
 		err := ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-			SandboxType: "cube",
+			SandboxType: "e2b",
 			Network: &SandboxNetworkPolicy{
 				DenyEgressByDefault: true,
 				AllowOut:            []string{target},
@@ -209,108 +185,32 @@ func TestValidateSandboxNetworkPolicyRejectsBadTargets(t *testing.T) {
 	}
 }
 
-func TestValidateSandboxNetworkPolicyCubeRules(t *testing.T) {
-	valid := CubeEgressRule{Name: "allow-api", Scheme: "https", SNI: "api.example.com"}
-	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
-		Network:     &SandboxNetworkPolicy{CubeRules: []CubeEgressRule{valid}},
-	}))
-
-	noName := valid
-	noName.Name = ""
-	requireRuleRejected(t, noName, "name")
-
-	// CubeVS extracts network targets only from match.sni / match.host, so a
-	// rule with neither never reaches CubeEgress at all.
-	noTarget := valid
-	noTarget.SNI = ""
-	noTarget.Path = "/v1/*"
-	requireRuleRejected(t, noTarget, "host")
-
-	badScheme := valid
-	badScheme.Scheme = "ftp"
-	requireRuleRejected(t, badScheme, "scheme")
-
-	badAudit := valid
-	badAudit.Audit = "verbose"
-	requireRuleRejected(t, badAudit, "audit")
-
-	badMethod := valid
-	badMethod.Methods = []string{"FETCH"}
-	requireRuleRejected(t, badMethod, "method")
-
-	longHeader := valid
-	longHeader.Inject = []CubeHeaderInject{{
-		Header: strings.Repeat("h", e2bMaxHeaderNameLength+1),
-		Secret: "secret",
-	}}
-	require.NoError(t, ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
-		Network:     &SandboxNetworkPolicy{CubeRules: []CubeEgressRule{longHeader}},
-	}))
-}
-
-func requireRuleRejected(t *testing.T, rule CubeEgressRule, wantSubstring string) {
-	t.Helper()
-	err := ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
-		Network:     &SandboxNetworkPolicy{CubeRules: []CubeEgressRule{rule}},
-	})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), wantSubstring)
-}
-
-func TestValidateSandboxNetworkPolicyRejectsDuplicateInjectHeaders(t *testing.T) {
-	err := ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
-		Network: &SandboxNetworkPolicy{CubeRules: []CubeEgressRule{{
-			Name: "allow-api",
-			SNI:  "api.example.com",
-			Inject: []CubeHeaderInject{
-				{Header: "Authorization", Secret: "first"},
-				{Header: "Authorization", Secret: "second"},
-			},
-		}}},
-	})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "Authorization")
-	require.Contains(t, err.Error(), "en double")
-}
-
 func TestValidateSandboxNetworkPolicyRejectsInjectedHeaderCRLF(t *testing.T) {
-	valid := CubeEgressRule{Name: "allow-api", SNI: "api.example.com"}
+	validate := func(headers map[string]string) error {
+		return ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
+			SandboxType: "e2b",
+			Network: &SandboxNetworkPolicy{
+				DenyEgressByDefault: true,
+				AllowOut:            []string{"api.example.com"},
+				E2BHostRules: []E2BHostRule{{
+					Host:    "api.example.com",
+					Headers: headers,
+				}},
+			},
+		})
+	}
 
-	crlfName := valid
-	crlfName.Inject = []CubeHeaderInject{{Header: "X-Key\r\nX-Smuggled", Secret: "v"}}
-	requireRuleRejected(t, crlfName, "nom de header")
-
-	spaceName := valid
-	spaceName.Inject = []CubeHeaderInject{{Header: "X Key", Secret: "v"}}
-	requireRuleRejected(t, spaceName, "nom de header")
-
-	crlfValue := valid
-	crlfValue.Inject = []CubeHeaderInject{{Header: "Authorization", Secret: "tok\r\nX-Smuggled: 1"}}
-	requireRuleRejected(t, crlfValue, "ne doit pas contenir de saut de ligne")
-
-	crlfFormat := valid
-	crlfFormat.Inject = []CubeHeaderInject{{
-		Header: "Authorization", Secret: "tok", Format: "Bearer ${SECRET}\r\nX-Smuggled: 1",
-	}}
-	requireRuleRejected(t, crlfFormat, "format")
-
-	err := ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "e2b",
-		Network: &SandboxNetworkPolicy{
-			DenyEgressByDefault: true,
-			AllowOut:            []string{"api.example.com"},
-			E2BHostRules: []E2BHostRule{{
-				Host:    "api.example.com",
-				Headers: map[string]string{"X-Key\nEvil": "v"},
-			}},
-		},
-	})
+	err := validate(map[string]string{"X-Key\nEvil": "v"})
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "nom de header")
+
+	err = validate(map[string]string{"X Key": "v"})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "nom de header")
+
+	err = validate(map[string]string{"Authorization": "tok\r\nX-Smuggled: 1"})
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "ne doit pas contenir de saut de ligne")
 }
 
 func TestValidateSandboxNetworkPolicyE2BHostRuleNeedsAllowOut(t *testing.T) {
@@ -436,16 +336,6 @@ func TestValidateSandboxNetworkPolicyRejectsDuplicateRules(t *testing.T) {
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "règle host e2b")
 	require.Contains(t, err.Error(), "en double")
-
-	err = ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
-		Network: &SandboxNetworkPolicy{CubeRules: []CubeEgressRule{
-			{Name: "allow-api", SNI: "api.example.com"},
-			{Name: "allow-api", SNI: "other.example.com"},
-		}},
-	})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), `nom de règle HTTP cube "allow-api" est en double`)
 }
 
 func TestValidateSandboxNetworkPolicyDockerRejectsFineGrained(t *testing.T) {
@@ -464,10 +354,10 @@ func TestValidateSandboxNetworkPolicyDockerRejectsFineGrained(t *testing.T) {
 }
 
 func TestValidateSandboxNetworkPolicyRejectsDuplicateTargets(t *testing.T) {
-	// Cube normalises map keys, so these two are one entry; accepting both
+	// The provider normalises targets, so these two are one entry; accepting both
 	// would let an admin believe they configured two.
 	err := ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network: &SandboxNetworkPolicy{
 			AllowOut: []string{"198.51.100.1", "198.51.100.1/32"},
 		},
@@ -476,7 +366,7 @@ func TestValidateSandboxNetworkPolicyRejectsDuplicateTargets(t *testing.T) {
 	require.Contains(t, err.Error(), "198.51.100.1")
 
 	err = ValidateSandboxNetworkPolicy(&TenantSandboxConfig{
-		SandboxType: "cube",
+		SandboxType: "e2b",
 		Network: &SandboxNetworkPolicy{
 			DenyEgressByDefault: true,
 			AllowOut:            []string{"API.Example.com.", "api.example.com"},

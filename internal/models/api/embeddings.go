@@ -15,15 +15,9 @@ type EmbeddingAPI string
 const (
 	// EmbeddingOpenAI is POST {base}/embeddings with {model, input[]} answering
 	// {data: [{embedding, index}]} — the shape OpenAI defined and every
-	// compatible gateway copied. Jina, NVIDIA, Azure and WeKnora Cloud speak
+	// compatible gateway copied. Jina, NVIDIA and Azure speak
 	// it too, with their own optional fields, URL or credential.
 	EmbeddingOpenAI EmbeddingAPI = "openai-embeddings"
-	// EmbeddingDashScope is Alibaba Model Studio's native multimodal shape:
-	// input.contents, parameters.dimension, output.embeddings.
-	EmbeddingDashScope EmbeddingAPI = "dashscope-embeddings"
-	// EmbeddingArk is Volcengine Ark's multimodal shape, which fuses every
-	// input into one vector and therefore embeds one text per request.
-	EmbeddingArk EmbeddingAPI = "ark-embeddings"
 	// EmbeddingGoogle is Gemini's batchEmbedContents.
 	EmbeddingGoogle EmbeddingAPI = "google-embeddings"
 )
@@ -31,7 +25,7 @@ const (
 // Known reports whether the value names a protocol this build implements.
 func (a EmbeddingAPI) Known() bool {
 	switch a {
-	case EmbeddingOpenAI, EmbeddingDashScope, EmbeddingArk, EmbeddingGoogle:
+	case EmbeddingOpenAI, EmbeddingGoogle:
 		return true
 	}
 	return false
@@ -67,8 +61,7 @@ type EmbedImage struct {
 // Base64 is the image in standard base64, Gemini's inlineData form.
 func (i EmbedImage) Base64() string { return base64.StdEncoding.EncodeToString(i.Data) }
 
-// DataURI is the data:{mime};base64,{data} form Ark, DashScope and Jina
-// document.
+// DataURI is the data:{mime};base64,{data} form Jina documents.
 func (i EmbedImage) DataURI() string { return "data:" + i.MIMEType + ";base64," + i.Base64() }
 
 // ImageEmbedder is implemented by the protocols that can carry an image.

@@ -6,7 +6,7 @@ Gestion des canaux IM et d’intégration Web (Embed), callbacks, sessions visit
 
 ### GET|POST /api/v1/im/callback/:channel_id
 
-Rôle : Callback d’événements et validation d’URL pour les plateformes IM (WeChat, Feishu, Slack, Telegram, DingTalk, QQBot, Yunzhijia, etc.). Enregistré avant le middleware d’authentification ; chaque plateforme vérifie sa propre signature. Échec de signature → 403 ; canal inexistant → 404. Accusé de réception immédiat, traitement asynchrone. Handler : `internal/handler/im.go`
+Rôle : Callback d’événements et validation d’URL pour les plateformes IM (Slack, Telegram, Mattermost, WhatsApp, etc.). Enregistré avant le middleware d’authentification ; chaque plateforme vérifie sa propre signature. Échec de signature → 403 ; canal inexistant → 404. Accusé de réception immédiat, traitement asynchrone. Handler : `internal/handler/im.go`
 
 Réponse : 200 `{"success":true}` ou format ACK exigé par la plateforme.
 
@@ -18,7 +18,7 @@ curl -X POST $BASE/api/v1/im/callback/ch-1 -H 'Content-Type: application/json' -
 
 Clé API : `manage_channels` ou full-access. Les canaux IM portent les identifiants du bot externe : listes en Viewer+, modifications, activation/désactivation et connexion par QR en Admin+.
 
-Pour Feishu/Lark, `credentials.api_base_url` affecte à la fois l’API HTTP et l’amorçage WebSocket ; Yunzhijia prend en charge `session_mode=thread`. Exemples de configuration et exigences réseau : voir [Intégration messagerie (IM)](../03-features/12-im-integration.md). Les préférences mémoire IM/Embed proviennent de `config.memory_enabled` de l’agent lié ; les API canal n’exposent pas de paramètre `memory_enabled` distinct.
+Exemples de configuration et exigences réseau : voir [Intégration messagerie (IM)](../03-features/12-im-integration.md). Les préférences mémoire IM/Embed proviennent de `config.memory_enabled` de l’agent lié ; les API canal n’exposent pas de paramètre `memory_enabled` distinct.
 
 ### POST /api/v1/agents/:id/im-channels
 
@@ -26,10 +26,10 @@ Rôle : Créer un canal IM pour un agent. Permissions : Admin+.
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `platform` | string | oui | `wecom/feishu/lark/slack/telegram/dingtalk/mattermost/wechat/qqbot/yunzhijia` |
+| `platform` | string | oui | `slack/telegram/mattermost/whatsapp` |
 | `name` | string | non | Nom affiché |
-| `mode` | string | non | `websocket` (défaut ; mattermost/yunzhijia : `webhook` par défaut) / `webhook` / `longpoll` (wechat impose longpoll) |
-| `output_mode` | string | non | `stream` (défaut) / `full` (wechat impose full) |
+| `mode` | string | non | `websocket` (défaut ; mattermost/whatsapp : `webhook` par défaut) / `webhook` (whatsapp impose webhook) |
+| `output_mode` | string | non | `stream` (défaut) / `full` (whatsapp impose full) |
 | `locale` | string | non | Langue des réponses : `zh-CN` / `en-US` / `ja-JP` / `ko-KR` / `ru-RU` ; vide (défaut) = langue du déploiement (`WEKNORA_LANGUAGE`, sinon `zh-CN`) ; autre valeur → 400 |
 | `session_mode` | string | non | `user` (défaut) / `thread` |
 | `knowledge_base_id` | string | non | Base de connaissances pour indexation supplémentaire des pièces jointes ; doit appartenir à l’espace, sinon 400 |
@@ -40,7 +40,7 @@ Réponse : 200 `{"data":{IMChannel}}` ; 409 si un bot existe déjà pour ce cana
 
 ```bash
 curl -X POST $BASE/api/v1/agents/agent-1/im-channels -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"platform":"feishu","name":"Support Feishu","locale":"en-US"}'
+  -H 'Content-Type: application/json' -d '{"platform":"slack","name":"Support Slack","locale":"en-US"}'
 ```
 
 ### GET /api/v1/agents/:id/im-channels
@@ -92,27 +92,6 @@ Réponse : 200 `{"data":{IMChannel}}`
 
 ```bash
 curl -X POST $BASE/api/v1/im-channels/ch-1/toggle -H "Authorization: Bearer $TOKEN"
-```
-
-### POST /api/v1/wechat/qrcode
-
-Rôle : Générer un QR code de connexion WeChat (lier un compte WeChat personnel à l’espace). Permissions : Admin+. Sans corps de requête. Handler : `internal/handler/wechat_qrcode.go`
-
-Réponse : 200 `{"data":{"qrcode_url","qrcode"}}`
-
-```bash
-curl -X POST $BASE/api/v1/wechat/qrcode -H "Authorization: Bearer $TOKEN"
-```
-
-### POST /api/v1/wechat/qrcode/status
-
-Rôle : Interroger l’état du scan ; renvoie les identifiants après confirmation. Permissions : Admin+. Corps : `{"qrcode":"<identifiant>"}` (obligatoire).
-
-Réponse : 200 `{"data":{"status":"pending|scanned|confirmed|expired","credentials":{bot_token,ilink_bot_id,ilink_user_id,baseurl}}}`
-
-```bash
-curl -X POST $BASE/api/v1/wechat/qrcode/status -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"qrcode":"qr-1"}'
 ```
 
 ## Gestion des canaux Embed (authentification requise)
@@ -413,7 +392,7 @@ Implémenté dans `internal/router/files.go` (hors package handler).
 
 ### GET /files
 
-Rôle : Proxy de fichiers unifié après authentification (local / MinIO / COS / TOS, etc.). Permissions : tout membre authentifié de l’espace ; clé API non limitée aux KB (full-access ou retrieve sur tout l’espace, `middleware.AllowFileServeAPIKey()`) ; chemin limité au même espace (`ValidateStoragePathTenant`).
+Rôle : Proxy de fichiers unifié après authentification (local / MinIO / S3). Permissions : tout membre authentifié de l’espace ; clé API non limitée aux KB (full-access ou retrieve sur tout l’espace, `middleware.AllowFileServeAPIKey()`) ; chemin limité au même espace (`ValidateStoragePathTenant`).
 
 | Paramètre | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
@@ -466,4 +445,4 @@ curl $BASE/r/abc123 -o file.png
 
 ## Référence d’implémentation
 
-Enregistrement des routes : `RegisterIMRoutes`, `RegisterIMChannelRoutes`, `RegisterEmbedChannelRoutes`, `RegisterEmbedPublicRoutes` dans `internal/router/routes_agent.go` ; `serveFilesWithResources`, `servePresignedFiles`, `servePresignedPreview`, `serveResourceGrants` dans `internal/router/files.go`. Handlers : `internal/handler/im.go`, `internal/handler/wechat_qrcode.go`, `internal/handler/embed_channel.go`.
+Enregistrement des routes : `RegisterIMRoutes`, `RegisterIMChannelRoutes`, `RegisterEmbedChannelRoutes`, `RegisterEmbedPublicRoutes` dans `internal/router/routes_agent.go` ; `serveFilesWithResources`, `servePresignedFiles`, `servePresignedPreview`, `serveResourceGrants` dans `internal/router/files.go`. Handlers : `internal/handler/im.go`, `internal/handler/embed_channel.go`.

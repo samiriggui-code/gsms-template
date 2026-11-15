@@ -9,10 +9,10 @@ import (
 )
 
 func TestWriteSessionInputFileRebindsAfterTheContainerVanishes(t *testing.T) {
-	client := newFakeRemoteClient(SandboxTypeCube)
+	client := newFakeRemoteClient(SandboxTypeE2B)
 	client.vanishOnFirstMakeDir = true
 	cfg := DefaultConfig()
-	cfg.CubeTemplate = "tpl-test"
+	cfg.E2BTemplate = "tpl-test"
 	mgr, err := NewSessionBoundManager(SessionBoundManagerConfig{
 		Config:          cfg,
 		Client:          client,
@@ -35,10 +35,10 @@ func TestWriteSessionInputFileRebindsAfterTheContainerVanishes(t *testing.T) {
 }
 
 func TestWriteSessionInputFileKeepsTheBindingWhenThePathIsMissing(t *testing.T) {
-	client := newFakeRemoteClient(SandboxTypeCube)
+	client := newFakeRemoteClient(SandboxTypeE2B)
 	client.missingPathMakeDir = true
 	cfg := DefaultConfig()
-	cfg.CubeTemplate = "tpl-test"
+	cfg.E2BTemplate = "tpl-test"
 	mgr, err := NewSessionBoundManager(SessionBoundManagerConfig{
 		Config:          cfg,
 		Client:          client,

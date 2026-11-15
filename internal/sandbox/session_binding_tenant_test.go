@@ -12,9 +12,9 @@ import (
 func newTenantKeyTestManager(t *testing.T) (*SessionBoundManager, *fakeRemoteClient) {
 	t.Helper()
 
-	client := newFakeRemoteClient(SandboxTypeCube)
+	client := newFakeRemoteClient(SandboxTypeE2B)
 	cfg := DefaultConfig()
-	cfg.CubeTemplate = "tpl-test"
+	cfg.E2BTemplate = "tpl-test"
 	mgr, err := NewSessionBoundManager(SessionBoundManagerConfig{
 		Config:          cfg,
 		Client:          client,

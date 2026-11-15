@@ -34,16 +34,16 @@ ConfigResponse : `{id,name,description,sandbox_type,config,created_at,updated_at
 
 | Champ | Type | Description |
 | --- | --- | --- |
-| `sandbox_type` | string | docker/cube/e2b ; local retiré ; l’hôte du bureau Lite ne peut pas être enregistré comme config |
+| `sandbox_type` | string | docker/e2b ; local retiré ; l’hôte du bureau Lite ne peut pas être enregistré comme config |
 | `default_timeout_sec` | int | Timeout d’exécution ; 0 = défaut intégré |
 | `terminal_idle_disconnect_sec` | int | Délai sans activité avant déconnexion terminal/bureau ; 0 = 900 s par défaut ; plage effective 60 s–24 h |
-| `desktop_enabled` | bool | Indique que le modèle choisi est un modèle bureau Cube/E2B ; ne peut pas basculer après installation de skills |
+| `desktop_enabled` | bool | Indique que le modèle choisi est un modèle bureau E2B ; ne peut pas basculer après installation de skills |
 | `allow_private_endpoints` | bool | Autorise les adresses de cluster privées ; n’autorise pas link-local / métadonnées cloud |
 | `env_vars` | map[string]string | Environnement de cette config sandbox ; valeurs chiffrées à l’enregistrement |
 | `skill_rollout` | string | next_turn (défaut) / new_session ; sans effet si `allocation_mode=user` ; les machines partagées existantes gardent toujours l’image courante |
 | `allocation_mode` | string | session (défaut, une machine par session) / user (partagée par utilisateur) ; n’affecte que la première allocation, ne migre pas les sessions existantes |
-| `network` | object | Politique réseau Cube/E2B, voir ci-dessous |
-| `cube` / `e2b` / `docker` | object | Config de connexion selon `sandbox_type` |
+| `network` | object | Politique réseau E2B, voir ci-dessous |
+| `e2b` / `docker` | object | Config de connexion selon `sandbox_type` |
 | `volume_mount` | object | Config de volume optionnelle ; l’effet dépend des capacités backend, la seule présence du champ ne prouve pas le support |
 | `skill_image` | object | Infos snapshot maintenues par le service d’installation, lecture seule |
 
@@ -53,7 +53,6 @@ Configuration backend :
 
 | Backend | Champs |
 | --- | --- |
-| cube | api_url, proxy_url, sandbox_domain, template_id ; api_key selon le cluster ; http_timeout_sec, cube_sandbox_ttl_seconds, dns_servers |
 | e2b | api_key, template_id obligatoires ; api_url, sandbox_domain, proxy_url pour auto-hébergement ; http_timeout_sec, e2b_sandbox_ttl_seconds |
 | docker | image obligatoire ; host (vide = socket local), tls_cert_path (obligatoire en TCP), cpu_limit, memory_limit_mb, pids_limit, network_mode (bridge/none), runtime, idle_ttl_seconds, http_timeout_sec |
 
@@ -77,11 +76,10 @@ La modification de l’identité backend et la suppression de config vérifient 
 | `deny_egress_by_default` | false = sortie autorisée par défaut ; true = refus par défaut |
 | `allow_out` | IPv4/CIDR/domaine ou domaine wildcard à un label ; domaines pour le mode refus par défaut |
 | `deny_out` | Liste de refus IPv4/CIDR |
-| `cube_rules` | Règles Cube name/scheme/sni/host/methods/path/deny/audit/inject ; l’ordre compte |
 | `e2b_host_rules` | Règles E2B host/headers ; host doit aussi figurer dans allow_out |
 | `allow_public_inbound` | Entrée legacy ; effacé à l’enregistrement ; l’entrée exige toujours des credentials |
 
-`cube_rules[].inject` : `[{header,secret,format}]` ; `e2b_host_rules[].headers` : header→secret ; champs secret chiffrés et masqués. Docker utilise `docker.network_mode`, sans ces règles L7.
+`e2b_host_rules[].headers` : header→secret ; champs secret chiffrés et masqués. Docker utilise `docker.network_mode`, sans ces règles L7.
 
 ```json
 {
@@ -169,7 +167,7 @@ Avec `agent_id` et `agent_source_tenant_id` (ID espace source de l’agent parta
 
 ## Terminal interactif de session {#terminal-interactif-de-session}
 
-Le terminal du panneau latéral de dialogue se connecte en WebSocket à la sandbox distante de la session ; Cube/E2B uniquement. Route enregistrée par `internal/router/routes_chat.go`, pas encore dans Swagger ; bureau : [API session](02-api-chat.md#sandbox-desktop) ; exigences proxy : [Déploiement sandbox](../06-development/04-sandbox-deployment.md#terminal-interactif-et-bureau-graphique).
+Le terminal du panneau latéral de dialogue se connecte en WebSocket à la sandbox distante de la session ; E2B et Docker. Route enregistrée par `internal/router/routes_chat.go`, pas encore dans Swagger ; bureau : [API session](02-api-chat.md#sandbox-desktop) ; exigences proxy : [Déploiement sandbox](../06-development/04-sandbox-deployment.md#terminal-interactif-et-bureau-graphique).
 
 ### POST /api/v1/sessions/:session_id/sandbox/terminal-ticket
 

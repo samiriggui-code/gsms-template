@@ -17,7 +17,7 @@ import (
 // dedicated /models/:id/credentials subresource. See mcp_credentials.go for
 // the rationale; this handler mirrors that contract for Model resources.
 //
-// Recognized fields: "api_key" (every provider), "app_secret" (WeKnora Cloud).
+// Recognized field: "api_key".
 type ModelCredentialsHandler struct {
 	svc interfaces.ModelService
 }
@@ -27,8 +27,7 @@ func NewModelCredentialsHandler(svc interfaces.ModelService) *ModelCredentialsHa
 }
 
 type modelCredentialsPutRequest struct {
-	APIKey    *string `json:"api_key,omitempty"`
-	AppSecret *string `json:"app_secret,omitempty"`
+	APIKey *string `json:"api_key,omitempty"`
 }
 
 func (h *ModelCredentialsHandler) Put(c *gin.Context) {
@@ -45,7 +44,7 @@ func (h *ModelCredentialsHandler) Put(c *gin.Context) {
 		c.Error(errors.NewBadRequestError(err.Error()))
 		return
 	}
-	if req.APIKey == nil && req.AppSecret == nil {
+	if req.APIKey == nil {
 		m, err := h.svc.GetModelByID(ctx, id)
 		if err != nil || m == nil {
 			c.Error(errors.NewNotFoundError("Model not found"))
@@ -53,14 +52,13 @@ func (h *ModelCredentialsHandler) Put(c *gin.Context) {
 		}
 		c.JSON(http.StatusOK, gin.H{"success": true, "data": dto.CredentialsResponse{
 			Fields: map[string]dto.CredentialFieldMetadata{
-				"api_key":    {Configured: m.Parameters.APIKey != ""},
-				"app_secret": {Configured: m.Parameters.AppSecret != ""},
+				"api_key": {Configured: m.Parameters.APIKey != ""},
 			},
 		}})
 		return
 	}
 
-	updated, err := h.svc.UpdateModelCredentials(ctx, id, req.APIKey, req.AppSecret)
+	updated, err := h.svc.UpdateModelCredentials(ctx, id, req.APIKey)
 	if err != nil {
 		if err == service.ErrModelNotFound {
 			c.Error(errors.NewNotFoundError("Model not found"))
@@ -77,8 +75,7 @@ func (h *ModelCredentialsHandler) Put(c *gin.Context) {
 
 	resp := dto.CredentialsResponse{
 		Fields: map[string]dto.CredentialFieldMetadata{
-			"api_key":    {Configured: updated.Parameters.APIKey != ""},
-			"app_secret": {Configured: updated.Parameters.AppSecret != ""},
+			"api_key": {Configured: updated.Parameters.APIKey != ""},
 		},
 	}
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": resp})
@@ -93,7 +90,7 @@ func (h *ModelCredentialsHandler) DeleteField(c *gin.Context) {
 		c.Error(errors.NewBadRequestError("Workspace ID cannot be empty"))
 		return
 	}
-	if field != "api_key" && field != "app_secret" {
+	if field != "api_key" {
 		c.Error(errors.NewBadRequestError("unknown credential field: " + secutils.SanitizeForLog(field)))
 		return
 	}

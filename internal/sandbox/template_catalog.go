@@ -45,7 +45,7 @@ type RemoteTemplate struct {
 	// credential problem from an out-of-disk node.
 	Error string `json:"error,omitempty"`
 
-	// Cube reports these on GET /templates; other backends leave them empty
+	// Providers that report these on GET /templates fill them; others leave them empty
 	// and the settings list simply omits the corresponding rows.
 	InstanceType        string `json:"instance_type,omitempty"`
 	NetworkType         string `json:"network_type,omitempty"`
@@ -70,7 +70,7 @@ type RemoteTemplateCatalog interface {
 }
 
 // RemoteDesktopTemplateCatalog is the desktop sibling of RemoteTemplateCatalog.
-// Cube and E2B implement it; Docker does not (SupportsDesktop stays false).
+// E2B implements it; Docker does not (SupportsDesktop stays false).
 type RemoteDesktopTemplateCatalog interface {
 	// EnsureDesktopTemplate returns the cluster's WeKnora desktop template,
 	// building it when absent.
@@ -104,7 +104,7 @@ func isTemplateName(name, want string) bool {
 // classifyWeKnoraTemplate decides whether a catalog entry is our CLI template,
 // our desktop sibling, or neither. Name wins over image: a template aliased
 // weknora-desktop is desktop even if the image repository matches the CLI
-// image, and a nameless Cube template falls back to the image tag.
+// image, and a nameless template falls back to the image tag.
 func classifyWeKnoraTemplate(name, image string) (standard, desktop bool) {
 	if isDesktopTemplate(name) {
 		return false, true
@@ -122,8 +122,7 @@ func classifyWeKnoraTemplate(name, image string) (standard, desktop bool) {
 }
 
 // isStandardTemplateImage recognises our template by the image it was built
-// from. Names are the primary key, but a provider that drops them — Cube omits
-// the field entirely when a template carries no alias — would otherwise make
+// from. Names are the primary key, but a provider that drops them would otherwise make
 // every catalog refresh look at a cluster with no standard template and build
 // yet another one.
 func isStandardTemplateImage(image string) bool {
@@ -136,7 +135,7 @@ func isDesktopTemplateImage(image string) bool {
 		return false
 	}
 	tag := strings.ToLower(imageTag(image))
-	return tag == "main-desktop" || strings.HasSuffix(tag, "-desktop") || strings.HasSuffix(tag, "-desktop-cube")
+	return tag == "main-desktop" || strings.HasSuffix(tag, "-desktop")
 }
 
 func imageTag(image string) string {

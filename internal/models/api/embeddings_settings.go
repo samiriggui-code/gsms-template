@@ -4,9 +4,9 @@ package api
 // embedding settings. JSON keys are the documented names used in models.json
 // and config/models.json.
 type EmbeddingsCompat struct {
-	// API overrides the vendor's embedding protocol for one model. Aliyun and
-	// Volcengine each serve two: a text endpoint in the OpenAI shape and a
-	// multimodal one of their own, chosen by which model the row names.
+	// API overrides the vendor's embedding protocol for one model, for a
+	// vendor that serves a text endpoint in the OpenAI shape and a multimodal
+	// one of its own, chosen by which model the row names.
 	API                *EmbeddingAPI     `json:"api,omitempty"`
 	Path               *string           `json:"path,omitempty"`
 	SendEncodingFormat *bool             `json:"send_encoding_format,omitempty"`

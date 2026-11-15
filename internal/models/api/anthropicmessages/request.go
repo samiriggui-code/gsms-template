@@ -1,7 +1,7 @@
 // Package anthropicmessages implements the Anthropic Messages wire protocol
-// (https://docs.anthropic.com/en/api/messages). MiniMax, Zhipu, Moonshot and
-// Volcengine expose the same protocol on an ".../anthropic" base URL, so the
-// package contains no vendor names: every deviation is a
+// (https://docs.anthropic.com/en/api/messages). Other vendors expose the same
+// protocol on an ".../anthropic" base URL, so the package contains no vendor
+// names: every deviation is a
 // api.AnthropicMessagesSettings field.
 package anthropicmessages
 

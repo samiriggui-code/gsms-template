@@ -1,9 +1,6 @@
 import type { DeploymentCapabilityKey } from './deploymentCapabilities'
 import { isHiddenIntegration } from './hiddenFeatures'
 
-export const CHROME_EXTENSION_URL =
-  'https://chromewebstore.google.com/detail/jpemjbopikggjlmikmclgbmkhhopjdgd?utm_source=item-share-cb'
-
 export const CLAWHUB_SKILL_URL = 'https://clawhub.ai/lyingbug/weknora'
 
 export type IntegrationTab =
@@ -13,7 +10,6 @@ export type IntegrationTab =
   | 'mcpserver'
   | 'meetings'
   | 'cli'
-  | 'chrome'
   | 'claw'
 
 export const INTEGRATION_TABS: IntegrationTab[] = [
@@ -23,7 +19,6 @@ export const INTEGRATION_TABS: IntegrationTab[] = [
   'mcpserver',
   'meetings',
   'cli',
-  'chrome',
   'claw',
 ].filter((tab) => !isHiddenIntegration(tab)) as IntegrationTab[]
 
@@ -59,7 +54,6 @@ const ALL_INTEGRATION_PREVIEW_ITEMS: IntegrationPreviewItem[] = [
   { key: 'mcpserver', icon: { type: 'icon', name: 'tools' } },
   { key: 'meetings', icon: { type: 'icon', name: 'video' } },
   { key: 'cli', icon: { type: 'icon', name: 'code' } },
-  { key: 'chrome', icon: { type: 'icon', name: 'extension' } },
   { key: 'claw', icon: { type: 'emoji', value: '🦞' } },
 ]
 

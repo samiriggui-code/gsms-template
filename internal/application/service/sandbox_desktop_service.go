@@ -1,8 +1,8 @@
 // Package service provides lazy startup and dialling for the sandbox graphical desktop.
 //
 // The desktop is not started with the sandbox: E2B runs envd as init and never
-// executes the image CMD, and Cube's ENTRYPOINT is already envd's. One
-// idempotent script driven over Exec covers both, heals a sandbox after
+// executes the image CMD. One
+// idempotent script driven over Exec covers every backend, heals a sandbox after
 // pause/resume, and costs nothing for sessions that never open the tab.
 package service
 

@@ -187,7 +187,7 @@ type Session struct {
 	UpdatedAt time.Time      `json:"updated_at" extensions:"x-agent,x-agent-response"`
 	DeletedAt gorm.DeletedAt `json:"deleted_at" gorm:"index"`
 
-	// IMPlatform is the originating IM platform (e.g. "feishu", "wecom") when
+	// IMPlatform is the originating IM platform (e.g. "slack", "telegram") when
 	// this session is bound to an IM channel. It is not stored on the sessions
 	// table (it lives in im_channel_sessions) and is populated on read so the
 	// Web console can classify a session's origin folder without a list query.
@@ -284,7 +284,7 @@ func SanitizeClientSessionDescription(incoming, existing string) string {
 // Keyword matches title ILIKE '%keyword%'.
 // Source values: "web" (user chats, no IM/embed), "embed" / "embed:{channelID}",
 // "api" (all API-key sessions, Admin+ only), or an IM platform name
-// (e.g. "feishu", "wechat"). IM and embed sources are also Admin+ only.
+// (e.g. "slack", "telegram"). IM and embed sources are also Admin+ only.
 // AgentID currently only filters sessions that have an IM channel mapping.
 type SessionListQuery struct {
 	Kind     string

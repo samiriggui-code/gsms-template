@@ -42,7 +42,7 @@ const (
 	// When set (e.g. in pipeline with shared agent), session/message lookups use this instead of TenantIDContextKey.
 	SessionTenantIDContextKey ContextKey = "SessionTenantID"
 	// SessionIDContextKey carries the current session ID through the chat pipeline
-	// so that stateful sandbox backends (notably CubeSandbox) can route script
+	// so that stateful sandbox backends (E2B, Docker) can route script
 	// execution to the persistent, per-session MicroVM instance.
 	SessionIDContextKey ContextKey = "SessionID"
 	// SandboxTenantIDContextKey carries the tenant that owns the session whose

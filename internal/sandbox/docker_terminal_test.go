@@ -67,7 +67,7 @@ func TestDockerOpenTerminalConfiguresTTYExec(t *testing.T) {
 
 // A Docker exec gets only the daemon's TERM=xterm, so with no caller envs (the
 // WebSocket handler never sends any) the adapter itself must supply what the
-// Cube/E2B SDKs default: 256 colours and a UTF-8 locale.
+// E2B SDK defaults: 256 colours and a UTF-8 locale.
 func TestDockerOpenTerminalDefaultsInteractiveEnv(t *testing.T) {
 	engine := newFakeDockerEngine()
 	docker := newTestDockerClient(t, engine)

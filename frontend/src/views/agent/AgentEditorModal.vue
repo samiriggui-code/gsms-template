@@ -2399,7 +2399,7 @@ function sandboxTargetLine(cfg: SandboxConfigRecord): string {
   if (cfg.sandbox_type === 'docker') {
     return cfg.config?.docker?.image?.trim() || ''
   }
-  const remote = cfg.config?.e2b || cfg.config?.cube
+  const remote = cfg.config?.e2b
   const raw = remote?.api_url?.trim() || ''
   if (!raw) return ''
   try {
@@ -2444,10 +2444,7 @@ const imageStorageOptions = computed(() => {
   return [
     { value: 'local', label: t('settings.storage.engineLocal'), disabled: false },
     { value: 'minio', label: 'MinIO', disabled: statusMap.minio === false },
-    { value: 'cos', label: t('settings.storage.engineCos'), disabled: statusMap.cos === false },
-    { value: 'tos', label: t('settings.storage.engineTos'), disabled: statusMap.tos === false },
     { value: 's3', label: 'Amazon S3', disabled: statusMap.s3 === false },
-    { value: 'oss', label: t('settings.storage.engineOss'), disabled: statusMap.oss === false },
   ];
 });
 

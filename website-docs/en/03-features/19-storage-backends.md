@@ -17,7 +17,7 @@ Multi-instance is especially useful when:
 
 A workspace Admin manages instances under **Settings → Storage**:
 
-1. Create a backend, choose provider (`local` / `minio` / `cos` / `tos` / `s3` / `oss` / `ks3` / `obs`, aligned with providers in the [document pipeline](../02-architecture/03-document-pipeline.md)), enter connection parameters (table below). The list may be restricted by `STORAGE_ALLOW_LIST`; empty = all available;
+1. Create a backend, choose provider (`local` / `minio` / `s3`, aligned with providers in the [document pipeline](../02-architecture/03-document-pipeline.md)), enter connection parameters (table below). The list may be restricted by `STORAGE_ALLOW_LIST`; empty = all available;
 2. **Test connection**: real read/write to validate endpoint, bucket, and credentials;
 3. Set the workspace default instance. New knowledge bases without an explicit instance use it;
 4. If needed, **Storage** tab on knowledge base edit for a dedicated instance.
@@ -30,20 +30,16 @@ Fields common to all providers; `access_key_id` / `secret_access_key` encrypted 
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `endpoint` | string | empty | Service address. Required for `minio` (`mode=remote`), `tos`, `s3`, `oss`, `ks3`, `obs`; not needed for `cos`. SSRF check on register; internal addresses via `SSRF_WHITELIST` |
-| `region` | string | empty | Region. Required for `cos`, `tos`, `s3`, `oss`, `ks3`, `obs` |
-| `access_key_id` / `secret_access_key` | string | empty | Access keys; for COS = SecretId / SecretKey. Not needed for `local` and MinIO `mode=docker` |
+| `endpoint` | string | empty | Service address. Required for `minio` (`mode=remote`) and `s3`. SSRF check on register; internal addresses via `SSRF_WHITELIST` |
+| `region` | string | empty | Region. Required for `s3` |
+| `access_key_id` / `secret_access_key` | string | empty | Access keys. Not needed for `local` and MinIO `mode=docker` |
 | `bucket_name` | string | empty | Bucket, required except `local` |
 | `path_prefix` | string | empty | Object key prefix: relative path, no leading `/` or `..` |
 | `mode` | string | `remote` | MinIO only: `docker` = deployment MinIO (`MINIO_ENDPOINT`, etc.), `remote` = external MinIO |
-| `use_ssl` | bool | false | HTTPS for MinIO, S3, OBS |
+| `use_ssl` | bool | false | HTTPS for MinIO and S3 |
 | `force_path_style` | bool | false | S3 only: path-style; often required for S3-compatible services |
-| `app_id` | string | empty | COS only: Tencent AppID |
-| `temp_bucket_name` / `temp_region` | string | empty | COS, TOS, OSS: bucket/region for temp files; OSS also requires `use_temp_bucket=true` |
 
-- **OBS**: domain endpoint → virtual-hosted style (`<bucket>.<endpoint>`); Huawei Cloud rejects path-style on domain since 2023-12-30; IP → path-style. Without proxy domain, file URL `<scheme>://<bucket>.<endpoint-host>/<key>`.
-- **Transfer timeouts**: S3, COS, KS3, OBS, OSS upload/download—no global 30 s cap; max 30 min per transfer; connection, TLS, and response headers still limited to fail fast if peer disappears.
-- **KS3 redirects**: each hop is SSRF-reviewed; signature is not forwarded to the redirect host.
+- **Transfer timeouts**: S3 upload/download—no global 30 s cap; max 30 min per transfer; connection, TLS, and response headers still limited to fail fast if peer disappears.
 
 ## Difference from vector storage
 

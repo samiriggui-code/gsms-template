@@ -181,14 +181,13 @@ Les quatre formes d’URL et la prise en charge par canal : [Accès public aux i
 
 | Nom | Défaut | Description |
 | --- | --- | --- |
-| `RETRIEVE_DRIVER` | postgres | `postgres` / `elasticsearch_v7` / `elasticsearch_v8` / `qdrant` / `milvus` / `weaviate` / `opensearch` / `doris` / `tencent_vectordb` / `sqlite` (Lite) ; plusieurs drivers séparés par virgule |
+| `RETRIEVE_DRIVER` | postgres | `postgres` / `elasticsearch_v7` / `elasticsearch_v8` / `qdrant` / `milvus` / `weaviate` / `opensearch` / `doris` / `sqlite` (Lite) ; plusieurs drivers séparés par virgule |
 | `ELASTICSEARCH_ADDR/USERNAME/PASSWORD/INDEX` | vide | Elasticsearch |
 | `QDRANT_HOST/PORT/COLLECTION/API_KEY/USE_TLS` | qdrant / 6334 / weknora_embeddings / vide / false | Qdrant |
 | `MILVUS_ADDRESS/COLLECTION/METRIC_TYPE/...` | milvus:19530 / weknora_embeddings / IP | Milvus |
 | `OPENSEARCH_ADDR/USERNAME/PASSWORD/INDEX/INSECURE_SKIP_VERIFY` | vide | OpenSearch |
 | `WEAVIATE_HOST/GRPC_ADDRESS/SCHEME/AUTH_ENABLED/API_KEY` | vide | Weaviate |
 | `DORIS_ADDR/HTTP_PORT/DATABASE/USERNAME/PASSWORD/TABLE_PREFIX/COMPAT_MODE` | vide | Apache Doris 4.1+ |
-| `TENCENT_VECTORDB_ADDR/USERNAME/API_KEY/DATABASE/COLLECTION/REPLICA_NUMBER` | vide | Tencent VectorDB |
 | `MULTI_STORE_RETRIEVE_TIMEOUT_SEC` | vide | Timeout recherche parallèle multi-moteurs |
 | `NEO4J_ENABLE` / `NEO4J_URI` / `NEO4J_USERNAME` / `NEO4J_PASSWORD` | vide / bolt://neo4j:7687 / neo4j / password | Seul interrupteur graphe de connaissances (`ENABLE_GRAPH_RAG` obsolète depuis v0.1.6) |
 
@@ -196,12 +195,11 @@ Les quatre formes d’URL et la prise en charge par canal : [Accès public aux i
 
 | Nom | Défaut | Description |
 | --- | --- | --- |
-| `STORAGE_TYPE` | local | `local` / `minio` / `cos` / `tos` / `s3` / `obs` / `oss` |
-| `STORAGE_ALLOW_LIST` | vide | Liste blanche des types choisissables : `local`, `minio`, `cos`, `tos`, `s3`, `oss`, `ks3`, `obs` |
+| `STORAGE_TYPE` | local | `local` / `minio` / `s3` |
+| `STORAGE_ALLOW_LIST` | vide | Liste blanche des types choisissables : `local`, `minio`, `s3` |
 | `LOCAL_STORAGE_BASE_DIR` | /data/files | Racine stockage local |
 | `MINIO_ENDPOINT/ACCESS_KEY_ID/SECRET_ACCESS_KEY/BUCKET_NAME/USE_SSL` | minio:9000 / minioadmin / minioadmin / vide / false | MinIO |
-| `COS_SECRET_ID/SECRET_KEY/REGION/BUCKET_NAME/APP_ID/PATH_PREFIX` | vide | Tencent COS (TEMP_BUCKET/TEMP_REGION) |
-| `S3_*` / `OBS_*` / `OSS_*` / `TOS_*` | voir `.env.example` section B4 | AWS S3 / Huawei OBS / Alibaba OSS / Volcano TOS |
+| `S3_*` | voir `.env.example` section B4 | AWS S3 et compatibles |
 
 Pour AWS S3, `S3_ACCESS_KEY` / `S3_SECRET_KEY` peuvent être **tous deux vides** : chaîne de credentials SDK (IAM Role EC2/ECS/EKS, IRSA, env, profil). Les deux doivent être renseignés ou vides ensemble. `S3_ENDPOINT` vide = endpoint standard de la région.
 
@@ -327,9 +325,6 @@ Base de connaissances : prétraitement `off` / `auto` / `always`. Retour image o
 | `WEKNORA_DOCUMENT_PROCESS_TIMEOUT` / `WEKNORA_DOCREADER_CALL_TIMEOUT` | 2h / 30m | Tâche document et RPC |
 | `WEKNORA_PADDLEOCR_VL_TIMEOUT` | 1000s | Timeout HTTP PaddleOCR-VL self-hosted (duration positive) ; marge sur timeouts externes |
 | `WEKNORA_MINERU_TIMEOUT` | 1000s | Timeout MinerU self-hosted (V1 tâche entière, legacy `/file_parse`) |
-| `WEKNORA_MINERU_CLOUD_TIMEOUT` | 30m | Polling MinerU cloud (mineru.net) |
-| `WEKNORA_PADDLEOCR_VL_CLOUD_TIMEOUT` | 600s | Polling PaddleOCR-VL cloud (AI Studio) |
-| `WEKNORA_WEKNORACLOUD_TIMEOUT` | 20m | Polling docreader managé WeKnoraCloud ; < `WEKNORA_DOCREADER_CALL_TIMEOUT` |
 
 Sandbox : config par espace/API — [Skills et sandbox](../03-features/22-skills-sandbox.md). Mémoire long terme et auto-tags désactivés par défaut (`memory_config`, `auto_tag_config`), pas de variables globales à la place.
 
@@ -450,7 +445,7 @@ builtin_models:
     parameters:
       base_url: ${LLM_BASE_URL}
       api_key: ${LLM_API_KEY}
-      provider: ${LLM_PROVIDER}    # openai | generic | aliyun | moonshot | ...
+      provider: ${LLM_PROVIDER}    # openai | generic | openrouter | anthropic | ...
       embedding_parameters:        # type Embedding uniquement
         dimension: 1536
         truncate_prompt_tokens: 0

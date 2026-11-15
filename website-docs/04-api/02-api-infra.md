@@ -101,7 +101,7 @@ Corps de requête (Create/Update/TestRaw partagent `storageBackendRequest`) :
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
 | `name` | string | oui (`binding:"required"`) | Nom |
-| `provider` | string | oui (`binding:"required"`) | Fournisseur : `local`/`minio`/`cos`/`tos`/`s3`/`oss`/`ks3`/`obs`, filtré par `STORAGE_ALLOW_LIST` |
+| `provider` | string | oui (`binding:"required"`) | Fournisseur : `local`/`minio`/`s3`, filtré par `STORAGE_ALLOW_LIST` |
 | `config` | object | non | Config du fournisseur ; champs : voir [Backends de stockage](../03-features/19-storage-backends.md#parametres-connexion) (credentials masqués en réponse) |
 | `status` | string | non | `active` (défaut) / `disabled` |
 
@@ -182,7 +182,7 @@ curl -X PUT $BASE/api/v1/storage-backends/sb-1/default -H "Authorization: Bearer
 
 ## Recherche Web (`/api/v1/web-search` et `/api/v1/web-search-providers`)
 
-Quatorze fournisseurs de recherche sont enregistrés (Metaso, Exa, Bocha, Brave, Serply, etc.). Clés API et `extra_config` : voir [Recherche Web](../03-features/11-web-search.md).
+Dix fournisseurs de recherche sont enregistrés (Exa, Brave, Serply, SearXNG, etc.). Clés API et `extra_config` : voir [Recherche Web](../03-features/11-web-search.md).
 
 ### GET /api/v1/web-search/providers
 
@@ -298,9 +298,9 @@ curl -X POST $BASE/api/v1/web-search-providers/wsp-1/test -H "Authorization: Bea
 
 ## Sources de données (`/api/v1/datasource`)
 
-Connecteurs de contenu externe (Feishu, Notion, Yuque, etc.) ; la synchronisation écrit dans la base de connaissances. Handler : `internal/handler/datasource.go`. La plupart des réponses sont des objets/tableaux bruts (sans enveloppe `success`).
+Connecteurs de contenu externe (Notion, Confluence, etc.) ; la synchronisation écrit dans la base de connaissances. Handler : `internal/handler/datasource.go`. La plupart des réponses sont des objets/tableaux bruts (sans enveloppe `success`).
 
-Types enregistrés : feishu, lark, feishu_drive, lark_drive, notion, confluence, yuque, dingtalk, ima, rss, gitlab. Credentials, sélection de ressources et limites : voir [Import de sources](../03-features/10-datasource.md). Avec `sync_deletions`, les connaissances supprimées côté source sont réellement effacées ; `source_created_at` / `source_updated_at` sont stockés dans les métadonnées.
+Types enregistrés : notion, confluence, rss, gitlab. Credentials, sélection de ressources et limites : voir [Import de sources](../03-features/10-datasource.md). Avec `sync_deletions`, les connaissances supprimées côté source sont réellement effacées ; `source_created_at` / `source_updated_at` sont stockés dans les métadonnées.
 
 ### GET /api/v1/datasource/types
 

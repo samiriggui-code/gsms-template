@@ -1,6 +1,6 @@
 // Interactive terminal (PTY) capability for the Docker adapter.
 //
-// Cube and E2B ride envd's PTY service, so their adapters translate an SDK
+// E2B rides envd's PTY service, so its adapter translates an SDK
 // handle. Docker has no such service: the PTY is a plain `exec` created with
 // TTY=true whose hijacked connection is a raw byte stream, and window resizes
 // go through a separate Engine call. This file bridges that to the neutral
@@ -9,7 +9,7 @@
 // One structural difference from envd: a Docker exec cannot be re-attached.
 // /exec/{id}/start runs once and the Engine API has no exec attach endpoint,
 // so RemoteTerminalOptions.AttachPID is ignored and every reconnecting browser
-// gets a fresh shell. It also cannot be left running: unlike Cube/E2B, closing
+// gets a fresh shell. It also cannot be left running: unlike E2B, closing
 // the hijacked connection does NOT end the shell (verified against a live
 // daemon — an idle bash and its foreground jobs survive), so abandoning it
 // would strand processes in the container. Close therefore hangs up the shell
@@ -72,7 +72,7 @@ func dockerTerminalToken() string {
 	return hex.EncodeToString(b[:])
 }
 
-// dockerTerminalEnvs is the PTY's environment. Cube and E2B get TERM, LANG
+// dockerTerminalEnvs is the PTY's environment. E2B gets TERM, LANG
 // and LC_ALL from their SDK; a Docker exec gets nothing but the daemon's
 // TERM=xterm, which loses 256 colours and, on an image without a LANG, breaks
 // multibyte input. The defaults below mirror the E2B SDK, caller envs win, and
@@ -165,7 +165,7 @@ func (c *DockerRemoteClient) OpenTerminal(
 	}
 	go session.pump()
 
-	// The caller's context is part of the session's lifetime, matching Cube and
+	// The caller's context is part of the session's lifetime, matching E2B and
 	// E2B. Nothing else can honour it: the pump only reads the hijacked stream
 	// and the moby hijack stops watching the context once the connection is
 	// upgraded, so without this watcher a caller that only cancels its context
@@ -329,7 +329,7 @@ func (s *dockerTerminalSession) Resize(ctx context.Context, cols, rows uint32) e
 }
 
 // Close detaches WeKnora from the PTY and, because Docker has no re-attach to
-// preserve, hangs up the shell inside the container. Unlike Cube/E2B,
+// preserve, hangs up the shell inside the container. Unlike E2B,
 // closing the hijacked connection does not end the exec — the daemon keeps it
 // (and any foreground jobs) alive — so a bare disconnect would strand the
 // process until the container is swept. Safe to call more than once.

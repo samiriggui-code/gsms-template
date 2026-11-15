@@ -58,7 +58,7 @@ func (m *destroyRecordingManager) Execute(
 }
 func (m *destroyRecordingManager) Cleanup(context.Context) error { return nil }
 func (m *destroyRecordingManager) GetSandbox() sandbox.Sandbox   { return nil }
-func (m *destroyRecordingManager) GetType() sandbox.SandboxType  { return sandbox.SandboxTypeCube }
+func (m *destroyRecordingManager) GetType() sandbox.SandboxType  { return sandbox.SandboxTypeE2B }
 
 func (m *destroyRecordingManager) DestroySession(_ context.Context, sessionID string) error {
 	m.destroyed = append(m.destroyed, sessionID)
@@ -87,7 +87,7 @@ func borrowerCtx() context.Context {
 	return context.WithValue(context.Background(), types.TenantIDContextKey, borrowerTenant)
 }
 
-// Session sandboxes are created with onTimeout=pause on Cube and E2B, so a
+// Session sandboxes are created with onTimeout=pause on E2B, so a
 // teardown that resolves nothing does not merely log a warning: it abandons a
 // paused MicroVM that keeps billing with nobody holding its id.
 func TestDestroyBoundSandboxTearsDownALentWorkspacesSandbox(t *testing.T) {

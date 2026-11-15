@@ -18,7 +18,7 @@ GsKnora uses a three-process core architecture—main service, frontend, and doc
 | `docreader` | `wechatopenai/weknora-docreader` (`docker/Dockerfile.docreader`, Python) | `50051` (expose on compose network only, not mapped on host) | Parsing microservice: gRPC server, parsing and page rendering for PDF/DOCX/Excel/EPUB/Web and 25+ formats. Health check `grpc_health_probe` |
 | `postgres` | `paradedb/paradedb:v0.25.11-pg17` | `5432` (internal network) | Primary database. ParadeDB includes BM25 and pgvector; **default deployment does not require a separate vector database** (`RETRIEVE_DRIVER=postgres`) |
 | `redis` | `redis:7.0-alpine` (`appendonly` + `requirepass`) | `6379` (internal network) | Asynq queue, SSE stream management (multi-instance), `system_settings` pub/sub, rate limiting, and distributed per-model concurrency gates |
-| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Standard GsKnora runtime image; used directly for workspace Docker backend, or registered via template API when integrating CubeSandbox/E2B for Agent Skills |
+| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Standard GsKnora runtime image; used directly for workspace Docker backend, or registered via template API when integrating E2B for Agent Skills |
 
 `docreader` returns parsed images inside its gRPC response, with no shared volume, and can serve several instances on one host (see `docs/deploy-vps.md`); `app` local file storage volume is `data-files` (`/data/files`).
 
@@ -34,7 +34,7 @@ GsKnora uses a three-process core architecture—main service, frontend, and doc
 | `dex` | `dex` / `full` | OIDC test IdP (with `OIDC_AUTH_ENABLE`) |
 | `langfuse-*` (web/worker/clickhouse/minio/db-init) | `langfuse` | Self-hosted LLM observability stack; reuses GsKnora postgres (new `langfuse` DB) and redis (DB 1) |
 
-The Go backend can also connect directly to external engines not in compose: Elasticsearch v7/v8, OpenSearch, Tencent Cloud VectorDB, and eight object storage backends (local/MinIO/COS/TOS/S3/OSS/KS3/OBS).
+The Go backend can also connect directly to external engines not in compose: Elasticsearch v7/v8, OpenSearch, and three storage backends (local/MinIO/S3).
 
 ### Deployment forms {#deployment-forms}
 Besides standard Docker Compose, the repository supports:
@@ -58,8 +58,8 @@ Besides standard Docker Compose, the repository supports:
 | Configuration | `github.com/spf13/viper` + `config/config.yaml` + env vars | — |
 | Observability | OpenTelemetry + Langfuse (`internal/tracing/langfuse`) | LLM-level traces |
 | gRPC | `google.golang.org/grpc` v1.81.0 | Calls docreader |
-| LLM integration | In-house protocol layer `internal/models/api` (one package per OpenAI / Anthropic / Gemini / DashScope wire format, etc.), Ollama, Tencent LKE SDK, etc. | 27 providers in `internal/models/providers`; see [Model management](../03-features/06-models.md) |
-| Vector / retrieval | pgvector, ES v7/v8, OpenSearch, Qdrant, Milvus, Weaviate, Doris, Tencent VectorDB, sqlite-vec | Dynamic assembly via `RETRIEVE_DRIVER` and `vector_stores` table |
+| LLM integration | In-house protocol layer `internal/models/api` (one package per OpenAI / Anthropic / Gemini wire format, etc.), Ollama, etc. | 16 providers in `internal/models/providers`; see [Model management](../03-features/06-models.md) |
+| Vector / retrieval | pgvector, ES v7/v8, OpenSearch, Qdrant, Milvus, Weaviate, Doris, sqlite-vec | Dynamic assembly via `RETRIEVE_DRIVER` and `vector_stores` table |
 | Knowledge graph | `neo4j-go-driver/v6` | optional |
 | Data analysis | DuckDB (`duckdb-go/v2`), SQL validation `pg_query_go` | Agent data analysis tools |
 | Goroutine pool | `panjf2000/ants/v2` | Document processing concurrency (`CONCURRENCY_POOL_SIZE`) |
@@ -80,10 +80,10 @@ Besides standard Docker Compose, the repository supports:
 | `app` → `neo4j` | Bolt (`bolt://neo4j:7687`) | GraphRAG entity/relationship access |
 | `app` → `searxng` / web search provider | HTTP | SSRF whitelist validation (`SSRF_WHITELIST_EXTRA` defaults to compose `searxng,qdrant,milvus,weaviate,doris-fe,doris-be,minio`; with `SSRF_DNS_WHITELIST_ONLY`, only whitelisted outbound) |
 | `app` → vector DB / object storage / LLM providers | Respective SDKs (HTTP/gRPC/MySQL protocol) | Doris via MySQL + Stream Load HTTP |
-| `app` → sandbox backend | Docker Engine API / Cube/E2B control and data planes | Session execution, skill install, file artifacts; per workspace sandbox config |
+| `app` → sandbox backend | Docker Engine API / E2B control and data planes | Session execution, skill install, file artifacts; per workspace sandbox config |
 | MCP client → `app` | Streamable HTTP (`/mcp/:endpoint_id`, distinct Bearer token per endpoint) | Built-in MCP server exposing knowledge-base search, etc., to external MCP clients; see [MCP integration](../03-features/08-mcp.md) |
 | Chrome extension ↔ `app` | WebSocket (`/api/v1/local-browser/extension`, WSS required for remote deploy) | Local browser: app hosts BrowserSkill daemon, extension runs web tasks in the user browser; see [Local browser](../05-clients/09-local-browser.md) |
-| `app` ↔ IM platforms | HTTP webhook / long-connection SDK | WeChat, WeCom, Feishu, DingTalk, Slack, Telegram, QQ, Mattermost, Cloud Hub (`internal/im/`) |
+| `app` ↔ IM platforms | HTTP webhook / long-connection SDK | Slack, Telegram, Mattermost, WhatsApp (`internal/im/`) |
 
 ## Overall architecture diagram {#overall-architecture-diagram}
 ```mermaid
@@ -94,7 +94,7 @@ graph LR
         CLI["CLI / Go SDK (cli/, client/)"]
         MCPC["MCP client (built-in endpoint / mcp-server/)"]
         EXTN["Chrome extension (local browser)"]
-        IM["IM platforms (WeChat/Feishu/DingTalk/Slack…)"]
+        IM["IM platforms (Slack/Telegram…)"]
     end
 
     subgraph Compose["Docker Compose: WeKnora-network"]
@@ -113,8 +113,8 @@ graph LR
         end
     end
 
-    REMOTE["Cube / E2B session sandbox"]
-    EXT["External: LLM API / ES / OpenSearch / COS / S3 / OSS …"]
+    REMOTE["E2B session sandbox"]
+    EXT["External: LLM API / ES / OpenSearch / S3 …"]
 
     Browser -->|"HTTP / SSE"| FE
     Mini -->|"HTTP"| APP

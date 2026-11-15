@@ -4,12 +4,11 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/gorilla/websocket"
+	e2b "github.com/matiasinsaurralde/go-e2b"
 	"github.com/stretchr/testify/require"
-	cubesandbox "github.com/tencentcloud/CubeSandbox/sdk/go"
 )
 
 // desktopEchoServer is a websockify stand-in: it records the handshake
@@ -40,9 +39,9 @@ func TestWebsocketDialerAttachesInboundTokenAndExtraHeaders(t *testing.T) {
 	pool.InboundTokens().Put("sbx-1", "tok-abc")
 
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
 	dialer := pool.WebsocketDialerFor(cfg)
@@ -61,7 +60,7 @@ func TestWebsocketDialerAttachesInboundTokenAndExtraHeaders(t *testing.T) {
 	// websockify credential, passed through from the caller.
 	require.Equal(t, "Basic dGVzdDp0ZXN0", seen.Header.Get("Authorization"))
 	// Host header is what the gateway routes on.
-	require.Equal(t, "6080-sbx-1.cube.app", seen.Host)
+	require.Equal(t, "6080-sbx-1.e2b.app", seen.Host)
 	require.Equal(t, "/websockify", seen.URL.Path)
 	// binary is the only acceptable subprotocol: base64 would turn the RFB
 	// byte stream into text and desync the handshake counter in Task 9.
@@ -82,9 +81,9 @@ func TestWebsocketDialerUsesItsOwnPoolRegistry(t *testing.T) {
 	privatePool.InboundTokens().Put("sbx-1", "private-token")
 
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
 	conn, _, err := privatePool.WebsocketDialerFor(cfg).
@@ -105,22 +104,13 @@ func TestWebsocketDialerBlocksPrivateAddressWhenPolicyForbids(t *testing.T) {
 	pool.InboundTokens().Put("sbx-1", "tok")
 
 	cfg := &Config{
-		Type:              SandboxTypeCube,
-		CubeProxyURL:      srv.URL,
-		CubeSandboxDomain: "cube.app",
+		Type:             SandboxTypeE2B,
+		E2BProxyURL:      srv.URL,
+		E2BSandboxDomain: "e2b.app",
 	}
 	_, _, err := pool.WebsocketDialerFor(cfg).
 		Dial(context.Background(), "sbx-1", 6080, "/websockify", nil)
 	require.Error(t, err, "SSRF guard must refuse a loopback gateway under the default policy")
-}
-
-func TestWebsocketDialerRejectsEmptySandboxDomain(t *testing.T) {
-	pool := NewSandboxGatewayTransportPoolWithPolicy(nil, OutboundURLPolicy{AllowPrivate: true})
-	cfg := &Config{Type: SandboxTypeCube, CubeProxyURL: "http://127.0.0.1:1", AllowPrivateEndpoints: true}
-	_, _, err := pool.WebsocketDialerFor(cfg).
-		Dial(context.Background(), "sbx-1", 6080, "/websockify", nil)
-	require.Error(t, err)
-	require.Contains(t, strings.ToLower(err.Error()), "domain")
 }
 
 func TestWebsocketDialerE2BEmptyDomainUsesSDKDefault(t *testing.T) {
@@ -182,7 +172,7 @@ func TestE2BDialDesktopWithoutPoolIsUnsupported(t *testing.T) {
 	require.Equal(t, "DialDesktop", remoteErr.Op)
 }
 
-func TestCubeDialDesktopReachesWebsockifyPath(t *testing.T) {
+func TestE2BDialDesktopReachesWebsockifyPath(t *testing.T) {
 	var seen http.Request
 	srv := desktopEchoServer(t, &seen)
 	defer srv.Close()
@@ -191,25 +181,26 @@ func TestCubeDialDesktopReachesWebsockifyPath(t *testing.T) {
 	pool.InboundTokens().Put("sbx-9", "tok-9")
 
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeAPIURL:            "http://127.0.0.1:33000",
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BAPIKey:             "key-test",
+		E2BAPIURL:             "http://127.0.0.1:3000",
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
-	client, err := NewCubeRemoteClientWithPool(cfg, pool)
+	client, err := NewE2BRemoteClientWithPool(cfg, pool)
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	conn, err := client.DialDesktop(ctx,
-		&cubeRemoteHandle{sb: &cubesandbox.Sandbox{SandboxID: "sbx-9"}},
+		&e2bRemoteHandle{sandbox: &e2b.Sandbox{ID: "sbx-9"}},
 		RemoteDesktopOptions{BasicAuthUser: "weknora", BasicAuthPassword: "s3cret"})
 	require.NoError(t, err)
 	defer func() { _ = conn.Close() }()
 
 	require.Equal(t, "/websockify", seen.URL.Path)
-	require.Equal(t, "6080-sbx-9.cube.app", seen.Host)
+	require.Equal(t, "6080-sbx-9.e2b.app", seen.Host)
 	require.Equal(t, "tok-9", seen.Header.Get(InboundTokenHeader))
 	user, pass, ok := seen.BasicAuth()
 	require.True(t, ok)
@@ -217,11 +208,10 @@ func TestCubeDialDesktopReachesWebsockifyPath(t *testing.T) {
 	require.Equal(t, "s3cret", pass)
 }
 
-func TestCubeDialDesktopUsesHandleTokenWhenRegistryEmpty(t *testing.T) {
-	// Cube exec/PTY attach the traffic token from the SDK sandbox object, so
-	// the terminal keeps working after a restart. DialDesktop used to read
-	// only the pool registry, which Cube Create/Connect never wrote — CubeProxy
-	// then 401'd the websockify handshake while envd still answered.
+func TestE2BDialDesktopUsesHandleTokenWhenRegistryEmpty(t *testing.T) {
+	// After a restart the pool registry is empty, but the handle still
+	// carries the traffic token issued at create. DialDesktop must send it,
+	// or the gateway 401s the websockify handshake while envd still answers.
 	var seen http.Request
 	srv := desktopEchoServer(t, &seen)
 	defer srv.Close()
@@ -229,20 +219,21 @@ func TestCubeDialDesktopUsesHandleTokenWhenRegistryEmpty(t *testing.T) {
 	pool := NewSandboxGatewayTransportPoolWithPolicy(nil, OutboundURLPolicy{AllowPrivate: true})
 
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeAPIURL:            "http://127.0.0.1:33000",
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BAPIKey:             "key-test",
+		E2BAPIURL:             "http://127.0.0.1:3000",
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
-	client, err := NewCubeRemoteClientWithPool(cfg, pool)
+	client, err := NewE2BRemoteClientWithPool(cfg, pool)
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 	conn, err := client.DialDesktop(ctx,
-		&cubeRemoteHandle{sb: &cubesandbox.Sandbox{
-			SandboxID:          "sbx-9",
+		&e2bRemoteHandle{sandbox: &e2b.Sandbox{
+			ID:                 "sbx-9",
 			TrafficAccessToken: "from-handle",
 		}},
 		RemoteDesktopOptions{BasicAuthUser: "weknora", BasicAuthPassword: "s3cret"})
@@ -264,9 +255,9 @@ func TestWebsocketDialerSplitsQueryFromPath(t *testing.T) {
 
 	pool := NewSandboxGatewayTransportPoolWithPolicy(nil, OutboundURLPolicy{AllowPrivate: true})
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
 	conn, _, err := pool.WebsocketDialerFor(cfg).
@@ -279,24 +270,25 @@ func TestWebsocketDialerSplitsQueryFromPath(t *testing.T) {
 	require.Equal(t, "7", seen.URL.Query().Get("token"))
 }
 
-func TestCubeDialDesktopSendsSeatTokenAsQuery(t *testing.T) {
+func TestE2BDialDesktopSendsSeatTokenAsQuery(t *testing.T) {
 	var seen http.Request
 	srv := desktopEchoServer(t, &seen)
 	defer srv.Close()
 
 	pool := NewSandboxGatewayTransportPoolWithPolicy(nil, OutboundURLPolicy{AllowPrivate: true})
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeAPIURL:            "http://127.0.0.1:33000",
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BAPIKey:             "key-test",
+		E2BAPIURL:             "http://127.0.0.1:3000",
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
-	client, err := NewCubeRemoteClientWithPool(cfg, pool)
+	client, err := NewE2BRemoteClientWithPool(cfg, pool)
 	require.NoError(t, err)
 
 	conn, err := client.DialDesktop(context.Background(),
-		&cubeRemoteHandle{sb: &cubesandbox.Sandbox{SandboxID: "sbx-9"}},
+		&e2bRemoteHandle{sandbox: &e2b.Sandbox{ID: "sbx-9"}},
 		RemoteDesktopOptions{BasicAuthUser: "weknora", BasicAuthPassword: "s3cret", Token: "12"})
 	require.NoError(t, err)
 	defer func() { _ = conn.Close() }()
@@ -305,24 +297,25 @@ func TestCubeDialDesktopSendsSeatTokenAsQuery(t *testing.T) {
 	require.Equal(t, "12", seen.URL.Query().Get("token"))
 }
 
-func TestCubeDialDesktopOmitsQueryWithoutToken(t *testing.T) {
+func TestE2BDialDesktopOmitsQueryWithoutToken(t *testing.T) {
 	var seen http.Request
 	srv := desktopEchoServer(t, &seen)
 	defer srv.Close()
 
 	pool := NewSandboxGatewayTransportPoolWithPolicy(nil, OutboundURLPolicy{AllowPrivate: true})
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeAPIURL:            "http://127.0.0.1:33000",
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BAPIKey:             "key-test",
+		E2BAPIURL:             "http://127.0.0.1:3000",
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
-	client, err := NewCubeRemoteClientWithPool(cfg, pool)
+	client, err := NewE2BRemoteClientWithPool(cfg, pool)
 	require.NoError(t, err)
 
 	conn, err := client.DialDesktop(context.Background(),
-		&cubeRemoteHandle{sb: &cubesandbox.Sandbox{SandboxID: "sbx-9"}},
+		&e2bRemoteHandle{sandbox: &e2b.Sandbox{ID: "sbx-9"}},
 		RemoteDesktopOptions{})
 	require.NoError(t, err)
 	defer func() { _ = conn.Close() }()
@@ -330,25 +323,26 @@ func TestCubeDialDesktopOmitsQueryWithoutToken(t *testing.T) {
 	require.Empty(t, seen.URL.RawQuery)
 }
 
-func TestCubeDialDesktopRejectsInvalidTokenWithoutDialling(t *testing.T) {
+func TestE2BDialDesktopRejectsInvalidTokenWithoutDialling(t *testing.T) {
 	var hits int
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits++ }))
 	defer srv.Close()
 
 	pool := NewSandboxGatewayTransportPoolWithPolicy(nil, OutboundURLPolicy{AllowPrivate: true})
 	cfg := &Config{
-		Type:                  SandboxTypeCube,
-		CubeAPIURL:            "http://127.0.0.1:33000",
-		CubeProxyURL:          srv.URL,
-		CubeSandboxDomain:     "cube.app",
+		Type:                  SandboxTypeE2B,
+		E2BAPIKey:             "key-test",
+		E2BAPIURL:             "http://127.0.0.1:3000",
+		E2BProxyURL:           srv.URL,
+		E2BSandboxDomain:      "e2b.app",
 		AllowPrivateEndpoints: true,
 	}
-	client, err := NewCubeRemoteClientWithPool(cfg, pool)
+	client, err := NewE2BRemoteClientWithPool(cfg, pool)
 	require.NoError(t, err)
 
 	for _, bad := range []string{"abc", "123", "-1", "1&x=2", "1/../x", " 1", "1 ", "1\n", "\u0661"} {
 		_, err := client.DialDesktop(context.Background(),
-			&cubeRemoteHandle{sb: &cubesandbox.Sandbox{SandboxID: "sbx-9"}},
+			&e2bRemoteHandle{sandbox: &e2b.Sandbox{ID: "sbx-9"}},
 			RemoteDesktopOptions{Token: bad})
 		require.Error(t, err, "token %q", bad)
 		var remoteErr *RemoteError

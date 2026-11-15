@@ -245,9 +245,9 @@ subject_id 使用 Principal.StorageID()，与 tenant_id 共同隔离身份。向
 ### 数据源 / 渠道 / 搜索 {#heading-61f063d21f}
 | 表 | 用途 | 关键字段 |
 | --- | --- | --- |
-| `data_sources` | 外部数据源连接（飞书/Lark 知识库与云盘、Notion、Confluence、语雀、钉钉、IMA、RSS、GitLab，000029） | `id`、`tenant_id`、`knowledge_base_id`、`type`、`config`（JSONB 凭证）、`sync_schedule`（cron）、`sync_mode`（incremental/full）、`conflict_strategy`、`sync_deletions`、`last_sync_at`/`last_sync_cursor`/`last_sync_result` |
+| `data_sources` | 外部数据源连接（Notion、Confluence、RSS、GitLab，000029） | `id`、`tenant_id`、`knowledge_base_id`、`type`、`config`（JSONB 凭证）、`sync_schedule`（cron）、`sync_mode`（incremental/full）、`conflict_strategy`、`sync_deletions`、`last_sync_at`/`last_sync_cursor`/`last_sync_result` |
 | `sync_logs` | 每次同步的执行记录 | `data_source_id`（FK，CASCADE）、`status`、`started_at`/`finished_at`、`items_total/created/updated/deleted/skipped/failed`、`error_message` |
-| `im_channels` | IM 渠道接入配置（企业微信/飞书/Slack 等） | `tenant_id`、`platform`、`agent_id`、`knowledge_base_id`、`mode`（websocket/webhook；钉钉自 000096 起只用 websocket）、`output_mode`、`session_mode`、`bot_identity`、`credentials`、`locale`（固定回复语言，空串用部署默认值，000110） |
+| `im_channels` | IM 渠道接入配置（Slack/Telegram 等） | `tenant_id`、`platform`、`agent_id`、`knowledge_base_id`、`mode`（websocket/webhook）、`output_mode`、`session_mode`、`bot_identity`、`credentials`、`locale`（固定回复语言，空串用部署默认值，000110） |
 | `im_channel_sessions` | IM 用户/线程 ↔ session 映射 | `im_channel_id`、`session_id`、`agent_id`、平台用户/会话标识 |
 | `embed_channels` | 网页嵌入聊天组件渠道（000060） | `tenant_id`、`agent_id`、公开 token/域名配置 |
 | `web_search_providers` | 联网搜索引擎配置（000030） | `id`、`tenant_id`、`name`、`provider`（bing/google/tavily/searxng…）、`parameters`（JSONB API key）、`is_default` |
@@ -255,7 +255,7 @@ subject_id 使用 Principal.StorageID()，与 tenant_id 共同隔离身份。向
 ### 存储 / 资源 / 任务 / 可观测 {#heading-2bd581e2d2}
 | 表 | 用途 | 关键字段 |
 | --- | --- | --- |
-| `storage_backends` | 对象存储后端配置（000068） | `id`、`tenant_id`、`name`（租户内唯一）、`provider`（local/minio/cos/oss/s3/obs/tos/ks3）、`config`（JSONB）、`source`（user/system）、`legacy_alias` |
+| `storage_backends` | 对象存储后端配置（000068） | `id`、`tenant_id`、`name`（租户内唯一）、`provider`（local/minio/s3）、`config`（JSONB）、`source`（user/system）、`legacy_alias` |
 | `resources` | 统一资源注册表（000069） | `id`、`handle`（22 位短句柄，唯一）、`tenant_id`、`storage_backend_id`、`provider`、`physical_path`、`location_hash`（租户内唯一）、`mime_type`/`original_name`/`size`/`content_hash`、`lifecycle`（persistent/temporary）+`expires_at`、`state` |
 | `resource_bindings` | 资源 ↔ 属主（消息/知识/会话）多态绑定 | (`resource_id`,`owner_type`,`owner_id`,`relation`) 唯一 |
 | `resource_access_grants` | 资源临时访问令牌 | `token_hash`（唯一）、`resource_id`、`access_scope`、`expires_at`/`revoked_at` |

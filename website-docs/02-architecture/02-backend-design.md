@@ -19,7 +19,7 @@ Le backend suit la structure classique **Handler → Service → Repository → 
 | Handler | `internal/handler/` (session dans `internal/handler/session/`) | Parsing des requêtes (DTO dans `internal/handler/dto/`), appel Service, réponse ; sans logique métier |
 | Contrôle d’accès | `internal/application/access/` | Règles d’autorisation partagées hors Gin : résolution d’accès KB à trois niveaux, partage organisation, portée KB des agents partagés, autorisation fichiers et artefacts de messages, clonage/déplacement inter-bases |
 | Service | `internal/application/service/` (~160+ fichiers) | Orchestration : KB/connaissances/chunks, sessions et pipeline `chat_pipeline/`, Agent, tenant et membres, modèles, sync sources de données, Wiki, audit, etc. |
-| Repository | `internal/application/repository/` (~60 fichiers) | Accès données via **GORM** (`type knowledgeRepository struct { db *gorm.DB }`, `r.db.WithContext(ctx)`) ; implémentations moteur de recherche par package sous `repository/retriever/{postgres,elasticsearch,qdrant,milvus,weaviate,doris,opensearch,tencentvectordb,sqlite,neo4j}` |
+| Repository | `internal/application/repository/` (~60 fichiers) | Accès données via **GORM** (`type knowledgeRepository struct { db *gorm.DB }`, `r.db.WithContext(ctx)`) ; implémentations moteur de recherche par package sous `repository/retriever/{postgres,elasticsearch,qdrant,milvus,weaviate,doris,opensearch,sqlite,neo4j}` |
 | Modèle de domaine | `internal/types/` | Entités GORM, énumérations, clés context, interfaces (`types/interfaces`) |
 | Infrastructure | `internal/infrastructure/` (client gRPC docparser, web_search), `internal/models/`, `internal/stream/`, `internal/sandbox/`, `internal/mcp/`, `internal/im/` | Adaptateurs systèmes externes |
 
@@ -170,7 +170,7 @@ Points clés :
 | MCP, agent, web-search | divers | `manage_mcp_services` / `manage_web_search` |
 | vector-stores, storage-backends | RegisterVectorStoreRoutes, etc. | `manage_vector_stores` / `manage_storage_backends` |
 | agents, organizations, skills | divers | `full_access` / `manage_spaces`, etc. |
-| canaux IM/embed/MCP/wechat | divers | `manage_channels` |
+| canaux IM/embed/MCP | divers | `manage_channels` |
 | datasource, wiki, chunker preview | divers | `manage_datasources` / `ingest` |
 
 ### rbacGuards : matrice centralisée {#_4-3-rbacguards-matrice-centralisee}
@@ -278,7 +278,7 @@ erDiagram
         string id PK "UUID"
         string knowledge_base_id FK
         string parse_status "pending→processing→finalizing→completed — 7 états"
-        string channel "web/api/wechat/feishu… — 14 valeurs"
+        string channel "web/api/slack…"
         int pending_subtasks_count
     }
     CHUNK {

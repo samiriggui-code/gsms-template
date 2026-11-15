@@ -39,7 +39,7 @@ flowchart TB
 ## Hardware and dependencies
 
 - **Standard Docker**: Docker 20.10+ and Docker Compose v2 (v1 `docker-compose` also works; `scripts/start_all.sh` auto-detects). Start with 4 CPU cores / 8 GB RAM (docreader includes LibreOffice and Playwright and is memory-heavy). Disk for Postgres volume + `/data/files`. Optional Milvus / OpenSearch / Langfuse need more RAM.
-- **Models**: Local inference needs [Ollama](https://ollama.com) (default `http://host.docker.internal:11434`; with `OLLAMA_OPTIONAL=true`, unavailable Ollama warns but does not block), or any OpenAI-compatible API (DeepSeek, Tongyi, Zhipu, SiliconFlow, etc.). The 8 GB baseline excludes Ollama model weights. Neo4j is off by default (enable `neo4j` profile).
+- **Models**: Local inference needs [Ollama](https://ollama.com) (default `http://host.docker.internal:11434`; with `OLLAMA_OPTIONAL=true`, unavailable Ollama warns but does not block), or any OpenAI-compatible API (OpenRouter, OpenAI, etc.). The 8 GB baseline excludes Ollama model weights. Neo4j is off by default (enable `neo4j` profile).
 - **Build from source**: Go 1.26 (`docker/Dockerfile.app` builder `golang:1.26-bookworm`), CGO (`libsqlite3-dev`), Node.js + npm, Python 3.10 + uv (docreader).
 - **Kubernetes**: >= 1.25.0 (`helm/Chart.yaml`).
 
@@ -107,7 +107,7 @@ Enable with `docker compose --profile <name> up -d`:
 | `dex` (in `full`) | `dex` | 5556 | OIDC test IdP (`misc/dex-config.yaml`) |
 | `langfuse` (in `full`) | langfuse stack | 3000 UI / 9100–9101 MinIO | Self-hosted Langfuse; shares GsKnora postgres (`langfuse` DB) and redis (DB 1) |
 | `odl-hybrid` | `odl-hybrid` | expose 5002 | OpenDataLoader/Docling PDF hybrid (local build; `DOCREADER_ODL_HYBRID`) |
-| `full` | `sandbox`, `mcp`, and services marked full | mcp `${MCP_PORT:-8082}:8000` | `sandbox` for build/pull only (`command: ["true"]`). Docker sandbox off by default—`WEKNORA_SANDBOX_DOCKER_ENABLED=true` + `docker.sock` (host root). Cube/E2B need no local daemon. `mcp` = MCP Server |
+| `full` | `sandbox`, `mcp`, and services marked full | mcp `${MCP_PORT:-8082}:8000` | `sandbox` for build/pull only (`command: ["true"]`). Docker sandbox off by default—`WEKNORA_SANDBOX_DOCKER_ENABLED=true` + `docker.sock` (host root). E2B needs no local daemon. `mcp` = MCP Server |
 
 Full app `environment` list (DB, vectors, storage, docreader, tenant, OIDC, etc.): [04-configuration.md](./04-configuration.md).
 
@@ -135,7 +135,7 @@ Differences from production:
 | `docker/Dockerfile.app` | `wechatopenai/weknora-app` | Three stages: BrowserSkill `bsk` + Chrome extension (`/opt/weknora/browserskill/`, [local browser](../05-clients/09-local-browser.md)); `golang:1.26-bookworm` build (`make build-prod`, `WITH_ANYDOC=1`, DuckDB ext); `debian:12.12-slim` runtime (migrate, python3/node/uvx, ffmpeg, gosu, licenses). Entry `scripts/docker-entrypoint.sh`: fix mount ownership; docker.sock GID group for appuser; run `./WeKnora` as appuser. `EXPOSE 8080` |
 | `docker/Dockerfile.docreader` | `wechatopenai/weknora-docreader` | Python 3.10 + uv; protobuf; LibreOffice, OpenJDK 17, antiword, Playwright webkit, `grpc_health_probe`. Lite build without PaddleOCR. Build args `APT_MIRROR`, `PLAYWRIGHT_*` |
 | `docker/Dockerfile.odl-hybrid` | `weknora-odl-hybrid:local` | `opendataloader-pdf[hybrid]`, port 5002, default `--no-ocr`; local only |
-| `docker/Dockerfile.sandbox` | `wechatopenai/weknora-sandbox` | Agent sandbox: Python 3.12-slim + Node 20; targets `sandbox`, `cube`, `desktop`; see [Sandbox deployment](../06-development/04-sandbox-deployment.md) |
+| `docker/Dockerfile.sandbox` | `wechatopenai/weknora-sandbox` | Agent sandbox: Python 3.12-slim + Node 20; targets `sandbox`, `desktop`; see [Sandbox deployment](../06-development/04-sandbox-deployment.md) |
 | `frontend/Dockerfile` | `wechatopenai/weknora-ui` | Multi-stage Node 24 build + pinned `nginx:1.30.3-alpine`; no host `dist/` required |
 
 Build all from source:
@@ -201,7 +201,7 @@ app:
   env:
     GIN_MODE: release
     RETRIEVE_DRIVER: postgres      # postgres / elasticsearch_v7 / elasticsearch_v8 / qdrant ...
-    STORAGE_TYPE: local            # local / minio / cos / tos / s3
+    STORAGE_TYPE: local            # local / minio / s3
     STREAM_MANAGER_TYPE: redis
 postgresql:
   enabled: true
@@ -241,7 +241,7 @@ Compile `EDITION=lite` + runtime `.env.lite`:
 - **Queue/streams**: `STREAM_MANAGER_TYPE=memory`; Asynq in-memory/no-op;
 - **Frontend**: `make build-lite` copies `frontend/dist` to `web/`; served via `WEKNORA_WEB_DIR` / embedded static;
 - **Docreader**: optional `DOCREADER_ADDR=127.0.0.1:50051`;
-- **Sandbox**: configure per workspace in settings (Docker, CubeSandbox, E2B); desktop uses OS sandbox when no remote sandbox—[Desktop client](../05-clients/05-desktop.md).
+- **Sandbox**: configure per workspace in settings (Docker, E2B); desktop uses OS sandbox when no remote sandbox—[Desktop client](../05-clients/05-desktop.md).
 
 ```bash
 cp .env.lite.example .env.lite      # SYSTEM_AES_KEY (openssl rand -hex 16) and JWT_SECRET

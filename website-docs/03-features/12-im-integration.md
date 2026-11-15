@@ -1,6 +1,6 @@
 # Intégration messagerie (IM Integration)
 
-L’intégration IM connecte les agents à WeCom, Feishu, DingTalk, Slack, Telegram, WhatsApp, etc. Les utilisateurs interrogent le bot sur la plateforme ; GsKnora exécute recherche et réponse selon l’agent lié.
+L’intégration IM connecte les agents à Slack, Telegram, Mattermost, WhatsApp, etc. Les utilisateurs interrogent le bot sur la plateforme ; GsKnora exécute recherche et réponse selon l’agent lié.
 
 Dans « Paramètres → Intégration IM », créez un canal, choisissez la plateforme, renseignez les identifiants, liez un agent et activez. Mode webhook : URL de callback dans la console plateforme ; longue connexion : pas de callback public pour la réception. « Langue de réponse » par canal fixe la langue de l’agent ; vide = langue par défaut du déploiement.
 
@@ -13,21 +13,14 @@ Les plateformes supportées peuvent importer des fichiers reçus en base et expo
 
 ## Plateformes et capacités
 
-`validIMPlatforms` dans `internal/handler/im.go` : 11 plateformes. Capacités (assertions compile-time des `factory.go` et adapters) :
+`validIMPlatforms` dans `internal/handler/im.go` : 4 plateformes. Capacités (assertions compile-time des `factory.go` et adapters) :
 
 | Plateforme | Mode (défaut en gras) | StreamSender | FileDownloader | ThreadID | Identifiants (JSON credentials) |
 | --- | --- | --- | --- | --- | --- |
-| WeCom `wecom` | **websocket** (bot intelligent) / webhook (app callback) | websocket seulement | les deux | Non | websocket : `bot_id`, `bot_secret`, `ws_endpoint`, `bot_name` ; webhook : `corp_id`, `agent_secret`, `token`, `encoding_aes_key`, `corp_agent_id`, `api_base_url` |
-| Feishu `feishu` | **websocket** / webhook | Oui (cartes stream) | Oui | Oui (`root_id`) | `app_id`, `app_secret`, `verification_token`, `encrypt_key` |
-| Lark `lark` | Comme Feishu (`RegionLark` → open.larksuite.com) | Oui | Oui | Oui | Comme Feishu |
 | Slack `slack` | **websocket** (Socket Mode) / webhook (Events API) | Oui | Oui | Oui (`thread_ts`) | websocket : `app_token` + `bot_token` ; webhook : `bot_token` + `signing_secret` |
 | Telegram `telegram` | **websocket** (long poll getUpdates) / webhook | Oui (édition message) | Oui | Oui (`message_thread_id` Forum) | `bot_token` ; webhook + `secret_token` |
 | WhatsApp `whatsapp` (Cloud API Meta) | **webhook** uniquement (forcé ; `output_mode=full`) | Non (un message envoyé ne se modifie pas : accusé de lecture + « en train d'écrire », puis réponse complète découpée à 4096 caractères) | Oui (images, documents) | Non | `phone_number_id`, `access_token`, `app_secret`, `verify_token`, `api_version` (facultatif, défaut `v24.0`) |
-| DingTalk `dingtalk` | **websocket** (Stream v0.8.2+ ; migration 000096 webhook→websocket, activer Stream dans la console) | Oui (cartes IA) | Oui | Non | `client_id`, `client_secret`, `card_template_id` |
 | Mattermost `mattermost` | **webhook** (Outgoing Webhook + REST) | Oui | Oui | Oui (`root_id`) | `site_url`, `bot_token`, `outgoing_token` (requis), `bot_user_id`, `post_to_main` |
-| WeChat `wechat` (iLink) | **longpoll** (forcé ; création impose `mode=longpoll`, `output_mode=full`) | Non (réponse entière) | Oui | Non | `bot_token`, `ilink_bot_id` |
-| QQ Bot `qqbot` | **websocket** uniquement | Non | Non | Non | `app_id`, `client_secret`, `api_base_url`, `gateway_url` |
-| Yunzhijia `yunzhijia` | **webhook** / websocket (WS dérivé de `send_msg_url`) | Non | Oui | Oui (msgId / replyRootMsgId) | `send_msg_url` (requis), `secret`, `app_id`, `app_secret`, `allowed_webhook_host_suffix`, `timeout_seconds` |
 
 ## WhatsApp (WhatsApp Business Platform, Cloud API)
 
@@ -78,7 +71,6 @@ Commandes enregistrées dans `NewService` :
 ## Groupes et messages privés
 
 - `ChatType` : `direct` (`ChatID` vide) ou `group`.
-- **Feishu/Lark** : en groupe, @bot souvent requis (texte `@_user_N` retiré) ; reply-in-thread, repli message normal si topic indisponible (230071, etc.) ;
 - **Slack** : `AppMentionEvent` + `MessageEvent` channel/group (filtre bots, subtype non `file_share`) ; réponse en thread (`thread_ts`) ;
 - **Telegram** : group/supergroup, retrait `@botname`, `reply_to_message_id` ;
 - **Mattermost** : mot déclencheur Outgoing Webhook = **premier mot** ; `post_to_main` pour canal principal vs thread ;
@@ -137,7 +129,7 @@ flowchart LR
 | Champ | Description |
 | --- | --- |
 | `AgentID` | Agent custom : modèle, KB, Skills, MCP, web |
-| `Platform` / `Mode` | Défauts : mattermost/yunzhijia → `webhook`, wechat → `longpoll` (+ `output_mode=full` forcé), reste → `websocket` |
+| `Platform` / `Mode` | Défauts : mattermost → `webhook`, whatsapp → `webhook` (+ `output_mode=full` forcé), reste → `websocket` |
 | `OutputMode` | `stream` (défaut) ou `full` |
 | `Locale` | `zh-CN` / `en-US` / `ja-JP` / `ko-KR` / `ru-RU`, autre → 400. Vide = `WEKNORA_LANGUAGE` (défaut `zh-CN`). `Accept-Language` plateforme ≠ langue utilisateur |
 | `KnowledgeBaseID` | KB fichier optionnelle ; fichiers/images toujours téléchargés pour Q/R ; si set → indexation async |
@@ -157,26 +149,14 @@ flowchart LR
 | `PUT /api/v1/im-channels/:id` | Màj partielle ; `knowledge_base_id` vide = délier KB fichier |
 | `DELETE /api/v1/im-channels/:id` | Supprimer |
 | `POST /api/v1/im-channels/:id/toggle` | Activer/désactiver |
-| `POST /api/v1/wechat/qrcode`, `.../status` | WeChat iLink QR |
 | `GET/POST /api/v1/im/callback/:channel_id` | Callback plateforme (signature plateforme, pas clé API GsKnora) |
 
 Webhook : `https://<domaine>/api/v1/im/callback/<channel_id>` ; validation URL (`HandleURLVerification`) puis `VerifyCallback`. WebSocket : pas de callback public.
 
-#### Proxy inverse Feishu/Lark
-
-`credentials.api_base_url` remplace l’origin API et le domaine bootstrap long connexion. Vide = cloud Feishu/Lark ; réseau privé ex. `https://feishu-proxy.example.com` (sans path API suffixé). Doit proxifier API + bootstrap WS accessible depuis le serveur GsKnora.
-
-```json
-{"platform":"feishu","mode":"websocket","credentials":{"app_id":"<app-id>","app_secret":"<app-secret>","api_base_url":"https://feishu-proxy.example.com"}}
-```
-
-Yunzhijia `session_mode=thread` : session par topic. DingTalk rich text extrait ; images Feishu post → traitement image. `output_mode=full` : progression intermédiaire ; `answer_only` : réponse finale.
-
 #### Fiabilité longue connexion : leader et Supervisor
 
-- **Leader multi-instance** (`service.go`) : Redis `SETNX im:ws:leader:<channelID>` TTL 15 s, renew 5 s, retry 10 s ; un seul maintient la connexion. longpoll : lock conservé à l’arrêt jusqu’à TTL. Perte leader : `handleWSLeadershipLoss`, relecture DB avant retry ;
-- **Recycle connexion** (`supervisor.go` `RunSupervised`) : recycle 6 h (`defaultRecycleInterval`), backoff 5 s ;
-- **Yunzhijia WS** : heartbeat 15 s, 45 s sans data = mort, max 6 h puis rebuild ; backoff 1s→60s.
+- **Leader multi-instance** (`service.go`) : Redis `SETNX im:ws:leader:<channelID>` TTL 15 s, renew 5 s, retry 10 s ; un seul maintient la connexion. Perte leader : `handleWSLeadershipLoss`, relecture DB avant retry ;
+- **Recycle connexion** (`supervisor.go` `RunSupervised`) : recycle 6 h (`defaultRecycleInterval`), backoff 5 s.
 
 ### Déploiement multi-instance
 
@@ -184,7 +164,7 @@ Clés Redis (`service.go`) :
 
 | Clé | Usage |
 | --- | --- |
-| `im:ws:leader:<channelID>` | Élection leader WS/long poll |
+| `im:ws:leader:<channelID>` | Élection leader WS |
 | `im:dedup:<messageID>` | Dédup messages (5 min) |
 | `im:stop:<userKey>` | Marqueur /stop pré-exécution (30 s) |
 | `im:inflight:<userKey>` | userKey → sessionID:messageID pour stop cross-instance |
@@ -246,7 +226,7 @@ Détails (`service.go`) :
 - **Stream** (`handleMessageStream`, `think.go`, `tool_display.go`) : EventBus ; retrait réponse optimiste si nouvel outil (`retractAgentLiveAnswer`) ; flush 300 ms ; `holdbackCutoff` pour URL/images/XML incomplets ; `FinalizeStream` + `cleanIMContent` / `rewriteStorageURLs` ;
 - **Fin stream** : AgentQA — `EventAgentComplete` ou retour appel ; KnowledgeQA — fin du flux ;
 - **Non-stream** : `output_mode=full`, pas StreamSender, ou échec `StartStream` → `runQA` + `SendReply` ;
-- **Quote** (`Quote`, WeCom WS, etc.) : `<quoted_message>` max 500 runes ; média non texte = instruction « contenu non visible ».
+- **Quote** (`Quote`) : `<quoted_message>` max 500 runes ; média non texte = instruction « contenu non visible ».
 
 ### Architecture
 
@@ -264,8 +244,8 @@ type Adapter interface {
 
 Extensions optionnelles :
 
-- `StreamSender` — Feishu/Lark, DingTalk (`card_template_id`), Slack, Telegram, Mattermost, WeCom WS ;
-- `FileDownloader` — toutes sauf QQ Bot.
+- `StreamSender` — Slack, Telegram, Mattermost ;
+- `FileDownloader` — toutes.
 
 `IncomingMessage` : `Platform`, `MessageType`, `UserID`, `ChatID`, `ChatType`, `Content`, `MessageID`, fichiers, `ThreadID`, `Quote`, etc.
 
@@ -280,22 +260,15 @@ Extensions optionnelles :
 Factories (`registerIMAdapterFactories`, `container.go`) :
 
 ```go
-imService.RegisterAdapterFactory("wecom", wecom.NewFactory())
-imService.RegisterAdapterFactory("feishu", feishu.NewFactory(feishu.RegionFeishu))
-imService.RegisterAdapterFactory("lark", feishu.NewFactory(feishu.RegionLark))
 imService.RegisterAdapterFactory("slack", slack.NewFactory())
 imService.RegisterAdapterFactory("telegram", telegram.NewFactory())
 imService.RegisterAdapterFactory("whatsapp", whatsapp.NewFactory())
-imService.RegisterAdapterFactory("dingtalk", dingtalk.NewFactory())
 imService.RegisterAdapterFactory("mattermost", mattermost.NewFactory())
-imService.RegisterAdapterFactory("wechat", wechat.NewFactory())
-imService.RegisterAdapterFactory("qqbot", qqbot.NewFactory())
-imService.RegisterAdapterFactory("yunzhijia", yunzhijia.NewFactory())
 ```
 
 ## Référence d’implémentation
 
 - Cœur : `internal/im/` (`adapter.go`, `service.go`, `supervisor.go`, `command*.go`, `qaqueue.go`, session/stream/think/tool_display)
-- Adapters : `internal/im/{wecom,feishu,dingtalk,slack,telegram,mattermost,wechat,qqbot,yunzhijia,whatsapp}/`
+- Adapters : `internal/im/{slack,telegram,mattermost,whatsapp}/`
 - HTTP : `internal/handler/im.go`
 - Routes : `routes_agent.go` → `RegisterIMRoutes` / `RegisterIMChannelRoutes`

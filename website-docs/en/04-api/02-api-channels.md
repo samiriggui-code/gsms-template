@@ -3,7 +3,7 @@
 
 ## IM 回调（免全局认证）
 ### GET|POST /api/v1/im/callback/:channel_id
-用途：IM 平台（WeChat/Feishu/Slack/Telegram/DingTalk/QQBot/云之家等）事件回调与 URL 验证。注册在认证中间件之前，使用各平台自身的签名验证；验签失败 403，渠道不存在 404。收到消息立即 ACK，异步处理。Handler: `internal/handler/im.go`
+用途：IM 平台（Slack/Telegram/Mattermost/WhatsApp 等）事件回调与 URL 验证。注册在认证中间件之前，使用各平台自身的签名验证；验签失败 403，渠道不存在 404。收到消息立即 ACK，异步处理。Handler: `internal/handler/im.go`
 
 响应：200 `{"success":true}` 或平台要求的 ACK 格式。
 
@@ -14,17 +14,17 @@ curl -X POST $BASE/api/v1/im/callback/ch-1 -H 'Content-Type: application/json' -
 ## IM 渠道管理（需认证）
 API key：`manage_channels`/full。IM 渠道携带外部 bot 凭证：列表 Viewer+，变更/开关/扫码登录 Admin+。
 
-飞书/Lark credentials.api_base_url 同时影响 HTTP API 和 WebSocket bootstrap；云之家支持 session_mode=thread。配置示例及网络要求见[IM 集成](../03-features/12-im-integration.md)。IM/Embed 的记忆偏好来自绑定 Agent 的 config.memory_enabled，当前渠道接口没有单独的 memory_enabled 参数。
+配置示例及网络要求见[IM 集成](../03-features/12-im-integration.md)。IM/Embed 的记忆偏好来自绑定 Agent 的 config.memory_enabled，当前渠道接口没有单独的 memory_enabled 参数。
 
 ### POST /api/v1/agents/:id/im-channels
 用途：为 Agent 创建 IM 渠道。权限：Admin+。
 
 | 字段 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
-| `platform` | string | 是 | `wecom/feishu/lark/slack/telegram/dingtalk/mattermost/wechat/qqbot/yunzhijia` |
+| `platform` | string | 是 | `slack/telegram/mattermost/whatsapp` |
 | `name` | string | 否 | 显示名 |
-| `mode` | string | 否 | `websocket`（默认；mattermost/yunzhijia 默认 `webhook`）/`webhook`/`longpoll`（wechat 强制 longpoll） |
-| `output_mode` | string | 否 | `stream`（默认）/`full`（wechat 强制 full） |
+| `mode` | string | 否 | `websocket`（默认；mattermost/whatsapp 默认 `webhook`）/`webhook`（whatsapp 强制 webhook） |
+| `output_mode` | string | 否 | `stream`（默认）/`full`（whatsapp 强制 full） |
 | `locale` | string | 否 | 回复语言：`zh-CN`/`en-US`/`ja-JP`/`ko-KR`/`ru-RU`；空（默认）使用部署默认语言（`WEKNORA_LANGUAGE`，未设置为 `zh-CN`）；其他值 400 |
 | `session_mode` | string | 否 | `user`（默认）/`thread` |
 | `knowledge_base_id` | string | 否 | 附件额外入库的 KB，须属于本空间，否则 400 |
@@ -35,7 +35,7 @@ API key：`manage_channels`/full。IM 渠道携带外部 bot 凭证：列表 Vie
 
 ```bash
 curl -X POST $BASE/api/v1/agents/agent-1/im-channels -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"platform":"feishu","name":"飞书客服","locale":"en-US"}'
+  -H 'Content-Type: application/json' -d '{"platform":"slack","name":"Slack 客服","locale":"en-US"}'
 ```
 
 ### GET /api/v1/agents/:id/im-channels
@@ -82,25 +82,6 @@ curl -X DELETE $BASE/api/v1/im-channels/ch-1 -H "Authorization: Bearer $TOKEN"
 
 ```bash
 curl -X POST $BASE/api/v1/im-channels/ch-1/toggle -H "Authorization: Bearer $TOKEN"
-```
-
-### POST /api/v1/wechat/qrcode
-用途：生成 WeChat 登录二维码（绑定个人微信到空间）。权限：Admin+。无请求体。Handler: `internal/handler/wechat_qrcode.go`
-
-响应：200 `{"data":{"qrcode_url","qrcode"}}`
-
-```bash
-curl -X POST $BASE/api/v1/wechat/qrcode -H "Authorization: Bearer $TOKEN"
-```
-
-### POST /api/v1/wechat/qrcode/status
-用途：轮询扫码状态；确认后返回凭证。权限：Admin+。请求体：`{"qrcode":"<标识>"}`（必填）。
-
-响应：200 `{"data":{"status":"pending|scanned|confirmed|expired","credentials":{bot_token,ilink_bot_id,ilink_user_id,baseurl}}}`
-
-```bash
-curl -X POST $BASE/api/v1/wechat/qrcode/status -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"qrcode":"qr-1"}'
 ```
 
 ## Embed 渠道管理（需认证）
@@ -372,7 +353,7 @@ curl "$BASE/api/v1/embed/ec-1/files?file_path=local://1/exports/chart.png" \
 实现于 `internal/router/files.go`（非 handler 包）。
 
 ### GET /files
-用途：认证后的统一文件代理（本地/MinIO/COS/TOS 等）。权限：任意已认证空间成员；API key 需非 KB 受限（full-access 或全空间 retrieve，`middleware.AllowFileServeAPIKey()`）；路径强制同空间（`ValidateStoragePathTenant`）。
+用途：认证后的统一文件代理（本地/MinIO/S3）。权限：任意已认证空间成员；API key 需非 KB 受限（full-access 或全空间 retrieve，`middleware.AllowFileServeAPIKey()`）；路径强制同空间（`ValidateStoragePathTenant`）。
 
 | 查询参数 | 类型 | 必填 | 说明 |
 | --- | --- | --- | --- |
@@ -421,4 +402,4 @@ curl $BASE/r/abc123 -o file.png
 ```
 
 ## 实现参考
-路由注册：`internal/router/routes_agent.go` 的 `RegisterIMRoutes`、`RegisterIMChannelRoutes`、`RegisterEmbedChannelRoutes`、`RegisterEmbedPublicRoutes`；`internal/router/files.go` 的 `serveFilesWithResources`、`servePresignedFiles`、`servePresignedPreview`、`serveResourceGrants`。Handler：`internal/handler/im.go`、`internal/handler/wechat_qrcode.go`、`internal/handler/embed_channel.go`。
+路由注册：`internal/router/routes_agent.go` 的 `RegisterIMRoutes`、`RegisterIMChannelRoutes`、`RegisterEmbedChannelRoutes`、`RegisterEmbedPublicRoutes`；`internal/router/files.go` 的 `serveFilesWithResources`、`servePresignedFiles`、`servePresignedPreview`、`serveResourceGrants`。Handler：`internal/handler/im.go`、`internal/handler/embed_channel.go`。

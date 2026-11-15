@@ -10,20 +10,20 @@ import (
 
 func TestParserEngineCheckOverrides_PreservesStoredSecrets(t *testing.T) {
 	body := types.ParserEngineConfig{
-		MinerUAPIKey:          types.RedactedSecretPlaceholder,
-		PaddleOCRVLCloudToken: types.RedactedSecretPlaceholder,
-		MinerUEndpoint:        "http://mineru-new",
+		MinerUServerAPIKey: types.RedactedSecretPlaceholder,
+		DoclingAPIKey:      types.RedactedSecretPlaceholder,
+		MinerUEndpoint:     "http://mineru-new",
 	}
 	existing := &types.ParserEngineConfig{
-		MinerUAPIKey:          "mineru-secret",
-		PaddleOCRVLCloudToken: "paddle-secret",
-		MinerUEndpoint:        "http://mineru-old",
+		MinerUServerAPIKey: "mineru-secret",
+		DoclingAPIKey:      "docling-secret",
+		MinerUEndpoint:     "http://mineru-old",
 	}
 
 	merged := types.MergeParserEngineConfigForUpdate(&body, existing)
 	require.NotNil(t, merged)
 	overrides := merged.ToOverridesMap()
-	assert.Equal(t, "mineru-secret", overrides["mineru_api_key"])
-	assert.Equal(t, "paddle-secret", overrides["paddleocr_vl_cloud_token"])
+	assert.Equal(t, "mineru-secret", overrides["mineru_server_api_key"])
+	assert.Equal(t, "docling-secret", overrides["docling_api_key"])
 	assert.Equal(t, "http://mineru-new", overrides["mineru_endpoint"])
 }

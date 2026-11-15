@@ -524,7 +524,7 @@ func TestSandboxDesktopWSDoesNotLabelAbandonedRequestsBusy(t *testing.T) {
 }
 
 func TestSandboxDesktopWSDoesNotRefreshProviderTTL(t *testing.T) {
-	// The relay must not run its own SetTimeout loop. Cube/E2B refresh is
+	// The relay must not run its own SetTimeout loop. E2B refresh is
 	// started on relayCtx via StartTTLRefresh after upgrade.
 	src, err := os.ReadFile("sandbox_desktop_ws.go")
 	require.NoError(t, err)

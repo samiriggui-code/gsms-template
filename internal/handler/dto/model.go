@@ -50,9 +50,8 @@ func secretKeysOf(v *modelruntime.Provider, into map[string]bool) map[string]boo
 
 // SecretExtraConfigKeys returns the extra_config keys the vendor declares as
 // secret (providers.ExtraField.Secret, or a password input). These are real
-// credentials — LKEAP and Volcengine rerank keep an IAM/CAM secret key there
-// — so they get the same treatment as api_key / app_secret: never echoed,
-// only reported as present.
+// credentials, so they get the same treatment as api_key: never echoed, only
+// reported as present.
 //
 // The field's ModelTypes restriction is deliberately ignored: a key that is
 // secret for any model type of the vendor is redacted for every row of that
@@ -75,12 +74,22 @@ func SecretExtraConfigKeys(provider, baseURL string) map[string]bool {
 // somewhere as secret everywhere is the safe direction — the worst case is
 // withholding a value that happened to reuse the name.
 func AllSecretExtraConfigKeys() map[string]bool {
-	var keys map[string]bool
+	keys := map[string]bool{}
+	// Rows saved for a vendor that is no longer built in can still carry the
+	// credential that vendor declared secret; no registered vendor declares
+	// it any more, so it is listed here to keep it out of responses.
+	for _, key := range legacySecretExtraConfigKeys {
+		keys[key] = true
+	}
 	for _, v := range modelruntime.List() {
 		keys = secretKeysOf(v, keys)
 	}
 	return keys
 }
+
+// legacySecretExtraConfigKeys are extra_config credentials declared by
+// vendors that were removed from the catalog.
+var legacySecretExtraConfigKeys = []string{"secret_key"}
 
 // redactedSecretPlaceholder reports whether an incoming extra_config value
 // carries no new secret: empty, or a mask the UI shows for a value it never
@@ -169,7 +178,7 @@ func HasAllSecretExtras(provider, baseURL string, extra map[string]string) bool 
 }
 
 // ModelResponse mirrors types.Model for response bodies, with all secret
-// fields (APIKey, AppSecret) removed by construction. Credential presence
+// fields (APIKey) removed by construction. Credential presence
 // metadata lives behind the /credentials subresource, not inlined here.
 //
 // BaseURL is preserved for tenant-owned models (the frontend needs it to
@@ -200,10 +209,8 @@ type ModelResponse struct {
 	Capabilities *modelruntime.Capabilities `json:"capabilities,omitempty" extensions:"x-agent,x-agent-detail"`
 }
 
-// ModelParametersDTO carries every parameter field EXCEPT the two secret
-// ones (APIKey, AppSecret). AppID is non-secret and stays — it's an account
-// identifier the WeKnora Cloud frontend renders. CustomHeaders is also kept
-// (structural metadata, not a credential).
+// ModelParametersDTO carries every parameter field EXCEPT the secret one
+// (APIKey). CustomHeaders is kept (structural metadata, not a credential).
 type ModelParametersDTO struct {
 	// BaseURL is empty for callers who may not view integration detail, and
 	// for builtin models; see NewModelResponse.
@@ -219,7 +226,6 @@ type ModelParametersDTO struct {
 	MaxOutputTokens     int                       `json:"max_output_tokens,omitempty"`
 	MaxConcurrency      int                       `json:"max_concurrency,omitempty"`
 	FallbackModelID     string                    `json:"fallback_model_id,omitempty"`
-	AppID               string                    `json:"app_id,omitempty"`
 	Spec                *types.ModelSpecOverride  `json:"spec,omitempty"`
 }
 
@@ -244,7 +250,6 @@ func NewModelResponse(ctx context.Context, m *types.Model) *ModelResponse {
 		MaxOutputTokens:     m.Parameters.MaxOutputTokens,
 		MaxConcurrency:      m.Parameters.MaxConcurrency,
 		FallbackModelID:     m.Parameters.FallbackModelID,
-		AppID:               m.Parameters.AppID,
 		Spec:                m.Parameters.Spec,
 	}
 	canManageBuiltin := m.IsBuiltin && types.IsSystemAdminFromContext(ctx)
@@ -267,7 +272,6 @@ func NewModelResponse(ctx context.Context, m *types.Model) *ModelResponse {
 		params.BaseURL = ""
 		params.ExtraConfig = nil
 		params.CustomHeaders = nil
-		params.AppID = ""
 		params.Spec = nil
 	}
 	// Vendor-declared secret extra fields are credentials that happen to be
@@ -293,8 +297,7 @@ func NewModelResponse(ctx context.Context, m *types.Model) *ModelResponse {
 	var creds map[string]CredentialFieldMetadata
 	if !m.IsBuiltin || canManageBuiltin {
 		creds = map[string]CredentialFieldMetadata{
-			"api_key":    {Configured: m.Parameters.APIKey != ""},
-			"app_secret": {Configured: m.Parameters.AppSecret != ""},
+			"api_key": {Configured: m.Parameters.APIKey != ""},
 		}
 		for key := range secretKeys {
 			creds[key] = CredentialFieldMetadata{

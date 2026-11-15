@@ -94,7 +94,7 @@ WeKnora requires an LLM backend. Configure via environment variables:
 Supported LLM backends:
   - Ollama (local)
   - OpenAI API compatible endpoints
-  - Qwen, DeepSeek, and other Chinese LLMs
+  - OpenRouter and other hosted providers (Anthropic, Gemini, ...)
 
 {{- if .Values.neo4j.enabled }}
 

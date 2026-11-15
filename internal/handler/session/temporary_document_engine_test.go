@@ -40,7 +40,7 @@ func uploadWithEngine(t *testing.T, h *Handler, agentID string) {
 	part, err := form.CreateFormFile("file", "report.pdf")
 	require.NoError(t, err)
 	_, _ = part.Write([]byte("%PDF-1.4"))
-	require.NoError(t, form.WriteField("parser_engine", "mineru_cloud"))
+	require.NoError(t, form.WriteField("parser_engine", "mineru"))
 	require.NoError(t, form.WriteField("agent_id", agentID))
 	require.NoError(t, form.Close())
 
@@ -71,5 +71,5 @@ func TestUploadTemporaryDocumentIgnoresCallerEngineForSharedAgents(t *testing.T)
 	h.temporaryDocuments = own
 	h.customAgentService = &resolveOwnAgentStub{agent: &types.CustomAgent{ID: "own-agent", TenantID: 7}}
 	uploadWithEngine(t, h, "own-agent")
-	require.Equal(t, "mineru_cloud", own.options.ParserEngine, "the caller's own workspace keeps its choice")
+	require.Equal(t, "mineru", own.options.ParserEngine, "the caller's own workspace keeps its choice")
 }

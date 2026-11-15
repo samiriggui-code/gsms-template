@@ -85,11 +85,10 @@ func sandboxDomainFor(cfg *Config) string {
 			return domain
 		}
 		// Same fallback go-e2b applies when ClientConfig.SandboxDomain is
-		// empty. Cube cannot do this: its domain is required and has no SDK
-		// default.
+		// empty.
 		return DefaultE2BSandboxDomain
 	default:
-		return strings.TrimSpace(cfg.CubeSandboxDomain)
+		return ""
 	}
 }
 
@@ -98,8 +97,7 @@ func sandboxDomainFor(cfg *Config) string {
 //
 // extraHeader carries credentials the caller owns — for the desktop that is
 // Authorization: Basic for websockify, and the handle's inbound traffic token
-// when the registry has not been written yet (Cube Create/Connect historically
-// skipped that Put). The registry fills the inbound header only if missing.
+// when the registry has not been written yet. The registry fills the inbound header only if missing.
 //
 // The negotiated subprotocol is pinned to "binary" and verified after the
 // handshake. If an upstream ever selected base64, the bytes on the sandbox
@@ -145,7 +143,7 @@ func (d *WebsocketDialer) Dial(
 	}
 	// Same rule as gatewaySplitTransport.withInboundToken: a caller-supplied
 	// header (the handle's traffic token on DialDesktop) wins over a stale
-	// registry copy. Fill only when missing so Cube/E2B HTTP and WS agree.
+	// registry copy. Fill only when missing so E2B HTTP and WS agree.
 	if header.Get(InboundTokenHeader) == "" && d.tokens != nil {
 		if token := d.tokens.Get(sandboxID); token != "" {
 			header.Set(InboundTokenHeader, token)

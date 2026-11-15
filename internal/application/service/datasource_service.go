@@ -885,7 +885,7 @@ func recordSyncError(result *types.SyncResult, item types.SyncItemError) {
 }
 
 // fetchFailureSyncError maps a connector error item into a structured, user-
-// facing sample. Connectors that classify their errors (Feishu) provide a stable
+// facing sample. Connectors that classify their errors provide a stable
 // i18n code + params via metadata so the frontend localises it to the viewer's
 // language; the raw status/body/log_id never leaves the server logs. Connectors
 // without codes keep the raw text as a Message fallback. Best practice per
@@ -985,7 +985,7 @@ func (s *DataSourceService) applyFetchedItem(
 			logger.Warnf(ctx, "item %q (external_id=%s) fetch failed: %s", item.Title, item.ExternalID, errMsg)
 			result.Failed++
 			recordSyncError(result, fetchFailureSyncError(item, errMsg))
-			return item.Metadata["error_reason_code"] == "dingtalk_document_too_large", nil
+			return item.Metadata["error_reason_code"] == "document_too_large", nil
 		} else {
 			logger.Infof(ctx, "skipping item %q (external_id=%s): no content or URL", item.Title, item.ExternalID)
 			result.Skipped++
@@ -1035,67 +1035,6 @@ func streamStartCursor(ds *types.DataSource, forceFull bool, attempt int) (*type
 		return nil, nil
 	}
 	return ds.ParseSyncCursor()
-}
-
-// feishuSettingResyncRequired is the one-shot upgrade marker key. Legacy
-// feishu/lark data sources are stamped by migration 000122 (sqlite 000040).
-const feishuSettingResyncRequired = "resync_required"
-
-// resyncRequired reads the one-shot upgrade marker out of parsed config
-// Settings. Tolerates both bool and string encodings. The marker is stamped
-// onto legacy feishu/lark data sources by migration 000122 (sqlite 000040)
-// when the per-source parse_mode shipped; it upgrades their next sync — even
-// a scheduled incremental one — to a full pass so existing documents re-ingest
-// with folder paths and block-level parsing.
-func resyncRequired(cfg *types.DataSourceConfig) bool {
-	if cfg == nil {
-		return false
-	}
-	switch v := cfg.Settings[feishuSettingResyncRequired].(type) {
-	case bool:
-		return v
-	case string:
-		return v == "true"
-	default:
-		return false
-	}
-}
-
-// clearResyncMarker removes the one-shot upgrade marker after the upgraded sync
-// succeeded so it never fires again. Streaming path only: the feishu/lark
-// connectors the migration tags all implement StreamingConnector.
-func (s *DataSourceService) clearResyncMarker(ctx context.Context, ds *types.DataSource) {
-	cfg, err := ds.ParseConfig()
-	if err == nil && cfg.Settings[feishuSettingResyncRequired] == nil {
-		return
-	}
-	// Re-read the row before writing: the upgraded sync may have run long, and
-	// a full-row Update from the sync-start snapshot would silently revert
-	// concurrent user edits (settings, resource_ids, schedule…). Only the
-	// marker removal is ours to persist.
-	fresh, err := s.dsRepo.FindByID(ctx, ds.ID)
-	if err != nil {
-		logger.Warnf(ctx, "failed to clear resync_required marker, re-read failed: ds=%s err=%v", ds.ID, err)
-		return
-	}
-	cfg, err = fresh.ParseConfig()
-	if err != nil {
-		logger.Warnf(ctx, "failed to clear resync_required marker, config unreadable: ds=%s err=%v", ds.ID, err)
-		return
-	}
-	if cfg.Settings[feishuSettingResyncRequired] == nil {
-		return
-	}
-	delete(cfg.Settings, feishuSettingResyncRequired)
-	blob, err := cfg.ToJSON()
-	if err != nil {
-		logger.Warnf(ctx, "failed to clear resync_required marker, config re-encode failed: ds=%s err=%v", ds.ID, err)
-		return
-	}
-	fresh.Config = blob
-	if err := s.dsRepo.Update(ctx, fresh); err != nil {
-		logger.Warnf(ctx, "failed to clear resync_required marker: ds=%s err=%v", ds.ID, err)
-	}
 }
 
 // streamSyncHandler adapts a streaming fetch to the knowledge-base ingest path.
@@ -1207,12 +1146,6 @@ func (s *DataSourceService) processSyncStreaming(
 	autoTagIDs := s.resolveAutoTagIDs(ctx, ds)
 
 	forceFull := payload.ForceFull || ds.SyncMode == types.SyncModeFull
-	if resyncRequired(config) {
-		// One-shot legacy upgrade (design §7). The marker is cleared only
-		// after the run succeeds below; a failure keeps it so the retry
-		// resumes the upgraded pass from its checkpoint.
-		forceFull = true
-	}
 	attempt, _ := asynq.GetRetryCount(ctx)
 	startCursor, err := streamStartCursor(ds, forceFull, attempt)
 	if err != nil {
@@ -1286,12 +1219,6 @@ func (s *DataSourceService) processSyncStreaming(
 		}
 	}
 	s.updateSyncRunResult(ctx, ds, syncLog, result, resultJSON, status, errMsg, wasPaused)
-	// The upgraded full pass succeeded (success or partial — per-document
-	// failures are a normal retryable condition): retire the marker so it
-	// never fires again. Failed runs returned earlier and keep it.
-	if resyncRequired(config) {
-		s.clearResyncMarker(ctx, ds)
-	}
 	logger.Infof(ctx, "streaming sync completed: ds=%s created=%d updated=%d deleted=%d skipped=%d failed=%d",
 		payload.DataSourceID, result.Created, result.Updated, result.Deleted, result.Skipped, result.Failed)
 	return nil
@@ -1437,11 +1364,10 @@ func (s *DataSourceService) ingestItem(ctx context.Context, ds *types.DataSource
 		return false, ErrInvalidFileType
 	}
 	// Channel decides the knowledge "source" label shown in the UI. Prefer the
-	// connector-supplied metadata["channel"] (e.g. Feishu Drive sets it to
-	// "feishu" so Drive docs share the wiki's "飞书" label instead of showing
-	// "unknown" for the raw ds.Type "feishu_drive"). Fall back to ds.Type so
+	// connector-supplied metadata["channel"] when a connector wants several
+	// data source types to share one label. Fall back to ds.Type so
 	// connectors that don't set metadata.channel still get a meaningful label.
-	channel := ds.Type // e.g. "feishu", "notion"
+	channel := ds.Type // e.g. "notion", "confluence"
 	if item.Metadata != nil {
 		if mc, ok := item.Metadata["channel"]; ok && mc != "" {
 			channel = mc

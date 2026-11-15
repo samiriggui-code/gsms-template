@@ -170,7 +170,7 @@ make package-mac-app  # 打 macOS .app（scripts/package-mac-app.sh）
 | --- | --- |
 | `model-catalog-generate` | `python3 scripts/model-catalog/generate.py`，重新生成厂商目录的元数据与协议覆盖 |
 | `model-catalog-check` | 校验生成结果是否最新，并运行 `go test ./internal/models/...`（CI 同样校验） |
-| `model-catalog-diff` | 对比 models.dev 输出模型元数据差异报告，仅供人工审阅，不写回文件；可用 `VENDOR=deepseek` 只看单个厂商 |
+| `model-catalog-diff` | 对比 models.dev 输出模型元数据差异报告，仅供人工审阅，不写回文件；可用 `VENDOR=openai` 只看单个厂商 |
 
 厂商接入方式见[扩展点](03-extension-points.md)。
 

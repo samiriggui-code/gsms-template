@@ -87,7 +87,7 @@ func TestAgentWebSearchContentFetchesLeadingPagesOnly(t *testing.T) {
 		contents[result.URL] = "page " + result.URL
 	}
 	fetcher := newStubWebContentFetcher(contents, nil)
-	// The plain schema (DeepSeek and most providers) offers content too.
+	// The plain schema (most providers) offers content too.
 	search := NewWebSearchTool(svc, 5).WithPageReader(NewWebFetchTool(fetcher))
 	var schema map[string]any
 	require.NoError(t, json.Unmarshal(search.Parameters(), &schema))
@@ -206,24 +206,24 @@ func TestAgentWebSearchCountWithinRangeIsHonoured(t *testing.T) {
 	require.NotContains(t, result.Output, "was clamped")
 }
 
-// TestWebSearchSchemaFollowsProvider DeepSeek gets the query schema. Brave gets
+// TestWebSearchSchemaFollowsProvider a provider without filters gets the query schema. Brave gets
 // country and freshness, with a description that documents those fields.
 func TestWebSearchSchemaFollowsProvider(t *testing.T) {
 	svc := &fakeWebSearchProvider{results: []*types.WebSearchResult{
 		{URL: "https://github.com/trending", Title: "Trending", Snippet: "today"},
 	}}
-	deepseek := NewWebSearchTool(svc, 5)
+	plainTool := NewWebSearchTool(svc, 5)
 	braveSvc := &fakeWebSearchProvider{results: svc.results, filtered: true}
 	brave := NewWebSearchTool(braveSvc, 5)
 	ctx := context.WithValue(t.Context(), types.TenantIDContextKey, uint64(1))
 
 	var plain map[string]any
-	require.NoError(t, json.Unmarshal(deepseek.Parameters(), &plain))
+	require.NoError(t, json.Unmarshal(plainTool.Parameters(), &plain))
 	plainProps := plain["properties"].(map[string]any)
 	assert.NotContains(t, plainProps, "country")
 	assert.NotContains(t, plainProps, "freshness")
-	assert.Contains(t, deepseek.Description(), "Include the place and the time range in")
-	assert.NotContains(t, deepseek.Description(), "freshness is pd")
+	assert.Contains(t, plainTool.Description(), "Include the place and the time range in")
+	assert.NotContains(t, plainTool.Description(), "freshness is pd")
 
 	var filtered map[string]any
 	require.NoError(t, json.Unmarshal(brave.Parameters(), &filtered))
@@ -232,7 +232,7 @@ func TestWebSearchSchemaFollowsProvider(t *testing.T) {
 	assert.Contains(t, filteredProps, "freshness")
 	assert.Contains(t, brave.Description(), "freshness is pd, pw, pm, or py")
 
-	result, err := deepseek.Execute(ctx, json.RawMessage(
+	result, err := plainTool.Execute(ctx, json.RawMessage(
 		`{"query":"GitHub trending","freshness":"pd","country":"US"}`))
 	require.NoError(t, err)
 	require.True(t, result.Success)

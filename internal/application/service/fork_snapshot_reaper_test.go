@@ -240,7 +240,7 @@ func TestReapRetriesConsumedLeftoverSnapshot(t *testing.T) {
 func TestReapKeepsBootstrapWhenForkDeleteFails(t *testing.T) {
 	sessions := newFakeSessionStore(nil)
 	sessions.unconsumed = []*types.Session{agedFork("f1", 8*24*time.Hour)}
-	snapshots := &fakeForkSessionSnapshotDeleter{forkErr: errors.New("cube timeout")}
+	snapshots := &fakeForkSessionSnapshotDeleter{forkErr: errors.New("e2b timeout")}
 	reaper := NewForkSnapshotReaper(sessions, snapshots, 7*24*time.Hour)
 
 	_, err := reaper.ReapOnce(context.Background())
@@ -320,7 +320,7 @@ func TestReleaseForkSnapshotOnDeleteLeasesWhenDeleteFails(t *testing.T) {
 		ForkBootstrap: &types.ForkBootstrap{SnapshotID: "snap-1", CreatedAt: time.Now().UTC()},
 	}
 	sessions := newFakeSessionStore(session)
-	snapshots := &fakeForkSessionSnapshotDeleter{forkErr: errors.New("cube timeout")}
+	snapshots := &fakeForkSessionSnapshotDeleter{forkErr: errors.New("e2b timeout")}
 
 	releaseForkSnapshotOnDelete(context.Background(), sessions, snapshots, session)
 

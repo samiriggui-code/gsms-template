@@ -48,7 +48,7 @@ Rôle : Lister les sessions. Handler : `internal/handler/session/handler.go`
 | `page` / `page_size` | int | non | Pagination |
 | `keyword` | string | non | Recherche floue sur le titre |
 | `kind` | string | non | Absent ou vide : uniquement les sessions ordinaires, toutes sources ; `assistant` : uniquement les sessions assistant de l’appelant (même un admin ne peut pas voir celles d’un autre utilisateur), tri `updated_at DESC` ; autre valeur → 400 |
-| `source` | string | non | Filtre de source (web/embed/api/feishu/wechat/slack/...) |
+| `source` | string | non | Filtre de source (web/embed/api/slack/...) |
 | `agent_id` | string | non | Filtrer par agent (sessions IM) |
 | `assistant_id` | string | non | Agent utilisé par la dernière requête de la session (`last_request_state.agent_id`) |
 | `has_messages` | bool | non | `true` : uniquement les sessions ayant au moins un message |
@@ -259,7 +259,7 @@ curl -N "$BASE/api/v1/sessions/continue-stream/s-1?message_id=m-1" -H "Authoriza
 
 ## Bureau graphique sandbox {#sandbox-desktop}
 
-Ces routes sont enregistrées dans `internal/router/routes_chat.go` et ne sont pas encore dans Swagger. Supportées uniquement avec les modèles de bureau Cube/E2B ; déploiement et proxy : voir [Déploiement sandbox](../06-development/04-sandbox-deployment.md).
+Ces routes sont enregistrées dans `internal/router/routes_chat.go` et ne sont pas encore dans Swagger. Supportées uniquement avec les modèles de bureau E2B ; déploiement et proxy : voir [Déploiement sandbox](../06-development/04-sandbox-deployment.md).
 
 ### POST /api/v1/sessions/:session_id/sandbox/desktop-ticket
 

@@ -65,9 +65,6 @@ type e2bMockServer struct {
 	sandboxes               map[string]map[string]any // sandboxID -> SandboxInfo JSON
 	snapshots               map[string]map[string]any // snapshotID -> SnapshotInfo JSON
 	trafficAccessToken      string
-	// rejectSnapshotEnv answers 400 when a create body includes envVars, matching
-	// Aliyun Agent Sandbox's snapshot restore rule.
-	rejectSnapshotEnv atomic.Bool
 }
 
 func newE2BMockServer(t *testing.T) *e2bMockServer {
@@ -100,17 +97,6 @@ func (m *e2bMockServer) handle(w http.ResponseWriter, r *http.Request) {
 			"envdVersion": "test",
 			"startedAt":   time.Now().UTC().Format(time.RFC3339),
 			"metadata":    m.createBody["metadata"],
-		}
-		if m.rejectSnapshotEnv.Load() {
-			if _, ok := m.createBody["envVars"]; ok {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusBadRequest)
-				_, _ = w.Write([]byte(
-					`{"code":400,"message":"creating from a snapshot ` +
-						`does not allow envVars or function config overrides"}`,
-				))
-				return
-			}
 		}
 		m.mu.Lock()
 		trafficAccessToken := m.trafficAccessToken
@@ -358,6 +344,13 @@ func (m *e2bMockServer) handleListSnapshots(w http.ResponseWriter, r *http.Reque
 		w.Header().Set("X-Next-Token", strconv.Itoa(end))
 	}
 	writeJSON(w, http.StatusOK, items)
+}
+
+// writeJSON encodes v as the JSON body of a mock HTTP response.
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func mockMetadataMatches(raw any, expected map[string]string) bool {
@@ -1118,82 +1111,6 @@ func TestE2BRemoteClientCreateWritesMetadataAndPauseLifecycle(t *testing.T) {
 
 }
 
-func TestE2BSnapshotCreateDropsEnvVarsAfterProviderRejectsThem(t *testing.T) {
-	mock := newE2BMockServer(t)
-	mock.rejectSnapshotEnv.Store(true)
-	client := newTestE2BRemoteClient(t, mock)
-
-	handle, err := client.Create(context.Background(), RemoteCreateRequest{
-		TemplateID:   "snap-1",
-		FromSnapshot: true,
-		EnvVars:      map[string]string{"WEKNORA_SKILL_OUTPUT_DIR": "/workspace/output"},
-		Timeout: RemoteTimeoutPolicy{
-			Mode:       RemoteTimeoutExplicit,
-			Value:      time.Minute,
-			Action:     RemoteOnTimeoutPause,
-			AutoResume: true,
-		},
-	})
-
-	require.NoError(t, err)
-	require.NotEmpty(t, handle.ID())
-	require.Equal(t, int32(2), mock.createCount.Load(), "the rejected create must be retried once without envVars")
-	_, hasEnv := mock.createBody["envVars"]
-	require.False(t, hasEnv, "the successful create must omit envVars: %#v", mock.createBody)
-	_, hasMemory := mock.createBody["autoPauseMemory"]
-	require.False(t, hasMemory, "function-config overrides must be omitted with envVars")
-	require.Equal(t, true, mock.createBody["autoPause"])
-}
-
-func TestE2BAliyunSnapshotCreateOmitsEnvVarsUpFront(t *testing.T) {
-	mock := newE2BMockServer(t)
-	mock.rejectSnapshotEnv.Store(true)
-	client := newTestE2BRemoteClient(t, mock)
-	client.snapshotCreateImmutable = true
-
-	_, err := client.Create(context.Background(), RemoteCreateRequest{
-		TemplateID:   "snap-1",
-		FromSnapshot: true,
-		EnvVars:      map[string]string{"WEKNORA_SKILL_OUTPUT_DIR": "/workspace/output", "HF_TOKEN": "secret"},
-		Timeout: RemoteTimeoutPolicy{
-			Mode:       RemoteTimeoutExplicit,
-			Value:      time.Minute,
-			Action:     RemoteOnTimeoutPause,
-			AutoResume: true,
-		},
-	})
-
-	require.NoError(t, err)
-	require.Equal(t, int32(1), mock.createCount.Load())
-	_, hasEnv := mock.createBody["envVars"]
-	require.False(t, hasEnv)
-	_, hasMemory := mock.createBody["autoPauseMemory"]
-	require.False(t, hasMemory)
-	require.Equal(t, true, mock.createBody["autoResume"].(map[string]any)["enabled"])
-}
-
-func TestE2BSnapshotCreateKeepsEnvVarsOnOrdinaryProviders(t *testing.T) {
-	mock := newE2BMockServer(t)
-	client := newTestE2BRemoteClient(t, mock)
-
-	_, err := client.Create(context.Background(), RemoteCreateRequest{
-		TemplateID:   "snap-1",
-		FromSnapshot: true,
-		EnvVars:      map[string]string{"LANG": "C.UTF-8"},
-	})
-
-	require.NoError(t, err)
-	require.Equal(t, int32(1), mock.createCount.Load())
-	require.Equal(t, map[string]any{"LANG": "C.UTF-8"}, mock.createBody["envVars"])
-}
-
-func TestE2BSnapshotCreateImmutableHost(t *testing.T) {
-	require.True(t, e2bSnapshotCreateImmutable("https://api.cn-hangzhou.e2b.fc.aliyuncs.com"))
-	require.True(t, e2bSnapshotCreateImmutable("https://api.cn-beijing.sandbox.aliyuncs.com"))
-	require.False(t, e2bSnapshotCreateImmutable("https://api.e2b.app"))
-	require.False(t, e2bSnapshotCreateImmutable(""))
-}
-
 func TestE2BRemoteClientCreateValidatesTimeoutAction(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -1319,7 +1236,7 @@ func TestE2BRemoteClientCreateOmitsRulesWhenNoneConfigured(t *testing.T) {
 	require.NotContains(t, networkPayload, "rules")
 }
 
-// Same deliberate inversion as the Cube adapter: unspecified means inbound
+// Deliberate inversion: unspecified means inbound
 // closed. E2B additionally requires Secure=true for this, which the adapter
 // already pins.
 func TestE2BRemoteClientCreateDefaultsInboundClosed(t *testing.T) {
@@ -1813,7 +1730,7 @@ func TestE2BRemoteClientRejectsForeignHandle(t *testing.T) {
 	client := newTestE2BRemoteClient(t, newE2BMockServer(t))
 	_, err := client.ReadFile(
 		context.Background(),
-		&contractHandle{id: "cube-1", provider: SandboxTypeCube},
+		&contractHandle{id: "docker-1", provider: SandboxTypeDocker},
 		"/workspace/file",
 	)
 	require.True(t, IsRemoteInvalidRequest(err))

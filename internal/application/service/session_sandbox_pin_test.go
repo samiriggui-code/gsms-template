@@ -169,22 +169,22 @@ func TestResolveSandboxForExecutionDoesNotPinStatelessBackend(t *testing.T) {
 
 func TestResolveSandboxForExecutionPinsRemoteBackend(t *testing.T) {
 	pinner := NewSessionSandboxPinner(newPinTestDB(t))
-	want := &pinTestManager{typ: sandbox.SandboxTypeCube}
+	want := &pinTestManager{typ: sandbox.SandboxTypeE2B}
 
 	got, pin, err := resolveSandboxForExecution(
 		context.Background(), stubSandboxResolver{mgr: want}, nil, pinner,
-		7, "s-1", "cfg-cube", nil,
+		7, "s-1", "cfg-e2b", nil,
 	)
 
 	require.NoError(t, err)
 	require.Same(t, want, got)
-	require.Equal(t, SandboxPin{ConfigID: "cfg-cube", TenantID: 7}, pin)
+	require.Equal(t, SandboxPin{ConfigID: "cfg-e2b", TenantID: 7}, pin)
 	pinned, err := pinner.Read(context.Background(), "s-1")
 	require.NoError(t, err)
-	require.Equal(t, SandboxPin{ConfigID: "cfg-cube", TenantID: 7}, pinned)
+	require.Equal(t, SandboxPin{ConfigID: "cfg-e2b", TenantID: 7}, pinned)
 }
 
-// Docker is a session-persistent remote backend, same as Cube/E2B. Skipping
+// Docker is a session-persistent remote backend, same as E2B. Skipping
 // the pin used to make ArtifactCollector treat the turn as "no live sandbox"
 // and leave generated HTML/files showing as unavailable in chat.
 func TestResolveSandboxForExecutionPinsDockerBackend(t *testing.T) {
@@ -228,7 +228,7 @@ func TestResolveSandboxForExecutionKeepsExistingRemotePin(t *testing.T) {
 func TestResolveSandboxForExecutionPinsTheConfigOwningWorkspace(t *testing.T) {
 	const sessionOwner, agentOwner = uint64(7), uint64(99)
 	pinner := NewSessionSandboxPinner(newPinTestDB(t))
-	resolver := &tenantRecordingResolver{mgr: &pinTestManager{typ: sandbox.SandboxTypeCube}}
+	resolver := &tenantRecordingResolver{mgr: &pinTestManager{typ: sandbox.SandboxTypeE2B}}
 
 	_, pin, err := resolveSandboxForExecution(
 		context.Background(), resolver, nil, pinner,
@@ -265,7 +265,7 @@ func TestResolveSandboxForExecutionPersistsOwnerOnLegacyPin(t *testing.T) {
 		SandboxPin{ConfigID: "cfg-owned-by-99"})
 	require.NoError(t, err)
 
-	resolver := &tenantRecordingResolver{mgr: &pinTestManager{typ: sandbox.SandboxTypeCube}}
+	resolver := &tenantRecordingResolver{mgr: &pinTestManager{typ: sandbox.SandboxTypeE2B}}
 	_, pin, err := resolveSandboxForExecution(
 		context.Background(), resolver, nil, pinner,
 		agentOwner, "s-1", "", nil,
@@ -285,7 +285,7 @@ func TestResolveSandboxForExecutionResolvesPinnedConfigInItsOwnWorkspace(t *test
 	_, err := pinner.Pin(context.Background(), "s-1",
 		SandboxPin{ConfigID: "cfg-owned-by-99", TenantID: 99})
 	require.NoError(t, err)
-	resolver := &tenantRecordingResolver{mgr: &pinTestManager{typ: sandbox.SandboxTypeCube}}
+	resolver := &tenantRecordingResolver{mgr: &pinTestManager{typ: sandbox.SandboxTypeE2B}}
 
 	_, pin, err := resolveSandboxForExecution(
 		context.Background(), resolver, nil, pinner,
@@ -349,7 +349,7 @@ func TestResolveSandboxForExecutionDoesNotPersistOwnerBehindTheKillSwitch(t *tes
 
 	// The pin is still resolvable as the session's own workspace, which is what
 	// keeps DELETE able to reclaim the MicroVM.
-	mgr := &pinTestManager{typ: sandbox.SandboxTypeCube}
+	mgr := &pinTestManager{typ: sandbox.SandboxTypeE2B}
 	recorder := &tenantRecordingResolver{mgr: mgr}
 	_, _, err = resolveSandboxForExecution(
 		context.Background(), recorder, nil, pinner, sessionOwner, "s-1", "", nil,
@@ -398,7 +398,7 @@ func newPinFixture(t *testing.T) *pinFixture {
 	t.Helper()
 	db := newPinTestDB(t)
 	managers := map[string]sandbox.Manager{
-		"cfg-a": &pinTestManager{typ: sandbox.SandboxTypeCube},
+		"cfg-a": &pinTestManager{typ: sandbox.SandboxTypeE2B},
 		"cfg-b": &pinTestManager{typ: sandbox.SandboxTypeE2B},
 	}
 	return &pinFixture{

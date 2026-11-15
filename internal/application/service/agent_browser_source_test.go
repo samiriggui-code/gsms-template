@@ -30,7 +30,7 @@ func TestBrowserSourceKeepsOtherConfiguredTools(t *testing.T) {
 		knowledgeBaseService: &browserSourceKBService{fakeAgentKnowledgeBaseService{kb: kb}},
 		knowledgeService:     &fakeAgentKnowledgeService{},
 		sandboxResolver: stubSandboxResolver{mgr: &capableManager{
-			typ: sandbox.SandboxTypeCube, shell: &stubShellExecutor{}, files: stubSessionFileStore{},
+			typ: sandbox.SandboxTypeE2B, shell: &stubShellExecutor{}, files: stubSessionFileStore{},
 		}},
 	}
 	var offered [][]string

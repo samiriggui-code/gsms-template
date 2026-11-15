@@ -59,19 +59,12 @@ func TestEveryRerankVendorResolvesToAKnownProtocol(t *testing.T) {
 // every rerank call for that vendor.
 func TestRerankProtocolAssignment(t *testing.T) {
 	for id, want := range map[string]api.RerankAPI{
-		"aliyun":          api.RerankDashScope,
 		"nvidia":          api.RerankNIM,
 		"pinecone":        api.RerankPinecone,
 		"huggingface_tei": api.RerankTEI,
-		"lkeap":           api.RerankTencentLKEAP,
-		"volcengine":      api.RerankVolcengineKnowledge,
-		"zhipu":           api.RerankCohere,
 		"jina":            api.RerankCohere,
-		"siliconflow":     api.RerankCohere,
-		"qianfan":         api.RerankCohere,
 		"gpustack":        api.RerankCohere,
 		"generic":         api.RerankCohere,
-		"weknoracloud":    api.RerankCohere,
 		"novita":          api.RerankCohere,
 		"openrouter":      api.RerankCohere,
 		"litellm":         api.RerankCohere,
@@ -96,38 +89,6 @@ func TestRerankOutboundShapePerProtocol(t *testing.T) {
 		assert   func(t *testing.T, path string, body map[string]any)
 		reply    string
 	}{
-		{
-			name: "cohere shape", provider: "siliconflow", model: "BAAI/bge-reranker-v2-m3",
-			reply: `{"results":[{"index":0,"relevance_score":0.5}]}`,
-			assert: func(t *testing.T, path string, body map[string]any) {
-				assert.Equal(t, "/v1/rerank", path)
-				assert.Equal(t, "BAAI/bge-reranker-v2-m3", body["model"])
-				assert.Equal(t, "q", body["query"])
-				assert.Equal(t, []any{"d0"}, body["documents"])
-			},
-		},
-		{
-			name: "dashscope shape", provider: "aliyun", model: "gte-rerank-v2",
-			reply: `{"output":{"results":[{"index":0,"relevance_score":0.5,"document":{"text":"d0"}}]}}`,
-			assert: func(t *testing.T, _ string, body map[string]any) {
-				input, ok := body["input"].(map[string]any)
-				require.True(t, ok, "DashScope wraps the query and documents in input")
-				assert.Equal(t, "q", input["query"])
-				assert.Contains(t, body, "parameters")
-				assert.NotContains(t, body, "documents", "documents live under input")
-			},
-		},
-		{
-			name: "dashscope shape for qwen3-rerank", provider: "aliyun", model: "qwen3-rerank",
-			reply: `{"output":{"results":[{"index":0,"relevance_score":0.5,"document":{"text":"d0"}}]}}`,
-			assert: func(t *testing.T, path string, body map[string]any) {
-				assert.Equal(t, "/api/v1/services/rerank/text-rerank/text-rerank", path)
-				assert.Equal(t, "qwen3-rerank", body["model"])
-				input, ok := body["input"].(map[string]any)
-				require.True(t, ok, "qwen3-rerank goes out in the native input wrapper")
-				assert.Equal(t, "q", input["query"])
-			},
-		},
 		{
 			name: "nim shape", provider: "nvidia", model: "nvidia/nv-rerankqa-mistral-4b-v3",
 			reply: `{"rankings":[{"index":0,"logit":0.0}]}`,
@@ -169,8 +130,6 @@ func TestRerankOutboundShapePerProtocol(t *testing.T) {
 func rerankPathFor(t *testing.T, provider string) string {
 	t.Helper()
 	switch provider {
-	case "aliyun":
-		return "/api/v1/services/rerank/text-rerank/text-rerank"
 	case "nvidia":
 		return "/v1/retrieval/nvidia/reranking"
 	default:
@@ -207,24 +166,6 @@ func TestNvidiaRerankScoresAreComparable(t *testing.T) {
 	assert.Greater(t, got[0].RelevanceScore, got[1].RelevanceScore)
 }
 
-// TestSignedRerankVendorRequiresItsIdentityPair keeps the pre-catalog
-// contract: WeKnora Cloud rerank is signed with an AppID / AppSecret pair, and
-// a row without one must fail at construction rather than send unsigned
-// requests that the far end rejects with something less readable.
-func TestSignedRerankVendorRequiresItsIdentityPair(t *testing.T) {
-	_, err := rerank.NewReranker(&rerank.RerankerConfig{
-		Provider: "weknoracloud", ModelName: "rerank",
-	})
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "AppID")
-
-	_, err = rerank.NewReranker(&rerank.RerankerConfig{
-		Provider: "weknoracloud", ModelName: "rerank", AppID: "app",
-	})
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "AppSecret")
-}
-
 // TestTruncatePromptTokensOnlyReachesVLLMClassVendors pins the gate on the
 // vLLM extension restored from the pre-catalog client. It is opt-in per row,
 // but the row can only opt into it on a runtime that implements it: no
@@ -244,7 +185,7 @@ func TestTruncatePromptTokensOnlyReachesVLLMClassVendors(t *testing.T) {
 		})
 	}
 
-	for _, id := range []string{"jina", "zhipu", "siliconflow", "qianfan", "weknoracloud", "aliyun", "nvidia"} {
+	for _, id := range []string{"jina", "nvidia"} {
 		t.Run(id+" rejects it", func(t *testing.T) {
 			_, err := modelruntime.Resolve(modelruntime.Ref{
 				Provider: id, Model: "m", ModelType: types.ModelTypeRerank, Extra: optIn,
@@ -272,21 +213,8 @@ func TestTruncatePromptTokensRejectsAnInvalidValue(t *testing.T) {
 // TestEveryRerankVendorResolvesToAKnownProtocol only checks they are sane.
 func TestRerankCeilingsAreTheDocumentedOnes(t *testing.T) {
 	for id, want := range map[string]api.RerankSettings{
-		// docs.bigmodel.cn: 最多 128 条，query 与单条文档各 4096 字符
-		"zhipu": {MaxDocuments: 128, MaxQueryChars: 4096, MaxDocumentChars: 4096},
-		// cloud.tencent.com/document/product/1772: RunRerank 60 docs,
-		// Query + Docs together 2000 characters, one request at a time.
-		"lkeap": {MaxDocuments: 60, MaxRequestChars: 2000, MaxConcurrency: 1},
-		// VikingDB Knowledge Service rerank: datas "数组长度不超过 200".
-		"volcengine": {MaxDocuments: 200, MaxConcurrency: 4},
 		// NIM reranking: passages is capped at 512 items.
 		"nvidia": {MaxDocuments: 512},
-		// cloud.baidu.com/doc/qianfan-api: 文本数量不超过64, query 不超过
-		// 1600 个字符, 每条 document 不超过 4096 个字符.
-		"qianfan": {MaxDocuments: 64, MaxQueryChars: 1600, MaxDocumentChars: 4096},
-		// help.aliyun.com text-rerank: 500 documents per request. Its length
-		// limits are stated in tokens, which runes cannot express.
-		"aliyun": {MaxDocuments: 500},
 		// TEI router: --max-client-batch-size defaults to 32.
 		"huggingface_tei": {MaxDocuments: 32},
 	} {
@@ -302,26 +230,6 @@ func TestRerankCeilingsAreTheDocumentedOnes(t *testing.T) {
 			assert.Equal(t, want.MaxRequestChars, got.MaxRequestChars, "max request characters")
 			assert.Equal(t, want.MaxConcurrency, got.MaxConcurrency, "max concurrency")
 		})
-	}
-}
-
-// TestWeKnoraCloudRerankKeepsItsDeadline pins the one rerank vendor that has
-// ever had a client-level timeout. Without it a hung endpoint holds the
-// retrieval stage open for as long as the caller's context allows.
-func TestWeKnoraCloudRerankKeepsItsDeadline(t *testing.T) {
-	resolved, err := modelruntime.Resolve(modelruntime.Ref{
-		Provider: "weknoracloud", Model: "rerank", ModelType: types.ModelTypeRerank,
-	})
-	require.NoError(t, err)
-	assert.Equal(t, 60, resolved.Rerank.RequestTimeout)
-
-	// Everyone else has always run without one and relies on the caller.
-	for _, id := range []string{"zhipu", "jina", "siliconflow", "aliyun", "nvidia", "generic"} {
-		other, err := modelruntime.Resolve(modelruntime.Ref{
-			Provider: id, Model: "m", ModelType: types.ModelTypeRerank,
-		})
-		require.NoError(t, err)
-		assert.Zero(t, other.Rerank.RequestTimeout, "%s did not have a client deadline before", id)
 	}
 }
 
@@ -377,31 +285,6 @@ func TestRerankScoreScalesMatchTheVendorDocs(t *testing.T) {
 			want = api.ScoreLogit
 		}
 		assert.Equal(t, want, resolved.Rerank.ScoreScale, "%s score scale", v.ID)
-	}
-}
-
-// TestQwen3RerankUsesNativeDashScopeProtocol keeps qwen3-rerank on the
-// native text-rerank endpoint. Alibaba also documents a flat
-// /compatible-api/v1/reranks shape for it, but the native endpoint serves the
-// same model with identical scores (#3558), and v0.8.0 deployments already
-// have rows that name it — refusing it would break them on upgrade.
-func TestQwen3RerankUsesNativeDashScopeProtocol(t *testing.T) {
-	v, ok := modelruntime.Get("aliyun")
-	require.True(t, ok)
-
-	offered := make([]string, 0)
-	for _, m := range v.ModelsByType(types.ModelTypeRerank) {
-		offered = append(offered, m.ID)
-	}
-	assert.Contains(t, offered, "qwen3-rerank")
-	assert.Contains(t, offered, "gte-rerank-v2")
-
-	for _, model := range []string{"qwen3-rerank", "gte-rerank-v2"} {
-		resolved, err := modelruntime.Resolve(modelruntime.Ref{
-			Provider: "aliyun", Model: model, ModelType: types.ModelTypeRerank,
-		})
-		require.NoError(t, err, model)
-		assert.Equal(t, api.RerankDashScope, resolved.RerankAPI, model)
 	}
 }
 

@@ -48,7 +48,7 @@ For images in responses from a shared Agent or org-shared knowledge base, prefer
 
 IM platforms cannot carry GsKnora credentials: they need publicly reachable HTTP(S) URLs. Before sending a message, the system generates an external link from storage and deployment:
 
-`resource://` uses the storage instance actually bound to the resource; a shared resource uses the owner workspace’s instance. If the knowledge base is already bound to OSS or another object store, you need not change global `STORAGE_TYPE`. If the bound instance is unavailable, the original reference is kept with alert; no other instance or global storage replaces it.
+`resource://` uses the storage instance actually bound to the resource; a shared resource uses the owner workspace’s instance. If the knowledge base is already bound to S3 or another object store, you need not change global `STORAGE_TYPE`. If the bound instance is unavailable, the original reference is kept with alert; no other instance or global storage replaces it.
 
 Before generating an external link for a cross-workspace image, the system checks KB binding, active sharing, and agent KB scope. Chat attachments and generated files record the global instance used at write time; historical unbound resources are backfilled only if location is unique, otherwise the reference stays unchanged.
 

@@ -17,7 +17,7 @@ type KnowledgeService interface {
 		metadata map[string]string, tagIDs []string, channel string) (*types.Knowledge, error)
 
 	// CreateKnowledgeFromFile creates knowledge from a file.
-	// channel identifies the ingestion channel (e.g. "web", "api", "wechat"); empty defaults to "web".
+	// channel identifies the ingestion channel (e.g. "web", "api", "slack"); empty defaults to "web".
 	CreateKnowledgeFromFile(
 		ctx context.Context,
 		kbID string,

@@ -171,8 +171,7 @@
           <div class="form-item">
             <label class="form-label required">{{ t('webSearchSettings.providerTypeLabel') }}</label>
             <!--
-              Just provider name in each option (no « free » tag). Search engines
-              aimed at China sit in a collapsed group (config/hiddenFeatures.ts).
+              Just provider name in each option (no « free » tag).
             -->
             <Select v-model="providerForm.provider" :disabled="!!editingProvider"
               @update:model-value="onProviderTypeChange">
@@ -181,21 +180,8 @@
               </SelectTrigger>
               <SelectContent class="websearch-type-popup">
                 <SelectGroup>
-                  <SelectItem v-for="pt in providerTypeGroups.main" :key="pt.id" :value="pt.id">{{ pt.name }}</SelectItem>
+                  <SelectItem v-for="pt in providerTypes" :key="pt.id" :value="pt.id">{{ pt.name }}</SelectItem>
                 </SelectGroup>
-                <SelectGroup v-if="providerTypeOthersOpen && providerTypeGroups.others.length">
-                  <SelectLabel>{{ t('hiddenIntegrations.autresFournisseurs') }}</SelectLabel>
-                  <SelectItem v-for="pt in providerTypeGroups.others" :key="pt.id" :value="pt.id">{{ pt.name }}</SelectItem>
-                </SelectGroup>
-                <Button v-if="providerTypeGroups.others.length && !providerTypeOthersForced" type="button" variant="ghost"
-                  class="h-auto min-h-10 w-full justify-start rounded-none border-t border-border px-2 text-xs font-normal text-primary hover:text-primary"
-                  :aria-expanded="providerTypeOthersOpen"
-                  @click="providerTypeOthersExpanded = !providerTypeOthersExpanded">
-                  <AppIcon :name="providerTypeOthersOpen ? 'chevron-up' : 'chevron-down'" :size="14" />
-                  {{ providerTypeOthersOpen
-                    ? t('hiddenIntegrations.masquerAutres')
-                    : t('hiddenIntegrations.afficherAutres', { n: providerTypeGroups.others.length }) }}
-                </Button>
               </SelectContent>
             </Select>
           </div>
@@ -328,7 +314,7 @@ import { useI18n } from 'vue-i18n'
 import { EyeIcon, EyeOffIcon, LockIcon, PlusIcon } from '@lucide/vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group'
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   listWebSearchProviderTypes,
   createWebSearchProvider,
@@ -350,7 +336,6 @@ import { useConfirmDelete } from '@/components/settings/useConfirmDelete'
 import { useAuthStore } from '@/stores/auth'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import { providerLogo } from './providerLogos'
-import { groupWebSearchProviders, othersGroupOpen } from '@/config/hiddenFeatures'
 
 const { t } = useI18n()
 const authStore = useAuthStore()
@@ -361,18 +346,8 @@ const confirmDelete = useConfirmDelete()
 const providerEntities = ref<WebSearchProviderEntity[]>([])
 const providerTypes = ref<WebSearchProviderTypeInfo[]>([])
 
-// Picker for this deployment (config/hiddenFeatures.ts): engines aimed at
-// China are hidden, unless the provider being edited is one of them.
-const providerTypeGroups = computed(() => groupWebSearchProviders(providerTypes.value, {
-  current: providerForm.value.provider,
-}))
-const providerTypeOthersExpanded = ref(false)
-const providerTypeOthersForced = computed(() => othersGroupOpen(providerTypeGroups.value.others, {
-  current: providerForm.value.provider,
-}))
-const providerTypeOthersOpen = computed(() => providerTypeOthersExpanded.value || providerTypeOthersForced.value)
 // First type offered to a new provider.
-const defaultProviderType = () => providerTypeGroups.value.main[0]?.id || providerTypes.value[0]?.id || 'duckduckgo'
+const defaultProviderType = () => providerTypes.value[0]?.id || 'duckduckgo'
 const showAddProviderDialog = ref(false)
 const editingProvider = ref<WebSearchProviderEntity | null>(null)
 const testing = ref(false)
@@ -856,9 +831,6 @@ onMounted(async () => {
 .provider-card--tavily .provider-card__badge {
   .provider-card-badge-color(#6235bb);
 }
-.provider-card--baidu .provider-card__badge {
-  .provider-card-badge-color(#2932e1);
-}
 .provider-card--searxng .provider-card__badge {
   .provider-card-badge-color(#215689);
 }
@@ -867,12 +839,6 @@ onMounted(async () => {
 }
 .provider-card--keenable .provider-card__badge {
   .provider-card-badge-color(#149e82);
-}
-.provider-card--zhipu .provider-card__badge {
-  .provider-card-badge-color(var(--td-brand-color));
-}
-.provider-card--deepseek .provider-card__badge {
-  .provider-card-badge-color(#4D6BFE);
 }
 
 .provider-card__body {
@@ -1125,10 +1091,6 @@ onMounted(async () => {
   background: rgba(98, 53, 187, 0.12);
   color: #6235BB;
 }
-.websearch-drawer--baidu .setting-drawer__header-icon {
-  background: rgba(41, 50, 225, 0.12);
-  color: #2932E1;
-}
 .websearch-drawer--searxng .setting-drawer__header-icon {
   background: rgba(33, 86, 137, 0.12);
   color: #215689;
@@ -1140,13 +1102,5 @@ onMounted(async () => {
 .websearch-drawer--keenable .setting-drawer__header-icon {
   background: rgba(20, 158, 130, 0.12);
   color: #149E82;
-}
-.websearch-drawer--zhipu .setting-drawer__header-icon {
-  background: rgba(37, 99, 235, 0.12);
-  color: var(--td-brand-color);
-}
-.websearch-drawer--deepseek .setting-drawer__header-icon {
-  background: rgba(77, 107, 254, 0.12);
-  color: #4D6BFE;
 }
 </style>

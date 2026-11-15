@@ -71,20 +71,19 @@ func TestBuildConfigResponse_ShareReceiverAdminSeesPresenceOnly(t *testing.T) {
 		Parameters: types.ModelParameters{BaseURL: "https://owner-private.example.com"},
 	}}
 	kb := &types.KnowledgeBase{TenantID: 7}
-	legacy := &kb.StorageConfig //nolint:staticcheck // old KBs still carry the legacy COS config
-	legacy.Provider = "cos"
+	legacy := &kb.StorageConfig //nolint:staticcheck // old KBs still carry the legacy storage config
+	legacy.Provider = "minio"
 	legacy.BucketName = "owner-bucket"
-	legacy.Region = "ap-owner"
-	legacy.AppID = "owner-app"
+	legacy.PathPrefix = "owner-prefix"
 	legacy.SecretID = "id"
 	legacy.SecretKey = "key"
 
 	config := h.buildConfigResponse(ctx, models, kb, false)
 	body, err := json.Marshal(config)
 	require.NoError(t, err)
-	for _, detail := range []string{"owner-private.example.com", "owner-bucket", "ap-owner", "owner-app"} {
+	for _, detail := range []string{"owner-private.example.com", "owner-bucket", "owner-prefix"} {
 		assert.NotContains(t, string(body), detail)
 	}
-	cos := config["multimodal"].(map[string]interface{})["cos"].(map[string]interface{})
-	assert.Equal(t, map[string]bool{"secretId": true, "secretKey": true}, cos["credentials"])
+	minio := config["multimodal"].(map[string]interface{})["minio"].(map[string]interface{})
+	assert.Empty(t, minio)
 }

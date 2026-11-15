@@ -194,10 +194,10 @@ func TestCreateKnowledgeBase_DefaultStorageProviderFromTenant(t *testing.T) {
 
 	kbExplicit, err := svc.CreateKnowledgeBase(ctxWithTenantStorage(1, "minio"), &types.KnowledgeBase{
 		Name:                  "kb2",
-		StorageProviderConfig: &types.StorageProviderConfig{Provider: "cos"},
+		StorageProviderConfig: &types.StorageProviderConfig{Provider: "s3"},
 	})
 	require.NoError(t, err)
-	assert.Equal(t, "cos", kbExplicit.GetStorageProvider())
+	assert.Equal(t, "s3", kbExplicit.GetStorageProvider())
 }
 
 func TestCreateKnowledgeBase_DefaultStorageProviderRespectsAllowList(t *testing.T) {

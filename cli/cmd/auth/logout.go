@@ -142,7 +142,7 @@ func runLogout(opts *LogoutOptions, fopts *cmdutil.FormatOptions, f *cmdutil.Fac
 		// Keep the profile registered (its host stays) — only clear the
 		// credential refs so it reads as logged-out and can be re-authed with
 		// `auth login`. Deleting the profile entirely is `profile remove`'s job;
-		// that clean logout(who)/remove(what) split matches gh / lark.
+		// that clean logout(who)/remove(what) split matches gh.
 		p := cfg.Profiles[name]
 		p.APIKeyRef = ""
 		p.TokenRef = ""

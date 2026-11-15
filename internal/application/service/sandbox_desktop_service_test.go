@@ -60,7 +60,7 @@ func TestReadDesktopSecretHappyPathSingleExec(t *testing.T) {
 	require.False(t, f.calls[0].AllowSkillsRoot)
 	// The desktop ensure skips workspace prep, so nothing creates the
 	// session's workspace directory on a fresh session whose first exec is
-	// the desktop tab. Cube validates the exec cwd and rejects a missing
+	// the desktop tab. The remote backend validates the exec cwd and rejects a missing
 	// one ("invalid_argument: cwd ... does not exist"), so the desktop
 	// execs must run from a directory that always exists.
 	require.Equal(t, "/", f.calls[0].WorkDir)
@@ -118,7 +118,7 @@ func TestReadDesktopSecretCancelDoesNotReset(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	f := &fakeDesktopShell{results: []*sandbox.ExecuteResult{
-		{ExitCode: -1, Killed: true, Error: "cube Exec: context canceled"},
+		{ExitCode: -1, Killed: true, Error: "e2b Exec: context canceled"},
 		{ExitCode: 0},
 		{ExitCode: 0},
 	}}
@@ -262,7 +262,7 @@ func (m *orderDesktopManager) Execute(context.Context, *sandbox.ExecuteConfig) (
 }
 func (m *orderDesktopManager) Cleanup(context.Context) error { return nil }
 func (m *orderDesktopManager) GetSandbox() sandbox.Sandbox   { return nil }
-func (m *orderDesktopManager) GetType() sandbox.SandboxType  { return sandbox.SandboxTypeCube }
+func (m *orderDesktopManager) GetType() sandbox.SandboxType  { return sandbox.SandboxTypeE2B }
 
 func (m *orderDesktopManager) SessionDesktopManager() sandbox.SessionDesktopManager { return m }
 
@@ -343,7 +343,7 @@ func (m *pinnedDesktopManager) Execute(context.Context, *sandbox.ExecuteConfig) 
 }
 func (m *pinnedDesktopManager) Cleanup(context.Context) error { return nil }
 func (m *pinnedDesktopManager) GetSandbox() sandbox.Sandbox   { return nil }
-func (m *pinnedDesktopManager) GetType() sandbox.SandboxType  { return sandbox.SandboxTypeCube }
+func (m *pinnedDesktopManager) GetType() sandbox.SandboxType  { return sandbox.SandboxTypeE2B }
 func (m *pinnedDesktopManager) SessionDesktopManager() sandbox.SessionDesktopManager {
 	return m
 }

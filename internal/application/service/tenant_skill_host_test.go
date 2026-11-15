@@ -34,7 +34,7 @@ func requireNotFound(t *testing.T, err error) {
 
 func TestRequireSkillTargetMatrix(t *testing.T) {
 	ctx := context.Background()
-	configs := &installConfigRepo{entity: &types.TenantSandboxConfigEntity{ID: "cfg-1", TenantID: 7, Name: "cube"}}
+	configs := &installConfigRepo{entity: &types.TenantSandboxConfigEntity{ID: "cfg-1", TenantID: 7, Name: "e2b"}}
 
 	web := &TenantSkillService{configs: configs}
 	require.NoError(t, web.requireSkillTarget(ctx, 7, "cfg-1"))

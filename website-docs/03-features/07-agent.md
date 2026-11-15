@@ -206,7 +206,7 @@ Les relances identiques à la question utilisateur sont filtrées ; la KB comble
 | Estimation et compression des tokens | `internal/agent/token/` + `internal/agent/compaction/` | `Estimator` (BPE) et compression du contexte sur les longues sessions (historique outils sandbox) |
 | Consolidation mémoire | `internal/application/service/memory/` | Mémoire long terme inter-sessions : extraction, rappel, thèmes, affinité document, consolidation |
 | Système de skills | `internal/agent/skills/` | Découverte, chargement et exécution de scripts via SKILL.md (Progressive Disclosure) |
-| Sandbox d’exécution | `internal/sandbox/` | Exécution isolée par session Docker / Cube / E2B pour scripts de skills et `shell_exec`, avec contrôles de sécurité |
+| Sandbox d’exécution | `internal/sandbox/` | Exécution isolée par session Docker / E2B pour scripts de skills et `shell_exec`, avec contrôles de sécurité |
 | Approbation d’outils | `internal/agent/approval/gate.go` | Approbation humaine (HITL) des outils MCP sensibles et OAuth en session |
 | Couche service Agent | `internal/application/service/agent_service.go` | Assemble le moteur : enregistre les outils, résout les métadonnées KB, initialise skills/sandbox/VLM |
 | Entrée Q&R session | `internal/application/service/session_agent_qa.go` | Construit le `AgentConfig` runtime depuis `CustomAgent` et exécute |
@@ -270,7 +270,7 @@ flowchart TB
         MCP["Catalogue MCP et chargement à la demande"]
     end
     GATE["approval.Gate<br/>(approbation HITL / OAuth)"]
-    SBX["sandbox.Manager<br/>(Docker / Cube / E2B)"]
+    SBX["sandbox.Manager<br/>(Docker / E2B)"]
     EB["event.EventBus"]
 
     H1 --> SQA --> AS --> ENG
@@ -424,7 +424,7 @@ Les noms d’outils sont définis dans `internal/agent/tools/definitions.go`. Le
 | `database_query` | `sql`\* (SELECT uniquement) | Lecture tables whitelist (`knowledge_bases`/`knowledges`/`chunks`), filtre `tenant_id` et `deleted_at IS NULL` injectés ; paramètres SQL masqués UI/Langfuse |
 | `data_schema` | `knowledge_id`\* (`dN`) | Lit chunks `table_summary` + `table_column` CSV/Excel, colonnes et nb de lignes ; indique que `data_analysis` utilise toujours la table `dataset` |
 | `data_analysis` | `knowledge_id`\*, `sql`\* | Charge CSV/Excel dans DuckDB puis SQL ; doc via `knowledge_id`, table `dataset` dans le SQL (vue temporaire par connexion, pas d’ID doc dans le SQL) ; Excel multi-feuilles fusionné avec `__sheet_name` ; normalisation noms de colonnes ; DROP des tables au Cleanup de session |
-| `web_search` | `query`\*, optionnel `count` (max config, max. 20), `country` (code pays 2 lettres ou `ALL`), `freshness` (`pd`/`pw`/`pm`/`py`, Brave aussi intervalle de dates), `content` | Recherche Web : titres, snippets et IDs courts `wN` ; choix KB ou Web selon la tâche, plus de compression RAG auto sur la recherche Agent ; `country`/`freshness` seulement Brave et Serply ; `content=true` fetch parallèle top 3 en 15 s, 5000 car. chacun (DeepSeek via Fetch API) |
+| `web_search` | `query`\*, optionnel `count` (max config, max. 20), `country` (code pays 2 lettres ou `ALL`), `freshness` (`pd`/`pw`/`pm`/`py`, Brave aussi intervalle de dates), `content` | Recherche Web : titres, snippets et IDs courts `wN` ; choix KB ou Web selon la tâche, plus de compression RAG auto sur la recherche Agent ; `country`/`freshness` seulement Brave et Serply ; `content=true` fetch parallèle top 3 en 15 s, 5000 car. chacun |
 | `web_fetch` | `items[]`\* (chaque `url`\* = `wN` ou URL HTTP(S), optionnel `offset`, `limit` ; `limit` en caractères, défaut et max. 8000, budget partagé) | Fetch parallèle max. 8 pages (client SSRF-safe + DNS pinning, chromedp si besoin), Markdown ou texte ; budget page défaut 3 min (`WEKNORA_WEB_FETCH_TIMEOUT`, HTTP et chromedp). Pagination par caractères, `next_offset` ; corps complet dans `full_output_path` (`web://`, session seule), lecture multi-tours via `read_file` ; par URL `success`/`failed`/`skipped` et codes retry (ex. `snapshot_expired`) ; échecs partiels n’empêchent pas les autres |
 | `read_file` | `path`\*, `offset` (ligne 1-based), `limit` (défaut 2000 lignes), `max_bytes` (max. 64 KiB, snapshot Web 50 KiB) ; Web peut avoir `line_offset` | Lit texte workspace, `skill://`, snapshot `web://`, pièce jointe `attachment://`, pagination ; pièces jointes : lecture à la demande, attente parse, images — voir [Expérience de chat](18-chat-experience.md#pieces-jointes-session-temporaires) |
 | `shell_exec` | `command`\* ; optionnel `skill_name`, `work_dir`, `timeout_sec`, `stdin` (≤ 64 KiB), `max_output_bytes` (défaut 16 KiB, max. 64 KiB), `max_stderr_bytes` (défaut 8 KiB, max. 16 KiB), `env` | Commande dans le sandbox de session, cwd défaut `/workspace` ; avec skill, résout répertoire et variables |
@@ -560,7 +560,7 @@ Entrées unifiées : `read_file` et `shell_exec(skill_name=..., command=...)` ; 
 
 #### Environnement de session et fichiers {#environnement-de-session-et-fichiers}
 
-Docker, Cube et E2B fournissent un sandbox par session. Pièces jointes, shell et collecte de livrables partagent la même instance ; identité sandbox liée à la session, pas de changement d’espace via paramètres d’outil. Compte d’exécution par défaut root dans le sandbox ; l’isolation est le sandbox. Docker off par défaut — conditions dans [Skills et sandbox](22-skills-sandbox.md#choisir-le-backend-sandbox).
+Docker et E2B fournissent un sandbox par session. Pièces jointes, shell et collecte de livrables partagent la même instance ; identité sandbox liée à la session, pas de changement d’espace via paramètres d’outil. Compte d’exécution par défaut root dans le sandbox ; l’isolation est le sandbox. Docker off par défaut — conditions dans [Skills et sandbox](22-skills-sandbox.md#choisir-le-backend-sandbox).
 
 | Chemin | Usage |
 | --- | --- |

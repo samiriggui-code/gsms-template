@@ -43,7 +43,7 @@ curl -X POST $BASE/api/v1/sessions -H "X-API-Key: $API_KEY" \
 | `page` / `page_size` | int | 否 | 分页 |
 | `keyword` | string | 否 | 标题模糊搜索 |
 | `kind` | string | 否 | 缺省或空值仅返回普通会话，适用于所有来源；`assistant` 仅返回调用者本人的助手会话（管理员也不能跨用户），按 `updated_at DESC` 排序；其他值返回 400 |
-| `source` | string | 否 | 来源过滤（web/embed/api/feishu/wechat/slack/...） |
+| `source` | string | 否 | 来源过滤（web/embed/api/slack/...） |
 | `agent_id` | string | 否 | 按 Agent 过滤（IM 会话） |
 
 响应：200 `{"success":true,"data":[SessionListItem],"total","page","page_size"}`
@@ -238,7 +238,7 @@ curl -N "$BASE/api/v1/sessions/continue-stream/s-1?message_id=m-1" -H "Authoriza
 ```
 
 ## 沙箱图形桌面 {#heading-9106d7974b}
-这些路由由 `internal/router/routes_chat.go` 注册，尚未进入 Swagger。仅 Cube/E2B 桌面模板支持；部署和代理要求见[沙箱部署](../06-development/04-sandbox-deployment.md)。
+这些路由由 `internal/router/routes_chat.go` 注册，尚未进入 Swagger。仅 E2B 桌面模板支持；部署和代理要求见[沙箱部署](../06-development/04-sandbox-deployment.md)。
 
 ### POST /api/v1/sessions/:session_id/sandbox/desktop-ticket
 签发两分钟有效的一次性 WebSocket 票据。需要会话属主的有效登录 Bearer access token，不能只用 API Key。JWT 只放在本次 POST 的认证头中。

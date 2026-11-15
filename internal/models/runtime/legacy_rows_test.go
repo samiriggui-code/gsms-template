@@ -15,15 +15,21 @@ import (
 	"github.com/Tencent/WeKnora/internal/types"
 )
 
-// legacyProviderIDs is the complete set of parameters.provider values the
-// pre-catalog code could write: provider.AllProviders() plus weknoracloud,
-// as of internal/models/provider/provider.go before the refactor.
+// legacyProviderIDs is the set of parameters.provider values the pre-catalog
+// code could write that this build still ships a vendor for.
 var legacyProviderIDs = []string{
-	"generic", "weknoracloud", "aliyun", "zhipu", "volcengine", "hunyuan",
-	"siliconflow", "deepseek", "minimax", "moonshot", "modelscope", "qianfan",
-	"qiniu", "openai", "anthropic", "gemini", "openrouter", "litellm",
-	"requesty", "jina", "mimo", "longcat", "lkeap", "gpustack", "nvidia",
-	"novita", "azure_openai",
+	"generic", "openai", "anthropic", "gemini", "openrouter", "litellm",
+	"requesty", "jina", "gpustack", "nvidia", "novita", "azure_openai",
+}
+
+// removedProviderIDs are provider values older releases wrote whose vendor
+// was removed from the catalog. Rows that still carry one must keep loading,
+// validating and resolving — they degrade to the generic OpenAI-compatible
+// vendor — instead of breaking the model list or the save path.
+var removedProviderIDs = []string{
+	"weknoracloud", "aliyun", "zhipu", "volcengine", "hunyuan", "siliconflow",
+	"deepseek", "minimax", "moonshot", "modelscope", "qianfan", "qiniu",
+	"mimo", "longcat", "lkeap",
 }
 
 // TestLegacyProviderIDsStillRegistered asserts that no provider id an old row
@@ -54,8 +60,8 @@ func legacyRows() []legacyRow {
 	rows := []legacyRow{
 		{
 			name:  "editor row, catalogued model, no extra_config",
-			model: "deepseek-chat", typ: types.ModelTypeKnowledgeQA,
-			params: types.ModelParameters{Provider: "deepseek", BaseURL: "https://api.deepseek.com/v1", APIKey: "sk-x"},
+			model: "gpt-5.2", typ: types.ModelTypeKnowledgeQA,
+			params: types.ModelParameters{Provider: "openai", BaseURL: "https://api.openai.com/v1", APIKey: "sk-x"},
 		},
 		{
 			name:  "editor row, model the vendor has since retired",
@@ -69,8 +75,8 @@ func legacyRows() []legacyRow {
 		},
 		{
 			name:  "row written before parameters.provider existed",
-			model: "qwen-plus", typ: types.ModelTypeKnowledgeQA,
-			params: types.ModelParameters{BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1"},
+			model: "gpt-4o", typ: types.ModelTypeKnowledgeQA,
+			params: types.ModelParameters{BaseURL: "https://api.openai.com/v1"},
 		},
 		{
 			name:  "row with neither provider nor base_url",
@@ -83,9 +89,9 @@ func legacyRows() []legacyRow {
 			params: types.ModelParameters{Provider: "xai", BaseURL: "https://api.x.ai/v1"},
 		},
 		{
-			name: "VLM row", model: "qwen-vl-max", typ: types.ModelTypeVLLM,
+			name: "VLM row", model: "gpt-4o", typ: types.ModelTypeVLLM,
 			params: types.ModelParameters{
-				Provider: "aliyun", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+				Provider: "openai", BaseURL: "https://api.openai.com/v1",
 				InterfaceType: "openai", SupportsVision: true,
 			},
 		},
@@ -96,11 +102,11 @@ func legacyRows() []legacyRow {
 			},
 		},
 		{
-			name: "WeKnoraCloud row with app credentials", model: "weknora-chat", typ: types.ModelTypeKnowledgeQA,
+			name: "row of a removed provider with its old base URL", model: "weknora-chat",
+			typ: types.ModelTypeKnowledgeQA,
 			params: types.ModelParameters{
 				Provider: "weknoracloud", BaseURL: "https://weknora.weixin.qq.com",
-				AppID: "app", AppSecret: "secret",
-				ExtraConfig: map[string]string{"remote_model_name": "hunyuan-turbos"},
+				ExtraConfig: map[string]string{"remote_model_name": "chat"},
 			},
 		},
 		{
@@ -138,16 +144,16 @@ func legacyRows() []legacyRow {
 			},
 		},
 		{
-			name: "embedding row with dimension override", model: "text-embedding-v4", typ: types.ModelTypeEmbedding,
+			name: "embedding row with dimension override", model: "text-embedding-3-small", typ: types.ModelTypeEmbedding,
 			params: types.ModelParameters{
-				Provider: "aliyun", BaseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
+				Provider: "openai", BaseURL: "https://api.openai.com/v1",
 				EmbeddingParameters: types.EmbeddingParameters{
 					Dimension: 1024, TruncatePromptTokens: 2048, SupportsDimensionOverride: true,
 				},
 			},
 		},
 		{
-			name: "LKEAP signed rerank row", model: "lkeap-rerank", typ: types.ModelTypeRerank,
+			name: "rerank row of a removed provider", model: "lkeap-rerank", typ: types.ModelTypeRerank,
 			params: types.ModelParameters{
 				Provider: "lkeap", BaseURL: "https://lkeap.tencentcloudapi.com",
 				ExtraConfig: map[string]string{"secret_key": "sk", "region": "ap-guangzhou"},
@@ -171,6 +177,18 @@ func legacyRows() []legacyRow {
 			typ:    types.ModelTypeKnowledgeQA,
 			params: types.ModelParameters{Provider: id},
 		})
+	}
+	// Every removed provider id, for every model type a row could hold.
+	for _, id := range removedProviderIDs {
+		for _, typ := range []types.ModelType{
+			types.ModelTypeKnowledgeQA, types.ModelTypeVLLM, types.ModelTypeEmbedding, types.ModelTypeRerank,
+		} {
+			rows = append(rows, legacyRow{
+				name: "removed provider " + id + " " + string(typ), model: "some-model",
+				typ:    typ,
+				params: types.ModelParameters{Provider: id, BaseURL: "https://example.com/v1"},
+			})
+		}
 	}
 	return rows
 }
@@ -351,6 +369,33 @@ func TestUnknownProviderFallsBackToGeneric(t *testing.T) {
 	}
 	if resolved.API != api.APIOpenAICompletions {
 		t.Fatalf("unknown provider resolved to protocol %q", resolved.API)
+	}
+}
+
+// TestRemovedProvidersFallBackToGeneric pins how rows saved for a vendor that
+// was removed from the catalog behave: the id is no longer registered, and
+// the row resolves to the generic OpenAI-compatible vendor on its stored base
+// URL rather than failing.
+func TestRemovedProvidersFallBackToGeneric(t *testing.T) {
+	for _, id := range removedProviderIDs {
+		t.Run(id, func(t *testing.T) {
+			if _, ok := modelruntime.Get(id); ok {
+				t.Fatalf("provider %q is registered again; move it back to legacyProviderIDs", id)
+			}
+			resolved, err := modelruntime.Resolve(modelruntime.Ref{
+				Provider: id, Model: "m", BaseURL: "https://example.com/v1",
+				ModelType: types.ModelTypeKnowledgeQA,
+			})
+			if err != nil {
+				t.Fatalf("Resolve: %v", err)
+			}
+			if resolved.Vendor.ID != providers.GenericID {
+				t.Fatalf("removed provider resolved to %q, want %q", resolved.Vendor.ID, providers.GenericID)
+			}
+			if resolved.BaseURL != "https://example.com/v1" {
+				t.Fatalf("stored base URL was rewritten to %q", resolved.BaseURL)
+			}
+		})
 	}
 }
 

@@ -61,7 +61,7 @@ var noAuthAPI = map[string][]string{
 	// The command-line client: public binaries, fetched before any login.
 	"/api/v1/cli/downloads": {"GET"},
 	"/api/v1/cli/download":  {"GET"},
-	// IM platforms (Feishu, Slack, etc.) commonly issue a HEAD request
+	// IM platforms (Slack, Mattermost, etc.) commonly issue a HEAD request
 	// before GET to validate Content-Type / Content-Length when rendering
 	// image previews — both verbs must be allowed for image links to work.
 	"/api/v1/files/presigned": {"GET", "HEAD"},

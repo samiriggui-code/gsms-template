@@ -112,10 +112,10 @@ type SessionSandboxBinding struct {
 	StaleAt *time.Time `json:"stale_at,omitempty"`
 
 	// TrafficAccessToken is the per-sandbox inbound credential issued at
-	// create time for Cube and E2B. Inbound is always credential-required.
+	// create time for E2B. Inbound is always credential-required.
 	//
-	// Cube may reissue it on Connect after pause/resume; the lifecycle writes
-	// the fresh value back here. E2B issues it only at create. Either way this
+	// E2B issues it only at create; if a provider reissues it on Connect, the
+	// lifecycle writes the fresh value back here. Either way this
 	// binding is the only place the credential survives a WeKnora restart.
 	//
 	// Stored as-is. It is a bearer credential, so the Redis instance holding
@@ -763,7 +763,7 @@ var (
 
 func isRemoteProvider(provider RemoteProvider) bool {
 	switch provider {
-	case SandboxTypeCube, SandboxTypeE2B, SandboxTypeDocker:
+	case SandboxTypeE2B, SandboxTypeDocker:
 		return true
 	default:
 		return false

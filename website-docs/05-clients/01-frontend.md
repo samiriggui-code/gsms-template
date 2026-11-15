@@ -135,7 +135,7 @@ Les routes sont définies à `frontend/src/router/index.ts`, utilisées à `crea
 | --- | --- |
 | Compte | `general` (préférences personnelles), `userprofile`, `mymemory` (mémoire personnelle), `envvars` (variables personnelles) |
 | Espace | `tenant` (informations spatiales), `members` (membres), `chathistory`, `memory` (mémoire spatiale) |
-| Modèle et exécution | `models`, `ollama`, `weknoracloud` |
+| Modèle et exécution | `models`, `ollama` |
 | Intégration de publication | `integration-im`, `integration-embed`, `integration-api`, `integration-mcpserver`, `integration-cli`, `integration-chrome`, `integration-claw` |
 | Données et extensions | `vectorstore`, `parser`, `storage`, `sandbox`, `websearch` |
 | Gestion du système | `system-global`, `runtime-queues`, `platform-api-keys`, `system-audit-log` |
@@ -147,7 +147,7 @@ Depuis la version v0.8.2, les compétences, les services MCP et la connexion au 
 
 La visibilité est déterminée par trois ensembles de règles, et **le front-end ne fait qu'afficher de manière convergente, c'est le gardien de route back-end qui est l'autorité** :
 
-- **Seuil des rôles dans l'espace** : `frontend/src/config/settingsAccess.ts` de `SETTINGS_SECTION_MIN_ROLE` fixe le rôle minimum pour chaque zone. `general` / `models` / `system` / `userprofile` / `tenant` / `members` / `mymemory` / `envvars` sont `viewer` et plus (lecture seule visible), `ollama`, `weknoracloud`, `websearch`, `chathistory`, `memory`, `vectorstore`, `parser`, `storage`, `sandbox` nécessitent `admin` ; pour la publication intégrée, `integration-api` nécessite `owner` (`INTEGRATION_TAB_MIN_ROLE`). Il existe aussi `SETTINGS_MANAGEMENT_SHORTCUT_MIN_ROLE` : dans le menu de l'avatar, les raccourcis étiquetés « Gestion » ont un seuil plus élevé (gestion des membres nécessite `owner`, gestion des modèles nécessite `admin`), afin d’éviter de faire passer des pages en lecture seule pour des entrées de gestion.
+- **Seuil des rôles dans l'espace** : `frontend/src/config/settingsAccess.ts` de `SETTINGS_SECTION_MIN_ROLE` fixe le rôle minimum pour chaque zone. `general` / `models` / `system` / `userprofile` / `tenant` / `members` / `mymemory` / `envvars` sont `viewer` et plus (lecture seule visible), `ollama`, `websearch`, `chathistory`, `memory`, `vectorstore`, `parser`, `storage`, `sandbox` nécessitent `admin` ; pour la publication intégrée, `integration-api` nécessite `owner` (`INTEGRATION_TAB_MIN_ROLE`). Il existe aussi `SETTINGS_MANAGEMENT_SHORTCUT_MIN_ROLE` : dans le menu de l'avatar, les raccourcis étiquetés « Gestion » ont un seuil plus élevé (gestion des membres nécessite `owner`, gestion des modèles nécessite `admin`), afin d’éviter de faire passer des pages en lecture seule pour des entrées de gestion.
 - **Capacité de déploiement** : `SETTINGS_SECTION_CAPABILITY` / `INTEGRATION_TAB_CAPABILITY` dans `deploymentCapabilities.ts` mappent les sections sur `GET /api/v1/system/capabilities` ; si `supported: false`, l’entrée est masquée (voir § navigation et capacités).
 - **Administrateurs système** : sections `system-global`, `runtime-queues`, `platform-api-keys`, `system-audit-log` visibles seulement pour SystemAdmin — voir [Auth et locataires](../03-features/01-tenant-auth.md).
 
@@ -175,7 +175,7 @@ De nombreuses configurations **ne se trouvent pas dans le centre de paramètres,
 | Base | `basic`, `models` | Nom, type, modèle de dialogue / vecteur / résumé |
 | Traitement | `parser`, `multimodal`, `asr`, `chunking` | Moteur d'analyse et en-tête de première ligne, compréhension des images, transcription vocale, paramètres de segmentation |
 | Données | `vectorStore`, `storage`, `faq` | `faq` uniquement bibliothèque de type FAQ ; `vectorStore` ne peut pas être modifié après liaison |
-| Intégration | `datasource` | **Mode édition uniquement**, Feishu / Lark (base de connaissances et cloud), Notion, Confluence, Yuque, documents DingTalk, Tencent IMA, RSS / Atom, GitLab, etc. La synchronisation se configure ici, pas dans les paramètres globaux (définition du connecteur voir `views/knowledge/settings/DataSourceEditorDialog.vue`) |
+| Intégration | `datasource` | **Mode édition uniquement**, Notion, Confluence, RSS / Atom, GitLab, etc. La synchronisation se configure ici, pas dans les paramètres globaux (définition du connecteur voir `views/knowledge/settings/DataSourceEditorDialog.vue`) |
 | Gestion | `graph`, `advanced`, `share`, `activity` | Graphique de connaissances, options avancées, partage à l'organisation, flux d'activité ; les deux derniers sont uniquement en mode édition |
 
 ### Panneau de commande global (⌘K / Ctrl+K)
@@ -352,6 +352,6 @@ Paramètres de construction de l'image :
 Le contenu de la fenêtre de l'application de bureau est ce code frontend ; la connexion automatique sur le bureau, la restauration des liens profonds et la zone de titre déplaçable marquée `--wails-draggable` sont tous des adaptations préparées pour le format de bureau.
 
 ## Configurer la navigation et les capacités de déploiement
-Configurer les entrées par groupe de tâches, la publication intégrée comprend des pages d’accès IM, intégration web, API, serveur MCP, CLI, extension Chrome, Claw Skill, etc. ; la configuration du bac à sable, les variables personnelles et l’espace / mémoire personnelle ont chacun une interface de gestion dans le centre de paramètres ; les compétences, les services MCP et la connexion au navigateur se trouvent dans la boîte à outils. Réutiliser `integrations.ts`, `toolbox.ts`, `settingsAccess.ts` et le regroupement barre latérale.
+Configurer les entrées par groupe de tâches, la publication intégrée comprend des pages d’accès IM, intégration web, API, serveur MCP, CLI, Claw Skill, etc. ; la configuration du bac à sable, les variables personnelles et l’espace / mémoire personnelle ont chacun une interface de gestion dans le centre de paramètres ; les compétences, les services MCP et la connexion au navigateur se trouvent dans la boîte à outils. Réutiliser `integrations.ts`, `toolbox.ts`, `settingsAccess.ts` et le regroupement barre latérale.
 
 `GET /api/v1/system/capabilities` renvoie `edition` et `supported` / `reason`. Le front masque les entrées selon le même instantané (route, menu, paramètres, boîte à outils) ; échec de détection ou backend ancien → visible par défaut ; `organizations` masqué en Lite ; sandbox docker/host seulement si `supported: true`. Le backend reste autoritaire. Voir [API système](../04-api/02-api-system.md).

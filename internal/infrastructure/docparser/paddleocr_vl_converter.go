@@ -84,11 +84,9 @@ func (c *PaddleOCRVLReader) Read(ctx context.Context, req *types.ReadRequest) (*
 }
 
 // paddleOCRVLRecognitionParams returns the recognition / page-restructuring
-// parameters shared by the self-hosted (/layout-parsing, top-level body) and
-// cloud (optionalPayload) request bodies. Keeping both identical ensures the
-// self-hosted engine reproduces the cloud output: cross-page table merging,
-// multi-level heading reconstruction, header/footer stripping, and the same
-// sampling / resolution settings used by the AI Studio service.
+// parameters of the self-hosted /layout-parsing request body: cross-page
+// table merging, multi-level heading reconstruction, header/footer stripping,
+// and the sampling / resolution settings.
 func paddleOCRVLRecognitionParams(useSeal, useChart bool) map[string]interface{} {
 	return map[string]interface{}{
 		"markdownIgnoreLabels": []string{

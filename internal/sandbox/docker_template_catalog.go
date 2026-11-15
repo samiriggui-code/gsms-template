@@ -3,7 +3,7 @@
 // The settings wizard asks every backend the same two questions — which
 // templates exist, and please make sure the standard one does. For Docker the
 // answer is images on the daemon: an image is a pre-baked filesystem a sandbox
-// starts from, which is exactly what a Cube or E2B template is.
+// starts from, which is exactly what a E2B template is.
 //
 // Three differences from the MicroVM backends shape this file:
 //
@@ -12,8 +12,7 @@
 //     admin needs, so the catalog only reports images that are recognisably
 //     sandbox templates.
 //   - Skill and fork snapshots live in the same image store (weknora-skill/…
-//     and weknora-fork/…), so they are subtracted the way Cube hides snap- IDs
-//     from GET /templates.
+//     and weknora-fork/…), so they are subtracted from the list.
 //   - Making the standard template exist means pulling, which can take minutes
 //     on a cold host. The pull therefore runs in the background and the
 //     template reports "building" until it lands, mirroring how the other
@@ -65,8 +64,7 @@ func (c *DockerRemoteClient) ListTemplates(ctx context.Context) ([]RemoteTemplat
 				continue
 			}
 			// Skill and fork snapshots are images, so they would otherwise
-			// appear in the "pick a base template" list the way Cube's snap-
-			// IDs used to. Hide them unless this config's stored image is
+			// appear in the "pick a base template" list. Hide them unless this config's stored image is
 			// that tag.
 			if snapshot && tag != configured {
 				continue

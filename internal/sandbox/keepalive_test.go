@@ -52,17 +52,6 @@ func pausingCreateRequest() RemoteCreateRequest {
 	}
 }
 
-func TestCubeKeepAliveRefreshesTimeout(t *testing.T) {
-	mock := newCubeMockServer(t)
-	client := newTestCubeRemoteClient(t, mock)
-	handle, err := client.Create(context.Background(), pausingCreateRequest())
-	require.NoError(t, err)
-
-	before := mock.timeoutPOSTs.Load()
-	require.NoError(t, client.KeepAlive(context.Background(), handle, 30*time.Minute))
-	require.Equal(t, before+1, mock.timeoutPOSTs.Load())
-}
-
 func TestE2BKeepAliveRefreshesTimeout(t *testing.T) {
 	mock := newE2BMockServer(t)
 	client := newTestE2BRemoteClient(t, mock)
@@ -87,7 +76,7 @@ func TestDockerKeepAliveRunsANoOpExecThatTouchesTheActivityMarker(t *testing.T) 
 }
 
 func TestKeepAliverFromSeesThroughLangfuse(t *testing.T) {
-	inner := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeCube)}
+	inner := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeE2B)}
 	keeper, ok := keepAliverFrom(wrapLangfuseRemoteClient(inner))
 	require.True(t, ok)
 	require.NoError(t, keeper.KeepAlive(context.Background(), nil, time.Minute))
@@ -95,7 +84,7 @@ func TestKeepAliverFromSeesThroughLangfuse(t *testing.T) {
 }
 
 func TestKeepAliverFromRejectsClientWithoutTheCapability(t *testing.T) {
-	_, ok := keepAliverFrom(wrapLangfuseRemoteClient(newFakeRemoteClient(SandboxTypeCube)))
+	_, ok := keepAliverFrom(wrapLangfuseRemoteClient(newFakeRemoteClient(SandboxTypeE2B)))
 	require.False(t, ok, "wrapping must not invent keep-alive support")
 	_, ok = keepAliverFrom(nil)
 	require.False(t, ok)
@@ -106,8 +95,8 @@ const keepAliveTestTTL = 12 * time.Minute
 func newKeepAliveTestManager(t *testing.T, client RemoteSandboxClient) *SessionBoundManager {
 	t.Helper()
 	cfg := DefaultConfig()
-	cfg.CubeTemplate = "tpl-test"
-	cfg.CubeSandboxTTL = keepAliveTestTTL
+	cfg.E2BTemplate = "tpl-test"
+	cfg.E2BSandboxTTL = keepAliveTestTTL
 	mgr, err := NewSessionBoundManager(SessionBoundManagerConfig{
 		Config:          cfg,
 		Client:          client,
@@ -136,7 +125,7 @@ func bindKeepAliveTestSession(t *testing.T, mgr *SessionBoundManager, sessionID 
 }
 
 func TestKeepAliveSessionRefreshesTheBoundSandbox(t *testing.T) {
-	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeCube)}
+	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeE2B)}
 	mgr := newKeepAliveTestManager(t, client)
 	sandboxID := bindKeepAliveTestSession(t, mgr, "s1")
 
@@ -148,7 +137,7 @@ func TestKeepAliveSessionRefreshesTheBoundSandbox(t *testing.T) {
 }
 
 func TestKeepAliveSessionNeverProvisions(t *testing.T) {
-	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeCube)}
+	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeE2B)}
 	mgr := newKeepAliveTestManager(t, client)
 
 	next, err := mgr.KeepAliveSession(keepAliveTestCtx(), "unbound")
@@ -161,7 +150,7 @@ func TestKeepAliveSessionNeverProvisions(t *testing.T) {
 }
 
 func TestKeepAliveSessionWithoutProviderSupportIsNoOp(t *testing.T) {
-	client := newFakeRemoteClient(SandboxTypeCube)
+	client := newFakeRemoteClient(SandboxTypeE2B)
 	mgr := newKeepAliveTestManager(t, client)
 	bindKeepAliveTestSession(t, mgr, "s1")
 	_, connectsBefore, _, _, _ := client.counts()
@@ -175,7 +164,7 @@ func TestKeepAliveSessionWithoutProviderSupportIsNoOp(t *testing.T) {
 }
 
 func TestKeepAliveSessionExpectedRefreshesOnlyTheMatchingSandbox(t *testing.T) {
-	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeCube)}
+	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeE2B)}
 	mgr := newKeepAliveTestManager(t, client)
 	sandboxID := bindKeepAliveTestSession(t, mgr, "s1")
 
@@ -187,7 +176,7 @@ func TestKeepAliveSessionExpectedRefreshesOnlyTheMatchingSandbox(t *testing.T) {
 }
 
 func TestKeepAliveSessionExpectedDoesNotRefreshADifferentSandbox(t *testing.T) {
-	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeCube)}
+	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeE2B)}
 	mgr := newKeepAliveTestManager(t, client)
 	bindKeepAliveTestSession(t, mgr, "s1")
 
@@ -232,7 +221,7 @@ func TestKeepAliveSessionRefreshesSharedUserMachine(t *testing.T) {
 }
 
 func TestKeepAliveSessionReportsProviderFailure(t *testing.T) {
-	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeCube)}
+	client := &keepAliveFakeClient{fakeRemoteClient: newFakeRemoteClient(SandboxTypeE2B)}
 	client.keepErr = errors.New("provider down")
 	mgr := newKeepAliveTestManager(t, client)
 	bindKeepAliveTestSession(t, mgr, "s1")

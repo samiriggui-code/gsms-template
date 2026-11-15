@@ -12,7 +12,7 @@ import (
 
 func newSessionManagerTerminalTestHarness(t *testing.T) (*SessionBoundManager, *terminalFakeClient) {
 	t.Helper()
-	return newSessionManagerTerminalTestHarnessFor(t, SandboxTypeCube)
+	return newSessionManagerTerminalTestHarnessFor(t, SandboxTypeE2B)
 }
 
 func newSessionManagerTerminalTestHarnessFor(
@@ -26,7 +26,7 @@ func newSessionManagerTerminalTestHarnessFor(
 	// inbound token, exactly like the real adapter.
 	client.omitsInboundTokenCarrier = provider == SandboxTypeDocker
 	cfg := DefaultConfig()
-	cfg.CubeTemplate = "tpl-test"
+	cfg.E2BTemplate = "tpl-test"
 	cfg.DockerImage = "weknora/sandbox:test"
 	mgr, err := NewSessionBoundManager(SessionBoundManagerConfig{
 		Config:          cfg,
@@ -142,7 +142,7 @@ func TestOpenSessionTerminalPausableBackendIsNotStopped(t *testing.T) {
 	_, err = mgr.OpenSessionTerminal(ctx, "sess-1", RemoteTerminalOptions{})
 	require.ErrorIs(t, err, ErrSandboxPaused)
 	require.NotErrorIs(t, err, ErrSandboxStopped,
-		"a paused Cube/E2B sandbox really is paused and wakes with its state")
+		"a paused E2B sandbox really is paused and wakes with its state")
 }
 
 func TestOpenSessionTerminalResumesPausedSandboxWhenAllowed(t *testing.T) {

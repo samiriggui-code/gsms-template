@@ -20,30 +20,24 @@ func TestModelResponse_OmitsSecrets(t *testing.T) {
 		Name:        "gpt-x",
 		DisplayName: "Support QA",
 		Parameters: types.ModelParameters{
-			APIKey:    "sk-real-api-key-do-not-leak",
-			AppSecret: "app-real-secret-do-not-leak",
-			AppID:     "appid-public-ok-to-show",
-			BaseURL:   "https://api.example.com",
-			Provider:  "openai",
+			APIKey:   "sk-real-api-key-do-not-leak",
+			BaseURL:  "https://api.example.com",
+			Provider: "openai",
 		},
 	}
 	body, err := json.Marshal(NewModelResponse(adminContext(), m))
 	assert.NoError(t, err)
 	s := string(body)
 	assert.NotContains(t, s, "sk-real-api-key-do-not-leak")
-	assert.NotContains(t, s, "app-real-secret-do-not-leak")
 	// Parameters sub-object must contain no secret keys.
 	var raw map[string]json.RawMessage
 	assert.NoError(t, json.Unmarshal(body, &raw))
 	params := string(raw["parameters"])
 	assert.NotContains(t, params, `"api_key"`)
-	assert.NotContains(t, params, `"app_secret"`)
 	// Credential metadata map exposes booleans only.
 	assert.Contains(t, s, `"credentials"`)
 	assert.Contains(t, s, `"api_key":{"configured":true}`)
-	assert.Contains(t, s, `"app_secret":{"configured":true}`)
 	// Non-secret fields pass through.
-	assert.Contains(t, s, "appid-public-ok-to-show")
 	assert.Contains(t, s, "api.example.com")
 	assert.Contains(t, s, `"display_name":"Support QA"`)
 }
@@ -55,7 +49,6 @@ func TestModelResponse_BuiltinStripsTenantConfig(t *testing.T) {
 		Parameters: types.ModelParameters{
 			BaseURL:        "https://tenant-private.example.com",
 			APIKey:         "should-not-leak",
-			AppID:          "tenant-app-id",
 			SupportsVision: true,
 			ExtraConfig:    map[string]string{"region": "cn-hangzhou"},
 		},
@@ -63,8 +56,6 @@ func TestModelResponse_BuiltinStripsTenantConfig(t *testing.T) {
 	resp := NewModelResponse(adminContext(), m)
 	assert.Empty(t, resp.Parameters.BaseURL,
 		"builtin must not leak per-tenant base URL")
-	assert.Empty(t, resp.Parameters.AppID,
-		"builtin must not leak per-tenant app_id")
 	assert.Nil(t, resp.Parameters.ExtraConfig,
 		"builtin must not leak per-tenant extra_config")
 	assert.True(t, resp.Parameters.SupportsVision,
@@ -83,8 +74,6 @@ func TestModelResponse_SystemAdminCanManageBuiltinConfig(t *testing.T) {
 		Parameters: types.ModelParameters{
 			BaseURL:       "https://global-provider.example.com",
 			APIKey:        "should-never-be-returned",
-			AppSecret:     "also-never-returned",
-			AppID:         "global-app-id",
 			ExtraConfig:   map[string]string{"region": "ap-guangzhou"},
 			CustomHeaders: map[string]string{"X-Route": "global"},
 		},
@@ -92,16 +81,13 @@ func TestModelResponse_SystemAdminCanManageBuiltinConfig(t *testing.T) {
 
 	resp := NewModelResponse(ctx, m)
 	assert.Equal(t, "https://global-provider.example.com", resp.Parameters.BaseURL)
-	assert.Equal(t, "global-app-id", resp.Parameters.AppID)
 	assert.Equal(t, map[string]string{"region": "ap-guangzhou"}, resp.Parameters.ExtraConfig)
 	assert.Equal(t, map[string]string{"X-Route": "global"}, resp.Parameters.CustomHeaders)
 	assert.True(t, resp.Credentials["api_key"].Configured)
-	assert.True(t, resp.Credentials["app_secret"].Configured)
 
 	body, err := json.Marshal(resp)
 	require.NoError(t, err)
 	assert.NotContains(t, string(body), "should-never-be-returned")
-	assert.NotContains(t, string(body), "also-never-returned")
 }
 
 func TestModelResponse_ViewerStripsIntegrationDetail(t *testing.T) {
@@ -120,7 +106,7 @@ func TestModelResponse_ViewerStripsIntegrationDetail(t *testing.T) {
 }
 
 // registerSecretExtraVendor adds a vendor whose extra_config carries a real
-// credential, the way LKEAP / Volcengine rerank declare secret_key.
+// credential in a secret field.
 func registerSecretExtraVendor(t *testing.T) string {
 	t.Helper()
 	id := "dto-secret-extra-vendor"
@@ -358,8 +344,8 @@ func TestNewModelResponseReportsEmbeddingInputModalities(t *testing.T) {
 		model *types.Model
 		image bool
 	}{
-		{"catalog multimodal", embedding("volcengine", "doubao-embedding-vision-251215", nil), true},
-		{"catalog pattern", embedding("aliyun", "qwen3-vl-embedding", nil), true},
+		{"catalog multimodal", embedding("gemini", "gemini-embedding-2", nil), true},
+		{"catalog multimodal on another vendor", embedding("jina", "jina-embeddings-v4", nil), true},
 		{"catalog text only", embedding("openai", "text-embedding-3-small", nil), false},
 		{"row declares image", embedding("openai", "my-clip", declare("text", "image")), true},
 		{"row narrows catalog", embedding("jina", "jina-embeddings-v4", declare("text")), false},

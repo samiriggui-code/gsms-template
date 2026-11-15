@@ -10,13 +10,13 @@ import (
 
 func TestSandboxIDFromDataPlaneHost(t *testing.T) {
 	// envd is addressed as "<port>-<sandboxID>.<domain>".
-	require.Equal(t, "sb-123", sandboxIDFromDataPlaneHost("49983-sb-123.cube.app"))
+	require.Equal(t, "sb-123", sandboxIDFromDataPlaneHost("49983-sb-123.e2b.app"))
 	require.Equal(t, "i9x8", sandboxIDFromDataPlaneHost("80-i9x8.e2b.app"))
 	require.Equal(t, "sb-1", sandboxIDFromDataPlaneHost("49983-sb-1.gateway.internal:8443"))
 	// Control-plane and malformed authorities carry no sandbox.
 	require.Empty(t, sandboxIDFromDataPlaneHost("api.e2b.app"))
-	require.Empty(t, sandboxIDFromDataPlaneHost("notaport-sb-1.cube.app"))
-	require.Empty(t, sandboxIDFromDataPlaneHost("49983-.cube.app"))
+	require.Empty(t, sandboxIDFromDataPlaneHost("notaport-sb-1.e2b.app"))
+	require.Empty(t, sandboxIDFromDataPlaneHost("49983-.e2b.app"))
 	require.Empty(t, sandboxIDFromDataPlaneHost(""))
 }
 
@@ -109,7 +109,7 @@ func TestGatewayTransportInjectsInboundTokenOnControlPath(t *testing.T) {
 	require.Equal(t, "token-1", recorder.lastHeader)
 }
 
-// Cube's SDK sets the header itself; the transport must not clobber it.
+// A caller that already sets the header must not have it clobbered by the transport.
 func TestGatewayTransportDoesNotOverwriteExistingToken(t *testing.T) {
 	pool := NewSandboxGatewayTransportPool(nil)
 	pool.InboundTokens().Put("sb-1", "registry-token")
@@ -119,7 +119,7 @@ func TestGatewayTransportDoesNotOverwriteExistingToken(t *testing.T) {
 		inboundToken: pool.InboundTokens(),
 	}
 
-	req, err := http.NewRequest(http.MethodGet, "https://49983-sb-1.cube.app/", nil)
+	req, err := http.NewRequest(http.MethodGet, "https://49983-sb-1.e2b.app/", nil)
 	require.NoError(t, err)
 	req.Header.Set("e2b-traffic-access-token", "sdk-token")
 	_, err = transport.RoundTrip(req)

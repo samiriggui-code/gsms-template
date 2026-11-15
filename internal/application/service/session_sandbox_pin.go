@@ -376,7 +376,7 @@ func resolveSandboxForExecution(
 	if err != nil || mgr == nil {
 		return mgr, pin, err
 	}
-	// Named backends (Cube, E2B, Docker) all keep a session-scoped sandbox.
+	// Named backends (E2B, Docker) all keep a session-scoped sandbox.
 	// Artifact collection and teardown resolve that sandbox from this pin, so
 	// skipping Docker here leaves /workspace/output files uncollected.
 	if !sandbox.IsNamedSandboxBackendType(string(mgr.GetType())) {

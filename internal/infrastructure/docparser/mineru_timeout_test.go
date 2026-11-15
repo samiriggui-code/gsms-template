@@ -2,7 +2,6 @@ package docparser
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -85,33 +84,4 @@ func TestMinerUReaderHonorsConfiguredTimeout(t *testing.T) {
 		assert.ErrorIs(t, err, context.DeadlineExceeded)
 		assert.NoError(t, ctx.Err(), "the configured timeout, not the caller's deadline, should stop the parse")
 	})
-}
-
-func TestMinerUCloudTimeoutConfig(t *testing.T) {
-	t.Setenv("WEKNORA_MINERU_CLOUD_TIMEOUT", "")
-	assert.Equal(t, defaultCloudTimeout, NewMinerUCloudReader(nil).timeout)
-	t.Setenv("WEKNORA_MINERU_CLOUD_TIMEOUT", "45m")
-	assert.Equal(t, 45*time.Minute, NewMinerUCloudReader(nil).timeout)
-	t.Setenv("WEKNORA_MINERU_CLOUD_TIMEOUT", "0s")
-	assert.Equal(t, defaultCloudTimeout, NewMinerUCloudReader(nil).timeout)
-}
-
-func TestMinerUCloudPollStopsAtConfiguredTimeout(t *testing.T) {
-	allowLoopbackSSRF(t)
-	t.Setenv("WEKNORA_MINERU_CLOUD_TIMEOUT", "200ms")
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, `{"code":0,"data":{"extract_result":[{"state":"running"}]}}`)
-	}))
-	defer server.Close()
-
-	reader := NewMinerUCloudReader(nil)
-	reader.baseURL = server.URL
-	reader.pollInterval = 10 * time.Millisecond
-
-	start := time.Now()
-	_, _, _, err := reader.pollBatchResult(context.Background(), "batch-1")
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), fmt.Sprintf("timed out after %s", 200*time.Millisecond))
-	assert.Less(t, time.Since(start), 5*time.Second)
 }

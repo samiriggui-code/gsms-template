@@ -34,7 +34,7 @@ func TestSSRFSafeClientStripsAuthTokenOnCrossHostRedirect(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewRequest: %v", err)
 	}
-	req.Header.Set("X-Auth-Token", "super-secret-yuque-token")
+	req.Header.Set("X-Auth-Token", "super-secret-token")
 
 	resp, err := client.Do(req)
 	if err != nil {

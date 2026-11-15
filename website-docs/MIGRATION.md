@@ -14,7 +14,6 @@ La documentation produit, déploiement, API et développement est désormais mai
 | `mcp-tool-directory.md` | [Intégration MCP](03-features/08-mcp.md#mcp-tool-directory), [API MCP](04-api/02-api-agent-mcp.md) | Remplacer l’ancienne doc d’enregistrement exhaustif ; compléter répertoire persistant, isolation par sujet, chargement à la demande et interfaces de sync ; corriger les contradictions sur le comportement de refresh |
 | `worker-pool-governance.md` | [Capacité des tâches asynchrones](02-architecture/05-async-tasks.md#capacity-planning) | S’appuyer sur la topologie de files du nouveau site ; documenter la fin de vie de la config agrégée, estimations de capacité et quotas aval |
 | `embed-subdomain.md`, `embed-secure-mode.md` | [Canal d’intégration embarqué](03-features/13-embed-channel.md#embed-subdomain) | Les modes de sécurité principaux sont déjà couverts ; compléter sous-domaines dédiés, adresses runtime et politiques proxy ; ne pas migrer d’exemples de pseudo-login basés uniquement sur Cookie/Header |
-| `wiki/integration/feishu-drive-legacy.md` | [Accès Feishu Drive](03-features/24-feishu-drive.md) | Compléter autorisation de dossiers et modes de parsing ; aligner export par défaut, repli blocks et conditions images sur l’implémentation actuelle ; retirer détection de suppression et reprise d’échec basées sur d’anciens curseurs |
 | `dev/opensearch-integration-test.md` | [Moteurs de recherche : intégration locale](03-features/05-retrieval-engines.md#opensearch-local-testing) | Fusionner dans la page existante ; compléter cluster de dev, SSRF et validation ; préciser que réplicas `0` revient en pratique à `1` ; commandes de nettoyage ciblées pour ne pas supprimer d’autres volumes de dev |
 | `cloud-image/README.md`, `cloud-image/tencent-lighthouse.md` | [Guide de développement : scripts d’images cloud](06-development/01-dev-guide.md#cloud-image-scripts) | Ne garder que les limites des scripts et la restauration au premier démarrage ; pas de tutoriel de déploiement séparé ; ne pas reprendre quotas cloud, tarifs, délais de revue et chemins console figés de l’ancienne doc |
 
@@ -64,11 +63,10 @@ La migration s’appuie sur routes, handlers, sandbox/navigateur, services de so
 
 ## Revue d’exactitude et de nécessité
 
-Six types de pages autonomes conservées : dépannage transversal, montée ParadeDB sur stock existant, Feishu Drive, navigateur local, déploiement sandbox, maintenance des prompts. Elles complètent respectivement le dépannage inter-chapitres, upgrades avec état, choix d’auth/parsing, déploiement client autonome, exploitation sandbox et contrats dev ; les pages existantes ne gardent que résumé et liens.
+Cinq types de pages autonomes conservées : dépannage transversal, montée ParadeDB sur stock existant, navigateur local, déploiement sandbox, maintenance des prompts. Elles complètent respectivement le dépannage inter-chapitres, upgrades avec état, choix d’auth/parsing, déploiement client autonome, exploitation sandbox et contrats dev ; les pages existantes ne gardent que résumé et liens.
 
 - OpenSearch fusionné dans moteurs de recherche ; maintenance d’images cloud dans le guide dev — pas de tutoriels séparés peu fournis ou non testés.
 - Page prompts vérifiée contre `prompts.go`, `observe.go`, `finalize.go`, `config/agent_prompts.go` ; corriger format de date dans l’ancien chapitre Agent, portée MCP et rôle de message de clôture ; retirer duplication du protocole navigateur interne.
-- Feishu Drive vérifié contre `core/engine.go`, `core/shared.go` et le service sources ; ne plus promettre qu’une sync complète comble les suppressions ; permissions tierces via doc officielle, pas de liste figée non validée sur la plateforme.
 - OpenSearch aligné sur config driver et index ; retirer exemple zéro réplica invalide ; corriger l’ancienne description d’index unique multi-dimensions.
 - Étapes DB : distinguer production vs Compose dev ; doc sandbox : hôte bureau vs trois schémas de nommage serveur ; images cloud : moment réel d’écriture du chemin systemd figé et marqueur de premier démarrage.
 

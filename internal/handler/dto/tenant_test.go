@@ -16,7 +16,6 @@ func TestTenantResponse_ViewerOmitsSecrets(t *testing.T) {
 	s := string(body)
 	assert.NotContains(t, s, "tenant-api-key-123")
 	assert.NotContains(t, s, "legacy-search-secret-999")
-	assert.NotContains(t, s, "wk-app-secret-def")
 	assert.NotContains(t, s, "parser-secret-123")
 	assert.NotContains(t, s, "minio-secret-789")
 	assert.NotContains(t, s, "web_search_config")
@@ -43,7 +42,7 @@ func TestTenantResponse_AdminGetsRedactedIntegrationConfigs(t *testing.T) {
 	assert.Equal(t, types.RedactedSecretPlaceholder, resp.WebSearchConfig.ProxyURL)
 	assert.Empty(t, resp.WebSearchConfig.APIKey)
 	require.NotNil(t, resp.ParserEngineConfig)
-	assert.Equal(t, types.RedactedSecretPlaceholder, resp.ParserEngineConfig.MinerUAPIKey)
+	assert.Equal(t, types.RedactedSecretPlaceholder, resp.ParserEngineConfig.MinerUServerAPIKey)
 	require.NotNil(t, resp.StorageEngineConfig.MinIO)
 	assert.Equal(t, types.RedactedSecretPlaceholder, resp.StorageEngineConfig.MinIO.SecretAccessKey)
 }
@@ -65,15 +64,9 @@ func sampleSecretTenant() *types.Tenant {
 			APIKey:   "legacy-search-secret-999",
 			ProxyURL: "http://proxy.internal:8080",
 		},
-		Credentials: &types.CredentialsConfig{
-			WeKnoraCloud: &types.WeKnoraCloudCredentials{
-				AppID:     "wk-app-id-abc",
-				AppSecret: "wk-app-secret-def",
-			},
-		},
 		ParserEngineConfig: &types.ParserEngineConfig{
-			MinerUAPIKey:          "parser-secret-123",
-			PaddleOCRVLCloudToken: "paddle-secret-456",
+			MinerUServerAPIKey: "parser-secret-123",
+			DoclingAPIKey:      "docling-secret-456",
 		},
 		StorageEngineConfig: &types.StorageEngineConfig{
 			DefaultProvider: "minio",

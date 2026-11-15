@@ -1,7 +1,7 @@
 // Package sandbox: session-scoped capability interfaces.
 //
-// The Sandbox / Manager pair intentionally hides provider identity (Cube,
-// E2B, Docker) from the application layer. Higher layers should never
+// The Sandbox / Manager pair intentionally hides provider identity
+// (E2B, Docker) from the application layer. Higher layers should never
 // branch on Manager.GetType() to decide whether a feature is supported —
 // that couples them to a specific backend.
 //
@@ -34,7 +34,7 @@ var (
 )
 
 // SessionShellExecutor executes ad-hoc shell commands inside a session-
-// scoped remote sandbox. SessionBoundManager surfaces it while Cube, E2B,
+// scoped remote sandbox. SessionBoundManager surfaces it while E2B,
 // or Docker is active.
 type SessionShellExecutor interface {
 	ExecShellCommand(
@@ -50,7 +50,7 @@ type SessionShellExecutor interface {
 // SessionFileStore is the effective per-session filesystem view a manager
 // offers callers that need to inspect, stage, or clean up files inside the
 // session's remote sandbox. It is intentionally provider-neutral: entries
-// use RemoteDirEntry / RemoteStatEntry, so E2B and Cube can implement it
+// use RemoteDirEntry / RemoteStatEntry, so E2B can implement it
 // without touching the caller.
 type SessionFileStore interface {
 	// EnsureSessionDir creates dir in the session's live sandbox. Silent
@@ -150,7 +150,7 @@ type SessionInstallCapabilityProvider interface {
 // SessionTerminalManager opens interactive PTYs on the sandbox bound to a
 // session. Like the file store it is provider-neutral: the WebSocket
 // handler bridges browser terminal frames to it without knowing whether
-// E2B or Cube serves the session.
+// E2B serves the session.
 type SessionTerminalManager interface {
 	// OpenSessionTerminal connects to the session's currently bound sandbox
 	// and opens a PTY. It is lookup-only: when no live sandbox is bound it
@@ -191,7 +191,7 @@ type SessionDesktopConn struct {
 // SessionDesktopManager relays a WebSocket to the graphical desktop of the
 // sandbox bound to a session. Like the terminal it is provider-neutral: the
 // WebSocket handler bridges browser RFB frames to it without knowing whether
-// E2B or Cube serves the session.
+// E2B serves the session.
 type SessionDesktopManager interface {
 	// OpenSessionDesktop dials the desktop port of the session's currently
 	// bound sandbox. It is lookup-only by design: the caller (the desktop

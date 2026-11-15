@@ -107,7 +107,7 @@ func TestIngestItem_ReplacesSubtreeSweepsStaleChildrenAfterCreate(t *testing.T) 
 
 	ds := &types.DataSource{
 		ID:              "ds-1",
-		Type:            "feishu",
+		Type:            "notion",
 		TenantID:        7,
 		KnowledgeBaseID: "kb-1",
 	}
@@ -163,7 +163,7 @@ func TestIngestItem_ReplacesSubtreeSweepsOnDuplicateParent(t *testing.T) {
 	}
 	s := &DataSourceService{knowledgeService: ks}
 
-	ds := &types.DataSource{ID: "ds-1", Type: "feishu", TenantID: 7, KnowledgeBaseID: "kb-1"}
+	ds := &types.DataSource{ID: "ds-1", Type: "notion", TenantID: 7, KnowledgeBaseID: "kb-1"}
 	item := &types.FetchedItem{
 		ExternalID:      "nt-parent",
 		Content:         []byte("# hello\n"),
@@ -199,7 +199,7 @@ func TestIngestItem_NoSweepWhenDuplicateIsDifferentNode(t *testing.T) {
 	}
 	s := &DataSourceService{knowledgeService: ks}
 
-	ds := &types.DataSource{ID: "ds-1", Type: "feishu", TenantID: 7, KnowledgeBaseID: "kb-1"}
+	ds := &types.DataSource{ID: "ds-1", Type: "notion", TenantID: 7, KnowledgeBaseID: "kb-1"}
 	item := &types.FetchedItem{
 		ExternalID:      "nt-parent",
 		Content:         []byte("# hello\n"),
@@ -241,7 +241,7 @@ func TestIngestItem_SubtreeKeepPreservesPresentChild(t *testing.T) {
 	ks := &sweepFakeKS{repo: repo}
 	s := &DataSourceService{knowledgeService: ks}
 
-	ds := &types.DataSource{ID: "ds-1", Type: "feishu", TenantID: 7, KnowledgeBaseID: "kb-1"}
+	ds := &types.DataSource{ID: "ds-1", Type: "notion", TenantID: 7, KnowledgeBaseID: "kb-1"}
 	item := &types.FetchedItem{
 		ExternalID:      "nt-parent",
 		Content:         []byte("# hello\n"),
@@ -268,7 +268,7 @@ func TestIngestItem_SubtreeSweepSkipsOtherDataSourceChildren(t *testing.T) {
 	ks := &sweepFakeKS{repo: repo}
 	s := &DataSourceService{knowledgeService: ks}
 
-	ds := &types.DataSource{ID: "ds-1", Type: "feishu", TenantID: 7, KnowledgeBaseID: "kb-1"}
+	ds := &types.DataSource{ID: "ds-1", Type: "notion", TenantID: 7, KnowledgeBaseID: "kb-1"}
 	item := &types.FetchedItem{
 		ExternalID:      "nt-parent",
 		Content:         []byte("# hello\n"),
@@ -291,7 +291,7 @@ func TestIngestItem_NoSweepWhenFlagUnset(t *testing.T) {
 	ks := &sweepFakeKS{repo: repo}
 	s := &DataSourceService{knowledgeService: ks}
 
-	ds := &types.DataSource{ID: "ds-1", Type: "feishu", TenantID: 7, KnowledgeBaseID: "kb-1"}
+	ds := &types.DataSource{ID: "ds-1", Type: "notion", TenantID: 7, KnowledgeBaseID: "kb-1"}
 	item := &types.FetchedItem{
 		ExternalID: "nt-plain",
 		Content:    []byte("data"),

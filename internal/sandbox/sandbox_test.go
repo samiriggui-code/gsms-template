@@ -109,7 +109,6 @@ func TestIsNamedSandboxBackendType(t *testing.T) {
 		raw  string
 		want bool
 	}{
-		{"cube", true},
 		{"e2b", true},
 		{"docker", true},
 		{"local", false},

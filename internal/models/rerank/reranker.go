@@ -10,7 +10,6 @@ import (
 	"github.com/Tencent/WeKnora/internal/logger"
 	"github.com/Tencent/WeKnora/internal/models/api"
 	"github.com/Tencent/WeKnora/internal/models/api/cohererank"
-	"github.com/Tencent/WeKnora/internal/models/api/dashscoperank"
 	"github.com/Tencent/WeKnora/internal/models/api/nimrerank"
 	"github.com/Tencent/WeKnora/internal/models/api/pineconerank"
 	"github.com/Tencent/WeKnora/internal/models/api/teirank"
@@ -18,8 +17,7 @@ import (
 
 	// modelruntime.Resolve answers from the vendor catalog, which is empty until
 	// the vendor packages have run their init. Without this import every row
-	// resolves to the generic vendor: LKEAP and Volcengine would lose their
-	// signed clients and Aliyun its native protocol.
+	// resolves to the generic vendor and loses its native rerank protocol.
 	"github.com/Tencent/WeKnora/internal/types"
 )
 
@@ -117,19 +115,16 @@ type RerankerConfig struct {
 	ModelName   string
 	Source      types.ModelSource
 	ModelID     string
-	Provider    string                   // Provider identifier: openai, aliyun, zhipu, siliconflow, jina, generic
+	Provider    string                   // Provider identifier: openai, cohere, jina, nvidia, generic, ...
 	Spec        *types.ModelSpecOverride `json:"spec,omitempty"`
 	ExtraConfig map[string]string
 	// CustomHeaders 允许在调用远程 API 时附加自定义 HTTP 请求头（类似 OpenAI Python SDK 的 extra_headers）。
 	CustomHeaders map[string]string
-	AppID         string
-	AppSecret     string // 加密值，工厂函数调用方传入，使用前已解密
 }
 
 // ConfigFromModel 根据 types.Model 构造 RerankerConfig。
 // 生产路径（从 DB 拉起）和测试连接路径（临时表单）共享这份映射。
-// appID / appSecret 是已解密的 WeKnoraCloud 凭证，调用方负责传入。
-func ConfigFromModel(m *types.Model, appID, appSecret string) *RerankerConfig {
+func ConfigFromModel(m *types.Model) *RerankerConfig {
 	if m == nil {
 		return nil
 	}
@@ -143,8 +138,6 @@ func ConfigFromModel(m *types.Model, appID, appSecret string) *RerankerConfig {
 		Spec:          m.Parameters.Spec,
 		ExtraConfig:   m.Parameters.ExtraConfig,
 		CustomHeaders: m.Parameters.CustomHeaders,
-		AppID:         appID,
-		AppSecret:     appSecret,
 	}
 }
 
@@ -186,7 +179,7 @@ func newReranker(config *RerankerConfig) (Reranker, error) {
 	vendor := resolved.Vendor
 	endpoint, err := resolved.Endpoint(types.ModelTypeRerank, modelruntime.Connection{
 		ModelID:     config.ModelID,
-		Credentials: api.Credentials{APIKey: config.APIKey, AppID: config.AppID, AppSecret: config.AppSecret},
+		Credentials: api.Credentials{APIKey: config.APIKey},
 		Headers:     config.CustomHeaders,
 		Extra:       config.ExtraConfig,
 		Client:      newRerankHTTPClient(time.Duration(resolved.Rerank.RequestTimeout) * time.Second),
@@ -199,18 +192,12 @@ func newReranker(config *RerankerConfig) (Reranker, error) {
 	switch resolved.RerankAPI {
 	case api.RerankCohere:
 		client = cohererank.New(cohererank.Config{Endpoint: endpoint, Settings: resolved.Rerank})
-	case api.RerankDashScope:
-		client = dashscoperank.New(dashscoperank.Config{Endpoint: endpoint, Settings: resolved.Rerank})
 	case api.RerankNIM:
 		client = nimrerank.New(nimrerank.Config{Endpoint: endpoint, Settings: resolved.Rerank})
 	case api.RerankPinecone:
 		client = pineconerank.New(pineconerank.Config{Endpoint: endpoint, Settings: resolved.Rerank})
 	case api.RerankTEI:
 		client = teirank.New(teirank.Config{Endpoint: endpoint, Settings: resolved.Rerank})
-	case api.RerankTencentLKEAP:
-		client, err = newLKEAPClient(config, resolved)
-	case api.RerankVolcengineKnowledge:
-		client, err = newVolcengineClient(config, resolved)
 	default:
 		return nil, fmt.Errorf("unsupported rerank api %q for provider %s", resolved.RerankAPI, vendor.ID)
 	}

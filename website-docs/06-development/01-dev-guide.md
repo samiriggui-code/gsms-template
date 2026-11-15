@@ -183,7 +183,7 @@ Cibles définies dans le `Makefile` à la racine ; `make help` affiche aussi une
 | --- | --- |
 | `model-catalog-generate` | `python3 scripts/model-catalog/generate.py`, régénère métadonnées et overrides de protocole du catalogue |
 | `model-catalog-check` | vérifie que la génération est à jour et exécute `go test ./internal/models/...` (idem CI) |
-| `model-catalog-diff` | rapport de diff des métadonnées modèles (models.dev), revue manuelle uniquement, n’écrit pas les fichiers ; `VENDOR=deepseek` pour un seul fournisseur |
+| `model-catalog-diff` | rapport de diff des métadonnées modèles (models.dev), revue manuelle uniquement, n’écrit pas les fichiers ; `VENDOR=openai` pour un seul fournisseur |
 
 Pour brancher un fournisseur, voir [Guide des points d’extension](03-extension-points.md).
 

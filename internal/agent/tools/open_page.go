@@ -66,7 +66,6 @@ var SettingsSections = map[string]openPageSection{
 	"memory":                {"Mémoire à long terme", "Long-term memory"},
 	"models":                {"Gestion des modèles", "Model Management"},
 	"ollama":                {"Ollama", "Ollama"},
-	"weknoracloud":          {"WeKnora Cloud", "WeKnora Cloud"},
 	"websearch":             {"Recherche web", "Web Search"},
 	"vectorstore":           {"Moteur de base vectorielle", "Vector DB Engine"},
 	"parser":                {"Moteur d'analyse", "Parser Engine"},
@@ -206,7 +205,7 @@ const openPageSchema = `{
 	`agent_editor: basic, prompts, model, multimodal, conversation, suggestions, tools, mcp, skills, ` +
 	`knowledge, websearch, retrieval, share. ` +
 	`settings: general (personal preferences: language, theme, font), userprofile, assistant, mymemory, ` +
-	`envvars, tenant, members, chathistory, memory, models, ollama, weknoracloud, websearch, vectorstore, ` +
+	`envvars, tenant, members, chathistory, memory, models, ollama, websearch, vectorstore, ` +
 	`parser, storage, sandbox, system (version), system-global, model-catalog, runtime-queues, ` +
 	`platform-api-keys, system-audit-log, integration-im, integration-embed, integration-api, ` +
 	`integration-mcpserver, integration-cli, integration-chrome, integration-claw; ` +
@@ -229,7 +228,7 @@ const openPageSchema = `{
         "source": {"type": "string", "enum": ["remote", "local"]},
         "provider": {
           "type": "string",
-          "description": "Provider id from model.list_providers, e.g. openai, aliyun, generic. ` +
+          "description": "Provider id from model.list_providers, e.g. openai, openrouter, generic. ` +
 	`Prefer the catalog provider over generic."
         },
         "model_name": {

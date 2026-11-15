@@ -17,7 +17,7 @@
 //
 // That left the construction-time Health probe as the only real cost, which
 // SkipHealthProbe removes. Connection reuse is preserved by sharing one
-// http.Transport across tenants (Cube additionally routes its data plane
+// http.Transport across tenants (E2B additionally routes its data plane
 // through SandboxGatewayTransportPool; see gateway_transport.go). The upshot: no cache, no
 // eviction, no invalidation plumbing, and a config change takes effect on the
 // next request.
@@ -188,7 +188,7 @@ func (r *tenantSandboxResolver) Resolve(
 	switch effective.Type {
 	case SandboxTypeDisabled:
 		return NewDisabledManager(), nil
-	case SandboxTypeCube, SandboxTypeE2B, SandboxTypeDocker:
+	case SandboxTypeE2B, SandboxTypeDocker:
 		client, err := r.buildClient(effective)
 		if err != nil {
 			return nil, err
@@ -215,11 +215,6 @@ func (r *tenantSandboxResolver) Resolve(
 // shared transport so pooling survives per-request construction.
 func (r *tenantSandboxResolver) buildClient(cfg *Config) (RemoteSandboxClient, error) {
 	switch cfg.Type {
-	case SandboxTypeCube:
-		if cfg.AllowPrivateEndpoints {
-			return NewCubeRemoteClientWithPool(cfg, r.privateGatewayTransports)
-		}
-		return NewCubeRemoteClientWithPool(cfg, r.gatewayTransports)
 	case SandboxTypeE2B:
 		// The gateway pool is used even without a gateway URL: it then keeps
 		// every request on the shared control transport, which is exactly what
@@ -252,9 +247,6 @@ func NewRemoteClientForCheck(cfg *Config) (RemoteSandboxClient, error) {
 		return nil, errors.New("sandbox: config is required")
 	}
 	switch cfg.Type {
-	case SandboxTypeCube:
-		return NewCubeRemoteClientWithPool(cfg, NewSandboxGatewayTransportPoolWithPolicy(nil,
-			OutboundURLPolicy{AllowPrivate: cfg.AllowPrivateEndpoints}))
 	case SandboxTypeE2B:
 		// Probing through the gateway pool is what makes the check meaningful
 		// for a self-hosted control plane: it exercises the same data-plane

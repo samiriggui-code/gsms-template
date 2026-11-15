@@ -57,7 +57,7 @@ export interface ModelConfig {
   parameters: {
     base_url?: string;
     api_key?: string;
-    provider?: string; // Provider identifier: openai, aliyun, zhipu, generic
+    provider?: string; // Provider identifier: openai, anthropic, openrouter, generic
     embedding_parameters?: {
       dimension?: number;
       truncate_prompt_tokens?: number;
@@ -79,12 +79,6 @@ export interface ModelConfig {
     // Chat only: id of the chat model that answers when this one fails
     // (out of credit, key refused, provider down). Empty = none.
     fallback_model_id?: string;
-    app_id?: string;
-    // Secret fields (api_key, app_secret) are never returned by the server in
-    // this shape — they live behind the /credentials subresource. They are
-    // kept on the type so create-mode payloads can still carry them in the
-    // initial POST body.
-    app_secret?: string;
     // Per-model catalog override (protocol, limits, protocol compat knobs).
     spec?: ModelSpecOverride;
   };
@@ -281,7 +275,7 @@ export async function debugModel(
 // shape and the design notes in internal/handler/dto/mcp.go.
 // ----------------------------------------------------------------------------
 
-export type ModelCredentialField = 'api_key' | 'app_secret'
+export type ModelCredentialField = 'api_key'
 
 export interface ModelCredentialsResponse {
   fields: Record<ModelCredentialField, { configured: boolean }>
@@ -300,52 +294,4 @@ export async function deleteModelCredentialField(
   field: ModelCredentialField,
 ): Promise<void> {
   await del(`/api/v1/models/${id}/credentials/${field}`)
-}
-
-export interface InitializeWeKnoraCloudRequest {
-  app_id: string
-  app_secret: string
-}
-
-// 仅保存 WeKnoraCloud 凭证，不自动创建模型
-export function saveWeKnoraCloudCredentials(data: InitializeWeKnoraCloudRequest): Promise<{ success: boolean; message: string }> {
-  return new Promise((resolve, reject) => {
-    post('/api/v1/weknoracloud/credentials', data)
-      .then((response: any) => {
-        if (response.success) {
-          resolve(response)
-        } else {
-          reject(new Error(response.message || response.error || "Échec de l'enregistrement des identifiants"))
-        }
-      })
-      .catch((error: any) => {
-        console.error('Failed to save WeKnoraCloud credentials:', error)
-        reject(error)
-      })
-  })
-}
-
-export interface WeKnoraCloudStatusResult {
-  has_models: boolean
-  needs_reinit: boolean
-  reason?: string
-}
-
-export function getWeKnoraCloudStatus(): Promise<WeKnoraCloudStatusResult> {
-  return new Promise((resolve, reject) => {
-    get('/api/v1/models/weknoracloud/status')
-      .then((response: any) => {
-        // status 接口直接返回对象，不包在 success/data 中
-        if (response && typeof response.has_models === 'boolean') {
-          resolve(response)
-        } else if (response?.success && response?.data) {
-          resolve(response.data)
-        } else {
-          resolve({ has_models: false, needs_reinit: false })
-        }
-      })
-      .catch(() => {
-        resolve({ has_models: false, needs_reinit: false })
-      })
-  })
 }

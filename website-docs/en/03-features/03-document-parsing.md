@@ -82,7 +82,7 @@ sequenceDiagram
     participant U as "用户 / 前端"
     participant G as "Go App (knowledge_process)"
     participant D as "docreader (Python gRPC :50051)"
-    participant S as "对象存储 (local/minio/cos/tos)"
+    participant S as "对象存储 (local/minio/s3)"
     participant M as "OCR / VLM (Go 侧调用)"
 
     U->>G: 上传文件 / 提交 URL
@@ -224,7 +224,7 @@ PPT 系列**没有独立解析器**，由 `MarkitdownParser` 处理，这两个�
 
 #### image_parser.py — ImageParser（独立图片文件） {#image-parser-py-imageparser}
 
-最简单的解析器（29 行）：**不做任何 OCR**。把整张图 base64 内联进 `Document.images`，正文只有一行 `![文件名](images/文件名)`。**OCR 引擎在 Go 侧**——docreader 的 Dockerfile 注释明确"已移除 OCR/PaddleOCR 相关依赖"，Go 侧通过 `internal/infrastructure/docparser/paddleocr_vl_converter.go` / `paddleocr_vl_cloud_converter.go`（PaddleOCR-VL）及 `image_multimodal.go` 完成 OCR 与 caption。另外注意：Go 的 `simpleFormats` 已把图片格式收编为 Go 原生处理，docreader 的 ImageParser 主要服务于直接调用 gRPC 的 SDK 场景。
+最简单的解析器（29 行）：**不做任何 OCR**。把整张图 base64 内联进 `Document.images`，正文只有一行 `![文件名](images/文件名)`。**OCR 引擎在 Go 侧**——docreader 的 Dockerfile 注释明确"已移除 OCR/PaddleOCR 相关依赖"，Go 侧通过 `internal/infrastructure/docparser/paddleocr_vl_converter.go`（PaddleOCR-VL）及 `image_multimodal.go` 完成 OCR 与 caption。另外注意：Go 的 `simpleFormats` 已把图片格式收编为 Go 原生处理，docreader 的 ImageParser 主要服务于直接调用 gRPC 的 SDK 场景。
 
 #### markdown_parser.py — MarkdownParser（.md / .markdown） {#markdown-parser-py-markdownparser-md-markdown}
 
@@ -313,7 +313,7 @@ docreader 侧的图片契约非常简单：每个解析器把图片以 `Document
 
 `main.py` 的两条回传路径：
 
-- unary `Read`：`_resolve_images()` 把全部图片 base64 解码为 `ImageRef.image_data` **内联字节**一次性返回（`image_dir_path` 恒为空——历史上"写共享卷目录"的模式已废弃，注释明确 *"The Go App is solely responsible for persisting images to the configured storage backend (local/minio/cos/tos)"*）；
+- unary `Read`：`_resolve_images()` 把全部图片 base64 解码为 `ImageRef.image_data` **内联字节**一次性返回（`image_dir_path` 恒为空——历史上"写共享卷目录"的模式已废弃，注释明确 *"The Go App is solely responsible for persisting images to the configured storage backend (local/minio/s3)"*）；
 - streaming `ReadStream`：`_iter_image_refs()` 逐张 yield，边发边 `pop` 释放内存。
 
 Go 服务负责保存图片并执行知识库选定的图片处理流程。v0.9.0 将流程改为可配置管线，`image_processing_config.image_pipeline` 可选择 `default`（手动选择描述与 OCR 动作）或 `smartocr`（先观察图片，再按属性决定是否 OCR）。没有显式选择时，兼容旧的 `image_attrs_enabled` 配置。处理轨迹记录实际使用的管线及各步骤结果。
@@ -333,8 +333,8 @@ Go 服务负责保存图片并执行知识库选定的图片处理流程。v0.9.
 | 来源 | 产生方式 | locator |
 | --- | --- | --- |
 | builtin PDF（`pdf_parser.py`） | 文字页用 pdfium 字形坐标分栏成行，再按行距、列表编号、句末短行分段，每段一个框；扫描页和嵌入图只记页码 | `pdf`：`page` + `bbox` |
-| MinerU（自建 / 云端 / V1） | 读取返回的 `content_list`（`page_idx` + 0–1000 归一化 `bbox`），与 Markdown 按文本对齐；仅 PDF 与图片 | `pdf`：`page` + `bbox` |
-| PaddleOCR-VL（自建 / 云端） | 逐页结果的版面块（`prunedResult.parsing_res_list`），无版面块时按页 | `pdf`：`page`（+ `bbox`） |
+| MinerU（自建 / V1） | 读取返回的 `content_list`（`page_idx` + 0–1000 归一化 `bbox`），与 Markdown 按文本对齐；仅 PDF 与图片 | `pdf`：`page` + `bbox` |
+| PaddleOCR-VL（自建） | 逐页结果的版面块（`prunedResult.parsing_res_list`），无版面块时按页 | `pdf`：`page`（+ `bbox`） |
 | Word / PPT / Excel / CSV / EPUB（任意引擎） | Go 侧读取原文件结构（docx 正文段落与表格、pptx 幻灯片文本、工作表行、EPUB 书脊章节），与解析器输出的 Markdown 按文本对齐，不依赖具体引擎 | `docx`：`block`；`slide`：`slide`；`sheet`：`sheet` + `row_start`/`row_end`；`section`：`section` |
 | builtin Excel（`excel_parser.py`） | 直接记录每行的工作表名与行号 | `sheet` |
 | Markdown / TXT（原样透传） | 按段落记录原文字符区间 | `text`：`start`/`end` |
@@ -407,9 +407,6 @@ gRPC 响应中不再返回 chunks（`ReadResponse` 没有 chunk 字段）；`Exc
 | `WEKNORA_DOCREADER_CALL_TIMEOUT` | Go duration | `30m` | 单次 docreader 调用超时，须小于文档处理超时 |
 | `WEKNORA_PADDLEOCR_VL_TIMEOUT` | Go duration | `1000s` | 自建 PaddleOCR-VL 引擎的 HTTP 请求超时；空值、无效值或非正数使用默认值 |
 | `WEKNORA_MINERU_TIMEOUT` | Go duration | `1000s` | 自建 MinerU 引擎的单次解析超时（V1 API 覆盖上传到下载的整个任务，旧版覆盖 `/file_parse` 请求）；空值、无效值或非正数使用默认值 |
-| `WEKNORA_MINERU_CLOUD_TIMEOUT` | Go duration | `30m` | MinerU 云端（mineru.net）每个批次/分片轮询解析结果的最长时间；空值、无效值或非正数使用默认值 |
-| `WEKNORA_PADDLEOCR_VL_CLOUD_TIMEOUT` | Go duration | `600s` | PaddleOCR-VL 云端（AI Studio）轮询解析结果的最长时间；空值、无效值或非正数使用默认值 |
-| `WEKNORA_WEKNORACLOUD_TIMEOUT` | Go duration | `20m` | WeKnoraCloud 托管 docreader 轮询任务结果的最长时间，应小于 `WEKNORA_DOCREADER_CALL_TIMEOUT`；空值、无效值或非正数使用默认值 |
 
 处理大文件时从内到外逐级留出余量，例如 PaddleOCR-VL 或 MinerU `90m`、docreader `100m`、文档处理 `2h`。
 
@@ -523,8 +520,6 @@ V1 流程的几个细节：
 - MinerU V1 服务的上传、任务状态都存在进程内存里，服务重启后正在轮询的任务会返回 404，本次解析直接失败。
 - 「测试连接」在 V1 服务上额外请求一次需要鉴权的 `GET /v1/parse/jobs?limit=1`，用来发现 API Key 缺失或错误（`/v1/health` 本身不校验 Key）。
 
-`mineru_cloud`（mineru.net）目前仍走 `/api/v4/file-urls/batch` 批量接口，不受 4.0 自建服务变化影响。
-
 ---
 
 ### 附：关键事实速查
@@ -532,28 +527,5 @@ V1 流程的几个细节：
 - **对外接口**：仅 gRPC，端口 `50051`（`DOCREADER_GRPC_PORT`/`PORT`），RPC：`Read` / `ReadStream` / `ListEngines` + 标准 Health 服务。
 - **docreader 直接支持的文件格式全集**：`pdf`、`docx`、`doc`、`xlsx`、`xls`、`pptx`、`ppt`、`xmind`（markitdown 引擎额外含 `csv`）、`md`/`markdown`、`epub`、`html`/`htm`、`mhtml`、图片 `jpg/jpeg/png/gif/bmp/tiff/webp`，以及 URL 网页抓取；`txt`/`csv`/`json`/图片/音频在主链路中由 Go 侧 `SimpleFormatReader` 原生处理，不经过本服务。
 - **OCR / VLM**：docreader 内部零 OCR、零 VLM；扫描页与插图作为图片回传，OCR（PaddleOCR-VL）与 caption 由 Go App 完成。
-- **图片回传**：inline bytes（`ImageRef.image_data`），持久化到 local/minio/cos/tos 由 Go 负责。
+- **图片回传**：inline bytes（`ImageRef.image_data`），持久化到 local/minio/s3 由 Go 负责。
 - **分块**：生产路径在 Go 侧 chunker；Python `TextSplitter`（512/80）仅为 sidecar 保留并与 Go 对齐。
-
-
-### MinerU Cloud 大 PDF 自动拆分
-
-Cloud 模式使用 qpdf 对 PDF 按顺序拆分，每片最多 100 页；超过 10 MiB 的分片继续按页二分，单页无法再拆分，因此单个超大页面仍可能触发供应商大小限制。合并结果保留原 PDF 页号及独立图片引用。不栅格化 PDF，不改变原文页序。
-
-Docker app 镜像包含 qpdf。独立部署和桌面应用必须在运行后端的机器安装 qpdf，并确保该进程的 PATH 可以找到它：
-
-- Debian / Ubuntu：`sudo apt-get update && sudo apt-get install -y qpdf`。
-- Fedora / RHEL：`sudo dnf install qpdf`。
-- macOS：`brew install qpdf`。
-- Windows：从 [qpdf 官方发布页](https://github.com/qpdf/qpdf/releases) 下载适合系统的 Windows 二进制 ZIP，解压，将其中 `bin` 目录加入用户 PATH，重新打开终端并重新启动桌面应用。
-
-运行 `qpdf --version` 验证安装。若后端通过 systemd 启动，检查服务进程的 PATH；修改服务环境后重启 app。qpdf 未安装时仍尝试原来的整文件 Cloud 解析；小文件可正常使用，大文件可能被 Cloud 页数/大小上限拒绝，并提示安装 qpdf。
-
-超时分为不同层级：
-
-- 每个上传 PUT 和结果 ZIP 下载的 HTTP 超时由 120 秒提高为 10 分钟；ZIP 下载现在使用调用者 context，可被上层取消。
-- `WEKNORA_MINERU_CLOUD_TIMEOUT` 的默认值由 600 秒提高为 30 分钟，每个批次/分片重新开始轮询期限。申请上传 URL 和单次状态查询的 HTTP 超时仍为 30 秒。
-- 这些局部期限不会延长整个文档的 context。`WEKNORA_DOCREADER_CALL_TIMEOUT` 默认 30 分钟，覆盖完整解析调用（包括全部分片、上传、轮询、下载）；`WEKNORA_DOCUMENT_PROCESS_TIMEOUT` 默认 2 小时，覆盖整个文档处理任务。实际运行始终受最早的上层期限限制。轮询截止检查发生在请求之间，因此单个进行中的请求可能跨过轮询期限，但仍受 HTTP 超时与调用者 context 限制。
-- 大书可按实际耗时配置 `WEKNORA_DOCREADER_CALL_TIMEOUT=4h`、`WEKNORA_DOCUMENT_PROCESS_TIMEOUT=6h`，保留每片 Cloud 轮询 30 分钟。不要把每片的 30 分钟误认为整个文档获得相同或累计的执行时间；修改 .env 后重新创建 app 容器。
-
-此功能不持久化云端 job ID 或完成结果。重试会重新提交分片，跨重启断点续传不属于此变更。

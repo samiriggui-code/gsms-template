@@ -4,7 +4,7 @@ Un skill comprend `SKILL.md`, scripts, modèles et ressources ; la sandbox fourn
 
 ## Configurer et utiliser les skills {#configuration-premiere-execution}
 
-1. Admin/Owner : « Paramètres → Configuration sandbox », créer une config Docker, CubeSandbox ou E2B avec les informations de connexion.
+1. Admin/Owner : « Paramètres → Configuration sandbox », créer une config Docker ou E2B avec les informations de connexion.
 2. Suivre l’assistant : connecter le cluster, choisir le template ; « Validation complète » pour tester la chaîne (crée une sandbox, sonde, nettoie).
 3. Barre latérale « Boîte à outils → Gestion des skills » : ZIP ou lien source, puis sandbox cible (l’ancien lien « Paramètres → Gestion des skills » redirige ici). Enregistrement au catalogue = paquet sauvé ; exécution seulement quand l’installation est prête.
 4. Éditeur agent, section « Skills » : sandbox, périmètre tous / skills choisis / désactivé. Exécution skills = mode raisonnement intelligent.
@@ -67,7 +67,6 @@ Plafond paquet skill indépendant des docs : `MAX_SKILL_BUNDLE_SIZE_MB` défaut 
 | Backend | À renseigner | Exécution |
 | --- | --- | --- |
 | Docker | Image ; optionnel daemon, TLS, limites CPU/RAM/PID, réseau, runtime, TTL idle | Un conteneur longue durée par session |
-| CubeSandbox | Plan de contrôle, proxy data plane, domaine sandbox, template ; API Key selon cluster | Sandbox distante par session |
 | E2B | API Key, template ; auto-hébergé : URL API, domaine sandbox, proxy data plane | E2B Cloud ou plan de contrôle compatible |
 | host | Rien. Lite bureau uniquement, macOS pour l’instant | Si l’agent n’a pas de config sandbox : exécution dans le projet local, dépassements bloqués par l’OS |
 
@@ -75,25 +74,25 @@ Backend processus hôte `local` retiré (exécution nue sans isolation). `host` 
 
 Docker désactivé par défaut. Admin système « Paramètres système → Sécurité réseau » ou `WEKNORA_SANDBOX_DOCKER_ENABLED=true` en repli non persisté. Socket Docker local : monter le socket réel → app contrôle Docker hôte. Daemon TCP distant : répertoire certificats TLS `ca.pem`, `cert.pem`, `key.pem`. Réseau Docker : `bridge` ou `none` ; runtime OCI optionnel (`runsc`, etc.).
 
-E2B/Cube auto-hébergé : `proxy_url` = passerelle data plane ; GsKnora se connecte à la passerelle en conservant le Host sandbox (clusters sans DNS wildcard). `allow_private_endpoints` autorise adresses privées/loopback, pas link-local/métadonnées cloud ; distinct de l’egress des scripts sandbox.
+E2B auto-hébergé : `proxy_url` = passerelle data plane ; GsKnora se connecte à la passerelle en conservant le Host sandbox (clusters sans DNS wildcard). `allow_private_endpoints` autorise adresses privées/loopback, pas link-local/métadonnées cloud ; distinct de l’egress des scripts sandbox.
 
 Scripts par défaut en `root` dans la sandbox ; compte `user` du template = choix explicite. Isolation par conteneur/sandbox distante ; `/workspace` = convention de répertoire, pas restriction root sur le filesystem.
 
 ### Politique réseau
 
-`config.network` Cube/E2B pour sandbox conversation, install skill et validation complète :
+`config.network` E2B pour sandbox conversation, install skill et validation complète :
 
 - Egress autorisé par défaut ; `deny_egress_by_default=true` puis `allow_out` IP/CIDR/domaines.
 - `deny_out` IPv4/CIDR ; règles domaine avec deny par défaut.
-- Cube `cube_rules` : Host/SNI, méthode, chemin, ordre, audit, injection en-têtes HTTPS ; E2B `e2b_host_rules` pour domaines autorisés.
+- E2B `e2b_host_rules` : injection d’en-têtes pour les domaines autorisés.
 - Credentials injectés chiffrés, réponses masquées. Entrant toujours authentifié ; ancien `allow_public_inbound` n’ouvre pas l’entrant anonyme.
-- Docker : `docker.network_mode` pour l’egress, pas les règles fines Cube/E2B. Deny egress par défaut : whitelister les sources d’install deps.
+- Docker : `docker.network_mode` pour l’egress, pas les règles fines E2B. Deny egress par défaut : whitelister les sources d’install deps.
 
 Instances existantes ne reçoivent pas automatiquement une nouvelle politique ; valider après création/reconstruction. Changement d’identité backend ou suppression : vérif instances running/paused et agents liés ; refus si occupation, info dans les paramètres.
 
 ### Sandbox locale Lite (host) {#lite-host}
 
-Depuis v0.8.2, [Lite bureau](../05-clients/05-desktop.md) sur macOS isole commandes et outils fichiers agent via Seatbelt. Config Docker/E2B/Cube choisie → sandbox distante ; sans config → sandbox locale. Windows/Linux : pas encore ; agent sans config ne peut pas exécuter de commandes.
+Depuis v0.8.2, [Lite bureau](../05-clients/05-desktop.md) sur macOS isole commandes et outils fichiers agent via Seatbelt. Config Docker/E2B choisie → sandbox distante ; sans config → sandbox locale. Windows/Linux : pas encore ; agent sans config ne peut pas exécuter de commandes.
 
 - **Répertoire de travail** : nouvelle conversation « Choisir projet », sélecteur système ; nom projet dans la barre de titre. Sinon « Espace temporaire » sous `~/.weknora/sessions/session-*`. Interdit : home, parent du home, sous `~/Library`.
 - **Chemins** : vrais chemins locaux, pas `/workspace`, `/workspace/input`, `/workspace/output`. L’agent modifie le projet ; fichiers hors liste livrables ; supprimer la conversation ne supprime pas le dossier local.
@@ -103,7 +102,7 @@ Depuis v0.8.2, [Lite bureau](../05-clients/05-desktop.md) sur macOS isole comman
 
 ### Installer des skills locaux sur Lite bureau
 
-macOS : « Boîte à outils → Gestion des skills », installer sur « Local » ; l’agent ne choisit que skills locaux installés et activés. Catalogue = paquets réutilisables ; install locale sous `~/.weknora/skills` avec versions ; bascule après install/validation réussie. Pas de snapshot Docker/E2B/Cube.
+macOS : « Boîte à outils → Gestion des skills », installer sur « Local » ; l’agent ne choisit que skills locaux installés et activés. Catalogue = paquets réutilisables ; install locale sous `~/.weknora/skills` avec versions ; bascule après install/validation réussie. Pas de snapshot Docker/E2B.
 
 Exécution skill reste en sandbox locale ; fichiers projet pas dans les livrables sandbox distante. Cible différente du déploiement standard ; ne pas copier le chemin install distant en local.
 
@@ -147,19 +146,19 @@ Conversation avec sandbox distante : panneau « Visualisation sandbox » à droi
 | Onglet | Contenu | Condition |
 | --- | --- | --- |
 | Livrables | Fichiers téléchargeables tour courant ou tous, recherche par nom | Toutes sandboxes distantes |
-| Terminal | Shell interactif (xterm). Cube/E2B : reconnexion après refresh si terminal encore actif ; Docker : déconnexion = fin shell (tâches nohup conservées), reconnexion = nouveau shell | Cube, E2B, Docker |
-| Bureau | Bureau XFCE dans le navigateur, une connexion à la fois | Templates bureau Cube/E2B et `desktop_enabled` |
+| Terminal | Shell interactif (xterm). E2B : reconnexion après refresh si terminal encore actif ; Docker : déconnexion = fin shell (tâches nohup conservées), reconnexion = nouveau shell | E2B, Docker |
+| Bureau | Bureau XFCE dans le navigateur, une connexion à la fois | Templates bureau E2B et `desktop_enabled` |
 
 Ouvrir le panneau ne crée/réveille pas la sandbox : si active, terminal/bureau se connectent ; si pause/absente, « Démarrer terminal », « Connecter bureau » ou « Créer et démarrer » (facturation selon config espace). Inactivité longue → déconnexion puis pause selon TTL fournisseur ; délai « Terminal / bureau idle disconnect (s) », défaut 900 s, 60 s–24 h. Reconstruction sandbox (update skill, une par session) : contenu terminal/bureau non sauvé perdu ; sandbox partagée non reconstruite auto pour update skill.
 
 <Screenshot
   src="/screenshots/sandbox-panel-terminal.png"
   caption="Panneau sandbox : livrables, terminal et bureau à côté de la conversation"
-  hint="Conversation Cube ou E2B, panneau droit onglet Terminal avec prompt coloré et sortie ; onglets Livrables / Terminal / Bureau visibles." />
+  hint="Conversation E2B, panneau droit onglet Terminal avec prompt coloré et sortie ; onglets Livrables / Terminal / Bureau visibles." />
 
 ## Sandbox partagée par utilisateur {#user-sandbox}
 
-Sandboxes distantes (Docker, CubeSandbox, E2B) : deux modes d’allocation. Sandbox locale Lite non concernée.
+Sandboxes distantes (Docker, E2B) : deux modes d’allocation. Sandbox locale Lite non concernée.
 
 | Mode | Quand | Ce que voit la session |
 | --- | --- | --- |

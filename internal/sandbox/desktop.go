@@ -81,10 +81,8 @@ func dialSandboxDesktop(
 		path += "?token=" + opts.Token
 	}
 	header := http.Header{}
-	// Cube exec/PTY attach this from the SDK sandbox object, so a terminal
-	// still works when the pool registry is empty. DialDesktop used to read
-	// only the registry, which Cube Create/Connect never wrote, and CubeProxy
-	// answered 401 on 6080 while envd on 49983 was fine.
+	// Send the handle's inbound token explicitly: the pool registry may not
+	// have been written yet, and the gateway would then answer 401 on 6080.
 	if token := InboundTokenOf(handle); token != "" {
 		header.Set(InboundTokenHeader, token)
 	}

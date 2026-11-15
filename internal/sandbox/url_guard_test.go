@@ -19,7 +19,7 @@ func TestPolicyRejectsAlwaysForbiddenTargets(t *testing.T) {
 		{"cloud metadata", "http://169.254.169.254/latest/meta-data/"},
 		{"link local", "http://169.254.1.1"},
 		{"unspecified", "http://0.0.0.0"},
-		{"mdns suffix", "http://cube.local"},
+		{"mdns suffix", "http://sandbox.local"},
 		{"bad scheme file", "file:///etc/passwd"},
 		{"bad scheme gopher", "gopher://evil"},
 		{"empty", ""},
@@ -81,8 +81,8 @@ func TestPolicyRejectsPrivateTargetsByDefault(t *testing.T) {
 }
 
 func TestPolicyAllowsPrivateTargetsWhenOptedIn(t *testing.T) {
-	// Self-hosted Cube listens on 127.0.0.1:33000 by default, so this opt-in
-	// is what makes per-tenant Cube configuration possible at all.
+	// Self-hosted E2B-compatible control planes often listen on loopback or a
+	// private address, so this opt-in is what makes such per-tenant configs possible.
 	for _, raw := range []string{
 		"http://127.0.0.1:33000",
 		"http://localhost:33000",

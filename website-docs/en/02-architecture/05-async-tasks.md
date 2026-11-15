@@ -369,7 +369,7 @@ Structures de données par type dans `internal/event/event_data.go` (ex. `AgentT
 | --- | --- | --- |
 | Handler streaming Agent SSE | `internal/handler/session/agent_stream_handler.go` | `thought`, `tool_call`, `tool_result`, `references`, `final_answer`, `reflection`, `error`, `session_title`, `agent.complete`, approbation outil et OAuth MCP (quatre types) |
 | Handler Q&R connaissances | `internal/handler/session/qa.go`, `helpers.go` | `thought`, `final_answer`, `stop` |
-| Intégration IM (WeCom, etc.) | `internal/im/service.go` | `final_answer`, `error`, `references`, `agent.complete`, `thought`, `tool_call`, `tool_result`, `mcp_oauth_required`, etc. → messages plateforme IM |
+| Intégration IM (Slack, etc.) | `internal/im/service.go` | `final_answer`, `error`, `references`, `agent.complete`, `thought`, `tool_call`, `tool_result`, `mcp_oauth_required`, etc. → messages plateforme IM |
 
 ## Package `internal/runtime` {#package-internal-runtime}
 

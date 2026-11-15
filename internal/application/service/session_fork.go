@@ -79,8 +79,8 @@ var (
 )
 
 // forkSnapshotTimeout bounds the provider snapshot plus the persist that
-// follows it. Cube pauses a live MicroVM and copies its disk; that routinely
-// exceeds the 30s HTTP-client timeout and the browser's default axios budget.
+// follows it. A provider snapshot pauses a live sandbox and copies its disk;
+// that can exceed the 30s HTTP-client timeout and the browser's default axios budget.
 // The work is detached from the incoming request cancel so a client abort
 // mid-snapshot cannot leave a 500 after the snapshot already ran.
 const forkSnapshotTimeout = 2 * time.Minute

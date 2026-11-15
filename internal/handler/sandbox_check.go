@@ -198,15 +198,6 @@ func sandboxConnectionCheckConfig(cfg *types.TenantSandboxConfig) *types.TenantS
 	}
 	copy := *cfg
 	switch sandbox.SandboxType(copy.SandboxType) {
-	case sandbox.SandboxTypeCube:
-		cube := types.CubeSandboxConfig{}
-		if copy.Cube != nil {
-			cube = *copy.Cube
-		}
-		if strings.TrimSpace(cube.TemplateID) == "" {
-			cube.TemplateID = "__connection_check__"
-		}
-		copy.Cube = &cube
 	case sandbox.SandboxTypeE2B:
 		e2b := types.E2BSandboxConfig{}
 		if copy.E2B != nil {

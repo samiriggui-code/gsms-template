@@ -10,8 +10,7 @@ import (
 // A MinerU result package arrives over the network from a third-party parse API
 // and is buffered before anything about it is validated, so both the download
 // and what the archive expands to need a ceiling. The V1 client already caps the
-// download (mineruV1MaxZipBytes); the Cloud converter did not, and neither path
-// capped decompression.
+// download (mineruV1MaxZipBytes), but did not cap decompression.
 const (
 	// maxResultPackageBytes caps a downloaded result package. Same ceiling the
 	// V1 client applies to the same artifact.

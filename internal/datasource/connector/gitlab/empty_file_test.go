@@ -18,7 +18,7 @@ import (
 // sees the path in the tree and an incremental sync has already moved its head
 // past the commit that emptied it.
 //
-// The Notion (b9be7d0d), Confluence and IMA (b71b31c8) connectors emit the
+// The Notion (b9be7d0d) and Confluence connectors emit the
 // document's title in this case so ingestion replaces the stale body. GitLab
 // does the same with the file's path, on both sync paths that can observe the
 // change.

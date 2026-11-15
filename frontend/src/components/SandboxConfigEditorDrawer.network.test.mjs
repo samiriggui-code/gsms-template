@@ -104,28 +104,13 @@ test('injected header values are password inputs and survive an untouched edit',
   const templateBlock = source.slice(0, source.indexOf('<script setup'))
   assert.match(
     source,
-    /<Input v-model="inject\.secret" type="password"/,
-    'Cube injected credentials must not be rendered in clear text',
-  )
-  assert.match(
-    source,
     /<Input v-model="header\.value" type="password"/,
     'E2B injected credentials must not be rendered in clear text',
   )
   assert.match(
     payloadBlock,
-    /isStoredNetworkSecretRecoverable\(\s*inject,\s*inject\.originalRuleName,\s*inject\.originalHeader,\s*rule\.name,\s*inject\.header,\s*\)[\s\S]*?inject\.secret === ''[\s\S]*?\? secretPlaceholder/,
-    'Cube payload preservation must use the shared recoverability decision',
-  )
-  assert.match(
-    payloadBlock,
     /isStoredNetworkSecretRecoverable\(\s*header,\s*header\.originalHost,\s*header\.originalName,\s*rule\.host,\s*header\.name,\s*\)[\s\S]*?header\.value === ''[\s\S]*?\? secretPlaceholder/,
     'E2B payload preservation must use the shared recoverability decision',
-  )
-  assert.match(
-    templateBlock,
-    /isStoredNetworkSecretRecoverable\(\s*inject,\s*inject\.originalRuleName,\s*inject\.originalHeader,\s*rule\.name,\s*inject\.header,\s*\)[\s\S]*?\$t\('settings\.sandbox\.secretKeepHint'\)/,
-    'Cube configured placeholder must use the shared recoverability decision',
   )
   assert.match(
     templateBlock,
@@ -211,7 +196,7 @@ test('docker payload omits hidden allow and deny lists', () => {
   assert.match(
     payloadBlock,
     /if \(backend\.value === 'docker'\) \{\s*return policy/,
-    'Docker must not persist Cube/E2B radios or allow/deny rows',
+    'Docker must not persist E2B radios or allow/deny rows',
   )
   assert.match(
     payloadBlock,
@@ -232,46 +217,24 @@ test('docker hides egress radios that it cannot honour', () => {
   )
 })
 
-test('cube L7 rules collapse to a name bar', () => {
+test('E2B host rules collapse to a name bar', () => {
   const templateBlock = source.slice(0, source.indexOf('<script setup'))
-  const cubeBlock = templateBlock.slice(templateBlock.indexOf('settings.sandbox.cubeL7Rules'))
-  const e2bBlock = cubeBlock.slice(cubeBlock.indexOf('settings.sandbox.e2bHostRules'))
-  const cubeRulesBlock = cubeBlock.slice(0, cubeBlock.indexOf('settings.sandbox.e2bHostRules'))
+  const e2bBlock = templateBlock.slice(templateBlock.indexOf('settings.sandbox.e2bHostRules'))
 
-  assert.match(
-    cubeRulesBlock,
-    /class="net-rule net-rule--collapsible"/,
-    'Cube L7 rules use the compact collapsible card, not the always-open padding',
-  )
-  assert.match(
-    cubeRulesBlock,
-    /class="net-rule__bar"/,
-    'each Cube L7 rule must render a compact name bar',
-  )
-  assert.match(
-    cubeRulesBlock,
-    /rule\.expanded \? ChevronDown : ChevronRight/,
-    'the left control must expand and collapse the rule',
-  )
-  assert.match(
-    cubeRulesBlock,
-    /v-if="rule\.expanded"/,
-    'rule details must stay hidden until the bar is expanded',
-  )
-  assert.equal(
-    cubeRulesBlock.includes("settings.sandbox.removeRule"),
-    false,
-    'the expanded body must not grow with a second delete control',
-  )
   assert.match(
     e2bBlock,
     /class="net-rule net-rule--collapsible"/,
-    'E2B host rules use the same compact collapsible card',
+    'E2B host rules use the compact collapsible card',
   )
   assert.match(
     e2bBlock,
     /class="net-rule__bar"/,
     'each E2B host rule must render a compact name bar',
+  )
+  assert.match(
+    e2bBlock,
+    /rule\.expanded \? ChevronDown : ChevronRight/,
+    'the left control must expand and collapse the rule',
   )
   assert.match(
     e2bBlock,
@@ -284,83 +247,23 @@ test('cube L7 rules collapse to a name bar', () => {
     'E2B expanded body must not grow with a second delete control',
   )
   assert.match(
-    cubeRulesBlock,
-    /:key="rule\.key"/,
-    'Cube rules must key on a stable id so reorder does not remount the open card',
-  )
-  assert.match(
-    cubeRulesBlock,
-    /moveCubeRule\(index, -1\)/,
-    'the name bar must offer move-up',
-  )
-  assert.match(
-    cubeRulesBlock,
-    /moveCubeRule\(index, 1\)/,
-    'the name bar must offer move-down',
-  )
-
-  const mover = source.match(
-    /function moveCubeRule\(index: number, delta: number\) \{\n([\s\S]*?)\n\}/,
-  )
-  assert.ok(mover, 'moveCubeRule must exist')
-  const move = new Function('cubeRules', 'index', 'delta', `${mover[1]}`)
-  const rules = [{ key: 'a' }, { key: 'b' }, { key: 'c' }]
-  move({ value: rules }, 2, -1)
-  assert.deepEqual(rules.map((row) => row.key), ['a', 'c', 'b'])
-  move({ value: rules }, 0, -1)
-  assert.deepEqual(rules.map((row) => row.key), ['a', 'c', 'b'], 'the first row cannot move up')
-  move({ value: rules }, 2, 1)
-  assert.deepEqual(rules.map((row) => row.key), ['a', 'c', 'b'], 'the last row cannot move down')
-
-  assert.match(
-    source,
-    /for \(const rule of cubeRules\.value\) rule\.expanded = false/,
-    'adding a Cube rule must collapse the others so the list stays a stack of name bars',
-  )
-  assert.match(
     source,
     /for \(const rule of e2bHostRules\.value\) rule\.expanded = false/,
     'adding an E2B rule must collapse the others so the list stays a stack of name bars',
   )
   assert.match(
     source,
-    /expanded: true, inject: \[\]/,
-    'the Cube rule just added stays open so it can be filled in',
-  )
-  assert.match(
-    source,
     /host: '', expanded: true, headers: \[\]/,
     'the E2B rule just added stays open so it can be filled in',
-  )
-  const cubeLoadBlock = source.slice(
-    source.indexOf('cubeRules.value = (net.cube_rules || []).map'),
-    source.indexOf('e2bHostRules.value = (net.e2b_host_rules || []).map'),
   )
   const e2bLoadBlock = source.slice(
     source.indexOf('e2bHostRules.value = (net.e2b_host_rules || []).map'),
     source.indexOf('checkResult.value = null'),
   )
   assert.match(
-    cubeLoadBlock,
-    /expanded: false/,
-    'Cube rules loaded from a saved config start collapsed',
-  )
-  assert.match(
     e2bLoadBlock,
     /expanded: false/,
     'E2B rules loaded from a saved config start collapsed',
-  )
-})
-
-test('deny rules omit hidden injected secrets', () => {
-  const payloadBlock = source.slice(
-    source.indexOf('function collectNetworkPolicy'),
-    source.indexOf('function close'),
-  )
-  assert.match(
-    payloadBlock,
-    /inject: rule\.deny[\s\S]*?\? undefined[\s\S]*?: rule\.inject/,
-    'a deny rule must not send inject entries hidden by the form',
   )
 })
 

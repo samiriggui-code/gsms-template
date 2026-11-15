@@ -102,7 +102,7 @@ func TestProcessInitializationModelsAppliesEmbeddingDimension(t *testing.T) {
 		ID: "m-embed", Type: types.ModelTypeEmbedding, Name: "bge-m3", TenantID: 10042,
 		Source: types.ModelSourceRemote,
 		Parameters: types.ModelParameters{
-			Provider:            "siliconflow",
+			Provider:            "jina",
 			BaseURL:             "https://old.example.com/v1",
 			APIKey:              "stored-key",
 			ExtraConfig:         map[string]string{"remote_model_name": "BAAI/bge-m3"},

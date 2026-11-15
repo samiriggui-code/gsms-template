@@ -149,6 +149,166 @@ definitions:
       version:
         type: integer
     type: object
+  github_com_Tencent_WeKnora_internal_application_service.ConfigEnvGroup:
+    properties:
+      description:
+        type: string
+      sandbox_config_id:
+        type: string
+      sandbox_config_name:
+        type: string
+      skills:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillEnvGroup'
+        type: array
+      vars:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.EnvVarView'
+        type: array
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.EnvVarView:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+      required:
+        type: boolean
+      source:
+        type: string
+      updated_at:
+        description: |-
+          UpdatedAt is set only for the caller's own value; a workspace value has
+          no per-variable timestamp to report.
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.SandboxInventory:
+    properties:
+      agent_names:
+        items:
+          type: string
+        type: array
+      sandbox_count:
+        type: integer
+      session_ids:
+        items:
+          type: string
+        type: array
+      unverifiable:
+        description: |-
+          Unverifiable reports that SandboxCount is unknown rather than zero
+          because the provider could not be reached. The management page must say
+          so instead of rendering a reassuring "0 sandboxes".
+        type: boolean
+      user_sandbox_count:
+        description: |-
+          UserSandboxCount is how many of SandboxCount are shared user machines.
+          They carry no session id, so SessionIDs alone under-reports what a
+          credential change would affect.
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.SkillCatalogInstallView:
+    properties:
+      bundle_sha256:
+        type: string
+      enabled:
+        type: boolean
+      error:
+        type: string
+      sandbox_config_id:
+        type: string
+      sandbox_config_name:
+        type: string
+      sandbox_type:
+        type: string
+      served:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillServedInfo'
+        description: |-
+          Served is set while a newer install of this skill is in flight or has
+          failed and the image still runs the previous version.
+      skill_id:
+        type: string
+      status:
+        type: string
+      updated_at:
+        type: string
+      version:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.SkillCatalogView:
+    properties:
+      bundle_sha256:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+        x-agent: true
+      id:
+        type: string
+        x-agent: catalog_skill_id
+      installations:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillCatalogInstallView'
+        type: array
+      installed_on:
+        description: InstalledOn lists the sandbox config ids of Installations.
+        items:
+          type: string
+        type: array
+        x-agent: true
+      name:
+        type: string
+        x-agent: true
+      updated_at:
+        type: string
+      version:
+        type: string
+        x-agent: true
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.SkillEnvGroup:
+    properties:
+      description:
+        type: string
+      skill_id:
+        type: string
+      skill_name:
+        type: string
+      vars:
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.EnvVarView'
+        type: array
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.SkillFileContent:
+    properties:
+      binary:
+        type: boolean
+      content:
+        type: string
+      encoding:
+        type: string
+      media_type:
+        type: string
+      path:
+        type: string
+      size:
+        type: integer
+      truncated:
+        type: boolean
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.SkillFileEntry:
+    properties:
+      path:
+        type: string
+      size:
+        type: integer
+    type: object
+  github_com_Tencent_WeKnora_internal_application_service.SkillServedInfo:
+    properties:
+      version:
+        type: string
+    type: object
   github_com_Tencent_WeKnora_internal_application_service.WikiLintIssue:
     properties:
       auto_fixable:
@@ -560,8 +720,6 @@ definitions:
     type: object
   github_com_Tencent_WeKnora_internal_handler_dto.ModelParametersDTO:
     properties:
-      app_id:
-        type: string
       base_url:
         description: |-
           BaseURL is empty for callers who may not view integration detail, and
@@ -678,8 +836,6 @@ definitions:
       created_at:
         type: string
         x-agent: true
-      credentials:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.CredentialsConfig'
       deleted_at:
         $ref: '#/definitions/gorm.DeletedAt'
       description:
@@ -1014,7 +1170,6 @@ definitions:
     - x-goog-api-key
     - xi-api-key
     - none
-    - signed
     type: string
     x-enum-varnames:
     - AuthBearer
@@ -1023,7 +1178,6 @@ definitions:
     - AuthGoogleAPIKey
     - AuthXIAPIKey
     - AuthNone
-    - AuthSigned
   github_com_Tencent_WeKnora_internal_models_providers.CredentialLabel:
     properties:
       hint:
@@ -1477,6 +1631,7 @@ definitions:
     type: object
   github_com_Tencent_WeKnora_internal_types.AuditAction:
     enum:
+    - guardrails.triggered
     - cost.budget_exceeded
     - rbac.member_added
     - rbac.member_removed
@@ -1540,9 +1695,9 @@ definitions:
     - faq.import_started
     - faq.import_completed
     - faq.import_failed
-    - guardrails.triggered
     type: string
     x-enum-varnames:
+    - AuditActionGuardrailsTriggered
     - AuditActionBudgetExceeded
     - AuditActionMemberAdded
     - AuditActionMemberRemoved
@@ -1606,7 +1761,6 @@ definitions:
     - AuditActionFAQImportStarted
     - AuditActionFAQImportCompleted
     - AuditActionFAQImportFailed
-    - AuditActionGuardrailsTriggered
   github_com_Tencent_WeKnora_internal_types.AuditLog:
     properties:
       action:
@@ -1991,25 +2145,6 @@ definitions:
           type: string
         type: array
       content:
-        type: string
-    type: object
-  github_com_Tencent_WeKnora_internal_types.COSEngineConfig:
-    properties:
-      app_id:
-        type: string
-      bucket_name:
-        type: string
-      path_prefix:
-        type: string
-      region:
-        type: string
-      secret_id:
-        type: string
-      secret_key:
-        type: string
-      temp_bucket_name:
-        type: string
-      temp_region:
         type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.ChatHistoryConfig:
@@ -2422,7 +2557,7 @@ definitions:
       database:
         description: |-
           Database name used by engines that support database-level namespaces
-          (currently Milvus, Tencent VectorDB, and Doris).
+          (currently Milvus and Doris).
         type: string
       grpc_address:
         description: Weaviate
@@ -2515,11 +2650,6 @@ definitions:
         type: string
     required:
     - name
-    type: object
-  github_com_Tencent_WeKnora_internal_types.CredentialsConfig:
-    properties:
-      weknoracloud:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WeKnoraCloudCredentials'
     type: object
   github_com_Tencent_WeKnora_internal_types.CustomAgent:
     properties:
@@ -2705,7 +2835,7 @@ definitions:
         type: integer
       image_storage_provider:
         description: |-
-          Storage provider for image uploads: "local", "minio", "cos", "tos", "s3", "oss", "ks3".
+          Storage provider for image uploads: "local", "minio", "s3".
           Empty means use the global/workspace default provider.
         type: string
       image_upload_enabled:
@@ -2834,6 +2964,32 @@ definitions:
       rewrite_prompt_user:
         description: Rewrite prompt user message template
         type: string
+      sandbox_config_id:
+        description: |-
+          ===== Sandbox Settings =====
+          SandboxConfigID selects which workspace sandbox config this agent's
+          skill scripts run on. Empty means sandbox execution is disabled.
+
+          This references the LOGICAL config, never a specific revision: keeping
+          the indirection here is what would let credential rotation happen
+          without re-pointing every agent (see the spec's §4.8).
+        type: string
+        x-agent: true
+        x-agent-detail: true
+      selected_skills:
+        description: Selected skill names (only used when SkillsSelectionMode is "selected")
+        items:
+          type: string
+        type: array
+        x-agent: true
+        x-agent-detail: true
+      skills_selection_mode:
+        description: |-
+          ===== Skills Settings (only for smart-reasoning mode) =====
+          Skills selection mode: "all" = all installed skills, "selected" = specific skills, "none" = no skills
+        type: string
+        x-agent: true
+        x-agent-detail: true
       supported_file_types:
         description: |-
           ===== File Type Restriction Settings =====
@@ -2960,7 +3116,7 @@ definitions:
         description: Total items synced (not stored in DB, calculated on query)
         type: integer
       type:
-        description: Connector type (feishu, notion, confluence, etc.)
+        description: Connector type (notion, confluence, gitlab, etc.)
         type: string
       updated_at:
         description: Last update timestamp
@@ -2998,6 +3154,100 @@ definitions:
         description: |-
           Voice configures dictation and reading aloud in the chat. Nil keeps
           both off.
+    type: object
+  github_com_Tencent_WeKnora_internal_types.DockerSandboxConfig:
+    properties:
+      cpu_limit:
+        description: |-
+          CPULimit is the number of CPU cores one sandbox may use. 0 uses the
+          built-in default.
+        type: number
+      host:
+        description: |-
+          Host is the daemon endpoint in DOCKER_HOST form. Empty means the local
+          unix socket.
+        type: string
+      http_timeout_sec:
+        description: HTTPTimeoutSec bounds each Engine API call. 0 uses the built-in
+          default.
+        type: integer
+      idle_ttl_seconds:
+        description: |-
+          IdleTTLSeconds is how long a session container may go unused before it
+          is reclaimed. The daemon has no idle timeout of its own, so this is what
+          stops an abandoned session from pinning host memory indefinitely.
+        type: integer
+      image:
+        type: string
+      memory_limit_mb:
+        description: MemoryLimitMB caps one sandbox's memory. 0 uses the built-in
+          default.
+        type: integer
+      network_mode:
+        description: |-
+          NetworkMode is the Docker network sandboxes join: "bridge" (default) or
+          "none" for no egress. Nothing else is accepted — host and container:
+          modes share another namespace outright, and a named network is usually
+          the deployment's own compose network, which would put the sandbox next
+          to Postgres and Redis.
+        type: string
+      pids_limit:
+        description: |-
+          PidsLimit caps how many processes one sandbox may run. 0 uses the
+          built-in default.
+        type: integer
+      runtime:
+        description: |-
+          Runtime selects an alternative OCI runtime such as "runsc" (gVisor).
+          Empty uses the daemon default.
+        type: string
+      tls_cert_path:
+        description: |-
+          TLSCertPath is a directory on the WeKnora host containing ca.pem,
+          cert.pem and key.pem. Required when Host is a TCP endpoint.
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_types.E2BHostRule:
+    properties:
+      headers:
+        additionalProperties:
+          type: string
+        description: |-
+          Headers values are credentials and are encrypted at rest; names stay
+          readable so operators can see which headers are injected.
+        type: object
+      host:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_types.E2BSandboxConfig:
+    properties:
+      api_key:
+        description: 加密
+        type: string
+      api_url:
+        type: string
+      e2b_sandbox_ttl_seconds:
+        type: integer
+      http_timeout_sec:
+        description: |-
+          HTTPTimeoutSec bounds each HTTP call to the sandbox control plane.
+          0 means use the built-in default (30s), never the deployment's value.
+        type: integer
+      proxy_url:
+        description: |-
+          ProxyURL is the data-plane gateway that fronts envd. E2B Cloud resolves
+          "<port>-<sandboxID>.<sandbox_domain>" through public DNS and TLS, so it
+          needs no value here. Self-hosted E2B-compatible control planes usually
+          serve every sandbox from one gateway address and expect the sandbox
+          authority in the Host header; setting this makes WeKnora dial the
+          gateway directly instead of requiring wildcard DNS and a certificate
+          for the sandbox domain. An "http://" gateway also downgrades the
+          data-plane scheme, which the E2B SDK otherwise pins to https.
+        type: string
+      sandbox_domain:
+        type: string
+      template_id:
+        type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.EmbeddingParameters:
     properties:
@@ -3860,7 +4110,7 @@ definitions:
         description: UpdatedAt is the owning chunk's last update time.
         type: string
       url:
-        description: URL is the rendered image URL (COS / storage provider).
+        description: URL is the rendered image URL (storage provider).
         type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.ImageAttrCondition:
@@ -3997,7 +4247,7 @@ definitions:
         description: ES, OpenSearch
         type: integer
       replica_number:
-        description: Milvus LoadCollection / Tencent VectorDB CreateCollection replicas
+        description: Milvus LoadCollection replicas
         type: integer
       replication_factor:
         description: 'Qdrant, Weaviate: number of replicas'
@@ -4201,26 +4451,11 @@ definitions:
     - KBCloneStatusProcessing
     - KBCloneStatusCompleted
     - KBCloneStatusFailed
-  github_com_Tencent_WeKnora_internal_types.KS3EngineConfig:
-    properties:
-      access_key:
-        type: string
-      bucket_name:
-        type: string
-      endpoint:
-        type: string
-      path_prefix:
-        type: string
-      region:
-        type: string
-      secret_key:
-        type: string
-    type: object
   github_com_Tencent_WeKnora_internal_types.Knowledge:
     properties:
       channel:
         description: Channel indicates through which channel the knowledge was ingested
-          (web, api, browser_extension, wechat, etc.)
+          (web, api, browser_extension, slack, etc.)
         type: string
         x-agent: true
       created_at:
@@ -4530,8 +4765,8 @@ definitions:
       storage_config:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.StorageConfig'
-        description: 'Deprecated: legacy COS config column. Kept for backward compatibility
-          with old data.'
+        description: 'Deprecated: legacy storage config (historical cos_config column).
+          Kept for backward compatibility with old data.'
       storage_provider_config:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.StorageProviderConfig'
@@ -5861,6 +6096,15 @@ definitions:
           means the run ended suspended on a prompt instead of still generating.
           Empty means IsCompleted alone describes the message.
         type: string
+      sandbox_checkpoint:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.SandboxCheckpoint'
+        description: |-
+          SandboxCheckpoint is the git commit this assistant turn produced in the
+          session sandbox's /workspace. Nil for user messages, for turns that ran
+          without a sandbox, and for turns whose commit failed (best-effort — a
+          failed checkpoint must never block the reply). A message without a
+          checkpoint cannot serve as a fork point with sandbox state.
       session_id:
         description: ID of the session this message belongs to
         type: string
@@ -6090,12 +6334,6 @@ definitions:
     properties:
       api_key:
         type: string
-      app_id:
-        description: WeKnoraCloud 厂商专用凭证
-        type: string
-      app_secret:
-        description: AES-256 加密存储，实际承载上游 API Key
-        type: string
       base_url:
         type: string
       context_window:
@@ -6147,7 +6385,7 @@ definitions:
         description: Ollama model parameter size (e.g., "7B", "13B", "70B")
         type: string
       provider:
-        description: 'Provider identifier: openai, aliyun, zhipu, generic'
+        description: 'Provider identifier: openai, openrouter, anthropic, generic'
         type: string
       spec:
         allOf:
@@ -6164,16 +6402,8 @@ definitions:
     enum:
     - local
     - remote
-    - aliyun
-    - zhipu
-    - volcengine
-    - deepseek
-    - hunyuan
-    - minimax
     - openai
     - gemini
-    - mimo
-    - siliconflow
     - jina
     - openrouter
     - litellm
@@ -6183,38 +6413,22 @@ definitions:
     - azure_openai
     type: string
     x-enum-comments:
-      ModelSourceAliyun: Aliyun DashScope model
       ModelSourceAzureOpenAI: Azure OpenAI model
-      ModelSourceDeepseek: Deepseek model
       ModelSourceGemini: Gemini model
-      ModelSourceHunyuan: Hunyuan model
       ModelSourceJina: Jina AI model
       ModelSourceLiteLLM: LiteLLM proxy model
       ModelSourceLocal: Local model
-      ModelSourceMimo: Mimo model
-      ModelSourceMinimax: Minimax mode
       ModelSourceNovita: Novita AI model
       ModelSourceNvidia: NVIDIA model
       ModelSourceOpenAI: OpenAI model
       ModelSourceOpenRouter: OpenRouter model
       ModelSourceRemote: Remote model
       ModelSourceRequesty: Requesty model
-      ModelSourceSiliconFlow: SiliconFlow model
-      ModelSourceVolcengine: Volcengine model
-      ModelSourceZhipu: Zhipu model
     x-enum-descriptions:
     - Local model
     - Remote model
-    - Aliyun DashScope model
-    - Zhipu model
-    - Volcengine model
-    - Deepseek model
-    - Hunyuan model
-    - Minimax mode
     - OpenAI model
     - Gemini model
-    - Mimo model
-    - SiliconFlow model
     - Jina AI model
     - OpenRouter model
     - LiteLLM proxy model
@@ -6225,16 +6439,8 @@ definitions:
     x-enum-varnames:
     - ModelSourceLocal
     - ModelSourceRemote
-    - ModelSourceAliyun
-    - ModelSourceZhipu
-    - ModelSourceVolcengine
-    - ModelSourceDeepseek
-    - ModelSourceHunyuan
-    - ModelSourceMinimax
     - ModelSourceOpenAI
     - ModelSourceGemini
-    - ModelSourceMimo
-    - ModelSourceSiliconFlow
     - ModelSourceJina
     - ModelSourceOpenRouter
     - ModelSourceLiteLLM
@@ -6322,23 +6528,6 @@ definitions:
       name:
         type: string
     type: object
-  github_com_Tencent_WeKnora_internal_types.OBSEngineConfig:
-    properties:
-      access_key:
-        type: string
-      bucket_name:
-        type: string
-      endpoint:
-        type: string
-      path_prefix:
-        type: string
-      region:
-        type: string
-      secret_key:
-        type: string
-      use_ssl:
-        type: boolean
-    type: object
   github_com_Tencent_WeKnora_internal_types.OIDCAuthURLResponse:
     properties:
       authorization_url:
@@ -6357,27 +6546,6 @@ definitions:
       provider_display_name:
         type: string
       success:
-        type: boolean
-    type: object
-  github_com_Tencent_WeKnora_internal_types.OSSEngineConfig:
-    properties:
-      access_key:
-        type: string
-      bucket_name:
-        type: string
-      endpoint:
-        type: string
-      path_prefix:
-        type: string
-      region:
-        type: string
-      secret_key:
-        type: string
-      temp_bucket_name:
-        type: string
-      temp_region:
-        type: string
-      use_temp_bucket:
         type: boolean
     type: object
   github_com_Tencent_WeKnora_internal_types.OrgMemberRole:
@@ -6728,20 +6896,6 @@ definitions:
       docling_ocr_mode:
         description: french (default when empty) or fast
         type: string
-      mineru_api_key:
-        description: MinerU 云 API Key
-        type: string
-      mineru_cloud_enable_formula:
-        type: boolean
-      mineru_cloud_enable_ocr:
-        type: boolean
-      mineru_cloud_enable_table:
-        type: boolean
-      mineru_cloud_language:
-        type: string
-      mineru_cloud_model:
-        description: MinerU 云 API 解析参数
-        type: string
       mineru_enable_formula:
         type: boolean
       mineru_enable_ocr:
@@ -6789,16 +6943,6 @@ definitions:
         description: e.g. http://odl-hybrid:5002
         type: string
       odl_markdown_with_html:
-        type: boolean
-      paddleocr_vl_cloud_model:
-        description: e.g. PaddleOCR-VL-1.6
-        type: string
-      paddleocr_vl_cloud_token:
-        description: PaddleOCR-VL AI Studio cloud API.
-        type: string
-      paddleocr_vl_cloud_use_chart_recognition:
-        type: boolean
-      paddleocr_vl_cloud_use_seal_recognition:
         type: boolean
       paddleocr_vl_endpoint:
         description: PaddleOCR-VL self-hosted pipeline service (full /layout-parsing
@@ -7277,7 +7421,6 @@ definitions:
     - weaviate
     - doris
     - sqlite
-    - tencent_vectordb
     - opensearch
     type: string
     x-enum-varnames:
@@ -7290,7 +7433,6 @@ definitions:
     - WeaviateRetrieverEngineType
     - DorisRetrieverEngineType
     - SQLiteRetrieverEngineType
-    - TencentVectorDBRetrieverEngineType
     - OpenSearchRetrieverEngineType
   github_com_Tencent_WeKnora_internal_types.RetrieverEngines:
     properties:
@@ -7459,6 +7601,58 @@ definitions:
       use_ssl:
         type: boolean
     type: object
+  github_com_Tencent_WeKnora_internal_types.SandboxCheckpoint:
+    properties:
+      background_active:
+        description: |-
+          BackgroundActive marks a commit taken while background work was live in
+          the session. The work may have been mid-write, so fork and rewind never
+          roll a workspace back to it.
+        type: boolean
+      commit_sha:
+        type: string
+      committed_at:
+        type: string
+      sandbox_id:
+        type: string
+    type: object
+  github_com_Tencent_WeKnora_internal_types.SandboxNetworkPolicy:
+    properties:
+      allow_out:
+        description: |-
+          AllowOut accepts IPv4, IPv4 CIDR, a DNS name, or a single-label
+          wildcard such as "*.example.com". Domain entries are only meaningful
+          together with a deny-all; see ValidateSandboxNetworkPolicy.
+        items:
+          type: string
+        type: array
+      allow_public_inbound:
+        description: |-
+          AllowPublicInbound is accepted on the wire for old payloads and then
+          cleared. Inbound is always credential-required; a true value has no
+          runtime effect.
+        type: boolean
+      deny_egress_by_default:
+        description: |-
+          DenyEgressByDefault installs a 0.0.0.0/0 deny-all, after which only
+          AllowOut (and L7 rule targets) can reach the network. false allows
+          public egress, which is what skill installs need.
+        type: boolean
+      deny_out:
+        description: |-
+          DenyOut accepts IPv4 and IPv4 CIDR only. Neither provider can deny a
+          domain: denial is a pure longest-prefix match on the destination IP.
+        items:
+          type: string
+        type: array
+      e2b_host_rules:
+        description: |-
+          E2BHostRules are validated whenever present and consumed only by the E2B
+          provider adapter.
+        items:
+          $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.E2BHostRule'
+        type: array
+    type: object
   github_com_Tencent_WeKnora_internal_types.SearchParams:
     properties:
       disable_keywords_match:
@@ -7567,7 +7761,7 @@ definitions:
         type: string
       knowledge_channel:
         description: KnowledgeChannel indicates through which channel the knowledge
-          was ingested (web, api, wechat, etc.)
+          was ingested (web, api, slack, etc.)
         type: string
       knowledge_custom_metadata:
         description: KnowledgeCustomMetadata is user-authored context safe to expose
@@ -7685,6 +7879,16 @@ definitions:
           before it were copied here. For an assistant point, that answer is
           included so the branch continues after it.
         type: string
+      host_workspace_dir:
+        description: |-
+          HostWorkspaceDir is the user-selected project directory this session
+          operates in, for the WeKnora Lite host sandbox only. Empty means the session
+          gets an auto-allocated workspace instead.
+
+          Written once at creation and never updated: re-pointing a live session
+          at a different directory would leave its transcript describing files
+          that are no longer there. Standard edition never writes it.
+        type: string
       id:
         description: ID
         type: string
@@ -7692,7 +7896,7 @@ definitions:
         x-agent-response: true
       im_platform:
         description: |-
-          IMPlatform is the originating IM platform (e.g. "feishu", "wecom") when
+          IMPlatform is the originating IM platform (e.g. "slack", "telegram") when
           this session is bound to an IM channel. It is not stored on the sessions
           table (it lives in im_channel_sessions) and is populated on read so the
           Web console can classify a session's origin folder without a list query.
@@ -7734,6 +7938,16 @@ definitions:
         type: string
       pinned_at:
         description: PinnedAt records when the session was pinned; nil when not pinned.
+        type: string
+      sandbox_config_id:
+        description: |-
+          SandboxConfigID pins which sandbox config this session's CURRENT live
+          sandbox was created on. Empty means no live sandbox;
+          SandboxConfigIDGlobalDefault means the deployment-wide default config.
+
+          This is an ephemeral pin that dies with the sandbox, not a permanent
+          owner: sessions outlive sandboxes by months, so treating it as
+          permanent would make "no session references this config" never true.
         type: string
       tenant_id:
         description: Workspace ID
@@ -7810,6 +8024,16 @@ definitions:
           before it were copied here. For an assistant point, that answer is
           included so the branch continues after it.
         type: string
+      host_workspace_dir:
+        description: |-
+          HostWorkspaceDir is the user-selected project directory this session
+          operates in, for the WeKnora Lite host sandbox only. Empty means the session
+          gets an auto-allocated workspace instead.
+
+          Written once at creation and never updated: re-pointing a live session
+          at a different directory would leave its transcript describing files
+          that are no longer there. Standard edition never writes it.
+        type: string
       id:
         description: ID
         type: string
@@ -7864,6 +8088,16 @@ definitions:
         type: string
       pinned_at:
         description: PinnedAt records when the session was pinned; nil when not pinned.
+        type: string
+      sandbox_config_id:
+        description: |-
+          SandboxConfigID pins which sandbox config this session's CURRENT live
+          sandbox was created on. Empty means no live sandbox;
+          SandboxConfigIDGlobalDefault means the deployment-wide default config.
+
+          This is an ephemeral pin that dies with the sandbox, not a permanent
+          owner: sessions outlive sandboxes by months, so treating it as
+          permanent would make "no session references this config" never true.
         type: string
       tenant_id:
         description: Workspace ID
@@ -7923,6 +8157,32 @@ definitions:
           its provider list or credentials. Receivers must not compare the agent's
           provider ID with their own workspace resources.
         type: boolean
+    type: object
+  github_com_Tencent_WeKnora_internal_types.SkillImageConfig:
+    properties:
+      base_template_id:
+        description: |-
+          BaseTemplateID is the template this chain was originally built from;
+          the rebuild path starts over from it.
+        type: string
+      built_at:
+        description: BuiltAt records when this generation was produced.
+        type: string
+      generation:
+        description: |-
+          Generation increments on every successful install/remove, for naming
+          and troubleshooting.
+        type: integer
+      owner_fingerprint:
+        description: |-
+          OwnerFingerprint identifies the provider account that owns the snapshot.
+          Snapshots are invisible across accounts, so a mismatch means "fall back
+          to the base template" rather than "fail".
+        type: string
+      snapshot_id:
+        description: SnapshotID is the currently effective snapshot; empty = base
+          template.
+        type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.SourceLocator:
     properties:
@@ -8075,8 +8335,6 @@ definitions:
     properties:
       access_key_id:
         type: string
-      app_id:
-        type: string
       bucket_name:
         type: string
       endpoint:
@@ -8091,25 +8349,16 @@ definitions:
         type: string
       secret_access_key:
         type: string
-      temp_bucket_name:
-        type: string
-      temp_region:
-        type: string
       use_ssl:
-        type: boolean
-      use_temp_bucket:
         type: boolean
     type: object
   github_com_Tencent_WeKnora_internal_types.StorageConfig:
     properties:
-      app_id:
-        description: App ID (COS specific)
-        type: string
       bucket_name:
         description: Bucket Name
         type: string
       endpoint:
-        description: Endpoint (S3 specific) - e.g., s3.amazonaws.com, oss-cn-hangzhou.aliyuncs.com
+        description: Endpoint (S3 specific) - e.g., s3.amazonaws.com
         type: string
       force_path_style:
         description: ForcePathStyle (S3 specific) - whether to use path-style URLs
@@ -8118,16 +8367,16 @@ definitions:
         description: Path Prefix
         type: string
       provider:
-        description: 'Provider: "cos", "minio", "s3"'
+        description: 'Provider: "minio", "s3"'
         type: string
       region:
         description: Region
         type: string
       secret_id:
-        description: Secret ID (COS) / Access Key ID (S3, MinIO)
+        description: Access Key ID (S3, MinIO)
         type: string
       secret_key:
-        description: Secret Key (COS) / Secret Access Key (S3, MinIO)
+        description: Secret Access Key (S3, MinIO)
         type: string
       use_ssl:
         description: UseSSL (S3 specific) - whether to use HTTPS
@@ -8135,30 +8384,20 @@ definitions:
     type: object
   github_com_Tencent_WeKnora_internal_types.StorageEngineConfig:
     properties:
-      cos:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.COSEngineConfig'
       default_provider:
-        description: '"local", "minio", "cos", "tos", "s3", "oss", "ks3", "obs"'
+        description: '"local", "minio", "s3"'
         type: string
-      ks3:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.KS3EngineConfig'
       local:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.LocalEngineConfig'
       minio:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.MinIOEngineConfig'
-      obs:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.OBSEngineConfig'
-      oss:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.OSSEngineConfig'
       s3:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.S3EngineConfig'
-      tos:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.TOSEngineConfig'
     type: object
   github_com_Tencent_WeKnora_internal_types.StorageProviderConfig:
     properties:
       provider:
-        description: '"local", "minio", "cos", "tos", "s3", "oss", "ks3", "obs"'
+        description: '"local", "minio", "s3"'
         type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.SubmitJoinRequestRequest:
@@ -8411,25 +8650,6 @@ definitions:
         type: string
         x-agent: true
     type: object
-  github_com_Tencent_WeKnora_internal_types.TOSEngineConfig:
-    properties:
-      access_key:
-        type: string
-      bucket_name:
-        type: string
-      endpoint:
-        type: string
-      path_prefix:
-        type: string
-      region:
-        type: string
-      secret_key:
-        type: string
-      temp_bucket_name:
-        type: string
-      temp_region:
-        type: string
-    type: object
   github_com_Tencent_WeKnora_internal_types.Tenant:
     properties:
       assistant_config:
@@ -8453,11 +8673,6 @@ definitions:
       created_at:
         description: Creation time
         type: string
-      credentials:
-        allOf:
-        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.CredentialsConfig'
-        description: 'Credentials config: third-party provider credentials (e.g. WeKnoraCloud
-          AppID/AppSecret)'
       default_settings:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.DefaultSettings'
@@ -8505,7 +8720,7 @@ definitions:
       storage_engine_config:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.StorageEngineConfig'
-        description: 'Storage engine config: parameters for Local, MinIO, COS. Used
+        description: 'Storage engine config: parameters for Local, MinIO, S3. Used
           for document/file storage and docreader.'
       storage_quota:
         description: Storage quota (Bytes), default is 10GB, including vector, original
@@ -8652,6 +8867,100 @@ definitions:
     - TenantRoleAdmin
     - TenantRoleContributor
     - TenantRoleViewer
+  github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig:
+    properties:
+      allocation_mode:
+        description: |-
+          AllocationMode decides how a session that has not yet used a sandbox
+          of this config is placed: "session" (default) gives it a machine of its
+          own, "user" lets one verified owner's sessions share a machine. A
+          session never changes mode after its first use; see
+          internal/sandbox/allocation.
+        type: string
+      allow_private_endpoints:
+        description: |-
+          AllowPrivateEndpoints permits this workspace config to reach RFC1918 or
+          loopback cluster endpoints. Link-local/cloud-metadata addresses remain
+          blocked. It is explicit in the UI instead of hidden in process env.
+        type: boolean
+      default_timeout_sec:
+        description: |-
+          DefaultTimeoutSec is the per-execution timeout in seconds. 0 uses the
+          program's built-in default.
+        type: integer
+      desktop_enabled:
+        description: |-
+          DesktopEnabled declares that this config's base template is a desktop
+          image (XFCE + x11vnc + websockify). It is NOT a second template: a
+          config has exactly one boot target, and skill snapshots stack on top of
+          this base generation after generation. Flipping it changes the base, so
+          any installed skills must be rebuilt from the new one.
+        type: boolean
+      docker:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.DockerSandboxConfig'
+      e2b:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.E2BSandboxConfig'
+      env_vars:
+        additionalProperties:
+          type: string
+        description: "EnvVars are additional environment variables injected into every\nsandbox
+          created for this tenant. \U0001F512 Values are encrypted at rest.\nThese
+          become visible to all scripts running in the tenant's\nsandboxes — do not
+          place secrets here that scripts must not access."
+        type: object
+      network:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.SandboxNetworkPolicy'
+        description: |-
+          Network is the outbound/inbound network policy applied to every sandbox
+          created from this config — chat sessions, skill installs and deep
+          connectivity probes alike. nil and the zero value mean the same thing:
+          outbound egress allowed, inbound public access closed.
+      sandbox_type:
+        description: SandboxType is e2b, docker or host; disabled is the hidden policy
+          row.
+        type: string
+      skill_image:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.SkillImageConfig'
+        description: |-
+          SkillImage points at the snapshot that carries this config's installed
+          skills. Empty means "use the base template". Written only by the skill
+          install/remove path: MergeSandboxConfigForUpdate ignores client values
+          so a settings-form save cannot wipe or plant the pointer.
+      skill_rollout:
+        description: |-
+          SkillRollout decides whether sessions that already hold a sandbox of
+          this config rebuild after a skill install or removal. Empty and
+          SkillRolloutNextTurn rebuild on the next chat turn. SkillRolloutNewSession
+          leaves those sandboxes on the previous image; only sessions that start
+          afterwards boot the new snapshot.
+          User allocation always keeps existing shared machines, regardless of this setting.
+        type: string
+      terminal_idle_disconnect_sec:
+        description: |-
+          TerminalIdleDisconnectSec is how long an interactive terminal or
+          desktop may go without user activity before WeKnora closes the
+          connection so the sandbox can pause on its provider TTL. Terminal
+          counts keystrokes and PTY output; desktop counts mouse and keyboard.
+          0 uses the built-in default (15 minutes). Not an identity field.
+        type: integer
+      user_sandbox_empty_retention_days:
+        description: |-
+          UserSandboxEmptyRetentionDays is how long a user machine with no live
+          session is kept before the reclaim job deletes it. 0 means the default
+          (7); values above 90 are rejected.
+        type: integer
+      volume_mount:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.VolumeMountConfig'
+        description: |-
+          VolumeMount configures an optional shared volume mounted into every
+          sandbox created for this tenant. Currently used for tenant-installed
+          skills, but the configuration itself is skill-agnostic and can serve
+          any volume-mount use case (shared datasets, pre-installed toolchains,
+          etc.).
+    type: object
   github_com_Tencent_WeKnora_internal_types.TokenUsage:
     properties:
       cache_miss_tokens:
@@ -8963,6 +9272,26 @@ definitions:
           UI hides self-service password rotation until the user sets a known
           password via ChangePassword (which clears this flag).
         type: boolean
+      profile:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.UserProfileInfo'
+        description: |-
+          Profile is what the user says about themselves on the profile page
+          (full name, job title, department, phone, bio). The block is replaced
+          as a whole on every save; an empty block clears it. Nil = never set.
+    type: object
+  github_com_Tencent_WeKnora_internal_types.UserProfileInfo:
+    properties:
+      bio:
+        type: string
+      department:
+        type: string
+      full_name:
+        type: string
+      job_title:
+        type: string
+      phone:
+        type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.UserResourceFavorite:
     properties:
@@ -9129,23 +9458,35 @@ definitions:
           an ElevenLabs voice id. Empty uses the vendor default.
         type: string
     type: object
-  github_com_Tencent_WeKnora_internal_types.WeKnoraCloudCredentials:
+  github_com_Tencent_WeKnora_internal_types.VolumeMountConfig:
     properties:
-      app_id:
-        type: string
-      app_secret:
-        type: string
-    type: object
-  github_com_Tencent_WeKnora_internal_types.WeKnoraCloudStatusResult:
-    properties:
-      has_models:
-        description: 是否已配置 WeKnoraCloud 凭证
+      enabled:
+        description: Enabled toggles the volume mount for this tenant.
         type: boolean
-      needs_reinit:
-        description: 是否需要重新初始化（凭证损坏）
-        type: boolean
-      reason:
-        description: 需要重新初始化的原因
+      mount_path:
+        description: |-
+          MountPath is the sandbox-internal path where the volume is mounted.
+          Default: /weknora/tenant/skills (customizable per use case).
+        type: string
+      provider:
+        description: Provider identifies the volume backend. Currently "e2b".
+        type: string
+      volume_id:
+        description: |-
+          VolumeID is the provider-specific volume identifier, populated after
+          EnsureVolume / CreateVolume succeeds.
+        type: string
+      volume_name:
+        description: |-
+          VolumeName is the human-readable volume name, e.g.
+          "weknora-tenant-<id>-skills".
+        type: string
+      volume_owner_fingerprint:
+        description: |-
+          VolumeOwnerFingerprint = sha256(provider + APIKey + APIURL).
+          Used to detect when the tenant switched to a different backend or
+          API key, at which point the volume is no longer reachable and must
+          be recreated.
         type: string
     type: object
   github_com_Tencent_WeKnora_internal_types.WebSearchClients:
@@ -9295,15 +9636,10 @@ definitions:
     - duckduckgo
     - tavily
     - ollama
-    - baidu
     - searxng
     - keenable
-    - zhipu
     - exa
-    - metaso
-    - bocha
     - serply
-    - deepseek
     type: string
     x-enum-varnames:
     - WebSearchProviderTypeBrave
@@ -9312,15 +9648,10 @@ definitions:
     - WebSearchProviderTypeDuckDuckGo
     - WebSearchProviderTypeTavily
     - WebSearchProviderTypeOllama
-    - WebSearchProviderTypeBaidu
     - WebSearchProviderTypeSearxng
     - WebSearchProviderTypeKeenable
-    - WebSearchProviderTypeZhipu
     - WebSearchProviderTypeExa
-    - WebSearchProviderTypeMetaso
-    - WebSearchProviderTypeBocha
     - WebSearchProviderTypeSerply
-    - WebSearchProviderTypeDeepSeek
   github_com_Tencent_WeKnora_internal_types.WebSearchProviderTypeInfo:
     properties:
       clients:
@@ -10995,21 +11326,6 @@ definitions:
         type: object
       multimodal:
         properties:
-          cos:
-            properties:
-              appId:
-                type: string
-              bucketName:
-                type: string
-              pathPrefix:
-                type: string
-              region:
-                type: string
-              secretId:
-                type: string
-              secretKey:
-                type: string
-            type: object
           enabled:
             type: boolean
           minio:
@@ -11178,7 +11494,7 @@ definitions:
       storageBackendId:
         type: string
       storageProvider:
-        description: 存储引擎选择（"local" | "minio" | "cos"），影响文档上传与文档内图片存储，参数从全局设置读取
+        description: 存储引擎选择（"local" | "minio" | "s3"），影响文档上传与文档内图片存储，参数从全局设置读取
         type: string
       vlm_config:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.VLMConfig'
@@ -11362,8 +11678,8 @@ definitions:
       storage_config:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.StorageConfig'
-        description: 'Deprecated: legacy COS config column. Kept for backward compatibility
-          with old data.'
+        description: 'Deprecated: legacy storage config (historical cos_config column).
+          Kept for backward compatibility with old data.'
       storage_provider_config:
         allOf:
         - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.StorageProviderConfig'
@@ -11663,6 +11979,19 @@ definitions:
         type: integer
         x-agent: true
     type: object
+  internal_handler.ListSkillsResponse:
+    properties:
+      data:
+        items:
+          $ref: '#/definitions/internal_handler.SkillInfoResponse'
+        type: array
+      skills_available:
+        type: boolean
+        x-agent: true
+      success:
+        example: true
+        type: boolean
+    type: object
   internal_handler.ListSystemAdminsResponse:
     properties:
       admins:
@@ -11866,9 +12195,6 @@ definitions:
     properties:
       apiKey:
         type: string
-      appSecret:
-        description: AppSecret 用于 LKEAP / Volcengine Rerank 等需要第二段密钥的场景（对应模型 Parameters.AppSecret）。
-        type: string
       baseUrl:
         type: string
       customHeaders:
@@ -11886,7 +12212,7 @@ definitions:
       modelId:
         description: |-
           ModelID, when set, instructs the handler to substitute any missing
-          secrets (APIKey, AppSecret via ExtraConfig) from the stored model
+          secrets (APIKey, secret ExtraConfig values) from the stored model
           record before assembling the test client. This lets the "Test
           connection" button work on existing models without making the
           frontend reload — and ship — the plaintext API key. Other fields
@@ -12051,6 +12377,23 @@ definitions:
         x-agent: true
       name:
         description: Agent name
+        type: string
+        x-agent: true
+      selected_skills:
+        description: |-
+          Selected skill names, replacing the current ones; without
+          skills_selection_mode it also switches the mode to selected
+        items:
+          type: string
+        type: array
+        x-agent: true
+        x-agent-maximum: "50"
+      skills_selection_mode:
+        description: 'Skills used: all, selected (selected_skills) or none'
+        enum:
+        - all
+        - selected
+        - none
         type: string
         x-agent: true
       system_prompt:
@@ -12388,9 +12731,6 @@ definitions:
     properties:
       apiKey:
         type: string
-      appSecret:
-        description: AppSecret 用于 LKEAP / Volcengine Rerank 等需要第二段密钥的场景（对应模型 Parameters.AppSecret）。
-        type: string
       baseUrl:
         type: string
       customHeaders:
@@ -12408,7 +12748,7 @@ definitions:
       modelId:
         description: |-
           ModelID, when set, instructs the handler to substitute any missing
-          secrets (APIKey, AppSecret via ExtraConfig) from the stored model
+          secrets (APIKey, secret ExtraConfig values) from the stored model
           record before assembling the test client. This lets the "Test
           connection" button work on existing models without making the
           frontend reload — and ship — the plaintext API key. Other fields
@@ -12586,6 +12926,56 @@ definitions:
         type: number
         x-agent: true
     type: object
+  internal_handler.SandboxCheckItem:
+    properties:
+      latency_ms:
+        type: integer
+      message:
+        description: Message carries free-form provider detail for an executed probe.
+        type: string
+      name:
+        type: string
+      ok:
+        type: boolean
+      reason:
+        description: |-
+          Reason is a stable code explaining why a probe was skipped. It exists so
+          the UI can phrase the skip in the operator's language instead of echoing
+          a server-side sentence.
+        type: string
+    type: object
+  internal_handler.SandboxCheckRequest:
+    properties:
+      config:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig'
+      config_id:
+        description: |-
+          ConfigID lets an edit form test stored credentials while overriding only
+          the fields the admin changed in the drawer.
+        type: string
+      deep:
+        description: |-
+          Deep additionally runs a throwaway script. For remote backends this also
+          creates and destroys one sandbox, which is the only way to validate the
+          template ID, data plane, in-sandbox execution, and outbound egress. It may
+          consume real sandbox time, so it is opt-in.
+        type: boolean
+    type: object
+  internal_handler.SandboxCheckResponse:
+    properties:
+      capabilities:
+        additionalProperties:
+          type: boolean
+        type: object
+      checks:
+        items:
+          $ref: '#/definitions/internal_handler.SandboxCheckItem'
+        type: array
+      ok:
+        type: boolean
+      provider:
+        type: string
+    type: object
   internal_handler.SearchMessagesRequest:
     properties:
       limit:
@@ -12677,25 +13067,24 @@ definitions:
       source_tenant_id:
         type: integer
     type: object
+  internal_handler.SkillInfoResponse:
+    properties:
+      description:
+        type: string
+        x-agent: true
+      name:
+        type: string
+        x-agent: true
+    type: object
   internal_handler.StorageCheckRequest:
     properties:
-      cos:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.COSEngineConfig'
-      ks3:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.KS3EngineConfig'
       minio:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.MinIOEngineConfig'
-      obs:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.OBSEngineConfig'
-      oss:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.OSSEngineConfig'
       provider:
-        description: '"minio", "cos", "tos", "s3", "oss", "ks3", "obs"'
+        description: '"minio", "s3"'
         type: string
       s3:
         $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.S3EngineConfig'
-      tos:
-        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.TOSEngineConfig'
     type: object
   internal_handler.StorageCheckResponse:
     properties:
@@ -12717,7 +13106,7 @@ definitions:
         description: short description for UI
         type: string
       name:
-        description: '"local", "minio", "cos", "tos", "s3", "oss", "ks3", "obs"'
+        description: '"local", "minio", "s3"'
         type: string
     type: object
   internal_handler.SubmittedTaskData:
@@ -13341,6 +13730,53 @@ definitions:
     - ids
     - kb_id
     type: object
+  internal_handler.catalogInstallData:
+    properties:
+      errors:
+        additionalProperties:
+          type: string
+        type: object
+      failed:
+        description: '"sandbox config id: reason" for each sandbox that was not started'
+        items:
+          type: string
+        type: array
+        x-agent: true
+      installs:
+        additionalProperties:
+          type: string
+        type: object
+      started:
+        description: Sandbox config ids whose install started
+        items:
+          type: string
+        type: array
+        x-agent: true
+    type: object
+  internal_handler.catalogInstallRequest:
+    properties:
+      sandbox_config_ids:
+        description: 'Sandbox config ids to install onto: an agent''s sandbox_config_id,
+          or host on WeKnora Lite'
+        items:
+          type: string
+        type: array
+        x-agent: true
+        x-agent-maximum: "20"
+    required:
+    - sandbox_config_ids
+    type: object
+  internal_handler.catalogInstallResponse:
+    properties:
+      data:
+        allOf:
+        - $ref: '#/definitions/internal_handler.catalogInstallData'
+        x-agent: true
+      success:
+        description: false when any sandbox failed to start
+        type: boolean
+        x-agent: true
+    type: object
   internal_handler.createInvitationRequest:
     properties:
       email:
@@ -13445,6 +13881,21 @@ definitions:
       tenant_name:
         type: string
     type: object
+  internal_handler.meEnvVarRequest:
+    properties:
+      name:
+        type: string
+      sandbox_config_id:
+        type: string
+      skill_id:
+        type: string
+      value:
+        description: |-
+          Value is unused by the delete endpoints. Clearing a value is a delete
+          rather than a write of "", so a member always has one unambiguous way to
+          revoke.
+        type: string
+    type: object
   internal_handler.platformAPIKeyCreateRequest:
     properties:
       capabilities:
@@ -13479,6 +13930,139 @@ definitions:
         items:
           type: string
         type: array
+    type: object
+  internal_handler.sandboxConfigRequest:
+    properties:
+      config:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig'
+      description:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  internal_handler.sandboxConfigResponse:
+    properties:
+      config:
+        $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.TenantSandboxConfig'
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      sandbox_type:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  internal_handler.skillAccepted:
+    properties:
+      skill_id:
+        type: string
+        x-agent: true
+    type: object
+  internal_handler.skillEnvResponse:
+    properties:
+      description:
+        type: string
+      is_set:
+        type: boolean
+      name:
+        type: string
+      required:
+        type: boolean
+    type: object
+  internal_handler.skillPatchRequest:
+    properties:
+      enabled:
+        description: |-
+          Enabled shows (true) or hides (false) the skill. Its absence leaves the
+          skill as it is, since a body may carry envs instead.
+        type: boolean
+        x-agent: true
+        x-agent-required: true
+      envs:
+        additionalProperties:
+          type: string
+        description: |-
+          Envs is a pointer to a map because "sent an empty object" and "did not
+          mention envs" are different requests: the first clears what it names,
+          the second must leave every stored value alone.
+        type: object
+    type: object
+  internal_handler.skillResponse:
+    properties:
+      bundle_sha256:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+        x-agent: true
+      enabled:
+        type: boolean
+        x-agent: true
+      envs:
+        items:
+          $ref: '#/definitions/internal_handler.skillEnvResponse'
+        type: array
+      error:
+        type: string
+        x-agent: true
+      id:
+        type: string
+        x-agent: skill_id
+      install_message_id:
+        type: string
+      install_session_id:
+        type: string
+      installed_snapshot_id:
+        type: string
+      missing_envs:
+        description: |-
+          MissingEnvs names the required environment variables with no
+          workspace value yet; the skill cannot run until they are set.
+        items:
+          type: string
+        type: array
+        x-agent: true
+      name:
+        type: string
+        x-agent: true
+      served:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillServedInfo'
+        description: |-
+          Served is the previous version that keeps running while this install
+          is in flight or after it failed.
+      status:
+        type: string
+        x-agent: true
+      updated_at:
+        type: string
+      version:
+        type: string
+        x-agent: true
+    type: object
+  internal_handler.skillSourceRequest:
+    properties:
+      source:
+        description: |-
+          Source is exactly one of: "@owner/slug" or a slash-free slug (ClawHub),
+          a github.com / gitlab.com / skills.sh / clawhub / skillhub page URL, a
+          ClawHub skills-sh catalog page or "skills-sh:owner/repo/slug" locator, or
+          a direct zip/SKILL.md URL. Bare "owner/slug" is rejected: it is both a
+          ClawHub id and a GitHub repo. The fetch carries no credential.
+        type: string
+        x-agent: true
+        x-agent-max-bytes: "2048"
+        x-agent-required: true
+    required:
+    - source
     type: object
   internal_handler.storageBackendRequest:
     properties:
@@ -13582,6 +14166,12 @@ definitions:
           login, not here. Nil = field omitted from the PATCH and stays
           untouched.
         type: integer
+      profile:
+        allOf:
+        - $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.UserProfileInfo'
+        description: |-
+          Profile replaces the user's self-declared profile (full name, job
+          title, department, phone, bio) as a whole. Nil = untouched.
     type: object
   internal_handler.updateTenantRequest:
     properties:
@@ -13719,6 +14309,12 @@ definitions:
         enum:
         - ""
         - assistant
+        type: string
+      project_dir:
+        description: |-
+          ProjectDir is an optional Lite host-sandbox binding. When set it must
+          be an absolute path already present in the user-approved ProjectDirs
+          list. Empty means the session gets an auto-allocated workspace.
         type: string
       title:
         description: Title for the session (optional)
@@ -14247,7 +14843,8 @@ paths:
         label_param: name
         risk: write
       x-agent-hint: Creates a smart-reasoning agent with default settings, owned by
-        the user. It can call MCP services. Configure it afterwards with agent.update.
+        the user. It can call MCP services and skills. Configure it afterwards with
+        agent.update.
   /agents/{id}:
     delete:
       consumes:
@@ -14333,15 +14930,16 @@ paths:
         id: agent.get
         risk: read
       x-agent-hint: Returns an agent's settings, including its full system prompt,
-        tools and MCP scope.
+        tools and MCP and skill scope.
     patch:
       consumes:
       - application/json
       description: |-
         只修改请求中出现的字段，其余配置保持不变。
-        支持名称、描述、运行模式、系统提示词、对话模型、知识库、MCP、联网搜索、多轮对话。
-        agent_mode 取 quick-answer 或 smart-reasoning。MCP 只在 smart-reasoning 下运行，切到该模式会打开多轮对话。
-        传 knowledge_bases 或 mcp_services 而不传对应模式时，切换为 selected。
+        支持名称、描述、运行模式、系统提示词、对话模型、知识库、MCP、技能范围、联网搜索、多轮对话。
+        agent_mode 取 quick-answer 或 smart-reasoning。MCP 与技能只在 smart-reasoning 下运行，切到该模式会打开多轮对话。
+        传 knowledge_bases、mcp_services 或 selected_skills 而不传对应模式时，切换为 selected。
+        技能模式 all/none 清空技能列表；启用技能须先在编辑器选择沙箱，selected 名称须可用，否则返回 400。
       parameters:
       - description: 智能体ID
         in: path
@@ -14387,14 +14985,15 @@ paths:
         risk: write
         target: agent.get
       x-agent-hint: Changes the listed settings of an agent; a field left out is kept.
-        agent_mode is quick-answer or smart-reasoning; MCP services only run in smart-reasoning,
-        and switching to it turns multi-turn on. system_prompt replaces the whole
-        prompt, so start from the full prompt agent.get returns. Take model_id from
-        model.list (a KnowledgeQA model), knowledge base ids from knowledge_base.list
-        and MCP service ids from mcp_service.list. Take web_search_provider_id from
-        web_search_provider.list; an empty value follows the workspace default, and
-        selecting a provider does not change web_search_enabled. knowledge_base_ids
-        or mcp_service_ids alone also switch that scope to selected.
+        agent_mode is quick-answer or smart-reasoning; MCP services and skills only
+        run in smart-reasoning, and switching to it turns multi-turn on. system_prompt
+        replaces the whole prompt, so start from the full prompt agent.get returns.
+        Take model_id from model.list (a KnowledgeQA model), knowledge base ids from
+        knowledge_base.list and MCP service ids from mcp_service.list. Take web_search_provider_id
+        from web_search_provider.list; an empty value follows the workspace default,
+        and selecting a provider does not change web_search_enabled. Take skill names
+        exactly from skill.list with the agent's sandbox_config_id. knowledge_base_ids,
+        mcp_service_ids or selected_skills alone also switch that scope to selected.
     put:
       consumes:
       - application/json
@@ -16392,7 +16991,7 @@ paths:
     get:
       description: List resources available for sync in the external system. Pass
         parent_id to lazily load the direct children of a resource (used for large
-        hierarchical sources such as Feishu wiki).
+        hierarchical sources such as Confluence).
       parameters:
       - description: Data source ID
         in: path
@@ -17216,7 +17815,7 @@ paths:
         in: formData
         name: vlm_interface_type
         type: string
-      - description: 存储类型(cos/minio)
+      - description: 存储类型(minio)
         in: formData
         name: storage_type
         required: true
@@ -18922,8 +19521,7 @@ paths:
         name: parse_status
         type: string
         x-agent: true
-      - description: 来源/渠道筛选 (web/api/feishu/notion/yuque/wechat/...，或 manual/url
-          按 type 过滤)
+      - description: 来源/渠道筛选 (web/api/notion/slack/...，或 manual/url 按 type 过滤)
         in: query
         name: source
         type: string
@@ -22550,6 +23148,151 @@ paths:
       summary: MCP OAuth 回调
       tags:
       - MCP服务
+  /me/env-vars:
+    get:
+      description: List every sandbox config of this workspace with the caller's own
+        config-wide variables and the credentials its skills declared, each reporting
+        whether it is unset, filled in workspace-wide, or filled in by the caller.
+        Values are never returned.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: One group per sandbox config
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.ConfigEnvGroup'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      summary: List my environment variables
+      tags:
+      - Me
+  /me/env-vars/sandbox:
+    delete:
+      consumes:
+      - application/json
+      description: Remove the caller's own value for one variable on a sandbox config.
+      parameters:
+      - description: Sandbox config and variable name
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.meEnvVarRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Deleted
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessResponse'
+        "404":
+          description: Not set
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      summary: Delete one of my sandbox environment variables
+      tags:
+      - Me
+    put:
+      consumes:
+      - application/json
+      description: Store the caller's own value for one variable on a sandbox config.
+        It is injected into every skill script and shell command this caller's turns
+        run on that config.
+      parameters:
+      - description: Sandbox config, variable name and value
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.meEnvVarRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Stored
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      summary: Set one of my sandbox environment variables
+      tags:
+      - Me
+  /me/env-vars/skill:
+    delete:
+      consumes:
+      - application/json
+      description: Remove the caller's own value. The workspace-wide value, if there
+        is one, applies again afterwards.
+      parameters:
+      - description: Skill and variable name
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.meEnvVarRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Deleted
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessResponse'
+        "404":
+          description: Not set
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      summary: Delete one of my skill credentials
+      tags:
+      - Me
+    put:
+      consumes:
+      - application/json
+      description: Store the caller's own value for one variable the skill declared.
+        It overrides the workspace-wide value for this caller only, and is injected
+        only into executions that name this skill.
+      parameters:
+      - description: Skill, variable name and value
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.meEnvVarRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Stored
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessResponse'
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      summary: Set one of my skill credentials
+      tags:
+      - Me
   /me/invitations:
     get:
       description: 返回当前登录用户的待接受邀请（默认仅 pending），用于头像入口和 /invitations 收件箱页。
@@ -23645,27 +24388,6 @@ paths:
       x-agent-hint: 'One catalog provider with the models it offers: model_name is
         what model_draft.model_name takes in open_page. Pass model_type to keep one
         kind, and keyword when the list is truncated.'
-  /models/weknoracloud/status:
-    get:
-      description: 检查当前空间的 WeKnoraCloud 凭证是否完好；needs_reinit=true 表示需要重新保存
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 凭证状态
-          schema:
-            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_types.WeKnoraCloudStatusResult'
-        "500":
-          description: 服务器错误
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 检查 WeKnoraCloud 凭证状态
-      tags:
-      - WeKnoraCloud
   /notifications:
     get:
       parameters:
@@ -24422,6 +25144,866 @@ paths:
       summary: 搜索可加入的空间
       tags:
       - 组织管理
+  /sandbox-configs:
+    get:
+      description: List workspace sandbox backend configs with credentials masked.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Sandbox configs and defaults
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: List sandbox configs
+      tags:
+      - SandboxConfig
+    post:
+      consumes:
+      - application/json
+      description: Create a named workspace sandbox backend config. Credentials are
+        masked in the response.
+      parameters:
+      - description: Sandbox backend config
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.sandboxConfigRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created sandbox config
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.sandboxConfigResponse'
+              type: object
+        "400":
+          description: Invalid request or validation failure
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Create sandbox config
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}:
+    delete:
+      description: Soft-delete a sandbox backend config. force=true only overrides
+        unverifiable provider inventory, never confirmed live sandboxes.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Force delete when inventory is unverifiable
+        in: query
+        name: force
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Deletion success
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: Live sandboxes or unverifiable inventory
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Delete sandbox config
+      tags:
+      - SandboxConfig
+    get:
+      description: Retrieve a workspace sandbox backend config with credentials masked.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Sandbox config
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.sandboxConfigResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Sandbox config not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Get sandbox config
+      tags:
+      - SandboxConfig
+    put:
+      consumes:
+      - application/json
+      description: Update a sandbox backend config. Identity-field changes are refused
+        while the config owns live or paused sandboxes.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Updated sandbox config
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.sandboxConfigRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Updated sandbox config
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.sandboxConfigResponse'
+              type: object
+        "400":
+          description: Invalid request or validation failure
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Sandbox config not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "409":
+          description: Live sandboxes or unverifiable inventory
+          schema:
+            additionalProperties: true
+            type: object
+        "423":
+          description: Sandbox config is being modified by another request
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Update sandbox config
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/sandboxes:
+    get:
+      description: Return live/paused sandbox inventory and affected agent names for
+        one config.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Sandbox inventory
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SandboxInventory'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Inspect sandbox config inventory
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/skills:
+    get:
+      description: List the agent skills installed onto one sandbox config's image.
+      parameters:
+      - description: 'Sandbox config ID: the agent''s sandbox_config_id, or host on
+          WeKnora Lite'
+        in: path
+        name: id
+        required: true
+        type: string
+        x-agent: sandbox_config_id
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Installed skills
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/internal_handler.skillResponse'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Sandbox config not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: List installed skills
+      tags:
+      - SandboxConfig
+      x-agent:
+        id: skill.list_installed
+        max_items: 200
+        risk: read
+        role: admin
+      x-agent-hint: Lists every skill installed on a sandbox, including disabled,
+        failed and still-installing ones, with the ids that skill.set_enabled and
+        skill.uninstall take. status ready means it can run; missing_envs names values
+        the user must set in the skill settings before it works. Use skill.list for
+        what an agent can pick.
+    post:
+      consumes:
+      - application/json
+      - multipart/form-data
+      description: |-
+        Install a skill onto this sandbox config's image. Send a zip
+        as multipart form field "file", or JSON {"source":"..."} to
+        pull a public skill. source is one of: "@owner/slug" or a
+        slash-free slug (ClawHub), a github.com / gitlab.com /
+        skills.sh / clawhub / skillhub URL, a ClawHub skills-sh
+        catalog page (https://clawhub.ai/skills-sh/owner/repo/slug),
+        a skills-sh:owner/repo/slug locator, or a direct zip/SKILL.md
+        URL. Bare "owner/slug" is rejected as ambiguous. The source
+        must be readable anonymously. The install boots a sandbox and
+        runs for minutes, so the request is only accepted; follow it
+        via the install-events stream.
+      parameters:
+      - description: 'Sandbox config ID: the agent''s sandbox_config_id, or host on
+          WeKnora Lite'
+        in: path
+        name: id
+        required: true
+        type: string
+        x-agent: sandbox_config_id
+      - description: Skill bundle (zip)
+        in: formData
+        name: file
+        type: file
+      - description: Install from a registry, git host, or archive URL
+        in: body
+        name: request
+        schema:
+          $ref: '#/definitions/internal_handler.skillSourceRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Install accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.skillAccepted'
+              type: object
+        "400":
+          description: Missing, oversized or invalid bundle or source
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Sandbox config not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Install a skill
+      tags:
+      - SandboxConfig
+      x-agent:
+        always_confirm: true
+        id: skill.install
+        label_param: source
+        risk: write
+        role: admin
+      x-agent-hint: 'Installs a public skill onto a sandbox from its source. When
+        the user pastes install instructions from a skill hub (a command such as npx
+        skills add owner/repo --skill name, a clawhub install line, or a page link),
+        turn them into one source: a github.com / gitlab.com / skills.sh / clawhub
+        / skillhub page URL, @owner/slug or a bare slug for ClawHub, skills-sh:owner/repo/slug,
+        or a direct zip or SKILL.md URL. Bare owner/slug is ambiguous and rejected;
+        ask which hub it is from. Never run their commands or ask for keys. The install
+        runs fetched code as root in the sandbox image, so it always asks the user.
+        It takes minutes: tell the user it started, then check it with skill.get_installed.
+        Enable it for an agent with agent.update selected_skills once it is ready.'
+  /sandbox-configs/{id}/skills/{skillId}:
+    delete:
+      description: |-
+        Remove a skill from the config's image. The removal rebuilds
+        the image and runs for minutes, so it is only accepted; follow
+        it via the install-events stream.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+        x-agent: sandbox_config_id
+      - description: Skill ID from skill.list_installed
+        in: path
+        name: skillId
+        required: true
+        type: string
+        x-agent: skill_id
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Removal accepted
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.skillAccepted'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Remove an installed skill
+      tags:
+      - SandboxConfig
+      x-agent:
+        id: skill.uninstall
+        label: name
+        risk: destructive
+        role: admin
+        target: skill.get_installed
+      x-agent-hint: Removes a skill from a sandbox image; agents on that sandbox can
+        no longer use it. The rebuild takes minutes. To only hide it, use skill.set_enabled
+        instead.
+    get:
+      description: Retrieve one installed skill of a sandbox config.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+        x-agent: sandbox_config_id
+      - description: Skill ID from skill.list_installed
+        in: path
+        name: skillId
+        required: true
+        type: string
+        x-agent: skill_id
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Installed skill
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.skillResponse'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Get an installed skill
+      tags:
+      - SandboxConfig
+      x-agent:
+        id: skill.get_installed
+        risk: read
+        role: admin
+      x-agent-hint: 'Returns one installed skill. After skill.install, read it to
+        follow the install: status moves from installing to ready or failed, and error
+        says why it failed.'
+    patch:
+      consumes:
+      - application/json
+      description: Show or hide an installed skill and set the workspace-wide values
+        of the environment variables it declared. Either field may be sent, or both.
+        The files stay in the image either way; removal is a separate flow.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+        x-agent: sandbox_config_id
+      - description: Skill ID from skill.list_installed
+        in: path
+        name: skillId
+        required: true
+        type: string
+        x-agent: skill_id
+      - description: Fields to update
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.skillPatchRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Updated skill
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.skillResponse'
+              type: object
+        "400":
+          description: Invalid request
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Update an installed skill
+      tags:
+      - SandboxConfig
+      x-agent:
+        id: skill.set_enabled
+        label: name
+        risk: write
+        role: admin
+        target: skill.get_installed
+      x-agent-hint: 'Shows or hides an installed skill for every agent on that sandbox;
+        the files stay installed. Environment values are not set here: the user enters
+        them in the skill settings.'
+  /sandbox-configs/{id}/skills/{skillId}/files:
+    get:
+      description: List files in the stored skill bundle without starting a sandbox.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill ID
+        in: path
+        name: skillId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Skill files
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileEntry'
+                  type: array
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill or files not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: List files of an installed skill
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/skills/{skillId}/files/content:
+    get:
+      description: Read one skill file as UTF-8, a small base64 image, or binary.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill ID
+        in: path
+        name: skillId
+        required: true
+        type: string
+      - description: Skill-root-relative file path
+        in: query
+        name: path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Skill file
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileContent'
+              type: object
+        "400":
+          description: Invalid path
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill or file not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Read one file of an installed skill
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/skills/{skillId}/install-events:
+    get:
+      description: |-
+        Server-sent progress for one install or removal. The stream
+        always terminates: with the run's own terminal event, with one
+        derived from the durable status, or with a "detached" frame
+        when it stops following a run that is still going.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill ID
+        in: path
+        name: skillId
+        required: true
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE stream of progress events
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Follow an install or removal
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/skills/{skillId}/reinstall:
+    post:
+      description: Retry a failed install from the stored archive; does not re-upload.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill ID
+        in: path
+        name: skillId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Reinstall accepted
+          schema:
+            additionalProperties: true
+            type: object
+        "400":
+          description: The stored archive is gone
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Retry a skill install
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/skills/{skillId}/stop:
+    post:
+      description: Abort an in-flight install so the operator can retry or uninstall.
+        After a process restart the row may still say installing with no live process;
+        this rewrites it immediately instead of waiting for the stuck-run reaper.
+        Removal is not stopped.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill ID
+        in: path
+        name: skillId
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Stopped skill
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/internal_handler.skillResponse'
+              type: object
+        "400":
+          description: Skill is not installing
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Stop a skill install
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/skills/{skillId}/transcript:
+    get:
+      description: |-
+        Server-sent replay of everything the installer agent did — the
+        prompt it was given, its thinking, the commands it ran and
+        their output — followed live while the install is still
+        running. Frames are the same shape the chat stream uses, so a
+        console renders an install with the components it renders a
+        chat turn with. 404 once the event log has expired; the
+        durable message history is the fallback.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill ID
+        in: path
+        name: skillId
+        required: true
+        type: string
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE stream of transcript events
+          schema:
+            type: string
+        "204":
+          description: Install is still preparing; retry once locators exist
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "404":
+          description: Skill or transcript not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Follow an install's agent transcript
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/user-sandboxes:
+    get:
+      description: List the config's shared user machines with live session counts
+        and the empty-retention clock.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Shared user sandboxes
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: List shared user sandboxes
+      tags:
+      - SandboxConfig
+  /sandbox-configs/{id}/user-sandboxes/{digest}/release:
+    post:
+      description: Delete one shared user machine now; each session gets a fresh machine
+        on next use. Refused while busy.
+      parameters:
+      - description: Sandbox config ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: User machine digest
+        in: path
+        name: digest
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Released
+          schema:
+            additionalProperties: true
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            additionalProperties: true
+            type: object
+        "409":
+          description: User sandbox is busy
+          schema:
+            additionalProperties: true
+            type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Release a shared user sandbox
+      tags:
+      - SandboxConfig
   /sessions:
     get:
       consumes:
@@ -24455,7 +26037,7 @@ paths:
         name: keyword
         type: string
         x-agent: true
-      - description: 来源过滤：web / embed / api / feishu / wechat / slack / ...（api、embed、IM
+      - description: 来源过滤：web / embed / api / slack / telegram / ...（api、embed、IM
           渠道需 Admin+）
         in: query
         name: source
@@ -25318,6 +26900,251 @@ paths:
         risk: read
       x-agent-hint: Knowledge bases other workspaces share with the user, up to 200,
         with the organization and the user's permission on each.
+  /skills:
+    get:
+      consumes:
+      - application/json
+      description: |-
+        返回指定沙箱配置镜像内、智能体实际能调用的已安装技能（ready 且启用）。
+        不传 sandbox_config_id 时列表为空。
+      parameters:
+      - description: Sandbox config ID from agent.get; ignored for a shared agent
+        in: query
+        name: sandbox_config_id
+        type: string
+        x-agent: true
+        x-agent-required: true
+      - description: Agent ID; needs agent_source_tenant_id
+        in: query
+        name: agent_id
+        type: string
+      - description: Shared agent source workspace
+        in: query
+        name: agent_source_tenant_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Skills列表
+          schema:
+            $ref: '#/definitions/internal_handler.ListSkillsResponse'
+        "403":
+          description: 无权使用该共享智能体
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: 获取当前沙箱配置上可执行的 Skills
+      tags:
+      - Skills
+      x-agent:
+        id: skill.list
+        risk: read
+      x-agent-hint: Lists usable skills, chosen by name. Pass sandbox_config_id from
+        agent.get; when the agent has none, pass host (WeKnora Lite runs skills locally).
+        An empty list means there are no usable skills there; if the agent has no
+        sandbox, tell the user to choose one in the agent editor.
+  /skills/catalog:
+    get:
+      description: Returns every skill definition in this workspace and which sandbox
+        configs it is installed on.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillCatalogView'
+                  type: array
+              type: object
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: List workspace skills
+      tags:
+      - Skills
+      x-agent:
+        id: skill.list_catalog
+        max_items: 200
+        risk: read
+      x-agent-hint: Lists the skills already added to this workspace, with the sandbox
+        config ids each is installed_on. skill.install_catalog puts one onto more
+        sandboxes without fetching it again; for a skill not listed here, use skill.install
+        with its source.
+    post:
+      consumes:
+      - application/json
+      - multipart/form-data
+      description: Records a skill without installing it. Send a zip as multipart
+        field "file", or JSON {"source":"..."}.
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            additionalProperties: true
+            type: object
+      summary: Add a skill to the workspace catalog
+      tags:
+      - Skills
+  /skills/catalog/{id}:
+    delete:
+      description: Refused while any sandbox still has an installation of this skill.
+      parameters:
+      - description: Catalog skill ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.SuccessResponse'
+      summary: Delete a catalog skill
+      tags:
+      - Skills
+    get:
+      description: Returns one skill definition of this workspace and which sandbox
+        configs it is installed on.
+      parameters:
+      - description: Catalog skill ID
+        in: path
+        name: id
+        required: true
+        type: string
+        x-agent: catalog_skill_id
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillCatalogView'
+              type: object
+        "404":
+          description: Skill not found
+          schema:
+            $ref: '#/definitions/github_com_Tencent_WeKnora_internal_errors.AppError'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Get a workspace skill
+      tags:
+      - Skills
+      x-agent:
+        id: skill.get_catalog
+        risk: read
+  /skills/catalog/{id}/files:
+    get:
+      description: Lists the stored catalog bundle. Files belong to the skill definition,
+        not a sandbox install.
+      parameters:
+      - description: Catalog skill ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileEntry'
+                  type: array
+              type: object
+      summary: List files of a catalog skill
+      tags:
+      - Skills
+  /skills/catalog/{id}/files/content:
+    get:
+      parameters:
+      - description: Catalog skill ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Skill-root-relative file path
+        in: query
+        name: path
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/internal_handler.DataResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/github_com_Tencent_WeKnora_internal_application_service.SkillFileContent'
+              type: object
+      summary: Read one file of a catalog skill
+      tags:
+      - Skills
+  /skills/catalog/{id}/install:
+    post:
+      consumes:
+      - application/json
+      description: Runs the existing snapshot install onto each named sandbox config.
+      parameters:
+      - description: Catalog skill ID
+        in: path
+        name: id
+        required: true
+        type: string
+        x-agent: catalog_skill_id
+      - description: Target sandboxes
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.catalogInstallRequest'
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/internal_handler.catalogInstallResponse'
+      security:
+      - Bearer: []
+      - ApiKeyAuth: []
+      summary: Install a catalog skill onto sandboxes
+      tags:
+      - Skills
+      x-agent:
+        always_confirm: true
+        id: skill.install_catalog
+        label: name
+        risk: write
+        role: admin
+        root: ""
+        target: skill.get_catalog
+      x-agent-hint: Installs a workspace skill from skill.list_catalog onto sandboxes,
+        reusing its stored bundle. Like skill.install it runs as root in each image
+        and always asks the user, and each install takes minutes; check them with
+        skill.list_installed.
   /storage-backends:
     get:
       description: List all storage backend instances for the current workspace, with
@@ -25618,7 +27445,7 @@ paths:
   /storage-backends/types:
     get:
       description: Return the storage provider types allowed by STORAGE_ALLOW_LIST
-        for UI form generation (e.g. local, minio, cos, tos, s3, oss, ks3, obs).
+        for UI form generation (e.g. local, minio, s3).
       produces:
       - application/json
       responses:
@@ -26581,11 +28408,33 @@ paths:
       summary: 使用当前参数检测解析引擎可用性
       tags:
       - 系统
+  /system/sandbox-check:
+    post:
+      consumes:
+      - application/json
+      description: 使用当前填写的参数测试沙箱后端，不保存配置；deep=true 会执行临时脚本，远端后端还会创建并销毁一个沙箱
+      parameters:
+      - description: 沙箱配置
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/internal_handler.SandboxCheckRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_handler.SandboxCheckResponse'
+      summary: 测试沙箱连通性
+      tags:
+      - 系统
   /system/storage-engine-check:
     post:
       consumes:
       - application/json
-      description: 使用当前填写的参数测试 MinIO/COS 连通性，不保存配置
+      description: 使用当前填写的参数测试 MinIO/S3 连通性，不保存配置
       parameters:
       - description: 存储引擎配置
         in: body
@@ -26605,7 +28454,7 @@ paths:
       - 系统
   /system/storage-engine-status:
     get:
-      description: 返回 Local、MinIO、COS 各存储引擎的可用状态及说明，供全局设置与知识库选择使用
+      description: 返回 Local、MinIO、S3 各存储引擎的可用状态及说明，供全局设置与知识库选择使用
       produces:
       - application/json
       responses:
@@ -28215,96 +30064,6 @@ paths:
       summary: 获取可用网络搜索 Provider 列表
       tags:
       - 网络搜索
-  /wechat/qrcode:
-    post:
-      description: 申请一个用于扫码登录绑定的微信二维码（无请求体）
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 二维码信息（qrcode_url + qrcode 标识）
-          schema:
-            additionalProperties: true
-            type: object
-        "500":
-          description: 二维码生成失败
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 获取微信扫码登录二维码
-      tags:
-      - IM 渠道
-  /wechat/qrcode/status:
-    post:
-      consumes:
-      - application/json
-      description: 查询指定二维码是否已被扫描/确认/过期；confirmed 时返回凭证
-      parameters:
-      - description: '{qrcode: string}'
-        in: body
-        name: request
-        required: true
-        schema:
-          additionalProperties: true
-          type: object
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 扫码状态
-          schema:
-            additionalProperties: true
-            type: object
-        "400":
-          description: 请求参数错误
-          schema:
-            additionalProperties: true
-            type: object
-        "500":
-          description: 服务器错误
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 轮询微信二维码状态
-      tags:
-      - IM 渠道
-  /weknoracloud/credentials:
-    post:
-      consumes:
-      - application/json
-      description: 保存 APPID/APPSECRET 到当前空间配置（不自动创建模型）
-      parameters:
-      - description: '{app_id, app_secret}'
-        in: body
-        name: request
-        required: true
-        schema:
-          additionalProperties: true
-          type: object
-      produces:
-      - application/json
-      responses:
-        "200":
-          description: 'success: true'
-          schema:
-            $ref: '#/definitions/internal_handler.MessageResponse'
-        "400":
-          description: 请求参数错误
-          schema:
-            additionalProperties: true
-            type: object
-      security:
-      - Bearer: []
-      - ApiKeyAuth: []
-      summary: 保存 WeKnoraCloud 凭证
-      tags:
-      - WeKnoraCloud
   /wiki-search:
     post:
       consumes:

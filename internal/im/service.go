@@ -162,7 +162,7 @@ func formatIMOutboundAnswerOrFallback(
 }
 
 // imOutboundContext keeps values from ctx but drops cancellation. /stop cancels
-// the QA request; Feishu CardKit calls honor that deadline and would otherwise
+// the QA request; adapter API calls honor that deadline and would otherwise
 // leave the thinking placeholder on screen.
 func imOutboundContext(ctx context.Context) context.Context {
 	return context.WithoutCancel(ctx)
@@ -1151,10 +1151,10 @@ func (s *Service) StartChannel(channel *IMChannel) error {
 	}
 	s.mu.Unlock()
 
-	// For WebSocket / long-poll channels, try leader election to avoid
-	// duplicate connections. Only one instance should actively poll or
-	// maintain a persistent connection for each channel.
-	if (channel.Mode == "websocket" || channel.Mode == "longpoll") && s.redis != nil {
+	// For WebSocket channels, try leader election to avoid duplicate
+	// connections. Only one instance should maintain a persistent connection
+	// for each channel.
+	if channel.Mode == "websocket" && s.redis != nil {
 		acquired := s.tryAcquireWSLeader(channel.ID)
 		if !acquired {
 			logger.Infof(context.Background(),
@@ -1181,9 +1181,9 @@ func (s *Service) startChannelInternal(channel *IMChannel, factory AdapterFactor
 		return fmt.Errorf("create adapter: %w", err)
 	}
 
-	// Start leader renewal goroutine for WebSocket / long-poll channels.
+	// Start leader renewal goroutine for WebSocket channels.
 	var leaderCancel context.CancelFunc
-	if (channel.Mode == "websocket" || channel.Mode == "longpoll") && s.redis != nil {
+	if channel.Mode == "websocket" && s.redis != nil {
 		leaderCtx, lCancel := context.WithCancel(context.Background())
 		leaderCancel = lCancel
 		go s.wsLeaderRenewLoop(leaderCtx, channel.ID)
@@ -1248,18 +1248,10 @@ func (s *Service) stopChannelLocked(channelID string, cs *channelState) {
 		cs.Cancel()
 	}
 	delete(s.channels, channelID)
-	// For long-poll channels, do NOT release the leader lock immediately.
-	// Let it expire naturally via TTL so the old poll goroutine has time to
-	// fully drain before another instance takes over. This prevents a brief
-	// dual-writer window where both old and new instances process messages.
-	// For websocket channels, the connection closes synchronously, so
-	// immediate release is safe.
-	if cs.Channel != nil && cs.Channel.Mode == "longpoll" {
-		logger.Infof(context.Background(), "[IM] Stopped longpoll channel: id=%s (leader lock will expire via TTL)", channelID)
-	} else {
-		s.releaseWSLeader(channelID)
-		logger.Infof(context.Background(), "[IM] Stopped channel: id=%s", channelID)
-	}
+	// The websocket connection closes synchronously, so releasing the leader
+	// lock immediately is safe.
+	s.releaseWSLeader(channelID)
+	logger.Infof(context.Background(), "[IM] Stopped channel: id=%s", channelID)
 }
 
 // ── WebSocket leader election ───────────────────────────────────────────────
@@ -2274,7 +2266,7 @@ func (s *Service) resolveSession(ctx context.Context, msg *IncomingMessage, tena
 // IM session. Platform adapters only surface ChatID, not a readable chat name,
 // so we fall back to short ID suffixes to keep group/DM sessions visually distinct.
 // Platform prefix is intentionally omitted — the UI renders a platform icon badge
-// alongside the title, so the `[feishu]` prefix would be redundant clutter.
+// alongside the title, so a `[slack]` prefix would be redundant clutter.
 func buildUserSessionTitle(msg *IncomingMessage) string {
 	var b strings.Builder
 	if msg.UserName != "" {
@@ -2521,7 +2513,7 @@ func briefToolSummary(output string) string {
 // in real-time via the StreamSender interface. Chunks are batched at streamFlushInterval
 // to avoid API rate-limiting.
 func (s *Service) handleMessageStream(ctx context.Context, msg *IncomingMessage, session *types.Session, customAgent *types.CustomAgent, kbIDs []string, attachments types.MessageAttachments, imageURLs []string, streamer StreamSender, adapter Adapter, userKey string, tenant *types.Tenant) error {
-	// Start the stream on the IM platform (e.g., create Feishu streaming card)
+	// Start the stream on the IM platform (e.g., post the placeholder message)
 	streamID, err := streamer.StartStream(ctx, msg)
 	if err != nil {
 		logger.Warnf(ctx, "[IM] StartStream failed, falling back to non-streaming: %v", err)
@@ -3512,14 +3504,6 @@ func fileExtension(filename string) string {
 // imPlatformToChannel maps an IM platform identifier to a Knowledge.Channel constant.
 func imPlatformToChannel(platform string) string {
 	switch strings.ToLower(platform) {
-	case "wechat":
-		return types.ChannelWechat
-	case "wecom", "wxwork":
-		return types.ChannelWecom
-	case "feishu", "lark":
-		return types.ChannelFeishu
-	case "dingtalk":
-		return types.ChannelDingtalk
 	case "slack":
 		return types.ChannelSlack
 	default:

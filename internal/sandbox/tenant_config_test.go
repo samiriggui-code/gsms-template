@@ -35,19 +35,6 @@ func completeE2BTenantConfig() *types.TenantSandboxConfig {
 	}
 }
 
-// completeCubeTenantConfig is the minimum a named Cube config must carry now that nothing is inherited.
-func completeCubeTenantConfig() *types.TenantSandboxConfig {
-	return &types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
-			APIURL:        "https://203.0.113.20",
-			ProxyURL:      "https://203.0.113.21",
-			SandboxDomain: "cube.app",
-			TemplateID:    "tpl-1",
-		},
-	}
-}
-
 // A nil tenant config means "the deployment default backend", which is the one
 // path where the baseline is used as-is.
 func TestResolveEffectiveConfigNilTenantKeepsGlobal(t *testing.T) {
@@ -223,57 +210,9 @@ func TestResolveEffectiveConfigDefaultsNetworkToEgressOpenInboundClosed(t *testi
 	require.False(t, *got.Network.AllowPublicTraffic)
 }
 
-func TestResolveEffectiveConfigInvertsCubeRuleDeny(t *testing.T) {
-	tenantCfg := completeCubeTenantConfig()
-	tenantCfg.Network = &types.SandboxNetworkPolicy{
-		CubeRules: []types.CubeEgressRule{
-			{
-				Name:    "allow-api",
-				Scheme:  "https",
-				SNI:     "api.example.com",
-				Host:    "api.example.com",
-				Methods: []string{"GET", "POST"},
-				Path:    "/v1/*",
-				Audit:   "full",
-				Inject: []types.CubeHeaderInject{{
-					Header: "Authorization",
-					Secret: "token",
-					Format: "Bearer %s",
-				}},
-			},
-			{Name: "deny-uploads", SNI: "uploads.example.com", Deny: true},
-		},
-	}
-
-	got, err := ResolveEffectiveConfig(tenantCfg, globalTestConfig())
-	require.NoError(t, err)
-
-	require.Len(t, got.Network.CubeRules, 2)
-	require.True(t, got.Network.CubeRules[0].Allow,
-		"a stored rule without Deny is an allow rule")
-	require.Equal(t, "allow-api", got.Network.CubeRules[0].Name)
-	require.Equal(t, "https", got.Network.CubeRules[0].Scheme)
-	require.Equal(t, "api.example.com", got.Network.CubeRules[0].SNI)
-	require.Equal(t, "api.example.com", got.Network.CubeRules[0].Host)
-	require.Equal(t, []string{"GET", "POST"}, got.Network.CubeRules[0].Methods)
-	require.Equal(t, "/v1/*", got.Network.CubeRules[0].Path)
-	require.Equal(t, "full", got.Network.CubeRules[0].Audit)
-	require.Equal(t, []RemoteHeaderInject{{
-		Header: "Authorization",
-		Secret: "token",
-		Format: "Bearer %s",
-	}}, got.Network.CubeRules[0].Inject)
-	require.False(t, got.Network.CubeRules[1].Allow)
-}
-
 func TestResolveEffectiveConfigCopiesNetworkPolicyCollections(t *testing.T) {
 	stored := &types.SandboxNetworkPolicy{
 		AllowOut: []string{"api.example.com"},
-		CubeRules: []types.CubeEgressRule{{
-			Name:    "api",
-			Host:    "api.example.com",
-			Methods: []string{"GET"},
-		}},
 		E2BHostRules: []types.E2BHostRule{{
 			Host:    "api.example.com",
 			Headers: map[string]string{"Authorization": "stored-token"},
@@ -286,11 +225,9 @@ func TestResolveEffectiveConfigCopiesNetworkPolicyCollections(t *testing.T) {
 	require.NoError(t, err)
 
 	got.Network.AllowOut[0] = "mutated.example.com"
-	got.Network.CubeRules[0].Methods[0] = "POST"
 	got.Network.E2BHostRules[0].Headers["Authorization"] = "mutated-token"
 
 	require.Equal(t, "api.example.com", stored.AllowOut[0])
-	require.Equal(t, "GET", stored.CubeRules[0].Methods[0])
 	require.Equal(t, "stored-token", stored.E2BHostRules[0].Headers["Authorization"])
 }
 
@@ -310,68 +247,21 @@ func TestResolveEffectiveConfigDoesNotInheritNetworkFromBaseline(t *testing.T) {
 }
 
 // A leftover sub-struct from the deployment's other provider must not survive
-// either, or a cube config would silently answer with e2b coordinates.
+// either, or a docker config would silently answer with e2b coordinates.
 func TestResolveEffectiveConfigClearsInactiveProviderBaseline(t *testing.T) {
+	t.Setenv("DOCKER_HOST", "unix:///tmp/from-env.sock")
 	global := globalTestConfig() // global is e2b, with e2b credentials set
 
 	got, err := ResolveEffectiveConfig(&types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
-			APIKey: "cube-key", APIURL: "https://203.0.113.20",
-			ProxyURL: "https://203.0.113.21", SandboxDomain: "cube.example",
-			TemplateID: "cube-template",
-		},
+		SandboxType: "docker",
+		Docker:      &types.DockerSandboxConfig{Image: "weknora:test"},
 	}, global)
 
 	require.NoError(t, err)
-	require.Equal(t, SandboxTypeCube, got.Type)
-	require.Equal(t, "https://203.0.113.20", got.CubeAPIURL)
+	require.Equal(t, SandboxTypeDocker, got.Type)
+	require.Equal(t, "weknora:test", got.DockerImage)
 	require.Empty(t, got.E2BAPIKey, "the baseline's e2b credentials must not ride along")
 	require.Empty(t, got.E2BTemplate)
-}
-
-func TestResolveEffectiveConfigRejectsIncompleteCube(t *testing.T) {
-	_, err := ResolveEffectiveConfig(&types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube:        &types.CubeSandboxConfig{APIURL: "https://203.0.113.20"},
-	}, globalTestConfig())
-
-	require.ErrorIs(t, err, ErrSandboxConfigIncomplete)
-	require.Contains(t, err.Error(), "proxy_url")
-	require.Contains(t, err.Error(), "sandbox_domain")
-	require.Contains(t, err.Error(), "template_id")
-}
-
-func TestResolveEffectiveConfigCopiesCubeDNSServers(t *testing.T) {
-	got, err := ResolveEffectiveConfig(&types.TenantSandboxConfig{
-		SandboxType:           "cube",
-		AllowPrivateEndpoints: true,
-		Cube: &types.CubeSandboxConfig{
-			APIKey: "cube-key", APIURL: "https://203.0.113.20",
-			ProxyURL: "https://203.0.113.21", SandboxDomain: "cube.example",
-			TemplateID: "cube-template",
-			DNSServers: []string{" 8.8.8.8 ", "8.8.8.8", "1.1.1.1"},
-		},
-	}, globalTestConfig())
-
-	require.NoError(t, err)
-	require.Equal(t, []string{"8.8.8.8", "1.1.1.1"}, got.CubeDNSServers)
-}
-
-func TestResolveEffectiveConfigRejectsInvalidCubeDNS(t *testing.T) {
-	_, err := ResolveEffectiveConfig(&types.TenantSandboxConfig{
-		SandboxType:           "cube",
-		AllowPrivateEndpoints: true,
-		Cube: &types.CubeSandboxConfig{
-			APIKey: "cube-key", APIURL: "https://203.0.113.20",
-			ProxyURL: "https://203.0.113.21", SandboxDomain: "cube.example",
-			TemplateID: "cube-template",
-			DNSServers: []string{"dns.google"},
-		},
-	}, globalTestConfig())
-
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "dns.google")
 }
 
 func TestResolveEffectiveConfigRejectsIncompleteE2B(t *testing.T) {
@@ -412,7 +302,7 @@ func TestResolveEffectiveConfigTerminalIdleFallsBackToBuiltIn(t *testing.T) {
 }
 
 func TestResolveEffectiveConfigCarriesDesktopEnabled(t *testing.T) {
-	tenantCfg := completeCubeTenantConfig()
+	tenantCfg := completeE2BTenantConfig()
 	tenantCfg.DesktopEnabled = true
 
 	effective, err := ResolveEffectiveConfig(tenantCfg, DefaultConfig())
@@ -422,7 +312,7 @@ func TestResolveEffectiveConfigCarriesDesktopEnabled(t *testing.T) {
 }
 
 func TestResolveEffectiveConfigDesktopDisabledByDefault(t *testing.T) {
-	tenantCfg := completeCubeTenantConfig()
+	tenantCfg := completeE2BTenantConfig()
 
 	effective, err := ResolveEffectiveConfig(tenantCfg, DefaultConfig())
 	require.NoError(t, err)
@@ -474,12 +364,14 @@ func TestResolveEffectiveConfigRejectsUnsafeURL(t *testing.T) {
 	require.ErrorIs(t, err, ErrUnsafeOutboundURL)
 }
 
-func TestResolveEffectiveConfigRejectsUnsafeCubeProxyURL(t *testing.T) {
+func TestResolveEffectiveConfigRejectsUnsafeE2BProxyURL(t *testing.T) {
 	tenantCfg := &types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
-			APIURL:   "https://203.0.113.10",
-			ProxyURL: "http://127.0.0.1:80",
+		SandboxType: "e2b",
+		E2B: &types.E2BSandboxConfig{
+			APIKey:     "key-1",
+			TemplateID: "tpl-1",
+			APIURL:     "https://203.0.113.10",
+			ProxyURL:   "http://127.0.0.1:80",
 		},
 	}
 
@@ -596,59 +488,13 @@ func TestResolveEffectiveConfigReportsMissingImageBeforeHostProblems(t *testing.
 
 func TestEffectiveTemplateIDPerProvider(t *testing.T) {
 	require.Equal(t, "e2b-tpl", EffectiveTemplateID(&Config{
-		Type: SandboxTypeE2B, E2BTemplate: "e2b-tpl", CubeTemplate: "cube-tpl",
+		Type: SandboxTypeE2B, E2BTemplate: "e2b-tpl", DockerImage: "docker-img",
 	}))
-	require.Equal(t, "cube-tpl", EffectiveTemplateID(&Config{
-		Type: SandboxTypeCube, E2BTemplate: "e2b-tpl", CubeTemplate: "cube-tpl",
+	require.Equal(t, "docker-img", EffectiveTemplateID(&Config{
+		Type: SandboxTypeDocker, E2BTemplate: "e2b-tpl", DockerImage: "docker-img",
 	}))
 	require.Empty(t, EffectiveTemplateID(&Config{Type: SandboxTypeDisabled}))
 	require.Empty(t, EffectiveTemplateID(nil))
-}
-
-func TestResolveEffectiveConfigUsesSkillSnapshotAsTemplate(t *testing.T) {
-	global := DefaultConfig()
-
-	base := &types.TenantSandboxConfig{
-		SandboxType: "cube",
-		Cube: &types.CubeSandboxConfig{
-			APIURL: "https://203.0.113.10", ProxyURL: "https://203.0.113.11",
-			SandboxDomain: "cube.example.com", APIKey: "key-1", TemplateID: "tpl-base",
-		},
-	}
-	fp := SkillImageFingerprint("cube", "key-1", "https://203.0.113.10")
-
-	t.Run("usable snapshot overrides the base template", func(t *testing.T) {
-		cfg := *base
-		cfg.SkillImage = &types.SkillImageConfig{SnapshotID: "snap-1", OwnerFingerprint: fp}
-
-		eff, err := ResolveEffectiveConfig(&cfg, global)
-
-		require.NoError(t, err)
-		require.Equal(t, "snap-1", eff.CubeTemplate)
-	})
-
-	t.Run("fingerprint mismatch falls back to the base template", func(t *testing.T) {
-		cfg := *base
-		cfg.SkillImage = &types.SkillImageConfig{
-			SnapshotID: "snap-1", OwnerFingerprint: "fingerprint-of-another-account",
-		}
-
-		eff, err := ResolveEffectiveConfig(&cfg, global)
-
-		require.NoError(t, err)
-		require.Equal(t, "tpl-base", eff.CubeTemplate,
-			"a snapshot from another account is invisible; the session must still boot")
-	})
-
-	t.Run("empty snapshot keeps the base template", func(t *testing.T) {
-		cfg := *base
-		cfg.SkillImage = &types.SkillImageConfig{OwnerFingerprint: fp}
-
-		eff, err := ResolveEffectiveConfig(&cfg, global)
-
-		require.NoError(t, err)
-		require.Equal(t, "tpl-base", eff.CubeTemplate)
-	})
 }
 
 func TestResolveEffectiveConfigUsesSkillSnapshotAsE2BTemplate(t *testing.T) {
@@ -662,7 +508,7 @@ func TestResolveEffectiveConfigUsesSkillSnapshotAsE2BTemplate(t *testing.T) {
 		},
 	}
 	fp := SkillImageFingerprint("e2b", "key-1", "https://203.0.113.20")
-	cubeFp := SkillImageFingerprint("cube", "key-1", "https://203.0.113.20")
+	dockerFp := SkillImageFingerprint("docker", "key-1", "https://203.0.113.20")
 
 	t.Run("usable snapshot overrides the base template", func(t *testing.T) {
 		cfg := *base
@@ -672,21 +518,19 @@ func TestResolveEffectiveConfigUsesSkillSnapshotAsE2BTemplate(t *testing.T) {
 
 		require.NoError(t, err)
 		require.Equal(t, "snap-1", eff.E2BTemplate)
-		require.True(t, eff.TemplateFromSnapshot)
 	})
 
 	t.Run("fingerprint mismatch falls back to the base template", func(t *testing.T) {
 		cfg := *base
 		cfg.SkillImage = &types.SkillImageConfig{
-			SnapshotID: "snap-1", OwnerFingerprint: cubeFp,
+			SnapshotID: "snap-1", OwnerFingerprint: dockerFp,
 		}
 
 		eff, err := ResolveEffectiveConfig(&cfg, global)
 
 		require.NoError(t, err)
 		require.Equal(t, "tpl-base", eff.E2BTemplate,
-			"a snapshot whose fingerprint was computed for cube must not override e2b; the session must still boot")
-		require.False(t, eff.TemplateFromSnapshot)
+			"a snapshot whose fingerprint was computed for docker must not override e2b; the session must still boot")
 	})
 
 	t.Run("empty snapshot keeps the base template", func(t *testing.T) {
@@ -817,16 +661,16 @@ func TestSkillOwnerFingerprintForDocker(t *testing.T) {
 // cannot run, or skills that are in the image and hidden.
 func TestSkillImageActiveAgreesWithTheResolvedTemplate(t *testing.T) {
 	global := DefaultConfig()
-	cube := func() *types.TenantSandboxConfig {
+	e2bConfig := func() *types.TenantSandboxConfig {
 		return &types.TenantSandboxConfig{
-			SandboxType: "cube",
-			Cube: &types.CubeSandboxConfig{
-				APIURL: "https://203.0.113.10", ProxyURL: "https://203.0.113.11",
-				SandboxDomain: "cube.example.com", APIKey: "key-1", TemplateID: "tpl-base",
+			SandboxType: "e2b",
+			E2B: &types.E2BSandboxConfig{
+				APIURL: "https://203.0.113.10", SandboxDomain: "e2b.example.com",
+				APIKey: "key-1", TemplateID: "tpl-base",
 			},
 		}
 	}
-	fp := SkillImageFingerprint("cube", "key-1", "https://203.0.113.10")
+	fp := SkillImageFingerprint("e2b", "key-1", "https://203.0.113.10")
 
 	cases := map[string]struct {
 		config *types.TenantSandboxConfig
@@ -834,7 +678,7 @@ func TestSkillImageActiveAgreesWithTheResolvedTemplate(t *testing.T) {
 	}{
 		"snapshot owned by the live credentials": {
 			config: func() *types.TenantSandboxConfig {
-				cfg := cube()
+				cfg := e2bConfig()
 				cfg.SkillImage = &types.SkillImageConfig{SnapshotID: "snap-1", OwnerFingerprint: fp}
 				return cfg
 			}(),
@@ -842,7 +686,7 @@ func TestSkillImageActiveAgreesWithTheResolvedTemplate(t *testing.T) {
 		},
 		"snapshot from another account": {
 			config: func() *types.TenantSandboxConfig {
-				cfg := cube()
+				cfg := e2bConfig()
 				cfg.SkillImage = &types.SkillImageConfig{
 					SnapshotID: "snap-1", OwnerFingerprint: "another-account",
 				}
@@ -852,14 +696,14 @@ func TestSkillImageActiveAgreesWithTheResolvedTemplate(t *testing.T) {
 		},
 		"snapshot with no recorded owner": {
 			config: func() *types.TenantSandboxConfig {
-				cfg := cube()
+				cfg := e2bConfig()
 				cfg.SkillImage = &types.SkillImageConfig{SnapshotID: "snap-1"}
 				return cfg
 			}(),
 			want: false,
 		},
 		"no snapshot yet": {
-			config: cube(),
+			config: e2bConfig(),
 			want:   false,
 		},
 		"backend that cannot snapshot": {
@@ -912,10 +756,10 @@ func TestSkillImageActiveAgreesWithTheResolvedTemplate(t *testing.T) {
 }
 
 func TestSkillImageFingerprintIsStableAndDiscriminating(t *testing.T) {
-	a := SkillImageFingerprint("cube", "key-1", "https://a.example.com")
-	require.Equal(t, a, SkillImageFingerprint("cube", "key-1", "https://a.example.com"))
-	require.NotEqual(t, a, SkillImageFingerprint("cube", "key-2", "https://a.example.com"))
-	require.NotEqual(t, a, SkillImageFingerprint("e2b", "key-1", "https://a.example.com"))
+	a := SkillImageFingerprint("e2b", "key-1", "https://a.example.com")
+	require.Equal(t, a, SkillImageFingerprint("e2b", "key-1", "https://a.example.com"))
+	require.NotEqual(t, a, SkillImageFingerprint("e2b", "key-2", "https://a.example.com"))
+	require.NotEqual(t, a, SkillImageFingerprint("docker", "key-1", "https://a.example.com"))
 }
 
 func TestParseSandboxTypeAcceptsHost(t *testing.T) {

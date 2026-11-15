@@ -188,8 +188,7 @@ func (p OutboundURLPolicy) checkIP(ip net.IP) error {
 		// TEST-NET is never routed, so refusing it would protect nothing and
 		// would cost the tests their DNS-free stand-in for a public address.
 	case ipclass.Loopback, ipclass.Private, ipclass.CGNAT:
-		// What the opt-in exists for: Cube listens on 127.0.0.1:33000 by
-		// default, and a control plane inside RFC1918 is the normal
+		// What the opt-in exists for: a control plane inside RFC1918 is the normal
 		// self-hosted shape rather than an exception.
 		if !p.AllowPrivate {
 			return fmt.Errorf(

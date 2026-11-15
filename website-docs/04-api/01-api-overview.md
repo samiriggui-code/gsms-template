@@ -357,7 +357,7 @@ Pas de limite globale sur le reste ; refus quota (ex. création autonome d’esp
 | Fragments et tags | [02-api-chunks.md](./02-api-chunks.md) | `/chunks`, `/knowledge-bases/:id/tags`, `/chunker/preview` |
 | FAQ et Wiki | [02-api-faq-wiki.md](./02-api-faq-wiki.md) | `/knowledge-bases/:id/faq`, `/faq`, `/knowledgebase/:kb_id/wiki`, `/wiki-search` |
 | Sessions, messages et chat | [02-api-chat.md](./02-api-chat.md) | `/sessions`, `/messages`, `/knowledge-chat`, `/agent-chat`, `/knowledge-search` |
-| Modèles et initialisation | [02-api-model-system.md](./02-api-model-system.md) | `/models`, `/initialization`, `/evaluation`, `/weknoracloud` |
+| Modèles et initialisation | [02-api-model-system.md](./02-api-model-system.md) | `/models`, `/initialization`, `/evaluation` |
 | Système et admin plateforme | [02-api-system.md](./02-api-system.md) | `/system`, `/system/admin` |
 | Infrastructure et sources de données | [02-api-infra.md](./02-api-infra.md) | `/vector-stores`, `/storage-backends`, `/web-search-providers`, `/datasource` |
 | Agent et MCP | [02-api-agent-mcp.md](./02-api-agent-mcp.md) | `/agents`, `/mcp-services`, `/agent`, `/user/favorites` |
@@ -365,6 +365,6 @@ Pas de limite globale sur le reste ; refus quota (ex. création autonome d’esp
 | Navigateur local | [Navigateur local](../05-clients/09-local-browser.md) | `/me/browser`, `/local-browser` |
 | Sandbox, skills et variables perso | [02-api-sandbox-skills.md](./02-api-sandbox-skills.md) | `/sandbox-configs`, `/skills`, `/me/env-vars` |
 | Mémoire long terme | [02-api-memory.md](./02-api-memory.md) | `/memory`, `/tenants/kv/memory-config` |
-| IM, Embed et fichiers | [02-api-channels.md](./02-api-channels.md) | `/im`, `/im-channels`, `/wechat`, `/embed-channels`, `/embed`, `/files`, `/r/:token` |
+| IM, Embed et fichiers | [02-api-channels.md](./02-api-channels.md) | `/im`, `/im-channels`, `/embed-channels`, `/embed`, `/files`, `/r/:token` |
 
 Nouvelles interfaces config et personnelles : [Sandbox, skills et variables personnelles](02-api-sandbox-skills.md), [Mémoire long terme](02-api-memory.md) ; liste et téléchargement des fichiers générés : [Sessions et chat](02-api-chat.md).

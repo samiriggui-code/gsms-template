@@ -89,7 +89,7 @@ Réponse affichée et citations ouvrables ⇒ ingestion et Q&R OK.
 
 - [Configurer un agent](../03-features/07-agent.md) : raisonnement multi-étapes, recherche web, MCP.
 - [Découpage](../03-features/04-chunking.md) et [recherche](../03-features/05-retrieval-engines.md).
-- [Sources de données](../03-features/10-datasource.md) : Feishu, Notion, Yuque, RSS…
+- [Sources de données](../03-features/10-datasource.md) : Notion, Confluence, RSS…
 - [IM](../03-features/12-im-integration.md) ou [embed web](../03-features/13-embed-channel.md).
 
 ## Même parcours via l’API {#_7-meme-parcours-via-lapi}
@@ -175,7 +175,7 @@ curl -s $BASE/knowledge-bases -H "X-API-Key: <clé retournée>"
 | Aperçu graphe | `POST .../extract/text-relation` | Entités/relations |
 | Enregistrer | `POST .../initialize/:kbId` / `PUT .../config/:kbId` | Models + config base |
 
-`source` : `local` ou fournisseur (`openai`, `deepseek`, `aliyun`, `zhipu`, `siliconflow`…). `chunkSize` : 100–10000.
+`source` : `local` ou fournisseur (`openai`, `openrouter`, `anthropic`, `gemini`…). `chunkSize` : 100–10000.
 
 ### Déroulement de la chaîne
 

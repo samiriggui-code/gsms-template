@@ -249,14 +249,13 @@ const (
     WeaviateRetrieverEngineType        RetrieverEngineType = "weaviate"
     DorisRetrieverEngineType           RetrieverEngineType = "doris"
     SQLiteRetrieverEngineType          RetrieverEngineType = "sqlite"
-    TencentVectorDBRetrieverEngineType RetrieverEngineType = "tencent_vectordb"
     OpenSearchRetrieverEngineType      RetrieverEngineType = "opensearch"
 )
 ```
 
 ### Implémentations existantes
 
-Toutes sous `internal/application/repository/retriever/` : `postgres/` (pgvector + BM25/ParadeDB), `elasticsearch/v7/`, `elasticsearch/v8/`, `qdrant/`, `milvus/`, `weaviate/`, `doris/`, `sqlite/` (sqlite-vec + FTS5), `tencentvectordb/`, `opensearch/`.
+Toutes sous `internal/application/repository/retriever/` : `postgres/` (pgvector + BM25/ParadeDB), `elasticsearch/v7/`, `elasticsearch/v8/`, `qdrant/`, `milvus/`, `weaviate/`, `doris/`, `sqlite/` (sqlite-vec + FTS5), `opensearch/`.
 
 ### Étapes d’ajout
 
@@ -341,8 +340,8 @@ Le client du protocole de dialogue implémente l’interface `Chat` de `internal
 
 ### Implémentations existantes
 
-- **Fournisseurs** : `internal/models/providers/` définit 30 fournisseurs intégrés, un fichier par fournisseur (`aliyun.go`, `deepseek.go`, `generic.go`, `weknoracloud.go`, etc.), listés explicitement dans `Builtins()` de `builtin.go` ; icônes dans `providers/assets/<id>.svg`.
-- **Protocoles** : `internal/models/api/<protocol>`. Dialogue : `openaicompletions`, `openairesponses`, `anthropicmessages`, `googlegenai` ; embeddings : `openaiembeddings`, `dashscopeembeddings`, `arkembeddings`, `googleembeddings` ; rerank : `cohererank`, `dashscoperank`, `nimrerank`, `tencentlkeap`, `volcengineknowledge`, `teirank`, `pineconerank` ; voix : `openaitranscriptions`, `openaichataudio`.
+- **Fournisseurs** : `internal/models/providers/` définit 16 fournisseurs intégrés, un fichier par fournisseur (`openai.go`, `openrouter.go`, `generic.go`, etc.), listés explicitement dans `Builtins()` de `builtin.go` ; icônes dans `providers/assets/<id>.svg`.
+- **Protocoles** : `internal/models/api/<protocol>`. Dialogue : `openaicompletions`, `openairesponses`, `anthropicmessages`, `googlegenai` ; embeddings : `openaiembeddings`, `googleembeddings` ; rerank : `cohererank`, `nimrerank`, `teirank`, `pineconerank` ; voix : `openaitranscriptions`, `openaichataudio`.
 - **Catalogue de modèles** : `internal/models/catalog/data/seed.json` (métadonnées) + `overrides.json` (protocole, mapping « thinking », corrections compat) → génération par script de `models.generated.json`, embarqué à la compilation.
 - **Runtime** : `internal/models/runtime` combine définition fournisseur et catalogue (`New()`), l’application superpose `config/models.json` au déploiement et résout protocole, endpoint et réglages compat pour chaque ligne de modèle.
 
@@ -365,7 +364,7 @@ Aucun changement frontend requis : liste déroulante des fournisseurs, icônes, 
 
 ```bash
 make model-catalog-diff                 # tous les fournisseurs
-make model-catalog-diff VENDOR=deepseek # un seul fournisseur
+make model-catalog-diff VENDOR=openai # un seul fournisseur
 ```
 
 Le rapport compare les métadonnées publiques de [models.dev](https://models.dev/api.json) : `+` = modèle présent en amont mais absent du catalogue, `~` = écart de valeurs, `?` = entrée non référencée en amont (fréquent pour fournisseurs domestiques et alias, pas forcément une erreur). Le script est en lecture seule et n’est jamais appelé au runtime. Les faits comportementaux (noms de champs, format thinking, etc.) ne se synchronisent pas automatiquement : les maintenir à la main d’après la doc du fournisseur.
@@ -417,7 +416,7 @@ La couche application obtient via `WebSearchService.Resolve(ctx, providerID)` un
 
 ### Implémentations existantes
 
-Répertoire `internal/infrastructure/web_search/` : `duckduckgo.go`, `google.go`, `bing.go`, `brave.go`, `tavily.go`, `ollama.go`, `baidu.go`, `searxng.go`, `keenable.go`, `zhipu.go`, `exa.go`, `metaso.go`, `bocha.go`, `serply.go` (plus `proxy.go` pour le proxy sortant). Constantes de type dans `internal/types/web_search_provider.go` (`WebSearchProviderTypeXxx`, en correspondance 1:1 avec l’ID d’enregistrement).
+Répertoire `internal/infrastructure/web_search/` : `duckduckgo.go`, `google.go`, `bing.go`, `brave.go`, `tavily.go`, `ollama.go`, `searxng.go`, `keenable.go`, `exa.go`, `serply.go` (plus `proxy.go` pour le proxy sortant). Constantes de type dans `internal/types/web_search_provider.go` (`WebSearchProviderTypeXxx`, en correspondance 1:1 avec l’ID d’enregistrement).
 
 ### Étapes d’ajout
 
@@ -451,7 +450,7 @@ func registerWebSearchProviders(registry *infra_web_search.Registry) {
 ```go
 // internal/datasource/connector.go
 type Connector interface {
-    // Type returns the connector type identifier (e.g., "feishu", "notion")
+    // Type returns the connector type identifier (e.g., "notion", "confluence")
     Type() string
 
     // Validate verifies that the provided configuration is valid by testing
@@ -499,13 +498,8 @@ Registre dans le même fichier : `ConnectorRegistry` (`NewConnectorRegistry()` /
 
 | Type | Répertoire | Description |
 | --- | --- | --- |
-| `feishu` / `lark` | `internal/datasource/connector/feishu/wiki/` | Base de connaissances Feishu / Lark, même implémentation selon la région |
-| `feishu_drive` / `lark_drive` | `internal/datasource/connector/feishu/drive/` | Drive cloud Feishu / Lark |
 | `notion` | `internal/datasource/connector/notion/` | Pages et bases |
 | `confluence` | `internal/datasource/connector/confluence/` | Confluence |
-| `yuque` | `internal/datasource/connector/yuque/` | Yuque |
-| `dingtalk` | `internal/datasource/connector/dingtalk/` | Documents DingTalk |
-| `ima` | `internal/datasource/connector/ima/` | Base de connaissances Tencent ima |
 | `rss` | `internal/datasource/connector/rss/` | Flux RSS |
 | `gitlab` | `internal/datasource/connector/gitlab/` | Dépôt GitLab |
 | `seafile` | `internal/datasource/connector/seafile/` | Bibliothèque, répertoires et fichiers |
@@ -535,8 +529,8 @@ if err := registry.Register(mysourceConnector.NewConnector()); err != nil {
 
 ```go
 // internal/im/adapter.go
-type Platform string // "wecom" / "feishu" / "lark" / "slack" / "telegram" / "dingtalk" /
-                     // "mattermost" / "wechat" / "qqbot" / "yunzhijia"
+type Platform string // "slack" / "telegram" /
+                     // "mattermost" / "whatsapp"
 
 // Adapter is the interface every IM platform must implement.
 type Adapter interface {
@@ -562,7 +556,7 @@ Deux interfaces de capacités optionnelles :
 
 ```go
 // internal/im/adapter.go
-// StreamSender : une fois implémenté, l’IM pousse les réponses stream (cartes Feishu, édition Telegram, etc.)
+// StreamSender : une fois implémenté, l’IM pousse les réponses stream (édition Telegram, etc.)
 type StreamSender interface {
     StartStream(ctx context.Context, incoming *IncomingMessage) (string, error)
     UpdateStreamContent(ctx context.Context, incoming *IncomingMessage, streamID string, fullContent string) error
@@ -589,7 +583,7 @@ func (s *Service) RegisterAdapterFactory(platform string, factory AdapterFactory
 
 ### Implémentations existantes
 
-Un sous-package par plateforme sous `internal/im/` : `wecom/`, `feishu/` (Lark réutilise `feishu.NewFactory(RegionLark)`), `slack/`, `telegram/`, `dingtalk/`, `mattermost/`, `wechat/`, `qqbot/`, `yunzhijia/`.
+Un sous-package par plateforme sous `internal/im/` : `slack/`, `telegram/`, `mattermost/`, `whatsapp/`.
 
 ### Étapes d’ajout
 
@@ -599,7 +593,7 @@ Un sous-package par plateforme sous `internal/im/` : `wecom/`, `feishu/` (Lark r
 
 ```go
 func registerIMAdapterFactories(imService *imPkg.Service) {
-    imService.RegisterAdapterFactory("wecom", wecom.NewFactory())
+    imService.RegisterAdapterFactory("slack", slack.NewFactory())
     // ... ajouter ici :
     imService.RegisterAdapterFactory("myplatform", myplatform.NewFactory())
     if err := imService.LoadAndStartChannels(); err != nil { ... }
@@ -709,12 +703,7 @@ Toutes dans `internal/application/service/file/` :
 | --- | --- | --- |
 | `local` | `local.go` | Système de fichiers local |
 | `minio` | `minio.go` | MinIO / compatible S3 |
-| `cos` | `cos.go` | Tencent Cloud COS |
-| `tos` | `tos.go` | Volcano Engine TOS |
 | `s3` | `s3.go` | AWS S3 et services compatibles |
-| `obs` | `obs.go` | Huawei Cloud OBS |
-| `oss` | `oss.go` | Alibaba Cloud OSS |
-| `ks3` | `ks3.go` | Kingsoft Cloud KS3 |
 
 ### Étapes d’ajout
 

@@ -9,7 +9,7 @@ flowchart LR
   subgraph Clients
     UI["Frontend Vue 3 + TDesign<br/>frontend/ (Nginx :80)"]
     CLI["CLI / SDK Go<br/>cli/, client/"]
-    IM["IM : Slack, Telegram, Feishu,<br/>WeCom, DingTalk…<br/>internal/im/"]
+    IM["IM : Slack, Telegram,<br/>WeCom, DingTalk…<br/>internal/im/"]
     MCPX["Clients MCP externes"]
   end
 
@@ -27,7 +27,7 @@ flowchart LR
   end
 
   DOC["docreader Python 3.10<br/>gRPC :50051<br/>docreader/"]
-  SBX["Sandbox Docker / E2B / Cube<br/>internal/sandbox/"]
+  SBX["Sandbox Docker / E2B<br/>internal/sandbox/"]
   PG[("PostgreSQL 17 ParadeDB<br/>pgvector + pg_search")]
   RD[("Redis 7")]
   OBJ[("Stockage objet<br/>local/MinIO/S3/COS…")]

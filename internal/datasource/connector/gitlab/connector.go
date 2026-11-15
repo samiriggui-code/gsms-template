@@ -412,7 +412,7 @@ func (c *Connector) item(ctx context.Context, p *project, ref, file string) (typ
 	// moved past.
 	//
 	// Emitting the file's path as its content replaces the stale body instead,
-	// which is what the Notion (b9be7d0d), Confluence and IMA (b71b31c8)
+	// which is what the Notion (b9be7d0d) and Confluence
 	// connectors already do for the same case. The check is on length alone, not
 	// on TrimSpace: a blob that holds only whitespace still carries content the
 	// repository has, and only a zero-byte blob has none.

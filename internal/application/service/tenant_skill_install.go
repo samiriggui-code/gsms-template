@@ -1191,7 +1191,7 @@ const skillCacheBudgetMB = 256
 // needs — the only step of an install that runs with the privileges to do it.
 // /run/desktop goes with it: start-desktop.sh writes the websockify Basic
 // password there, and a snapshot that kept it would reuse that password on
-// every later sandbox (Cube's host-port NAT has no other gate). That half is
+// every later sandbox. That half is
 // strict; failing it fails the install.
 //
 // The package download caches are the other half, and they are retained rather
@@ -1876,7 +1876,7 @@ func compactSnapshotToken(id string) string {
 // skillSnapshotBuildName is the name every generation of a config's image
 // chain is committed under. It is recorded on the ledger row before the
 // provider call so an abandoned build stays identifiable. Tenant and the
-// full config id are in the name because Cube, E2B and Docker all list
+// full config id are in the name because E2B and Docker all list
 // snapshots across a shared account or daemon; the row token stops two
 // builds of the same generation from sharing a tag.
 func skillSnapshotBuildName(tenantID uint64, configID string, generation int, rowID string) string {
@@ -1889,7 +1889,7 @@ func compactConfigID(id string) string {
 }
 
 // weknoraSkillSnapshotName pulls the weknora-sk-… token out of a provider
-// listing. Cube and E2B echo it in Names; Docker embeds it in the image tag.
+// listing. E2B echoes it in Names; Docker embeds it in the image tag.
 func weknoraSkillSnapshotName(raw string) string {
 	s := strings.TrimSpace(raw)
 	s = strings.TrimPrefix(s, "docker.io/")
@@ -1906,7 +1906,7 @@ func weknoraSkillSnapshotName(raw string) string {
 }
 
 // snapshotsNotFromOtherConfig drops provider listings that already name a
-// different WeKnora config. Cube, E2B and Docker all ListSnapshots across the
+// different WeKnora config. E2B and Docker all ListSnapshots across the
 // whole account/daemon, so without this a reconcile of one config would treat
 // every other config's image as an extra, and an abandoned-build match could
 // bind to the wrong snapshot.
@@ -2449,10 +2449,6 @@ func currentBaseTemplate(cfg *types.TenantSandboxConfig) string {
 		return ""
 	}
 	switch sandbox.SandboxType(cfg.SandboxType) {
-	case sandbox.SandboxTypeCube:
-		if cfg.Cube != nil {
-			return cfg.Cube.TemplateID
-		}
 	case sandbox.SandboxTypeE2B:
 		if cfg.E2B != nil {
 			return cfg.E2B.TemplateID

@@ -24,19 +24,11 @@ const (
 	ChannelWeb              = "web"               // Web UI (default)
 	ChannelAPI              = "api"               // External API call
 	ChannelBrowserExtension = "browser_extension" // Browser extension / plugin
-	ChannelWechat           = "wechat"            // WeChat
-	ChannelWecom            = "wecom"             // WeCom (企业微信)
-	ChannelFeishu           = "feishu"            // Feishu / Lark
-	ChannelFeishuDrive      = "feishu_drive"      // Feishu Drive (云盘)
-	ChannelLarkDrive        = "lark_drive"        // Lark Drive (international)
-	ChannelDingtalk         = "dingtalk"          // DingTalk
 	ChannelSlack            = "slack"             // Slack
 	ChannelIM               = "im"                // Generic IM channel
 	ChannelNotion           = "notion"            // Notion
 	ChannelConfluence       = "confluence"        // Atlassian Confluence
-	ChannelYuque            = "yuque"             // Yuque (语雀)
 	ChannelRSS              = "rss"               // RSS / Atom feed
-	ChannelIMA              = "ima"               // Tencent IMA (ima.qq.com)
 	ChannelSeafile          = "seafile"           // Seafile
 	ChannelOneDrive         = "onedrive"          // SharePoint / OneDrive (Microsoft Graph)
 	ChannelGoogleDrive      = "google_drive"      // Google Drive (Drive API v3)
@@ -106,7 +98,7 @@ type KnowledgeListFilter struct {
 	FileType string
 	// ParseStatus filters by parse_status when non-empty (e.g. pending, processing, completed, failed).
 	ParseStatus string
-	// Source filters by ingestion channel when non-empty (web, api, feishu, notion, wechat, ...).
+	// Source filters by ingestion channel when non-empty (web, api, notion, slack, ...).
 	// The special values "manual" and "url" are routed to the `type` column to match
 	// FileType semantics, so callers can filter "manually created" / "URL imported" entries.
 	Source string
@@ -187,7 +179,7 @@ type Knowledge struct {
 	DescriptionSpecified bool `json:"-" gorm:"-"`
 	// Source of the knowledge (e.g. URL address for url type, "manual" for manual type)
 	Source string `json:"source"             gorm:"type:varchar(2048)" extensions:"x-agent"`
-	// Channel indicates through which channel the knowledge was ingested (web, api, browser_extension, wechat, etc.)
+	// Channel indicates through which channel the knowledge was ingested (web, api, browser_extension, slack, etc.)
 	Channel string `json:"channel"            gorm:"type:varchar(50);default:'web'" extensions:"x-agent"`
 	// Parse status of the knowledge
 	ParseStatus string `json:"parse_status" extensions:"x-agent"`

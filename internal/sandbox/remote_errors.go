@@ -220,18 +220,11 @@ func snapshotInUseBySandboxes(message string) bool {
 	if strings.Contains(msg, "sandboxes using") {
 		return true
 	}
-	if strings.Contains(msg, "cannot delete template") && strings.Contains(msg, "using it") {
-		return true
-	}
-	// Cube CoW: HTTP 500 / 130409 while source + child sandboxes still reference the snapshot.
-	if strings.Contains(msg, "runtime ref") {
-		return true
-	}
-	return strings.Contains(msg, "130409")
+	return strings.Contains(msg, "cannot delete template") && strings.Contains(msg, "using it")
 }
 
 // IsRemoteDirAlreadyExists reports whether MakeDir failed because the
-// directory is already present. Cube's envd MakeDir is not mkdir -p: a
+// directory is already present. envd's MakeDir is not mkdir -p: a
 // directory created by a previous call (or by a shell `mkdir -p` in
 // resetSkillDir) comes back as an internal error instead of success, and
 // seeding SKILL.md would otherwise abort on a directory it is supposed to
@@ -269,7 +262,7 @@ func CanReplaceRemoteBinding(err error) bool {
 }
 
 // httpErrorKind maps an HTTP status code to a RemoteErrorKind. It is shared
-// by all remote sandbox adapter backends (Cube, E2B).
+// by all remote sandbox adapter backends (E2B).
 func httpErrorKind(op string, status int) RemoteErrorKind {
 	switch status {
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:

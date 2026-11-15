@@ -34,7 +34,7 @@ const (
 //
 // The Engine pauses the container for the duration of the commit unless we
 // opt out (we do not): that is the same "provider pauses while snapshotting"
-// contract Cube and E2B honour. The resulting tag is a template ID — Create
+// contract E2B honours. The resulting tag is a template ID — Create
 // accepts it as RemoteCreateRequest.TemplateID — so the skill install path
 // needs no Docker-specific branch past this adapter.
 func (c *DockerRemoteClient) CreateSnapshot(

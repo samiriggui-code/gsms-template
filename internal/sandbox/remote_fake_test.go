@@ -74,7 +74,7 @@ type fakeRemoteClient struct {
 	trafficAccessToken string
 
 	// reissuesTokenOnConnect models a provider that hands the inbound token
-	// back on reconnect. E2B and Cube issue it only at create time, so the
+	// back on reconnect. E2B issues it only at create time, so the
 	// default false is the realistic behaviour.
 	reissuesTokenOnConnect bool
 
@@ -134,18 +134,18 @@ func newFakeRemoteClient(provider RemoteProvider) *fakeRemoteClient {
 		getErrs:     make(map[string]error),
 		deleteErrs:  make(map[string]error),
 	}
-	// Cube and E2B issue the inbound token at create. DefaultConfig closes
+	// E2B issues the inbound token at create. DefaultConfig closes
 	// public inbound, so a tokenless fake would fail createAndBind the same
 	// way a real provider that omitted the token does. Tests that want that
 	// failure must clear trafficAccessToken explicitly.
-	if provider == RemoteProvider(SandboxTypeCube) || provider == RemoteProvider(SandboxTypeE2B) {
+	if provider == RemoteProvider(SandboxTypeE2B) {
 		client.trafficAccessToken = "test-inbound-token"
 	}
 	return client
 }
 
 func TestFakeRemoteClientConnectRestoresRequestedTrafficToken(t *testing.T) {
-	client := newFakeRemoteClient(RemoteProvider(SandboxTypeCube))
+	client := newFakeRemoteClient(RemoteProvider(SandboxTypeE2B))
 	client.trafficAccessToken = "provider-issued-token"
 
 	created, err := client.Create(context.Background(), RemoteCreateRequest{})

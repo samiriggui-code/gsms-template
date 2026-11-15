@@ -1,14 +1,14 @@
 // Package tools — shell_exec.
 //
 // General shell command execution primitive for the agent. The LLM can freely
-// explore and operate inside its session-scoped Cube MicroVM: inspect files,
+// explore and operate inside its session-scoped sandbox: inspect files,
 // transform data, run programs, install dependencies, and prepare or verify
 // skill outputs.
 //
 // Design notes:
 //
 //   - Session-sandbox capability: registration is feature-gated on the
-//     sandbox backend exposing SandboxCommandExecutor (Cube, E2B, Docker).
+//     sandbox backend exposing SandboxCommandExecutor (E2B, Docker).
 //     Remote sessions never run on the WeKnora host. Host layouts clamp
 //     work_dir to the layout's writable roots; the OS sandbox is the
 //     process perimeter.
@@ -92,7 +92,7 @@ const (
 )
 
 // Blacklist patterns. These are cheap sanity checks, not a security
-// perimeter — the Cube MicroVM session isolation is the real perimeter.
+// perimeter — the per-session sandbox isolation is the real perimeter.
 // The intent is to prevent the LLM from bricking its own session with a
 // hallucinated one-liner (e.g. `rm -rf /`).
 //
@@ -300,7 +300,7 @@ type SkillEnvCapture func(ctx context.Context, skillName string, pairs map[strin
 
 // NewShellExecTool constructs the tool. `executor` MUST NOT be nil:
 // callers should feature-gate registration when the sandbox backend
-// does not support ad-hoc shell execution (i.e. is not Cube).
+// does not support ad-hoc shell execution (i.e. is not a session-scoped remote backend).
 func NewShellExecTool(executor SandboxCommandExecutor, envResolver skills.SkillEnvResolver) *ShellExecTool {
 	return &ShellExecTool{
 		BaseTool: BaseTool{

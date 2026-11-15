@@ -1,5 +1,5 @@
 # API reference: models and initialization
-管理模型、测试连接、初始化知识库，并发起评估任务。WeKnoraCloud 接口用于相关云服务接入。
+管理模型、测试连接、初始化知识库，并发起评估任务。
 
 系统信息与系统管理（`/system`、`/system/admin`）接口见[系统与平台管理](./02-api-system.md)。
 
@@ -18,7 +18,7 @@ API key：`manage_models` 或 full-access。
 | `api` / `auth` / `requiresAuth` | 默认协议（`openai-completions` 等）、鉴权方式、是否需要密钥 |
 | `defaultUrls` / `modelTypes` | 按模型类型的默认地址与支持的类型。`defaultUrls` 仅对 Admin+（或 full-access / `manage_tenant_settings` API key）返回，其他调用方为空 |
 | `extraFields` | 厂商额外配置字段定义（`key,label,labels,type,required,default,placeholder,options,model_types,secret`），值存入 `parameters.extra_config` |
-| `credentialLabels` | 部分模型类型下凭证输入框的名称与提示（如火山引擎、LKEAP 重排的 API Key 一栏实为 Access Key ID / SecretId） |
+| `credentialLabels` | 部分模型类型下凭证输入框的名称与提示（API Key 一栏实为其他凭证时） |
 | `models` | 内置模型目录（`id,name,type,api,reasoning,input,context_window,max_output_tokens,dimension,thinking_levels,cost,source`），`source` 为该模型参数所依据的厂商文档链接 |
 | `thinking` | 厂商级思考编码摘要（`format`、`levels`） |
 | `order` | 列表排序值 |
@@ -35,7 +35,7 @@ curl "$BASE/api/v1/models/providers?model_type=chat" -H "Authorization: Bearer $
 响应：200 `{"success":true,"data":{provider,api,remote_model,cataloged,model,capabilities,base_url,url}}`，其中 `capabilities` 为 `{provider,api,cataloged,reasoning,thinking_levels,thinking_format,input,context_window,max_output_tokens,max_tokens_field}`。`base_url` 与 `url`（实际请求地址，仅自行计算地址的厂商返回，如 Azure）只对 Admin+（或 full-access / `manage_tenant_settings` API key）返回。无法解析时返回 400。同一 `capabilities` 结构也随远程对话/视觉模型的 `ModelResponse.capabilities` 返回。
 
 ```bash
-curl "$BASE/api/v1/models/catalog/resolve?provider=deepseek&model=deepseek-v4-pro" -H "Authorization: Bearer $TOKEN"
+curl "$BASE/api/v1/models/catalog/resolve?provider=openrouter&model=anthropic/claude-sonnet-4.5" -H "Authorization: Bearer $TOKEN"
 ```
 
 ### POST /api/v1/models
@@ -175,28 +175,6 @@ curl -X PUT $BASE/api/v1/models/m-1/credentials -H "Authorization: Bearer $TOKEN
 curl -X DELETE $BASE/api/v1/models/m-1/credentials/api_key -H "Authorization: Bearer $TOKEN"
 ```
 
-## WeKnoraCloud
-Handler: `internal/handler/weknoracloud.go`。API key：`manage_models`/full。
-
-### POST /api/v1/weknoracloud/credentials
-用途：保存 WeKnoraCloud SaaS 凭证。权限：Admin+。请求体：`{"app_id":"...","app_secret":"..."}`（均 `binding:"required"`）。
-
-响应：200 `{"success":true,"message":"凭证保存成功"}`
-
-```bash
-curl -X POST $BASE/api/v1/weknoracloud/credentials -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"app_id":"app","app_secret":"secret"}'
-```
-
-### GET /api/v1/models/weknoracloud/status
-用途：WeKnoraCloud 就绪状态探测。权限：Viewer+。
-
-响应：200 服务状态对象。
-
-```bash
-curl $BASE/api/v1/models/weknoracloud/status -H "Authorization: Bearer $TOKEN"
-```
-
 ## 初始化（/api/v1/initialization）
 Handler: `internal/handler/initialization.go`。KB 配置类：API key `manage_kbs`（写）/`retrieve`（读）；模型检测类：`manage_models`（均可 full-access）。
 
@@ -225,7 +203,7 @@ curl $BASE/api/v1/initialization/config/kb-1 -H "Authorization: Bearer $TOKEN"
 | `embedding.source` / `embedding.modelName` | string | 是 | Embedding 模型 |
 | `embedding.baseUrl` / `embedding.apiKey` / `embedding.dimension` | — | 否 | 连接与维度 |
 | `rerank.enabled` + `rerank.modelName/baseUrl/apiKey` | — | 否 | Rerank 配置 |
-| `multimodal.enabled` + `multimodal.vlm.*` + `multimodal.storageType` + `multimodal.cos.*|minio.*` | — | 否 | 多模态与图床 |
+| `multimodal.enabled` + `multimodal.vlm.*` + `multimodal.storageType` + `multimodal.minio.*` | — | 否 | 多模态与图床 |
 | `documentSplitting.chunkSize` / `separators` | int / []string | 是 | 分块配置 |
 | `documentSplitting.chunkOverlap` | int | 否 | 重叠 |
 | `nodeExtract.*` | — | 否 | 图谱抽取（enabled/text/tags/nodes/relations） |
@@ -334,7 +312,7 @@ curl -X POST $BASE/api/v1/initialization/remote/check -H "Authorization: Bearer 
 ```
 
 ### POST /api/v1/initialization/multimodal/test
-用途：多模态（VLM+图床）端到端测试。权限：Admin+。multipart 字段：`image`（必填）、`vlm_model`、`vlm_base_url`（必填）、`vlm_api_key`、`vlm_interface_type`、`storage_type`（`cos|minio`，必填）及对应 `cos_*`/`minio_*` 字段、`chunk_size`、`chunk_overlap`、`separators`。
+用途：多模态（VLM+图床）端到端测试。权限：Admin+。multipart 字段：`image`（必填）、`vlm_model`、`vlm_base_url`（必填）、`vlm_api_key`、`vlm_interface_type`、`storage_type`（`minio`，必填）及对应 `minio_*` 字段、`chunk_size`、`chunk_overlap`、`separators`。
 
 响应：200 `{"success":true,"data":{"success","caption","ocr","processing_time"}}`
 
@@ -402,4 +380,4 @@ curl "$BASE/api/v1/evaluation?task_id=task-1" -H "Authorization: Bearer $TOKEN"
 ```
 
 ## 实现参考
-路由注册：`internal/router/router.go` 调用 `RegisterModelRoutes`、`RegisterInitializationRoutes`、`RegisterEvaluationRoutes`、`RegisterWeKnoraCloudRoutes`（定义在 `internal/router/routes_infra.go`）。Handler：`internal/handler/model.go`、`internal/handler/model_catalog.go`、`internal/handler/model_credentials.go`、`internal/handler/initialization.go`、`internal/handler/evaluation.go`、`internal/handler/weknoracloud.go`。
+路由注册：`internal/router/router.go` 调用 `RegisterModelRoutes`、`RegisterInitializationRoutes`、`RegisterEvaluationRoutes`（定义在 `internal/router/routes_infra.go`）。Handler：`internal/handler/model.go`、`internal/handler/model_catalog.go`、`internal/handler/model_credentials.go`、`internal/handler/initialization.go`、`internal/handler/evaluation.go`。

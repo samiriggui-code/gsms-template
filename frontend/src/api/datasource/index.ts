@@ -122,8 +122,8 @@ export function validateCredentials(type: string, credentials: Record<string, an
 }
 
 // listResources lists selectable resources for a data source. Pass parentId to
-// lazily load the direct children of a resource (e.g. expanding a Feishu wiki
-// space/node), which avoids traversing the whole tree up front.
+// lazily load the direct children of a resource (e.g. expanding a Confluence
+// space/page), which avoids traversing the whole tree up front.
 export function listResources(id: string, parentId?: string) {
   const query = parentId ? `?parent_id=${encodeURIComponent(parentId)}` : ''
   return get(`/api/v1/datasource/${id}/resources${query}`, { timeout: 120000 })

@@ -199,7 +199,6 @@ func TestFillSecretsFromStoredModel_FillsRedactedSecretExtra(t *testing.T) {
 		ModelID:     "m-rerank",
 		Provider:    secretExtraProvider,
 		APIKey:      "AKID-typed-by-user",
-		AppSecret:   "unused",
 		ExtraConfig: map[string]string{"region": "ap-beijing"},
 	}
 

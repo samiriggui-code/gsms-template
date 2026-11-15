@@ -10,7 +10,7 @@ import (
 
 func TestAssistantListAlwaysScopesOwner(t *testing.T) {
 	for _, role := range []types.TenantRole{types.TenantRoleViewer, types.TenantRoleAdmin, types.TenantRoleOwner} {
-		for _, source := range []string{"", "web", "api", "embed", "feishu"} {
+		for _, source := range []string{"", "web", "api", "embed", "slack"} {
 			t.Run(string(role)+"/"+source, func(t *testing.T) {
 				svc, db := newTestSessionService(t)
 				require.NoError(t, db.AutoMigrate(&testListSessionsIMChannelSession{}))
@@ -27,7 +27,7 @@ func TestAssistantListAlwaysScopesOwner(t *testing.T) {
 							row.Description = types.EmbedSessionMarkerPrefix + "channel"
 						}
 						require.NoError(t, db.Create(row).Error)
-						if source == "feishu" {
+						if source == "slack" {
 							require.NoError(t, db.Create(&testListSessionsIMChannelSession{
 								SessionID: row.ID, Platform: source,
 							}).Error)

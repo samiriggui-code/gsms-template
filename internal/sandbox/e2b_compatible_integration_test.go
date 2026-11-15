@@ -4,7 +4,7 @@
 //
 // WeKnora treats "E2B protocol" as the single integration contract for remote
 // sandboxes, so the same suite must pass against every implementation of it:
-// E2B Cloud, a self-hosted e2b-dev/infra, CubeSandbox's CubeAPI, or a
+// E2B Cloud, a self-hosted e2b-dev/infra, or a
 // container-backed gateway such as Agent-Sandbox. It drives the same public
 // surface the agent runtime uses — session-scoped script execution, shell
 // commands, attachment staging, artifact listing, teardown — rather than the

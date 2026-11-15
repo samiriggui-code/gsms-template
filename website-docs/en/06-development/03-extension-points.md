@@ -236,13 +236,12 @@ const (
     WeaviateRetrieverEngineType        RetrieverEngineType = "weaviate"
     DorisRetrieverEngineType           RetrieverEngineType = "doris"
     SQLiteRetrieverEngineType          RetrieverEngineType = "sqlite"
-    TencentVectorDBRetrieverEngineType RetrieverEngineType = "tencent_vectordb"
     OpenSearchRetrieverEngineType      RetrieverEngineType = "opensearch"
 )
 ```
 
 ### 现有实现
-均在 `internal/application/repository/retriever/` 下：`postgres/`（pgvector + BM25/ParadeDB）、`elasticsearch/v7/`、`elasticsearch/v8/`、`qdrant/`、`milvus/`、`weaviate/`、`doris/`、`sqlite/`（sqlite-vec + FTS5）、`tencentvectordb/`、`opensearch/`。
+均在 `internal/application/repository/retriever/` 下：`postgres/`（pgvector + BM25/ParadeDB）、`elasticsearch/v7/`、`elasticsearch/v8/`、`qdrant/`、`milvus/`、`weaviate/`、`doris/`、`sqlite/`（sqlite-vec + FTS5）、`opensearch/`。
 
 ### 新增步骤
 1. 在 `internal/types/retriever.go` 增加 `RetrieverEngineType` 常量；
@@ -323,8 +322,8 @@ type Transcriber interface {
 对话协议客户端实现 `internal/models/chat` 的 `Chat` 接口（`Chat` / `ChatStream` / `GetModelName` / `GetModelID`）。
 
 ### 现有实现
-- **厂商**：`internal/models/providers/` 定义 30 个内置厂商，一个厂商一份（`aliyun.go`、`deepseek.go`、`generic.go`、`weknoracloud.go` 等），由 `builtin.go` 的 `Builtins()` 显式列出；图标在 `providers/assets/<id>.svg`。
-- **协议**：`internal/models/api/<protocol>`。对话 `openaicompletions`、`openairesponses`、`anthropicmessages`、`googlegenai`；向量 `openaiembeddings`、`dashscopeembeddings`、`arkembeddings`、`googleembeddings`；重排 `cohererank`、`dashscoperank`、`nimrerank`、`tencentlkeap`、`volcengineknowledge`、`teirank`、`pineconerank`；语音 `openaitranscriptions`、`openaichataudio`。
+- **厂商**：`internal/models/providers/` 定义 16 个内置厂商，一个厂商一份（`openai.go`、`openrouter.go`、`generic.go` 等），由 `builtin.go` 的 `Builtins()` 显式列出；图标在 `providers/assets/<id>.svg`。
+- **协议**：`internal/models/api/<protocol>`。对话 `openaicompletions`、`openairesponses`、`anthropicmessages`、`googlegenai`；向量 `openaiembeddings`、`googleembeddings`；重排 `cohererank`、`nimrerank`、`teirank`、`pineconerank`；语音 `openaitranscriptions`、`openaichataudio`。
 - **模型目录**：`internal/models/catalog/data/seed.json`（模型元数据）+ `overrides.json`（协议、思考映射与 compat 修正）→ 由脚本生成 `models.generated.json`，编译时嵌入。
 - **运行时**：`internal/models/runtime` 组合厂商定义与目录（`New()`），应用部署叠加 `config/models.json`，并为每个模型行解析出协议、端点和兼容设置。
 
@@ -345,7 +344,7 @@ type Transcriber interface {
 
 ```bash
 make model-catalog-diff                 # 全部厂商
-make model-catalog-diff VENDOR=deepseek # 只看一家
+make model-catalog-diff VENDOR=openai # 只看一家
 ```
 
 报告对比 [models.dev](https://models.dev/api.json) 的公开元数据：`+` 是上游有而目录没有的模型，`~` 是数值差异，`?` 是上游没收录的条目（国内厂商和别名经常如此，不代表错）。脚本只读不写，也从不在运行时调用。字段名、思考格式这类行为事实不会被自动同步，必须以厂商文档为准手工维护。
@@ -394,7 +393,7 @@ func (r *Registry) NewFetcher(providerType string, params types.WebSearchProvide
 应用层通过 `WebSearchService.Resolve(ctx, providerID)` 取得绑定了租户策略（超时、黑名单、代理）的 `WebClient`，它同时实现 `WebSearcher`、`WebFetcher` 和 `Capabilities()`。
 
 ### 现有实现
-`internal/infrastructure/web_search/` 目录：`duckduckgo.go`、`google.go`、`bing.go`、`brave.go`、`tavily.go`、`ollama.go`、`baidu.go`、`searxng.go`、`keenable.go`、`zhipu.go`、`exa.go`、`metaso.go`、`bocha.go`、`serply.go`（另有 `proxy.go` 出站代理支持）。类型常量在 `internal/types/web_search_provider.go`（`WebSearchProviderTypeXxx`，与注册 ID 一一对应）。
+`internal/infrastructure/web_search/` 目录：`duckduckgo.go`、`google.go`、`bing.go`、`brave.go`、`tavily.go`、`ollama.go`、`searxng.go`、`keenable.go`、`exa.go`、`serply.go`（另有 `proxy.go` 出站代理支持）。类型常量在 `internal/types/web_search_provider.go`（`WebSearchProviderTypeXxx`，与注册 ID 一一对应）。
 
 ### 新增步骤
 1. 在 `internal/types/web_search_provider.go` 增加 `WebSearchProviderType` 常量；
@@ -425,7 +424,7 @@ func registerWebSearchProviders(registry *infra_web_search.Registry) {
 ```go
 // internal/datasource/connector.go
 type Connector interface {
-    // Type returns the connector type identifier (e.g., "feishu", "notion")
+    // Type returns the connector type identifier (e.g., "notion", "confluence")
     Type() string
 
     // Validate verifies that the provided configuration is valid by testing
@@ -472,13 +471,8 @@ type StreamingConnector interface {
 ### 现有实现
 | 类型 | 目录 | 说明 |
 | --- | --- | --- |
-| `feishu` / `lark` | `internal/datasource/connector/feishu/wiki/` | 飞书 / Lark 知识库，同一实现按区域区分 |
-| `feishu_drive` / `lark_drive` | `internal/datasource/connector/feishu/drive/` | 飞书 / Lark 云盘 |
 | `notion` | `internal/datasource/connector/notion/` | 页面与数据库 |
 | `confluence` | `internal/datasource/connector/confluence/` | Confluence |
-| `yuque` | `internal/datasource/connector/yuque/` | 语雀 |
-| `dingtalk` | `internal/datasource/connector/dingtalk/` | 钉钉文档 |
-| `ima` | `internal/datasource/connector/ima/` | 腾讯 ima 知识库 |
 | `rss` | `internal/datasource/connector/rss/` | RSS 订阅 |
 | `gitlab` | `internal/datasource/connector/gitlab/` | GitLab 仓库 |
 | `seafile` | `internal/datasource/connector/seafile/` | 资料库目录与文件 |
@@ -505,8 +499,8 @@ if err := registry.Register(mysourceConnector.NewConnector()); err != nil {
 ### 接口定义
 ```go
 // internal/im/adapter.go
-type Platform string // "wecom" / "feishu" / "lark" / "slack" / "telegram" / "dingtalk" /
-                     // "mattermost" / "wechat" / "qqbot" / "yunzhijia"
+type Platform string // "slack" / "telegram" /
+                     // "mattermost" / "whatsapp"
 
 // Adapter is the interface every IM platform must implement.
 type Adapter interface {
@@ -532,7 +526,7 @@ type Adapter interface {
 
 ```go
 // internal/im/adapter.go
-// StreamSender：实现后 IM 服务将实时推送流式回答（如飞书流式卡片、Telegram 编辑消息）
+// StreamSender：实现后 IM 服务将实时推送流式回答（如 Telegram 编辑消息）
 type StreamSender interface {
     StartStream(ctx context.Context, incoming *IncomingMessage) (string, error)
     UpdateStreamContent(ctx context.Context, incoming *IncomingMessage, streamID string, fullContent string) error
@@ -558,7 +552,7 @@ func (s *Service) RegisterAdapterFactory(platform string, factory AdapterFactory
 ```
 
 ### 现有实现
-`internal/im/` 下每个平台一个子包：`wecom/`、`feishu/`（lark 复用，`feishu.NewFactory(RegionLark)`）、`slack/`、`telegram/`、`dingtalk/`、`mattermost/`、`wechat/`、`qqbot/`、`yunzhijia/`。
+`internal/im/` 下每个平台一个子包：`slack/`、`telegram/`、`mattermost/`、`whatsapp/`。
 
 ### 新增步骤
 1. 在 `internal/im/adapter.go` 增加 `Platform` 常量；
@@ -567,7 +561,7 @@ func (s *Service) RegisterAdapterFactory(platform string, factory AdapterFactory
 
 ```go
 func registerIMAdapterFactories(imService *imPkg.Service) {
-    imService.RegisterAdapterFactory("wecom", wecom.NewFactory())
+    imService.RegisterAdapterFactory("slack", slack.NewFactory())
     // ... 在此追加：
     imService.RegisterAdapterFactory("myplatform", myplatform.NewFactory())
     if err := imService.LoadAndStartChannels(); err != nil { ... }
@@ -670,12 +664,7 @@ type StorageBackendResolver interface {
 | --- | --- | --- |
 | `local` | `local.go` | 本地文件系统 |
 | `minio` | `minio.go` | MinIO / S3 兼容 |
-| `cos` | `cos.go` | 腾讯云 COS |
-| `tos` | `tos.go` | 火山引擎 TOS |
 | `s3` | `s3.go` | AWS S3 及兼容服务 |
-| `obs` | `obs.go` | 华为云 OBS |
-| `oss` | `oss.go` | 阿里云 OSS |
-| `ks3` | `ks3.go` | 金山云 KS3 |
 
 ### 新增步骤
 1. 在 `internal/application/service/file/` 新建 `mystore.go`，实现 `FileService` 全部方法（`CheckConnectivity` 用于前端"测试连接"按钮，即 `StorageBackendService.Test`）；

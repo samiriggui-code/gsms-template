@@ -5,8 +5,8 @@
 //
 // response_format is the one optional field that matters, and it differs by
 // model: gpt-4o-transcribe and gpt-4o-mini-transcribe accept only json,
-// whisper-1 also serves verbose_json, SiliconFlow documents no such field at
-// all. json is the default everywhere it is documented, so nothing is sent
+// whisper-1 also serves verbose_json, some compatible servers document no
+// such field at all. json is the default everywhere it is documented, so nothing is sent
 // unless api.TranscriptionsSettings names a format.
 //
 // https://developers.openai.com/api/reference/resources/audio/subresources/transcriptions/methods/create
@@ -71,8 +71,8 @@ type response struct {
 		End   float64 `json:"end"`
 		Text  string  `json:"text"`
 	} `json:"segments"`
-	// Duration is top-level in OpenAI's verbose_json and in MiniMax's
-	// default json; usage.seconds is where OpenAI, OpenRouter and Requesty
+	// Duration is top-level in OpenAI's verbose_json and in some
+	// compatible servers' default json; usage.seconds is where OpenAI, OpenRouter and Requesty
 	// report it for models billed by duration.
 	Duration float64 `json:"duration"`
 	Usage    struct {
@@ -93,14 +93,6 @@ func (c *Client) Transcribe(ctx context.Context, req api.TranscriptionRequest) (
 		return nil, err
 	}
 	endpoint := c.cfg.Endpoint
-	if req.Language != "" && c.cfg.Settings.LanguageParam == api.LanguageHeader {
-		headers := make(map[string]string, len(endpoint.Headers)+1)
-		for k, v := range endpoint.Headers {
-			headers[k] = v
-		}
-		headers["language"] = req.Language
-		endpoint.Headers = headers
-	}
 	var decoded response
 	err = endpoint.PostMultipartWithRetry(
 		ctx, c.url(), body, contentType, &decoded, c.cfg.Retry, "transcription",

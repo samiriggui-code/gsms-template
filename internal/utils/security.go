@@ -174,7 +174,7 @@ func SafeFileName(fileName string) (string, error) {
 	return base, nil
 }
 
-// SafeObjectKey 校验对象存储的 key（如 COS/MinIO objectName），禁止包含 ".." 等路径遍历
+// SafeObjectKey 校验对象存储的 key（如 S3/MinIO objectName），禁止包含 ".." 等路径遍历
 func SafeObjectKey(objectKey string) error {
 	if objectKey == "" {
 		return fmt.Errorf("object key cannot be empty")
@@ -200,7 +200,7 @@ func IsValidURL(url string) bool {
 	// proxies; provider schemes remain supported for legacy stored content.
 	allowedProtocols := []string{
 		"http://", "https://", "resource://", "storage://", "local://", "minio://",
-		"cos://", "tos://", "s3://", "oss://", "ks3://", "obs://",
+		"s3://",
 	}
 	isAllowed := false
 	for _, protocol := range allowedProtocols {
@@ -743,7 +743,7 @@ func newSSRFCheckRedirect(maxRedirects int) func(*http.Request, []*http.Request)
 		}
 
 		// Strip credentials when the redirect crosses hosts so connector
-		// tokens (e.g. Yuque X-Auth-Token) cannot leak to a third party.
+		// tokens (e.g. an X-Auth-Token header) cannot leak to a third party.
 		if len(via) > 0 && !sameHTTPOrigin(via[0].URL, req.URL) {
 			if via[0].Method != http.MethodGet && via[0].Method != http.MethodHead || via[0].Body != nil {
 				return fmt.Errorf("%w: cross-origin request replay is forbidden", ErrSSRFRedirectBlocked)

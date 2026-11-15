@@ -35,7 +35,7 @@ func TestExplicitChatProtocolSurvivesVendorPreference(t *testing.T) {
 
 func TestProtocolOverrideDoesNotDecodeCatalogCompatAsAnotherProtocol(t *testing.T) {
 	r, err := modelruntime.Resolve(modelruntime.Ref{
-		Provider: "aliyun", Model: "qwen-plus",
+		Provider: "openai", Model: "gpt-4o",
 		Override: &types.ModelSpecOverride{
 			API:    string(api.APIAnthropicMessages),
 			Compat: map[string]any{"thinking_mode": "adaptive"},
@@ -63,9 +63,7 @@ func TestEveryProviderKeepsModelCredentialsIsolated(t *testing.T) {
 					modelruntime.Connection{
 						ModelID: key,
 						Credentials: api.Credentials{
-							APIKey:    key,
-							AppID:     key,
-							AppSecret: key,
+							APIKey: key,
 						},
 						Headers: map[string]string{
 							"X-Model": key,
@@ -85,8 +83,6 @@ func TestEveryProviderKeepsModelCredentialsIsolated(t *testing.T) {
 					require.Equal(t, key, req.Header.Get("x-api-key"))
 				case providers.AuthGoogleAPIKey:
 					require.Equal(t, key, req.Header.Get("x-goog-api-key"))
-				case providers.AuthSigned:
-					require.Equal(t, key, req.Header.Get("X-APPID"))
 				}
 				require.Equal(t, key, ep.ModelID)
 				require.Equal(t, key, ep.Headers["X-Model"])

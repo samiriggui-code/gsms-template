@@ -13,7 +13,6 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/asr"
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/embedding"
-	"github.com/Tencent/WeKnora/internal/models/providers"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
 	"github.com/Tencent/WeKnora/internal/models/tts"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
@@ -52,48 +51,6 @@ func NewModelService(repo interfaces.ModelRepository,
 		pooler:        pooler,
 		tenantService: tenantService,
 	}
-}
-
-// decryptAppSecret 解密 AppSecret（如果为空或 cryptoSvc 为空则原样返回）
-func (s *modelService) decryptAppSecret(encrypted string) string {
-	if encrypted == "" {
-		return encrypted
-	}
-	if key := utils.GetAESKey(); key != nil {
-		if encrypted, err := utils.DecryptAESGCM(encrypted, key); err == nil {
-			return encrypted
-		}
-	}
-	return encrypted
-}
-
-// resolveWeKnoraCloudCredentials 为 WeKnoraCloud 厂商模型补全 AppID/AppSecret。
-// 当模型自身参数中未存储凭证时，自动从空间配置中获取（SaveCredentials 保存的凭证）。
-func (s *modelService) resolveWeKnoraCloudCredentials(ctx context.Context, params *types.ModelParameters) (appID, appSecret string) {
-	appID = params.AppID
-	appSecret = s.decryptAppSecret(params.AppSecret)
-
-	if params.Provider != providers.WeKnoraCloudID {
-		return
-	}
-	if appID != "" && appSecret != "" {
-		return
-	}
-
-	if s.tenantService == nil {
-		return
-	}
-	creds := s.tenantService.GetWeKnoraCloudCredentials(ctx)
-	if creds == nil {
-		return
-	}
-	if appID == "" {
-		appID = creds.AppID
-	}
-	if appSecret == "" {
-		appSecret = creds.AppSecret
-	}
-	return
 }
 
 // CreateModel creates a new model in the repository
@@ -383,7 +340,7 @@ func (s *modelService) UpdateModel(ctx context.Context, model *types.Model) erro
 // the current Parameters), so no explicit cache invalidation is required —
 // the next call will pick up the new credential automatically.
 func (s *modelService) UpdateModelCredentials(
-	ctx context.Context, id string, apiKey, appSecret *string,
+	ctx context.Context, id string, apiKey *string,
 ) (*types.Model, error) {
 	tenantID := types.MustTenantIDFromContext(ctx)
 	existing, err := s.repo.GetByID(ctx, tenantID, id)
@@ -401,10 +358,6 @@ func (s *modelService) UpdateModelCredentials(
 	changed := false
 	if apiKey != nil && *apiKey != "" && *apiKey != existing.Parameters.APIKey {
 		existing.Parameters.APIKey = *apiKey
-		changed = true
-	}
-	if appSecret != nil && *appSecret != "" && *appSecret != existing.Parameters.AppSecret {
-		existing.Parameters.AppSecret = *appSecret
 		changed = true
 	}
 	if !changed {
@@ -441,11 +394,6 @@ func (s *modelService) ClearModelCredential(ctx context.Context, id, field strin
 	case "api_key":
 		if existing.Parameters.APIKey != "" {
 			existing.Parameters.APIKey = ""
-			changed = true
-		}
-	case "app_secret":
-		if existing.Parameters.AppSecret != "" {
-			existing.Parameters.AppSecret = ""
 			changed = true
 		}
 	default:
@@ -607,9 +555,7 @@ func (s *modelService) GetEmbeddingModel(ctx context.Context, modelId string) (e
 
 	logger.Infof(ctx, "Getting embedding model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, appID, appSecret), s.pooler, s.ollamaService)
+	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model), s.pooler, s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -654,9 +600,7 @@ func (s *modelService) GetEmbeddingModelForTenant(ctx context.Context, modelId s
 
 	logger.Infof(ctx, "Getting cross-tenant embedding model: %s, source: %s, tenant: %d", model.Name, model.Source, tenantID)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, appID, appSecret), s.pooler, s.ollamaService)
+	embedder, err := embedding.NewEmbedder(embedding.ConfigFromModel(model), s.pooler, s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -684,9 +628,7 @@ func (s *modelService) GetRerankModel(ctx context.Context, modelId string) (rera
 
 	logger.Infof(ctx, "Getting rerank model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	reranker, err := rerank.NewReranker(rerank.ConfigFromModel(model, appID, appSecret))
+	reranker, err := rerank.NewReranker(rerank.ConfigFromModel(model))
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -727,9 +669,7 @@ func (s *modelService) GetChatModel(ctx context.Context, modelId string) (chat.C
 
 	logger.Infof(ctx, "Getting chat model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	chatModel, err := chat.NewChat(chat.ConfigFromModel(model, appID, appSecret), s.ollamaService)
+	chatModel, err := chat.NewChat(chat.ConfigFromModel(model), s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,
@@ -758,8 +698,7 @@ func (s *modelService) fallbackChatModel(ctx context.Context, tenantID uint64, m
 		logger.Warnf(ctx, "Fallback model %s of %s is not a chat model, ignored", fallbackID, model.ID)
 		return nil
 	}
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &fallback.Parameters)
-	fallbackChat, err := chat.NewChat(chat.ConfigFromModel(fallback, appID, appSecret), s.ollamaService)
+	fallbackChat, err := chat.NewChat(chat.ConfigFromModel(fallback), s.ollamaService)
 	if err != nil {
 		logger.Warnf(ctx, "Fallback model %s of %s not usable, ignored: %v", fallbackID, model.ID, err)
 		return nil
@@ -790,9 +729,7 @@ func (s *modelService) GetVLMModel(ctx context.Context, modelId string) (vlm.VLM
 
 	logger.Infof(ctx, "Getting VLM model: %s, source: %s", model.Name, model.Source)
 
-	appID, appSecret := s.resolveWeKnoraCloudCredentials(ctx, &model.Parameters)
-
-	vlmModel, err := vlm.NewVLM(vlm.ConfigFromModel(model, appID, appSecret), s.ollamaService)
+	vlmModel, err := vlm.NewVLM(vlm.ConfigFromModel(model), s.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{
 			"model_id":   model.ID,

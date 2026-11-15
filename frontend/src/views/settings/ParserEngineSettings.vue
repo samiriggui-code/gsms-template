@@ -162,11 +162,11 @@
         </section>
 
         <!--
-          Section 2 — 状态信息（DocReader 连接 / WeKnoraCloud 凭证）
+          Section 2 — 状态信息（DocReader 连接）
           只有有内容时才渲染，避免空 section 空底部分隔线。
         -->
         <section
-          v-if="currentEngine.Name === 'builtin' || currentEngine.Name === 'weknoracloud'"
+          v-if="currentEngine.Name === 'builtin'"
           class="setting-drawer__section"
         >
           <h4 class="setting-drawer__section-title">{{ $t('settings.parser.statusSection', '状态信息') }}</h4>
@@ -189,33 +189,6 @@
             </div>
             <p class="form-desc">{{ $t('settings.parser.envVarHint') }}</p>
           </div>
-
-          <!--
-            weknoracloud: 凭证状态 — 不再用大块卡片。已配置 / 加载中 / 未配置
-            统一用 inline alert：图标 + 一行文案 + 行尾跳转 link，体量
-            匹配"一条信息"该有的样子。
-          -->
-          <template v-if="currentEngine.Name === 'weknoracloud'">
-            <div v-if="wkcState === 'configured'" class="inline-alert inline-alert--ok">
-              <AppIcon name="check-circle-filled" class="inline-alert__icon" />
-              <span>{{ $t('settings.weknoraCloud.credentialConfigured') }}</span>
-            </div>
-            <div v-else-if="wkcState === 'loading'" class="inline-alert">
-              <AppIcon name="loading" class="inline-alert__icon spinning" />
-              <span>{{ $t('settings.weknoraCloud.checkingStatus') }}</span>
-            </div>
-            <div v-else class="inline-alert inline-alert--warn">
-              <AppIcon name="error-circle-filled" class="inline-alert__icon" />
-              <span class="inline-alert__text">
-                <span v-if="wkcState === 'expired'">{{ $t('settings.weknoraCloud.credentialExpired') }}</span>
-                <span v-else>{{ $t('settings.weknoraCloud.unconfigured') }}</span>
-              </span>
-              <Button type="button" variant="link" size="sm" class="h-auto gap-0.5 p-0 no-underline hover:no-underline hover:opacity-80" @click="goToWkcSettings">
-                {{ $t('settings.weknoraCloud.goToSettings') }}
-                <AppIcon name="chevron-right" />
-              </Button>
-            </div>
-          </template>
         </section>
 
         <!-- Section 3 — mineru 自建配置 -->
@@ -279,41 +252,6 @@
           </div>
         </section>
 
-        <!-- Section 3 — mineru_cloud 云 API 配置 -->
-        <section v-if="currentEngine.Name === 'mineru_cloud'" class="setting-drawer__section">
-          <h4 class="setting-drawer__section-title">{{ $t('settings.parser.configSection', '配置') }}</h4>
-
-          <div class="form-item">
-            <label class="form-label required">API Key</label>
-            <InputGroup>
-              <InputGroupAddon><LockIcon /></InputGroupAddon>
-              <InputGroupInput v-model="config.mineru_api_key" :type="revealed.mineru_api_key ? 'text' : 'password'" :placeholder="$t('settings.parser.mineruCloudApiKeyPlaceholder')" autocomplete="new-password" spellcheck="false" />
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton v-if="config.mineru_api_key" size="icon-xs" :aria-label="$t('common.clear')" @click="config.mineru_api_key = ''"><XIcon /></InputGroupButton>
-                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.mineru_api_key" @click="revealed.mineru_api_key = !revealed.mineru_api_key">
-                  <EyeOffIcon v-if="revealed.mineru_api_key" /><EyeIcon v-else />
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </div>
-          <div class="form-item">
-            <label class="form-label">Model Version</label>
-            <GsSelect v-model="config.mineru_cloud_model" :placeholder="$t('settings.parser.defaultPipeline')" clearable :options="[{ label: 'pipeline', value: 'pipeline' }, { label: $t('settings.parser.vlmLabel'), value: 'vlm' }, { label: $t('settings.parser.mineruHtmlLabel'), value: 'MinerU-HTML' }]" />
-          </div>
-          <div class="form-item">
-            <label class="form-label">{{ $t('settings.parser.featuresLabel', '识别选项') }}</label>
-            <div class="form-toggles">
-              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_cloud_enable_formula" />{{ $t('settings.parser.formulaRecognition') }}</Label>
-              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_cloud_enable_table" />{{ $t('settings.parser.tableRecognition') }}</Label>
-              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.mineru_cloud_enable_ocr" />OCR</Label>
-            </div>
-          </div>
-          <div class="form-item">
-            <label class="form-label">{{ t('settings.parser.language') }}</label>
-            <Input v-model="config.mineru_cloud_language" :placeholder="$t('settings.parser.languagePlaceholder')" />
-          </div>
-        </section>
-
         <!-- Section 3 — paddleocr_vl 自建配置 -->
         <section v-if="currentEngine.Name === 'paddleocr_vl'" class="setting-drawer__section">
           <h4 class="setting-drawer__section-title">{{ $t('settings.parser.configSection', '配置') }}</h4>
@@ -328,36 +266,6 @@
             <div class="form-toggles">
               <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_use_seal_recognition" />{{ $t('settings.parser.sealRecognition') }}</Label>
               <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_use_chart_recognition" />{{ $t('settings.parser.chartRecognition') }}</Label>
-            </div>
-          </div>
-        </section>
-
-        <!-- Section 3 — paddleocr_vl_cloud 云 API 配置 -->
-        <section v-if="currentEngine.Name === 'paddleocr_vl_cloud'" class="setting-drawer__section">
-          <h4 class="setting-drawer__section-title">{{ $t('settings.parser.configSection', '配置') }}</h4>
-
-          <div class="form-item">
-            <label class="form-label required">Token</label>
-            <InputGroup>
-              <InputGroupAddon><LockIcon /></InputGroupAddon>
-              <InputGroupInput v-model="config.paddleocr_vl_cloud_token" :type="revealed.paddleocr_vl_cloud_token ? 'text' : 'password'" :placeholder="$t('settings.parser.paddleocrVlCloudTokenPlaceholder')" autocomplete="new-password" spellcheck="false" />
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton v-if="config.paddleocr_vl_cloud_token" size="icon-xs" :aria-label="$t('common.clear')" @click="config.paddleocr_vl_cloud_token = ''"><XIcon /></InputGroupButton>
-                <InputGroupButton size="icon-xs" :aria-label="$t('auth.password')" :aria-pressed="!!revealed.paddleocr_vl_cloud_token" @click="revealed.paddleocr_vl_cloud_token = !revealed.paddleocr_vl_cloud_token">
-                  <EyeOffIcon v-if="revealed.paddleocr_vl_cloud_token" /><EyeIcon v-else />
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </div>
-          <div class="form-item">
-            <label class="form-label">Model</label>
-            <Input v-model="config.paddleocr_vl_cloud_model" placeholder="PaddleOCR-VL-1.6" />
-          </div>
-          <div class="form-item">
-            <label class="form-label">{{ $t('settings.parser.featuresLabel', '识别选项') }}</label>
-            <div class="form-toggles">
-              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_cloud_use_seal_recognition" />{{ $t('settings.parser.sealRecognition') }}</Label>
-              <Label class="flex items-center gap-2 font-normal"><Checkbox v-model="config.paddleocr_vl_cloud_use_chart_recognition" />{{ $t('settings.parser.chartRecognition') }}</Label>
             </div>
           </div>
         </section>
@@ -429,9 +337,8 @@ import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useUIStore } from '@/stores/ui'
 import { selectableParserEngines } from '@/config/hiddenFeatures'
 import { useAuthStore } from '@/stores/auth'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
@@ -443,31 +350,24 @@ import {
   type ParserEngineInfo,
   type ParserEngineConfig,
 } from '@/api/system'
-import { getWeKnoraCloudStatus } from '@/api/model'
 
 const { t } = useI18n()
-const uiStore = useUIStore()
 const authStore = useAuthStore()
 
 const CONFIGURABLE_ENGINES = new Set([
   'docling',
   'mistral_ocr',
   'mineru',
-  'mineru_cloud',
   'paddleocr_vl',
-  'paddleocr_vl_cloud',
 ])
 
 /** 各解析引擎的项目/官方文档地址 */
 const ENGINE_DOC_LINKS: Record<string, string> = {
-  weknoracloud: 'https://developers.weixin.qq.com/doc/aispeech/knowledge/atomic_capability/atomic_interface.html',
   markitdown: 'https://github.com/microsoft/markitdown',
   docling: 'https://docling-project.github.io/docling/',
   mistral_ocr: 'https://docs.mistral.ai/studio/document-processing/basic_ocr',
   mineru: 'https://github.com/opendatalab/MinerU',
-  mineru_cloud: 'https://mineru.net/apiManage/docs',
   paddleocr_vl: 'https://github.com/PaddlePaddle/PaddleOCR',
-  paddleocr_vl_cloud: 'https://aistudio.baidu.com/paddleocr',
 }
 
 /** 解析引擎配置默认值（与 DocReader/Python 侧一致） */
@@ -475,7 +375,6 @@ const DEFAULT_PARSER_CONFIG: ParserEngineConfig = {
   docreader_addr: '',
   docreader_transport: 'grpc',
   mineru_endpoint: '',
-  mineru_api_key: '',
   mineru_server_api_key: '',
   mineru_tier: '',
   mineru_model: 'pipeline',
@@ -485,11 +384,6 @@ const DEFAULT_PARSER_CONFIG: ParserEngineConfig = {
   mineru_parse_method: 'auto',
   mineru_enable_ocr: true,
   mineru_language: 'ch',
-  mineru_cloud_model: 'pipeline',
-  mineru_cloud_enable_formula: true,
-  mineru_cloud_enable_table: true,
-  mineru_cloud_enable_ocr: true,
-  mineru_cloud_language: 'ch',
   paddleocr_vl_endpoint: '',
   paddleocr_vl_use_seal_recognition: true,
   paddleocr_vl_use_chart_recognition: false,
@@ -498,10 +392,6 @@ const DEFAULT_PARSER_CONFIG: ParserEngineConfig = {
   docling_ocr_mode: 'french',
   mistral_ocr_api_key: '',
   mistral_ocr_model: 'mistral-ocr-latest',
-  paddleocr_vl_cloud_token: '',
-  paddleocr_vl_cloud_model: 'PaddleOCR-VL-1.6',
-  paddleocr_vl_cloud_use_seal_recognition: true,
-  paddleocr_vl_cloud_use_chart_recognition: false,
 }
 
 // Champs secrets affichés en clair (bouton œil).
@@ -543,16 +433,13 @@ const needsTestButton = computed(() => {
 /** 固定展示顺序，未列出的引擎排在末尾按名称排序 */
 const ENGINE_ORDER: Record<string, number> = {
   builtin: 0,
-  weknoracloud: 1,
   simple: 2,
   anydoc: 3,
   docling: 3.1,
   mistral_ocr: 3.2,
   markitdown: 4,
   mineru: 5,
-  mineru_cloud: 6,
   paddleocr_vl: 7,
-  paddleocr_vl_cloud: 8,
 }
 
 const sortedEngines = computed(() => {
@@ -625,7 +512,6 @@ async function loadConfig() {
       docreader_addr: data?.docreader_addr ?? DEFAULT_PARSER_CONFIG.docreader_addr ?? '',
       docreader_transport: data?.docreader_transport ?? DEFAULT_PARSER_CONFIG.docreader_transport ?? 'grpc',
       mineru_endpoint: data?.mineru_endpoint ?? DEFAULT_PARSER_CONFIG.mineru_endpoint ?? '',
-      mineru_api_key: data?.mineru_api_key ?? DEFAULT_PARSER_CONFIG.mineru_api_key ?? '',
       mineru_server_api_key: data?.mineru_server_api_key ?? DEFAULT_PARSER_CONFIG.mineru_server_api_key ?? '',
       mineru_tier: data?.mineru_tier ?? DEFAULT_PARSER_CONFIG.mineru_tier ?? '',
       mineru_model: data?.mineru_model ?? DEFAULT_PARSER_CONFIG.mineru_model ?? '',
@@ -635,11 +521,6 @@ async function loadConfig() {
       mineru_parse_method: data?.mineru_parse_method ?? (data?.mineru_enable_ocr === false ? 'txt' : 'auto'),
       mineru_enable_ocr: data?.mineru_enable_ocr ?? DEFAULT_PARSER_CONFIG.mineru_enable_ocr ?? true,
       mineru_language: data?.mineru_language ?? DEFAULT_PARSER_CONFIG.mineru_language ?? 'ch',
-      mineru_cloud_model: data?.mineru_cloud_model ?? DEFAULT_PARSER_CONFIG.mineru_cloud_model ?? '',
-      mineru_cloud_enable_formula: data?.mineru_cloud_enable_formula ?? DEFAULT_PARSER_CONFIG.mineru_cloud_enable_formula ?? true,
-      mineru_cloud_enable_table: data?.mineru_cloud_enable_table ?? DEFAULT_PARSER_CONFIG.mineru_cloud_enable_table ?? true,
-      mineru_cloud_enable_ocr: data?.mineru_cloud_enable_ocr ?? DEFAULT_PARSER_CONFIG.mineru_cloud_enable_ocr ?? true,
-      mineru_cloud_language: data?.mineru_cloud_language ?? DEFAULT_PARSER_CONFIG.mineru_cloud_language ?? 'ch',
       paddleocr_vl_endpoint: data?.paddleocr_vl_endpoint ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_endpoint ?? '',
       paddleocr_vl_use_seal_recognition: data?.paddleocr_vl_use_seal_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_use_seal_recognition ?? true,
       paddleocr_vl_use_chart_recognition: data?.paddleocr_vl_use_chart_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_use_chart_recognition ?? false,
@@ -648,10 +529,6 @@ async function loadConfig() {
       docling_ocr_mode: data?.docling_ocr_mode || DEFAULT_PARSER_CONFIG.docling_ocr_mode,
       mistral_ocr_api_key: data?.mistral_ocr_api_key ?? DEFAULT_PARSER_CONFIG.mistral_ocr_api_key ?? '',
       mistral_ocr_model: data?.mistral_ocr_model ?? DEFAULT_PARSER_CONFIG.mistral_ocr_model ?? '',
-      paddleocr_vl_cloud_token: data?.paddleocr_vl_cloud_token ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_token ?? '',
-      paddleocr_vl_cloud_model: data?.paddleocr_vl_cloud_model ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_model ?? 'PaddleOCR-VL-1.6',
-      paddleocr_vl_cloud_use_seal_recognition: data?.paddleocr_vl_cloud_use_seal_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_use_seal_recognition ?? true,
-      paddleocr_vl_cloud_use_chart_recognition: data?.paddleocr_vl_cloud_use_chart_recognition ?? DEFAULT_PARSER_CONFIG.paddleocr_vl_cloud_use_chart_recognition ?? false,
     }
   } catch {
     config.value = { ...DEFAULT_PARSER_CONFIG }
@@ -661,7 +538,7 @@ async function loadConfig() {
 async function loadAll() {
   loading.value = true
   error.value = ''
-  await Promise.all([loadEngines(), loadConfig(), checkWkcStatus()])
+  await Promise.all([loadEngines(), loadConfig()])
   loading.value = false
 }
 
@@ -670,7 +547,6 @@ function buildConfigPayload(): ParserEngineConfig {
     docreader_addr: config.value.docreader_addr?.trim() ?? '',
     docreader_transport: (config.value.docreader_transport ?? 'grpc').trim() || 'grpc',
     mineru_endpoint: config.value.mineru_endpoint?.trim() ?? '',
-    mineru_api_key: config.value.mineru_api_key?.trim() ?? '',
     mineru_server_api_key: config.value.mineru_server_api_key?.trim() ?? '',
     mineru_tier: config.value.mineru_tier?.trim() ?? '',
     mineru_model: config.value.mineru_model?.trim() ?? '',
@@ -681,11 +557,6 @@ function buildConfigPayload(): ParserEngineConfig {
     // Keep the legacy toggle during rolling upgrades. New servers prefer parse_method.
     mineru_enable_ocr: config.value.mineru_parse_method !== 'txt',
     mineru_language: config.value.mineru_language?.trim() ?? '',
-    mineru_cloud_model: config.value.mineru_cloud_model?.trim() ?? '',
-    mineru_cloud_enable_formula: config.value.mineru_cloud_enable_formula,
-    mineru_cloud_enable_table: config.value.mineru_cloud_enable_table,
-    mineru_cloud_enable_ocr: config.value.mineru_cloud_enable_ocr,
-    mineru_cloud_language: config.value.mineru_cloud_language?.trim() ?? '',
     paddleocr_vl_endpoint: config.value.paddleocr_vl_endpoint?.trim() ?? '',
     paddleocr_vl_use_seal_recognition: config.value.paddleocr_vl_use_seal_recognition,
     paddleocr_vl_use_chart_recognition: config.value.paddleocr_vl_use_chart_recognition,
@@ -694,10 +565,6 @@ function buildConfigPayload(): ParserEngineConfig {
     docling_ocr_mode: config.value.docling_ocr_mode,
     mistral_ocr_api_key: config.value.mistral_ocr_api_key?.trim() ?? '',
     mistral_ocr_model: config.value.mistral_ocr_model?.trim() ?? '',
-    paddleocr_vl_cloud_token: config.value.paddleocr_vl_cloud_token?.trim() ?? '',
-    paddleocr_vl_cloud_model: config.value.paddleocr_vl_cloud_model?.trim() ?? '',
-    paddleocr_vl_cloud_use_seal_recognition: config.value.paddleocr_vl_cloud_use_seal_recognition,
-    paddleocr_vl_cloud_use_chart_recognition: config.value.paddleocr_vl_cloud_use_chart_recognition,
   }
 }
 
@@ -771,33 +638,6 @@ async function onSave() {
   }
 }
 
-// ---- WeKnoraCloud 凭证状态 ----
-const wkcState = ref<'loading' | 'unconfigured' | 'configured' | 'expired'>('loading')
-
-async function checkWkcStatus() {
-  wkcState.value = 'loading'
-  try {
-    const status = await getWeKnoraCloudStatus()
-    if (status.needs_reinit) {
-      wkcState.value = 'expired'
-    } else if (status.has_models) {
-      wkcState.value = 'configured'
-    } else {
-      wkcState.value = 'unconfigured'
-    }
-  } catch {
-    wkcState.value = 'unconfigured'
-  }
-}
-
-async function goToWkcSettings() {
-  if (uiStore.showSettingsModal) {
-    uiStore.closeSettings()
-    await nextTick()
-  }
-  uiStore.openSettings('weknoracloud')
-}
-
 onMounted(loadAll)
 </script>
 
@@ -869,8 +709,7 @@ onMounted(loadAll)
 }
 
 // 解析引擎徽章配色 —— 内置/官方系绿，外部工具按性质各取一色。
-.engine-card--builtin .engine-card__badge,
-.engine-card--weknoracloud .engine-card__badge {
+.engine-card--builtin .engine-card__badge {
   .provider-card-badge-color(#07c05f);
 }
 .engine-card--simple .engine-card__badge {
@@ -880,9 +719,7 @@ onMounted(loadAll)
   .provider-card-badge-color(#0089ff);
 }
 .engine-card--mineru .engine-card__badge,
-.engine-card--mineru_cloud .engine-card__badge,
-.engine-card--paddleocr_vl .engine-card__badge,
-.engine-card--paddleocr_vl_cloud .engine-card__badge {
+.engine-card--paddleocr_vl .engine-card__badge {
   .provider-card-badge-color(#6235bb);
 }
 
@@ -946,7 +783,7 @@ onMounted(loadAll)
 }
 
 // ---- 抽屉内容 — 与 ModelEditorDialog 同款约定 ----
-// .form-item / .form-label / .form-desc / .weknoracloud-hint / .api-test
+// .form-item / .form-label / .form-desc / .api-test
 // 参照 frontend/src/components/ModelEditorDialog.vue 的命名与字号/间距
 .form-item {
   margin-bottom: 0;
@@ -1026,46 +863,6 @@ onMounted(loadAll)
   letter-spacing: 0.02em;
 }
 
-// ---- Inline alert（替代之前的 .weknoracloud-hint 卡片） ----
-// 一行内表达 "状态信号 + 一句话 + 跳转 link"，无外框/无 3px 左边，
-// 视觉重量与一行文字相当，section 内不会再被一个独立卡片打断。
-.inline-alert {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--app-text-md);
-  line-height: 1.5;
-  color: var(--td-text-color-secondary);
-  flex-wrap: wrap;
-}
-
-.inline-alert__icon {
-  font-size: var(--app-text-lg);
-  flex-shrink: 0;
-  color: var(--td-text-color-placeholder);
-}
-
-.inline-alert--ok .inline-alert__icon {
-  color: var(--td-success-color);
-}
-
-.inline-alert--warn {
-  color: var(--td-text-color-primary);
-
-  .inline-alert__icon {
-    color: var(--td-warning-color);
-  }
-}
-
-.inline-alert__text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-
-.spinning {
-  animation: wk-spin 1s linear infinite;
-}
 
 // ---- 表单切换组（公式/表格/OCR） ----
 .form-toggles {
@@ -1155,8 +952,7 @@ onMounted(loadAll)
   .engine-card__badge from the scoped block above.
 -->
 <style lang="less">
-.parser-engine-drawer--builtin .setting-drawer__header-icon,
-.parser-engine-drawer--weknoracloud .setting-drawer__header-icon {
+.parser-engine-drawer--builtin .setting-drawer__header-icon {
   background: color-mix(in srgb, var(--td-brand-color) 12%, transparent);
   color: #07C05F;
 }
@@ -1169,9 +965,7 @@ onMounted(loadAll)
   color: #0089FF;
 }
 .parser-engine-drawer--mineru .setting-drawer__header-icon,
-.parser-engine-drawer--mineru_cloud .setting-drawer__header-icon,
-.parser-engine-drawer--paddleocr_vl .setting-drawer__header-icon,
-.parser-engine-drawer--paddleocr_vl_cloud .setting-drawer__header-icon {
+.parser-engine-drawer--paddleocr_vl .setting-drawer__header-icon {
   background: rgba(98, 53, 187, 0.12);
   color: #6235BB;
 }

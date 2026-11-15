@@ -235,7 +235,6 @@ func isKnownEngineType(t types.RetrieverEngineType) bool {
 		types.WeaviateRetrieverEngineType,
 		types.SQLiteRetrieverEngineType,
 		types.InfinityRetrieverEngineType,
-		types.TencentVectorDBRetrieverEngineType,
 		types.DorisRetrieverEngineType:
 		return true
 	}

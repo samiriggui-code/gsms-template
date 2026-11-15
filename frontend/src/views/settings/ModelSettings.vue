@@ -461,7 +461,7 @@ const sourceLabel = (type: ModelType) => {
   return t('modelSettings.source.remote')
 }
 
-// Maps a backend `provider` id (e.g. "openai", "aliyun", "weknoracloud")
+// Maps a backend `provider` id (e.g. "openai", "anthropic", "openrouter")
 // to the vendor's localized name from the backend catalog (modelProviders
 // store), so the model card and the editor dropdown always agree. Falls
 // back to the raw id when the catalog has not loaded yet, and to '' when
@@ -480,8 +480,8 @@ const vendorIcon = (model: any): string => {
 // What the vendor chip on a card shows. Keeps the chip text uniformly
 // short so cards line up:
 //   local  → "Ollama"
-//   remote → provider's localized short name (e.g. "腾讯云 LKEAP",
-//            "阿里云 DashScope"). For the catch-all "generic" provider
+//   remote → provider's localized short name (e.g. "Azure OpenAI",
+//            "OpenRouter"). For the catch-all "generic" provider
 //            we render a single short word ("自定义" / "Custom") — the
 //            editor dropdown's longer "自定义 (OpenAI兼容接口)" label
 //            blows out the card chip row, and the "OpenAI 兼容" framing
@@ -647,9 +647,6 @@ const handleModelSave = async (modelData: any) => {
     const trimmedApiKey = (modelData.apiKey ?? '').trim()
     const apiKeyFields: { api_key?: string } =
       !editingModel.value && trimmedApiKey ? { api_key: trimmedApiKey } : {}
-    const trimmedAppSecret = (modelData.appSecret ?? '').trim()
-    const appSecretFields: { app_secret?: string } =
-      !editingModel.value && trimmedAppSecret ? { app_secret: trimmedAppSecret } : {}
     // extra_config: vendor extra fields + advanced overrides (already trimmed
     // by the editor) plus the legacy thinking_control for rows that still
     // carry it. Empty values are dropped so cleared keys disappear.
@@ -699,7 +696,6 @@ const handleModelSave = async (modelData: any) => {
       parameters: {
         base_url: modelData.baseUrl?.trim() || '',
         ...apiKeyFields,
-        ...appSecretFields,
         provider: modelData.provider || '',
         ...extraConfigFields,
         ...(Object.keys(customHeadersMap).length > 0 ? { custom_headers: customHeadersMap } : {}),

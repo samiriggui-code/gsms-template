@@ -17,7 +17,7 @@ Le multi-instance convient notamment lorsque :
 
 Un Admin d’espace gère les instances dans « Paramètres → Stockage » :
 
-1. Créer un backend, choisir le provider (`local` / `minio` / `cos` / `tos` / `s3` / `oss` / `ks3` / `obs`, aligné sur les providers du [pipeline documentaire](../02-architecture/03-document-pipeline.md)), renseigner les paramètres de connexion (table ci-dessous). La liste peut être restreinte par `STORAGE_ALLOW_LIST` ; vide = tous disponibles ;
+1. Créer un backend, choisir le provider (`local` / `minio` / `s3`, aligné sur les providers du [pipeline documentaire](../02-architecture/03-document-pipeline.md)), renseigner les paramètres de connexion (table ci-dessous). La liste peut être restreinte par `STORAGE_ALLOW_LIST` ; vide = tous disponibles ;
 2. **Tester la connexion** : lecture/écriture réelle pour valider point de terminaison, bucket et identifiants ;
 3. Définir l’instance par défaut de l’espace. Les nouvelles bases sans instance explicite l’utilisent ;
 4. Si besoin, onglet « Stockage » de l’édition de base pour une instance dédiée.
@@ -30,20 +30,16 @@ Champs communs à tous les providers ; `access_key_id` / `secret_access_key` chi
 
 | Nom | Type | Défaut | Description |
 | --- | --- | --- | --- |
-| `endpoint` | string | vide | Adresse du service. Obligatoire pour `minio` (`mode=remote`), `tos`, `s3`, `oss`, `ks3`, `obs` ; inutile pour `cos`. Contrôle SSRF à l’enregistrement ; adresses internes via `SSRF_WHITELIST` |
-| `region` | string | vide | Région. Obligatoire pour `cos`, `tos`, `s3`, `oss`, `ks3`, `obs` |
-| `access_key_id` / `secret_access_key` | string | vide | Clés d’accès ; pour COS = SecretId / SecretKey. Inutiles pour `local` et MinIO `mode=docker` |
+| `endpoint` | string | vide | Adresse du service. Obligatoire pour `minio` (`mode=remote`) et `s3`. Contrôle SSRF à l’enregistrement ; adresses internes via `SSRF_WHITELIST` |
+| `region` | string | vide | Région. Obligatoire pour `s3` |
+| `access_key_id` / `secret_access_key` | string | vide | Clés d’accès. Inutiles pour `local` et MinIO `mode=docker` |
 | `bucket_name` | string | vide | Bucket, obligatoire sauf `local` |
 | `path_prefix` | string | vide | Préfixe de clé objet : chemin relatif, sans `/` initial ni `..` |
 | `mode` | string | `remote` | MinIO seulement : `docker` = MinIO du déploiement (`MINIO_ENDPOINT`, etc.), `remote` = MinIO externe |
-| `use_ssl` | bool | false | HTTPS pour MinIO, S3, OBS |
+| `use_ssl` | bool | false | HTTPS pour MinIO et S3 |
 | `force_path_style` | bool | false | S3 seulement : style path ; souvent requis pour les services compatibles S3 |
-| `app_id` | string | vide | COS seulement : AppID Tencent |
-| `temp_bucket_name` / `temp_region` | string | vide | COS, TOS, OSS : bucket/région pour fichiers temporaires ; OSS requiert aussi `use_temp_bucket=true` |
 
-- **OBS** : endpoint en nom de domaine → style virtual-hosted (`<bucket>.<endpoint>`) ; Huawei Cloud refuse le path-style sur domaine depuis 2023-12-30 ; IP → path-style. Sans domaine proxy, URL fichier `<scheme>://<bucket>.<endpoint-host>/<key>`.
-- **Timeouts de transfert** : upload/download S3, COS, KS3, OBS, OSS — plus de plafond global 30 s ; durée max 30 min par transfert ; connexion, TLS et en-têtes de réponse restent limités pour échouer vite si le pair disparaît.
-- **Redirections KS3** : chaque saut est revu SSRF ; la signature n’est plus relayée vers l’hôte de redirection.
+- **Timeouts de transfert** : upload/download S3 — plus de plafond global 30 s ; durée max 30 min par transfert ; connexion, TLS et en-têtes de réponse restent limités pour échouer vite si le pair disparaît.
 
 ## Différence avec le stockage vectoriel
 

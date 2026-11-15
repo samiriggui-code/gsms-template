@@ -1,6 +1,6 @@
 # Adding a New Connector - Step-by-Step Guide
 
-This guide walks you through implementing a new connector (e.g., Feishu, Notion, Confluence) for the data source sync framework.
+This guide walks you through implementing a new connector (e.g., Notion, Confluence, GitLab) for the data source sync framework.
 
 ## Overview
 
@@ -323,7 +323,7 @@ Better yet, register through the registry in the connector setup:
 // In the service initialization section
 connectorRegistry := datasource.NewConnectorRegistry()
 connectorRegistry.Register(yourconnector.NewConnector())
-connectorRegistry.Register(feishuconnector.NewConnector())
+connectorRegistry.Register(notionconnector.NewConnector())
 // ... etc
 
 container.Provide(func() *datasource.ConnectorRegistry {
@@ -474,24 +474,10 @@ type Item struct {
 
 ---
 
-## Example: Feishu Connector Reference
+## Example: Notion Connector Reference
 
-The Feishu connector would be a good first implementation since:
-1. Feishu API is well-documented
-2. WeKnora already has `internal/im/feishu/` for reference
-3. Popular in China (key market)
-4. Has webhook support for real-time sync
-
-Structure:
-```
-internal/datasource/connector/feishu/
-├── client.go       (Feishu API client)
-├── connector.go    (Implements Connector)
-└── types.go        (Feishu types)
-```
-
-Key files to reference:
-- `internal/im/feishu/adapter.go` - Feishu API patterns
-- `internal/im/feishu/longconn.go` - Connection handling
+The Notion connector (`internal/datasource/connector/notion/`) is a compact
+reference: an API-key client, a resource tree returned in one pass, and an
+edit-time cursor for incremental sync.
 
 This will be a good model for other connectors.

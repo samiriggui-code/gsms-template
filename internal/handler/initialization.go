@@ -26,7 +26,6 @@ import (
 	"github.com/Tencent/WeKnora/internal/models/asr"
 	"github.com/Tencent/WeKnora/internal/models/chat"
 	"github.com/Tencent/WeKnora/internal/models/embedding"
-	"github.com/Tencent/WeKnora/internal/models/providers"
 	"github.com/Tencent/WeKnora/internal/models/rerank"
 	"github.com/Tencent/WeKnora/internal/models/tts"
 	"github.com/Tencent/WeKnora/internal/models/utils/ollama"
@@ -128,7 +127,7 @@ type KBModelConfigRequest struct {
 		Enabled bool `json:"enabled"`
 	} `json:"multimodal"`
 
-	// 存储引擎选择（"local" | "minio" | "cos"），影响文档上传与文档内图片存储，参数从全局设置读取
+	// 存储引擎选择（"local" | "minio" | "s3"），影响文档上传与文档内图片存储，参数从全局设置读取
 	StorageProvider  string `json:"storageProvider"`
 	StorageBackendID string `json:"storageBackendId"`
 
@@ -183,15 +182,7 @@ type InitializationRequest struct {
 			InterfaceType string `json:"interfaceType"` // "ollama" or "openai"
 		} `json:"vlm,omitempty"`
 		StorageType string `json:"storageType"`
-		COS         *struct {
-			SecretID   string `json:"secretId"`
-			SecretKey  string `json:"secretKey"`
-			Region     string `json:"region"`
-			BucketName string `json:"bucketName"`
-			AppID      string `json:"appId"`
-			PathPrefix string `json:"pathPrefix"`
-		} `json:"cos,omitempty"`
-		Minio *struct {
+		Minio       *struct {
 			BucketName string `json:"bucketName"`
 			PathPrefix string `json:"pathPrefix"`
 		} `json:"minio,omitempty"`
@@ -727,13 +718,6 @@ func (h *InitializationHandler) validateMultimodalConfig(ctx context.Context, re
 	}
 
 	switch storageType {
-	case "cos":
-		if req.Multimodal.COS == nil || req.Multimodal.COS.SecretID == "" || req.Multimodal.COS.SecretKey == "" ||
-			req.Multimodal.COS.Region == "" || req.Multimodal.COS.BucketName == "" ||
-			req.Multimodal.COS.AppID == "" {
-			logger.Error(ctx, "COS configuration incomplete")
-			return errors.NewBadRequestError("Configuration COS incomplète")
-		}
 	case "minio":
 		if req.Multimodal.Minio == nil || req.Multimodal.Minio.BucketName == "" ||
 			os.Getenv("MINIO_ACCESS_KEY_ID") == "" || os.Getenv("MINIO_SECRET_ACCESS_KEY") == "" {
@@ -981,20 +965,6 @@ func (h *InitializationHandler) applyKnowledgeBaseInitialization(
 			ModelID: vlmModelID,
 		}
 		switch req.Multimodal.StorageType {
-		case "cos":
-			if req.Multimodal.COS != nil {
-				kb.SetStorageProvider("cos")
-				// Legacy: also write to cos_config for backward compat with old code paths
-				kb.StorageConfig = types.StorageConfig{
-					Provider:   req.Multimodal.StorageType,
-					BucketName: req.Multimodal.COS.BucketName,
-					AppID:      req.Multimodal.COS.AppID,
-					PathPrefix: req.Multimodal.COS.PathPrefix,
-					SecretID:   req.Multimodal.COS.SecretID,
-					SecretKey:  req.Multimodal.COS.SecretKey,
-					Region:     req.Multimodal.COS.Region,
-				}
-			}
 		case "minio":
 			if req.Multimodal.Minio != nil {
 				kb.SetStorageProvider("minio")
@@ -1700,17 +1670,6 @@ func (h *InitializationHandler) buildConfigResponse(ctx context.Context, models 
 			multimodal := config["multimodal"].(map[string]interface{})
 			multimodal["storageType"] = effectiveProvider
 			switch effectiveProvider {
-			case "cos":
-				multimodal["cos"] = map[string]interface{}{
-					"region":     kb.StorageConfig.Region,
-					"bucketName": kb.StorageConfig.BucketName,
-					"appId":      kb.StorageConfig.AppID,
-					"pathPrefix": kb.StorageConfig.PathPrefix,
-					"credentials": map[string]bool{
-						"secretId":  kb.StorageConfig.SecretID != "",
-						"secretKey": kb.StorageConfig.SecretKey != "",
-					},
-				}
 			case "minio":
 				multimodal["minio"] = map[string]interface{}{
 					"bucketName": kb.StorageConfig.BucketName,
@@ -1719,9 +1678,9 @@ func (h *InitializationHandler) buildConfigResponse(ctx context.Context, models 
 			}
 			if !ownWorkspace {
 				// Bucket locations are the owner's infrastructure too.
-				for _, provider := range []string{"cos", "minio"} {
+				for _, provider := range []string{"minio"} {
 					if detail, ok := multimodal[provider].(map[string]interface{}); ok {
-						for _, field := range []string{"region", "bucketName", "appId", "pathPrefix"} {
+						for _, field := range []string{"region", "bucketName", "pathPrefix"} {
 							delete(detail, field)
 						}
 					}
@@ -1785,10 +1744,8 @@ type ModelTestRequest struct {
 	SupportsDimensionOverride bool                     `json:"supportsDimensionOverride,omitempty"`
 	CustomHeaders             map[string]string        `json:"customHeaders,omitempty"`
 	ExtraConfig               map[string]string        `json:"extraConfig,omitempty"`
-	// AppSecret 用于 LKEAP / Volcengine Rerank 等需要第二段密钥的场景（对应模型 Parameters.AppSecret）。
-	AppSecret string `json:"appSecret,omitempty"`
 	// ModelID, when set, instructs the handler to substitute any missing
-	// secrets (APIKey, AppSecret via ExtraConfig) from the stored model
+	// secrets (APIKey, secret ExtraConfig values) from the stored model
 	// record before assembling the test client. This lets the "Test
 	// connection" button work on existing models without making the
 	// frontend reload — and ship — the plaintext API key. Other fields
@@ -1814,10 +1771,9 @@ func (h *InitializationHandler) fillSecretsFromStoredModel(ctx context.Context, 
 		return
 	}
 	// A request that already carries every secret needs no lookup — but a
-	// secret stored in extra_config (LKEAP / Volcengine secret_key) is
-	// redacted by GET, so "extraConfig is present" does not mean it is
-	// complete.
-	if req.APIKey != "" && req.AppSecret != "" && req.ExtraConfig != nil && req.Spec != nil &&
+	// secret stored in extra_config is redacted by GET, so "extraConfig is
+	// present" does not mean it is complete.
+	if req.APIKey != "" && req.ExtraConfig != nil && req.Spec != nil &&
 		dto.HasAllSecretExtras(req.Provider, req.BaseURL, req.ExtraConfig) {
 		return
 	}
@@ -1832,9 +1788,6 @@ func (h *InitializationHandler) fillSecretsFromStoredModel(ctx context.Context, 
 	}
 	if req.APIKey == "" {
 		req.APIKey = stored.Parameters.APIKey
-	}
-	if req.AppSecret == "" {
-		req.AppSecret = stored.Parameters.AppSecret
 	}
 	// Same contract as PUT /models/{id}: an absent or masked secret extra
 	// falls back to the stored value, a real one the user just typed wins —
@@ -1851,19 +1804,6 @@ func (h *InitializationHandler) fillSecretsFromStoredModel(ctx context.Context, 
 //
 // Deprecated: 保留是为了不破坏已生成的 API 文档，新代码请直接使用 ModelTestRequest。
 type RemoteModelCheckRequest = ModelTestRequest
-
-// decryptModelAppSecret 解密模型 Parameters 中的 AppSecret（与 modelService 行为一致）。
-func decryptModelAppSecret(encrypted string) string {
-	if encrypted == "" {
-		return encrypted
-	}
-	if key := utils.GetAESKey(); key != nil {
-		if plain, err := utils.DecryptAESGCM(encrypted, key); err == nil {
-			return plain
-		}
-	}
-	return encrypted
-}
 
 // buildTestModel 把测试连接请求转成一个临时的 *types.Model（不落库），
 // 供 ConfigFromModel 使用。source 为空时按 defaultSource 兜底（chat/rerank/asr
@@ -1882,7 +1822,6 @@ func (h *InitializationHandler) buildTestModel(
 		Parameters: types.ModelParameters{
 			BaseURL:       req.BaseURL,
 			APIKey:        req.APIKey,
-			AppSecret:     req.AppSecret,
 			Provider:      req.Provider,
 			InterfaceType: req.InterfaceType,
 			ExtraConfig:   req.ExtraConfig,
@@ -1895,22 +1834,6 @@ func (h *InitializationHandler) buildTestModel(
 			},
 		},
 	}
-}
-
-// resolveTenantWeKnoraCloudCreds 从当前空间上下文里取出 WeKnoraCloud 凭证，
-// 供测试连接端点补齐 appID/appSecret。与 service.resolveWeKnoraCloudCredentials
-// 对应，但因为 handler 还没有被注入 tenantService（历史原因），暂时从
-// TenantInfoFromContext 读取，等效果相同。
-func (h *InitializationHandler) resolveTenantWeKnoraCloudCreds(ctx context.Context) (string, string, bool) {
-	tenantInfo, ok := types.TenantInfoFromContext(ctx)
-	if !ok {
-		return "", "", false
-	}
-	creds := tenantInfo.Credentials.GetWeKnoraCloud()
-	if creds == nil {
-		return "", "", true
-	}
-	return creds.AppID, creds.AppSecret, true
 }
 
 // CheckRemoteModel godoc
@@ -1949,15 +1872,14 @@ func (h *InitializationHandler) CheckRemoteModel(c *gin.Context) {
 		c.Error(errors.NewBadRequestError(utils.FormatSSRFError("Base URL", req.BaseURL, err)))
 		return
 	}
-	appID, appSecret, ok := h.resolveTenantWeKnoraCloudCreds(ctx)
-	if !ok {
+	if _, ok := types.TenantInfoFromContext(ctx); !ok {
 		logger.Error(ctx, "Tenant info not found")
 		_ = c.Error(errors.NewBadRequestError("Informations de l'espace introuvables"))
 		return
 	}
 
 	model := h.buildTestModel(&req, types.ModelTypeKnowledgeQA, types.ModelSourceRemote)
-	available, message := h.checkChatModelConnection(ctx, model, appID, appSecret)
+	available, message := h.checkChatModelConnection(ctx, model)
 
 	logger.Infof(ctx, "Remote model check completed, available: %v, message: %s", available, message)
 
@@ -2006,33 +1928,14 @@ func (h *InitializationHandler) TestEmbeddingModel(c *gin.Context) {
 		}
 	}
 
-	// 阿里云多模态 Embedding 模型暂不支持
-	if strings.ToLower(req.Provider) == "aliyun" {
-		modelNameLower := strings.ToLower(req.ModelName)
-		if strings.Contains(modelNameLower, "vision") || strings.Contains(modelNameLower, "multimodal") {
-			logger.Infof(ctx, "Aliyun multimodal embedding model not supported: %s", req.ModelName)
-			c.JSON(http.StatusOK, gin.H{
-				"success": true,
-				"data": gin.H{
-					"available": false,
-					"message": "Les modèles d'embedding multimodaux d'Alibaba Cloud ne sont pas encore pris en " +
-						"charge ; utilisez un modèle d'embedding texte (par exemple text-embedding-v4)",
-					"dimension": 0,
-				},
-			})
-			return
-		}
-	}
-
-	appID, appSecret, ok := h.resolveTenantWeKnoraCloudCreds(ctx)
-	if !ok {
+	if _, ok := types.TenantInfoFromContext(ctx); !ok {
 		logger.Error(ctx, "Tenant info not found")
 		_ = c.Error(errors.NewBadRequestError("Informations de l'espace introuvables"))
 		return
 	}
 
 	model := h.buildTestModel(&req, types.ModelTypeEmbedding, types.ModelSourceRemote)
-	emb, err := embedding.NewEmbedder(embedding.ConfigFromModel(model, appID, appSecret), h.pooler, h.ollamaService)
+	emb, err := embedding.NewEmbedder(embedding.ConfigFromModel(model), h.pooler, h.ollamaService)
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, map[string]interface{}{"model": utils.SanitizeForLog(req.ModelName)})
 		c.JSON(http.StatusOK, gin.H{
@@ -2110,9 +2013,9 @@ func classifyConnectionError(errMsg string) string {
 // 与生产路径走完全相同的 ConfigFromModel → NewChat 流程，因此 CustomHeaders、
 // ExtraConfig、Provider 等字段都会被正确透传。
 func (h *InitializationHandler) checkChatModelConnection(
-	ctx context.Context, model *types.Model, appID, appSecret string,
+	ctx context.Context, model *types.Model,
 ) (bool, string) {
-	chatInstance, err := chat.NewChat(chat.ConfigFromModel(model, appID, appSecret), h.ollamaService)
+	chatInstance, err := chat.NewChat(chat.ConfigFromModel(model), h.ollamaService)
 	if err != nil {
 		return false, fmt.Sprintf("Échec de création de l'instance de chat : %v", err)
 	}
@@ -2120,7 +2023,7 @@ func (h *InitializationHandler) checkChatModelConnection(
 	testMessages := []chat.Message{{Role: "user", Content: "test"}}
 	testOptions := &chat.ChatOptions{
 		MaxTokens: 1,
-		Thinking:  &[]bool{false}[0], // for dashscope.aliyuncs qwen3-32b
+		Thinking:  &[]bool{false}[0],
 	}
 
 	_, err = chatInstance.Chat(ctx, testMessages, testOptions)
@@ -2153,9 +2056,9 @@ func (h *InitializationHandler) checkChatModelConnection(
 // checkRerankModelConnection 使用 rerank 模块做一次最小化调用来测试连通性与鉴权。
 // 与生产路径共用 ConfigFromModel，所有字段（CustomHeaders 等）都透传。
 func (h *InitializationHandler) checkRerankModelConnection(
-	ctx context.Context, model *types.Model, appID, appSecret string,
+	ctx context.Context, model *types.Model,
 ) (bool, string) {
-	reranker, err := rerank.NewReranker(rerank.ConfigFromModel(model, appID, appSecret))
+	reranker, err := rerank.NewReranker(rerank.ConfigFromModel(model))
 	if err != nil {
 		return false, fmt.Sprintf("Échec de création du Reranker : %v", err)
 	}
@@ -2207,21 +2110,14 @@ func (h *InitializationHandler) CheckRerankModel(c *gin.Context) {
 		return
 	}
 
-	appID, appSecret, ok := h.resolveTenantWeKnoraCloudCreds(ctx)
-	if !ok {
+	if _, ok := types.TenantInfoFromContext(ctx); !ok {
 		logger.Error(ctx, "Tenant info not found")
 		_ = c.Error(errors.NewBadRequestError("Informations de l'espace introuvables"))
 		return
 	}
 
 	model := h.buildTestModel(&req, types.ModelTypeRerank, types.ModelSourceRemote)
-	// LKEAP and Volcengine rerank sign with a key pair stored on the row
-	// itself, not with the tenant's WeKnora Cloud credentials.
-	if p := model.Parameters.Provider; p == providers.LkeapID || p == providers.VolcengineID {
-		appID = ""
-		appSecret = decryptModelAppSecret(model.Parameters.AppSecret)
-	}
-	available, message := h.checkRerankModelConnection(ctx, model, appID, appSecret)
+	available, message := h.checkRerankModelConnection(ctx, model)
 
 	logger.Infof(ctx, "Rerank model check completed, available: %v, message: %s", available, message)
 
@@ -2271,7 +2167,7 @@ func (h *InitializationHandler) CheckASRModel(c *gin.Context) {
 		return
 	}
 
-	// 用统一构造器生成测试用 *types.Model（ASR 不涉及 WeKnoraCloud 凭证），
+	// 用统一构造器生成测试用 *types.Model，
 	// 发送一段极短的静默 WAV 音频验证 /v1/audio/transcriptions 端点可达。
 	model := h.buildTestModel(&req, types.ModelTypeASR, types.ModelSourceRemote)
 	asrInstance, err := asr.NewASR(asr.ConfigFromModel(model))
@@ -2408,14 +2304,6 @@ type testMultimodalForm struct {
 
 	StorageType string `form:"storage_type"`
 
-	// COS 配置
-	COSSecretID   string `form:"cos_secret_id"`
-	COSSecretKey  string `form:"cos_secret_key"`
-	COSRegion     string `form:"cos_region"`
-	COSBucketName string `form:"cos_bucket_name"`
-	COSAppID      string `form:"cos_app_id"`
-	COSPathPrefix string `form:"cos_path_prefix"`
-
 	// MinIO 配置（当存储为 minio 时）
 	MinioBucketName string `form:"minio_bucket_name"`
 	MinioPathPrefix string `form:"minio_path_prefix"`
@@ -2437,7 +2325,7 @@ type testMultimodalForm struct {
 // @Param        vlm_base_url      formData  string  true   "VLM Base URL"
 // @Param        vlm_api_key       formData  string  false  "VLM API Key"
 // @Param        vlm_interface_type formData string  false  "VLM接口类型"
-// @Param        storage_type      formData  string  true   "存储类型(cos/minio)"
+// @Param        storage_type      formData  string  true   "存储类型(minio)"
 // @Success      200               {object}  map[string]interface{}  "测试结果"
 // @Failure      400               {object}  errors.AppError         "请求参数错误"
 // @Security     Bearer
@@ -2475,15 +2363,6 @@ func (h *InitializationHandler) TestMultimodalFunction(c *gin.Context) {
 	}
 
 	switch req.StorageType {
-	case "cos":
-		// 必填：SecretID/SecretKey/Region/BucketName/AppID；PathPrefix 可选
-		if req.COSSecretID == "" || req.COSSecretKey == "" ||
-			req.COSRegion == "" || req.COSBucketName == "" ||
-			req.COSAppID == "" {
-			logger.Error(ctx, "COS configuration is required")
-			_ = c.Error(errors.NewBadRequestError("La configuration COS est obligatoire"))
-			return
-		}
 	case "minio":
 		if req.MinioBucketName == "" {
 			logger.Error(ctx, "MinIO configuration is required")

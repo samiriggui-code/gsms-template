@@ -67,7 +67,7 @@ func TestDeleteSessionStillDestroysRemoteSandbox(t *testing.T) {
 	require.NoError(t, os.WriteFile(marker, []byte("remote"), 0o644))
 
 	remote := &destroyingSandboxManager{
-		typ:       sandbox.SandboxTypeCube,
+		typ:       sandbox.SandboxTypeE2B,
 		workspace: workspace,
 	}
 	svc, db := newSessionServiceForHostDeleteTest(t, stubHostManager{}, stubSandboxResolver{mgr: remote})

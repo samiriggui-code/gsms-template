@@ -16,8 +16,9 @@ if [ "$SKILL_MB" -gt 512 ] 2>/dev/null; then
   SKILL_MB=512
 fi
 
-# China-only integrations (WeCom, DingTalk, Feishu, Yuque...) stay hidden unless
-# SHOW_CHINA_INTEGRATIONS=true (frontend/src/config/hiddenFeatures.ts).
+# China-only integrations stay hidden unless SHOW_CHINA_INTEGRATIONS=true
+# (frontend/src/config/hiddenFeatures.ts). None is left in the code; the
+# switch is kept for compatibility.
 RUNTIME_SHOW_CHINA_INTEGRATIONS=false
 case "${SHOW_CHINA_INTEGRATIONS:-}" in
   true|1|yes) RUNTIME_SHOW_CHINA_INTEGRATIONS=true ;;

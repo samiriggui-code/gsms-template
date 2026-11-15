@@ -58,7 +58,7 @@ func (s *sessionService) AgentQA(
 			return err
 		}
 	}
-	// Propagate the session ID so stateful sandbox backends (CubeSandbox) can
+	// Propagate the session ID so stateful sandbox backends (E2B, Docker) can
 	// bind script execution to a per-session MicroVM instance.
 	ctx = types.WithSessionID(ctx, sessionID)
 	ctx = types.WithRunMode(ctx, req.Mode)

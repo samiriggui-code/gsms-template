@@ -22,7 +22,7 @@ GsKnora repose sur une architecture cœur à trois processus — service princip
 | `docreader` | `wechatopenai/weknora-docreader` (`docker/Dockerfile.docreader`, Python) | `50051` (expose uniquement sur le réseau compose, non mappé sur l’hôte) | Microservice d’analyse : serveur gRPC, parsing et rendu de pages pour PDF/DOCX/Excel/EPUB/Web et plus de 25 formats. Contrôle de santé `grpc_health_probe` |
 | `postgres` | `paradedb/paradedb:v0.25.11-pg17` | `5432` (réseau interne) | Base principale. La distribution ParadeDB inclut BM25 et pgvector ; **le déploiement par défaut n’exige pas de base vectorielle séparée** (`RETRIEVE_DRIVER=postgres`) |
 | `redis` | `redis:7.0-alpine` (`appendonly` + `requirepass`) | `6379` (réseau interne) | File Asynq, gestion des flux SSE (multi-instance), pub/sub `system_settings`, limitation de débit et barrières de concurrence distribuées par modèle |
-| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Image d’exécution standard GsKnora ; utilisable directement pour le backend Docker d’espace, ou enregistrée via l’API de modèles lors de l’intégration CubeSandbox/E2B pour les Agent Skills |
+| `sandbox` | `wechatopenai/weknora-sandbox` (`docker/Dockerfile.sandbox`) | — | Image d’exécution standard GsKnora ; utilisable directement pour le backend Docker d’espace, ou enregistrée via l’API de modèles lors de l’intégration E2B pour les Agent Skills |
 
 Le `docreader` renvoie les images issues du parsing directement dans sa réponse gRPC, sans volume partagé ; il peut servir plusieurs instances d'une même machine (voir `docs/deploy-vps.md`). Le volume de stockage local de `app` est `data-files` (`/data/files`).
 
@@ -39,7 +39,7 @@ Le `docreader` renvoie les images issues du parsing directement dans sa réponse
 | `dex` | `dex` / `full` | IdP OIDC de test (avec `OIDC_AUTH_ENABLE`) |
 | `langfuse-*` (web/worker/clickhouse/minio/db-init) | `langfuse` | Stack d’observabilité LLM auto-hébergée, réutilise postgres GsKnora (nouvelle base `langfuse`) et redis (DB 1) |
 
-De plus, le backend Go peut se connecter directement à des moteurs externes absents du compose : Elasticsearch v7/v8, OpenSearch, Tencent Cloud VectorDB, et huit backends de stockage objet (local/MinIO/COS/TOS/S3/OSS/KS3/OBS).
+De plus, le backend Go peut se connecter directement à des moteurs externes absents du compose : Elasticsearch v7/v8, OpenSearch, et trois backends de stockage (local/MinIO/S3).
 
 ### Formes de déploiement {#_1-3-formes-de-deploiement}
 
@@ -65,8 +65,8 @@ Outre le déploiement Docker Compose standard, le dépôt prend en charge :
 | Configuration | `github.com/spf13/viper` + `config/config.yaml` + variables d’environnement | — |
 | Observabilité | OpenTelemetry + Langfuse (`internal/tracing/langfuse`) | traces au niveau des appels LLM |
 | gRPC | `google.golang.org/grpc` v1.81.0 | appels docreader |
-| Intégration LLM | couche protocole maison `internal/models/api` (un package par format OpenAI / Anthropic / Gemini / DashScope, etc.), Ollama, SDK Tencent LKE, etc. | 27 fournisseurs déclarés dans `internal/models/providers`, voir [Gestion des modèles](../03-features/06-models.md) |
-| Vectoriel / recherche | pgvector, ES v7/v8, OpenSearch, Qdrant, Milvus, Weaviate, Doris, Tencent VectorDB, sqlite-vec | assemblage dynamique via `RETRIEVE_DRIVER` et la table `vector_stores` |
+| Intégration LLM | couche protocole maison `internal/models/api` (un package par format OpenAI / Anthropic / Gemini, etc.), Ollama, etc. | 16 fournisseurs déclarés dans `internal/models/providers`, voir [Gestion des modèles](../03-features/06-models.md) |
+| Vectoriel / recherche | pgvector, ES v7/v8, OpenSearch, Qdrant, Milvus, Weaviate, Doris, sqlite-vec | assemblage dynamique via `RETRIEVE_DRIVER` et la table `vector_stores` |
 | Graphe de connaissances | `neo4j-go-driver/v6` | optionnel |
 | Analyse de données | DuckDB (`duckdb-go/v2`), validation SQL `pg_query_go` | outils d’analyse de données Agent |
 | Pool de goroutines | `panjf2000/ants/v2` | pool de concurrence pour le traitement documentaire (`CONCURRENCY_POOL_SIZE`) |
@@ -88,10 +88,10 @@ Outre le déploiement Docker Compose standard, le dépôt prend en charge :
 | `app` → `neo4j` | Bolt (`bolt://neo4j:7687`) | accès entités/relations GraphRAG |
 | `app` → `searxng` / fournisseur recherche Web | HTTP | validation liste blanche SSRF (`SSRF_WHITELIST_EXTRA` autorise par défaut `searxng,qdrant,milvus,weaviate,doris-fe,doris-be,minio` dans compose ; avec `SSRF_DNS_WHITELIST_ONLY`, seules les sorties listées) |
 | `app` → base vectorielle / stockage objet / fournisseurs LLM | SDK respectifs (HTTP/gRPC/protocole MySQL) | Doris via MySQL + Stream Load HTTP |
-| `app` → backend sandbox | API Docker Engine / plans de contrôle et données Cube/E2B | exécution de session, installation de skills et artefacts fichiers ; selon la config sandbox de l’espace |
+| `app` → backend sandbox | API Docker Engine / plans de contrôle et données E2B | exécution de session, installation de skills et artefacts fichiers ; selon la config sandbox de l’espace |
 | Client MCP → `app` | Streamable HTTP (`/mcp/:endpoint_id`, Bearer Token distinct par point de terminaison) | serveur MCP intégré exposant recherche en base de connaissances, etc., aux clients MCP externes, voir [Intégration MCP](../03-features/08-mcp.md) |
 | Extension Chrome ↔ `app` | WebSocket (`/api/v1/local-browser/extension`, WSS requis en déploiement distant) | capacités navigateur local : le processus app héberge le daemon BrowserSkill, l’extension exécute les tâches Web dans le navigateur utilisateur, voir [Navigateur local](../05-clients/09-local-browser.md) |
-| `app` ↔ plateformes IM | webhook HTTP / SDK connexion longue | WeChat, WeCom, Feishu, DingTalk, Slack, Telegram, QQ, Mattermost, Cloud Hub (`internal/im/`) |
+| `app` ↔ plateformes IM | webhook HTTP / SDK connexion longue | Slack, Telegram, Mattermost, WhatsApp (`internal/im/`) |
 
 ## Schéma d’architecture globale {#_4-schema-darchitecture-globale}
 
@@ -103,7 +103,7 @@ graph LR
         CLI["CLI / Go SDK (cli/, client/)"]
         MCPC["Client MCP (endpoint intégré / mcp-server/)"]
         EXTN["Extension Chrome (navigateur local)"]
-        IM["Plateformes IM (WeChat/Feishu/DingTalk/Slack…)"]
+        IM["Plateformes IM (Slack/Telegram…)"]
     end
 
     subgraph Compose["Docker Compose: WeKnora-network"]
@@ -122,8 +122,8 @@ graph LR
         end
     end
 
-    REMOTE["Sandbox session Cube / E2B"]
-    EXT["Services externes: API LLM / ES / OpenSearch / COS / S3 / OSS …"]
+    REMOTE["Sandbox session E2B"]
+    EXT["Services externes: API LLM / ES / OpenSearch / S3 …"]
 
     Browser -->|"HTTP / SSE"| FE
     Mini -->|"HTTP"| APP

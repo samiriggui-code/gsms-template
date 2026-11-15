@@ -55,7 +55,7 @@ func ResolveImageURLForOllama(imageURL string) []byte {
 // isApplicationStoredImage reports whether imageURL names an image the
 // application's storage layer can read: a resource:// reference, or a
 // provider:// URL in the scheme the storage backends write (local://,
-// minio://, s3://, cos://, ...). The provider list is owned by
+// minio://, s3://, ...). The provider list is owned by
 // types.ParseProviderScheme, so a backend added there is resolvable here too.
 // Keeping a second, narrower list in this package left "minio://bucket/key"
 // unrecognized and it reached the vendor verbatim.

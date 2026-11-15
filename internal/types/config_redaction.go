@@ -30,14 +30,8 @@ func ParserEngineConfigForResponse(cfg *ParserEngineConfig, maskSecrets bool) *P
 	if !maskSecrets {
 		return &out
 	}
-	if out.MinerUAPIKey != "" {
-		out.MinerUAPIKey = RedactedSecretPlaceholder
-	}
 	if out.MinerUServerAPIKey != "" {
 		out.MinerUServerAPIKey = RedactedSecretPlaceholder
-	}
-	if out.PaddleOCRVLCloudToken != "" {
-		out.PaddleOCRVLCloudToken = RedactedSecretPlaceholder
 	}
 	if out.DoclingAPIKey != "" {
 		out.DoclingAPIKey = RedactedSecretPlaceholder
@@ -68,26 +62,6 @@ func StorageEngineConfigForResponse(cfg *StorageEngineConfig, maskSecrets bool) 
 		}
 		out.MinIO = &minio
 	}
-	if out.COS != nil {
-		cos := *out.COS
-		if cos.SecretID != "" {
-			cos.SecretID = RedactedSecretPlaceholder
-		}
-		if cos.SecretKey != "" {
-			cos.SecretKey = RedactedSecretPlaceholder
-		}
-		out.COS = &cos
-	}
-	if out.TOS != nil {
-		tos := *out.TOS
-		if tos.AccessKey != "" {
-			tos.AccessKey = RedactedSecretPlaceholder
-		}
-		if tos.SecretKey != "" {
-			tos.SecretKey = RedactedSecretPlaceholder
-		}
-		out.TOS = &tos
-	}
 	if out.S3 != nil {
 		s3 := *out.S3
 		if s3.AccessKey != "" {
@@ -97,56 +71,6 @@ func StorageEngineConfigForResponse(cfg *StorageEngineConfig, maskSecrets bool) 
 			s3.SecretKey = RedactedSecretPlaceholder
 		}
 		out.S3 = &s3
-	}
-	if out.OSS != nil {
-		oss := *out.OSS
-		if oss.AccessKey != "" {
-			oss.AccessKey = RedactedSecretPlaceholder
-		}
-		if oss.SecretKey != "" {
-			oss.SecretKey = RedactedSecretPlaceholder
-		}
-		out.OSS = &oss
-	}
-	if out.KS3 != nil {
-		ks3 := *out.KS3
-		if ks3.AccessKey != "" {
-			ks3.AccessKey = RedactedSecretPlaceholder
-		}
-		if ks3.SecretKey != "" {
-			ks3.SecretKey = RedactedSecretPlaceholder
-		}
-		out.KS3 = &ks3
-	}
-	if out.OBS != nil {
-		obs := *out.OBS
-		if obs.AccessKey != "" {
-			obs.AccessKey = RedactedSecretPlaceholder
-		}
-		if obs.SecretKey != "" {
-			obs.SecretKey = RedactedSecretPlaceholder
-		}
-		out.OBS = &obs
-	}
-	return &out
-}
-
-// CredentialsConfigForResponse returns a copy with app_secret redacted when
-// maskSecrets is true.
-func CredentialsConfigForResponse(cfg *CredentialsConfig, maskSecrets bool) *CredentialsConfig {
-	if cfg == nil {
-		return nil
-	}
-	out := *cfg
-	if !maskSecrets {
-		return &out
-	}
-	if out.WeKnoraCloud != nil {
-		cloud := *out.WeKnoraCloud
-		if cloud.AppSecret != "" {
-			cloud.AppSecret = RedactedSecretPlaceholder
-		}
-		out.WeKnoraCloud = &cloud
 	}
 	return &out
 }
@@ -175,9 +99,7 @@ func MergeParserEngineConfigForUpdate(incoming, existing *ParserEngineConfig) *P
 	if existing != nil {
 		prev = *existing
 	}
-	out.MinerUAPIKey = PreserveIfRedacted(out.MinerUAPIKey, prev.MinerUAPIKey)
 	out.MinerUServerAPIKey = PreserveIfRedacted(out.MinerUServerAPIKey, prev.MinerUServerAPIKey)
-	out.PaddleOCRVLCloudToken = PreserveIfRedacted(out.PaddleOCRVLCloudToken, prev.PaddleOCRVLCloudToken)
 	out.DoclingAPIKey = PreserveIfRedacted(out.DoclingAPIKey, prev.DoclingAPIKey)
 	out.MistralOCRAPIKey = PreserveIfRedacted(out.MistralOCRAPIKey, prev.MistralOCRAPIKey)
 	// Chat attachment parser rules are configured per agent; preserve any legacy
@@ -205,26 +127,6 @@ func MergeStorageEngineConfigForUpdate(incoming, existing *StorageEngineConfig) 
 		minio.SecretAccessKey = PreserveIfRedacted(minio.SecretAccessKey, prev.SecretAccessKey)
 		out.MinIO = &minio
 	}
-	if out.COS != nil {
-		cos := *out.COS
-		var prev COSEngineConfig
-		if existing != nil && existing.COS != nil {
-			prev = *existing.COS
-		}
-		cos.SecretID = PreserveIfRedacted(cos.SecretID, prev.SecretID)
-		cos.SecretKey = PreserveIfRedacted(cos.SecretKey, prev.SecretKey)
-		out.COS = &cos
-	}
-	if out.TOS != nil {
-		tos := *out.TOS
-		var prev TOSEngineConfig
-		if existing != nil && existing.TOS != nil {
-			prev = *existing.TOS
-		}
-		tos.AccessKey = PreserveIfRedacted(tos.AccessKey, prev.AccessKey)
-		tos.SecretKey = PreserveIfRedacted(tos.SecretKey, prev.SecretKey)
-		out.TOS = &tos
-	}
 	if out.S3 != nil {
 		s3 := *out.S3
 		var prev S3EngineConfig
@@ -243,36 +145,6 @@ func MergeStorageEngineConfigForUpdate(incoming, existing *StorageEngineConfig) 
 		}
 		out.S3 = &s3
 	}
-	if out.OSS != nil {
-		oss := *out.OSS
-		var prev OSSEngineConfig
-		if existing != nil && existing.OSS != nil {
-			prev = *existing.OSS
-		}
-		oss.AccessKey = PreserveIfRedacted(oss.AccessKey, prev.AccessKey)
-		oss.SecretKey = PreserveIfRedacted(oss.SecretKey, prev.SecretKey)
-		out.OSS = &oss
-	}
-	if out.KS3 != nil {
-		ks3 := *out.KS3
-		var prev KS3EngineConfig
-		if existing != nil && existing.KS3 != nil {
-			prev = *existing.KS3
-		}
-		ks3.AccessKey = PreserveIfRedacted(ks3.AccessKey, prev.AccessKey)
-		ks3.SecretKey = PreserveIfRedacted(ks3.SecretKey, prev.SecretKey)
-		out.KS3 = &ks3
-	}
-	if out.OBS != nil {
-		obs := *out.OBS
-		var prev OBSEngineConfig
-		if existing != nil && existing.OBS != nil {
-			prev = *existing.OBS
-		}
-		obs.AccessKey = PreserveIfRedacted(obs.AccessKey, prev.AccessKey)
-		obs.SecretKey = PreserveIfRedacted(obs.SecretKey, prev.SecretKey)
-		out.OBS = &obs
-	}
 	return &out
 }
 
@@ -287,13 +159,6 @@ func SandboxConfigForResponse(cfg *TenantSandboxConfig, maskSecrets bool) *Tenan
 	out := *cfg
 	if !maskSecrets {
 		return &out
-	}
-	if out.Cube != nil {
-		cube := *out.Cube
-		if cube.APIKey != "" {
-			cube.APIKey = RedactedSecretPlaceholder
-		}
-		out.Cube = &cube
 	}
 	if out.E2B != nil {
 		e2b := *out.E2B
@@ -337,15 +202,6 @@ func MergeSandboxConfigForUpdate(incoming, existing *TenantSandboxConfig) *Tenan
 	}
 	out := *incoming
 
-	if out.Cube != nil {
-		cube := *out.Cube
-		var prev CubeSandboxConfig
-		if existing != nil && existing.Cube != nil {
-			prev = *existing.Cube
-		}
-		cube.APIKey = PreserveIfRedacted(cube.APIKey, prev.APIKey)
-		out.Cube = &cube
-	}
 	if out.E2B != nil {
 		e2b := *out.E2B
 		var prev E2BSandboxConfig
@@ -421,8 +277,7 @@ func MergeSandboxConfigForUpdate(incoming, existing *TenantSandboxConfig) *Tenan
 
 // mergeNetworkPolicyForUpdate resolves redacted injected-header secrets in
 // incoming against existing. Rules are matched by the identity the admin sees:
-// a Cube inject by (rule name, header name), an E2B header by (host, header
-// name). A renamed rule therefore loses its stored secret, which is correct —
+// an E2B header by (host, header name). A renamed rule therefore loses its stored secret, which is correct —
 // there is no way to tell a rename from a replacement.
 func mergeNetworkPolicyForUpdate(
 	incoming, existing *SandboxNetworkPolicy,
@@ -436,19 +291,6 @@ func mergeNetworkPolicyForUpdate(
 	out.AllowPublicInbound = false
 	if existing == nil {
 		return out
-	}
-
-	storedCube := make(map[string]string)
-	for _, rule := range existing.CubeRules {
-		for _, inject := range rule.Inject {
-			storedCube[networkSecretKey(rule.Name, inject.Header)] = inject.Secret
-		}
-	}
-	for i, rule := range out.CubeRules {
-		for j, inject := range rule.Inject {
-			prev := storedCube[networkSecretKey(rule.Name, inject.Header)]
-			out.CubeRules[i].Inject[j].Secret = PreserveIfRedacted(inject.Secret, prev)
-		}
 	}
 
 	storedE2B := make(map[string]string)

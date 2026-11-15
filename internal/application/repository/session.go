@@ -512,8 +512,8 @@ func (r *sessionRepository) UpdateForkBootstrap(
 
 // ListUnconsumedForks returns fork bootstraps the snapshot reaper should
 // try to retire: unopened forks older than olderThan, plus consumed forks
-// that still name a snapshot (Cube keeps runtime refs until both sandboxes
-// exit, so AfterCreate often cannot delete immediately).
+// that still name a snapshot (a provider may refuse while sandboxes still
+// reference it, so AfterCreate cannot always delete immediately).
 //
 // Soft-deleted sessions are included: deleting an unopened fork hides the
 // row from the default GORM scope, and this listing is the reaper's fallback

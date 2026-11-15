@@ -133,7 +133,7 @@ else goes through repeatable --param key=value.`,
 			// its API calls; a local (Ollama) model has no provider concept.
 			if opts.Source == "remote" && strings.TrimSpace(opts.Provider) == "" {
 				return cmdutil.NewError(cmdutil.CodeInputMissingFlag,
-					"--source remote requires --provider (e.g. openai, aliyun, deepseek)").
+					"--source remote requires --provider (e.g. openai, openrouter, anthropic)").
 					WithHint("for a local Ollama model use --source local (no --provider)")
 			}
 			if opts.Source == "local" && strings.TrimSpace(opts.Provider) != "" {

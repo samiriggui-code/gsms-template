@@ -33,7 +33,7 @@ func (f *fakeStorageBackendRepo) FindLegacyAlias(context.Context, uint64, string
 	return nil, nil
 }
 
-func TestGetStorageEngineStatus_IncludesOBS(t *testing.T) {
+func TestGetStorageEngineStatus_ListsSupportedEngines(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	t.Setenv(storageallowlist.AllowListEnv, "")
 
@@ -56,19 +56,19 @@ func TestGetStorageEngineStatus_IncludesOBS(t *testing.T) {
 	require.Equal(t, 0, resp.Code)
 
 	names := make([]string, 0, len(resp.Data.Engines))
-	obsStatus := StorageEngineStatusItem{}
+	s3Status := StorageEngineStatusItem{}
 	for _, engine := range resp.Data.Engines {
 		names = append(names, engine.Name)
-		if engine.Name == "obs" {
-			obsStatus = engine
+		if engine.Name == "s3" {
+			s3Status = engine
 		}
 	}
-	assert.Contains(t, names, "obs")
-	assert.True(t, obsStatus.Allowed)
-	assert.False(t, obsStatus.Available)
+	assert.Equal(t, []string{"local", "minio", "s3"}, names)
+	assert.True(t, s3Status.Allowed)
+	assert.False(t, s3Status.Available)
 }
 
-func TestGetStorageEngineStatus_OBSConfiguredFromTenant(t *testing.T) {
+func TestGetStorageEngineStatus_S3ConfiguredFromTenant(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	t.Setenv(storageallowlist.AllowListEnv, "")
 
@@ -77,9 +77,9 @@ func TestGetStorageEngineStatus_OBSConfiguredFromTenant(t *testing.T) {
 	c.Request = httptest.NewRequest(http.MethodGet, "/api/v1/system/storage-engine-status", nil)
 	tenant := &types.Tenant{
 		StorageEngineConfig: &types.StorageEngineConfig{
-			OBS: &types.OBSEngineConfig{
-				Endpoint:   "obs.example.com",
-				Region:     "cn-north-4",
+			S3: &types.S3EngineConfig{
+				Endpoint:   "s3.example.com",
+				Region:     "eu-west-3",
 				AccessKey:  "ak",
 				SecretKey:  "sk",
 				BucketName: "bucket",
@@ -100,18 +100,18 @@ func TestGetStorageEngineStatus_OBSConfiguredFromTenant(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 
-	var obsStatus *StorageEngineStatusItem
+	var s3Status *StorageEngineStatusItem
 	for i := range resp.Data.Engines {
-		if resp.Data.Engines[i].Name == "obs" {
-			obsStatus = &resp.Data.Engines[i]
+		if resp.Data.Engines[i].Name == "s3" {
+			s3Status = &resp.Data.Engines[i]
 			break
 		}
 	}
-	require.NotNil(t, obsStatus)
-	assert.True(t, obsStatus.Available)
+	require.NotNil(t, s3Status)
+	assert.True(t, s3Status.Available)
 }
 
-// A workspace that configured COS only through the new multi-instance Storage
+// A workspace that configured S3 only through the new multi-instance Storage
 // settings (storage_backends), with an empty legacy StorageEngineConfig, must
 // still be reported as available.
 func TestGetStorageEngineStatus_AvailableFromActiveBackend(t *testing.T) {
@@ -124,8 +124,8 @@ func TestGetStorageEngineStatus_AvailableFromActiveBackend(t *testing.T) {
 	c.Set(types.TenantInfoContextKey.String(), &types.Tenant{ID: 42})
 
 	h := &SystemHandler{storageBackendRepo: &fakeStorageBackendRepo{backends: []*types.StorageBackend{
-		{Provider: "cos", Status: types.StorageBackendStatusActive},
-		{Provider: "s3", Status: types.StorageBackendStatusDisabled},
+		{Provider: "s3", Status: types.StorageBackendStatusActive},
+		{Provider: "minio", Status: types.StorageBackendStatusDisabled},
 	}}}
 	h.GetStorageEngineStatus(c)
 
@@ -142,6 +142,6 @@ func TestGetStorageEngineStatus_AvailableFromActiveBackend(t *testing.T) {
 	for _, engine := range resp.Data.Engines {
 		status[engine.Name] = engine.Available
 	}
-	assert.True(t, status["cos"], "active COS backend should be available")
-	assert.False(t, status["s3"], "disabled S3 backend should not be available")
+	assert.True(t, status["s3"], "active S3 backend should be available")
+	assert.False(t, status["minio"], "disabled MinIO backend should not be available")
 }

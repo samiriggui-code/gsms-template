@@ -211,7 +211,7 @@ func TestRedisSessionSandboxBindingFailsClosedWhenRedisStops(t *testing.T) {
 	require.Error(t, err)
 	_, err = store.Create(context.Background(), key, binding)
 	require.Error(t, err)
-	_, err = store.DeleteIfMatch(context.Background(), key, SandboxTypeCube, "sandbox-a")
+	_, err = store.DeleteIfMatch(context.Background(), key, SandboxTypeE2B, "sandbox-a")
 	require.Error(t, err)
 
 	called := false

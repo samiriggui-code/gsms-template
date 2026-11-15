@@ -86,7 +86,7 @@ before(async () => {
 })
 after(async () => { await server?.close() })
 
-// Mirrors the deployed DingTalk-synced knowledge base: multi-level folders, so
+// Mirrors a knowledge base synced from a data source: multi-level folders, so
 // the direct document count of a parent is 0 while its subtree holds 5.
 const folderTree = {
   root_document_count: 3,

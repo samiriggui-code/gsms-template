@@ -38,7 +38,6 @@ Les images rappelées peuvent être évaluées par un modèle de rerank acceptan
 | Milvus | `milvus` | HNSW (IP/COSINE/L2) | vecteur sparse BM25 Function | BM25 | analyseur Milvus | collection par dimension | côté app | Moyenne–élevée | Grand volume vectoriel + BM25 natif |
 | Weaviate | `weaviate` | nearVector (certainty) | BM25 natif | BM25 | tokenizer Weaviate | Class dynamique | certainty natif | Moyenne | Écosystème GraphQL, réplication / sharding |
 | Doris | `doris` | ANN HNSW inner_product/cosine | index inversé MATCH_ANY | hit inversé | parser chinese à la création | table par dimension | en SQL | Élevée | Entrepôt Doris existant, recherche + analyse |
-| Tencent VectorDB | `tencent_vectordb` | HNSW COSINE | sparse BM25 (SPARSE_INVERTED) | BM25 | SDK SparseEncoder | collection par dimension | côté app | Faible (cloud) | Tencent Cloud managé |
 
 > Quel que soit le « hybride » natif du moteur, GsKnora applique toujours une **fusion RRF unifiée en couche applicative** (`knowledgebase_search_fusion.go`) : vectoriel et mots-clés sont interrogés séparément puis fusionnés par rang (voir [Scores hybrides et normalisation](#_5-scores-hybrides-et-normalisation)). Chaque moteur ne fournit que les deux modes single-modality.
 
@@ -48,7 +47,7 @@ Commutateurs principaux (section C1 de `.env.example`, `docker-compose.yml`) :
 
 | Variable d’environnement | Défaut | Description |
 |----------|------|------|
-| `RETRIEVE_DRIVER` | `postgres` | Drivers multiples séparés par des virgules : `postgres` / `sqlite` / `elasticsearch_v7` / `elasticsearch_v8` / `opensearch` / `qdrant` / `milvus` / `weaviate` / `doris` / `tencent_vectordb`. Multi-driver : écritures broadcast, recherche routée par type |
+| `RETRIEVE_DRIVER` | `postgres` | Drivers multiples séparés par des virgules : `postgres` / `sqlite` / `elasticsearch_v7` / `elasticsearch_v8` / `opensearch` / `qdrant` / `milvus` / `weaviate` / `doris`. Multi-driver : écritures broadcast, recherche routée par type |
 | `MULTI_STORE_RETRIEVE_TIMEOUT_SEC` | 30 | Timeout par groupe en recherche parallèle multi-store |
 | `ELASTICSEARCH_ADDR` / `_USERNAME` / `_PASSWORD` / `_INDEX` | — / `WeKnora` | ES v7/v8 partagés |
 | `OPENSEARCH_ADDR` / `_USERNAME` / `_PASSWORD` / `_INDEX` / `_INSECURE_SKIP_VERIFY` | — | OpenSearch |
@@ -56,7 +55,6 @@ Commutateurs principaux (section C1 de `.env.example`, `docker-compose.yml`) :
 | `MILVUS_ADDRESS` / `_COLLECTION` / `_METRIC_TYPE` / `_USERNAME` / `_PASSWORD` / `_DB_NAME` | `localhost:19530` / `weknora_embeddings` / `IP` | changer metric → reconstruire collection |
 | `WEAVIATE_HOST` / `_GRPC_ADDRESS` / `_SCHEME` / `_AUTH_ENABLED` / `_API_KEY` / `_COLLECTION` | `weaviate:8080` / `weaviate:50051` / `http` | noms de service en conteneur |
 | `DORIS_ADDR` / `_HTTP_PORT` / `_DATABASE` / `_USERNAME` / `_PASSWORD` / `_TABLE_PREFIX` / `_COMPAT_MODE` | `doris-fe:9030` / 8030 / `weknora` / `root` / — / `weknora_embeddings` / `auto` | Doris 4.1+ ; modes compat non interchangeables après création |
-| `TENCENT_VECTORDB_ADDR` / `_USERNAME` / `_API_KEY` / `_DATABASE` / `_COLLECTION` | — | trois clés manquantes → pas d’enregistrement |
 | `NEO4J_ENABLE` / `NEO4J_URI` / `_USERNAME` / `_PASSWORD` | `false` / `bolt://neo4j:7687` | recherche graphe (hors registre vectoriel) |
 
 Outre les variables d’environnement (env store, global au processus), l’administration peut créer des enregistrements `VectorStore` (DB store) par locataire et les lier à une KB — plusieurs clusters du même type, routage automatique et contrôle de propriété ([Choix du moteur à la recherche](#_1-2-choix-moteur-recherche)).
@@ -102,7 +100,7 @@ flowchart TD
     ENV["RETRIEVE_DRIVER=postgres,qdrant,..."] --> REG
     DB["Table vector_stores (liaison instance)"] --> LOAD["loadDBStoresIntoRegistry"]
     LOAD --> REG["RetrieveEngineRegistry"]
-    REG --> BET["byEngineType: postgres / elasticsearch / opensearch / qdrant / milvus / weaviate / doris / sqlite / tencent_vectordb"]
+    REG --> BET["byEngineType: postgres / elasticsearch / opensearch / qdrant / milvus / weaviate / doris / sqlite"]
     REG --> BSI["byStoreID: store-uuid → instance moteur"]
 
     Q["HybridSearch(kbIDs, params)"] --> GRP["resolveStoreGroups par (VectorStoreID, locataire propriétaire)"]
@@ -124,7 +122,7 @@ flowchart TD
 
 ### Détail moteur par moteur {#_2-detail-moteur-par-moteur}
 
-Constantes dans `internal/types/retriever.go` : `postgres`, `elasticsearch`, `opensearch`, `qdrant`, `milvus`, `weaviate`, `doris`, `sqlite`, `tencent_vectordb` (`infinity`, `elasticfaiss` legacy sans implémentation). Sauf mention, `Support()` renvoie `[keywords, vector]`.
+Constantes dans `internal/types/retriever.go` : `postgres`, `elasticsearch`, `opensearch`, `qdrant`, `milvus`, `weaviate`, `doris`, `sqlite` (`infinity`, `elasticfaiss` legacy sans implémentation). Sauf mention, `Support()` renvoie `[keywords, vector]`.
 
 #### PostgreSQL (pgvector + ParadeDB) — moteur par défaut {#_2-1-postgresql-pgvector-paradedb-moteur-par-defaut}
 
@@ -197,10 +195,6 @@ HTTP + gRPC ; Class dynamique ; `nearVector` + BM25 GraphQL ; filtres where. Con
 
 MySQL FE + Stream Load HTTP ; table par dimension ; ANN HNSW + inverted chinese ; modes `DORIS_COMPAT_MODE` non interchangeables après création.
 
-#### Tencent VectorDB {#_2-10-tencent-vectordb}
-
-RpcClient ; collection par dimension ; dense HNSW + sparse BM25 ; trois paramètres core requis pour l’enregistrement.
-
 #### Neo4j — graphe (hors Registry) {#_2-11-neo4j-graphe-hors-registry}
 
 `internal/application/repository/retriever/neo4j/repository.go` implémente `RetrieveGraphRepository` (`SearchNode`), pas vectoriel/mots-clés : entités et relations pour `ENTITY_SEARCH` (GraphRAG). Activation `NEO4J_ENABLE=true`. Jusqu’à 200 entités graines, 2000 lignes max. Voir [Graphe de connaissances](09-knowledge-graph.md).
@@ -211,7 +205,7 @@ RpcClient ; collection par dimension ; dense HNSW + sparse BM25 ; trois paramèt
 |------|------|
 | PostgreSQL | table `embeddings` mixte, colonne `dimension`, index expression |
 | SQLite | vec0 par dimension |
-| Qdrant / Milvus / TencentVectorDB | `{base}_{dim}` |
+| Qdrant / Milvus | `{base}_{dim}` |
 | Doris | `{prefix}_{dim}` |
 | Elasticsearch | index unique dense_vector |
 | OpenSearch | alias par dimension |
@@ -229,7 +223,7 @@ Tous les drivers renvoient une **similarité cosine** ; seuils interprétés en 
 | Moteur | Score natif | Conversion driver |
 |------|---------|--------|
 | Postgres / SQLite | distance cosine | `1 - distance` |
-| Qdrant / TencentVectorDB / Doris | cosine (ou IP normalisé) | direct |
+| Qdrant / Doris | cosine (ou IP normalisé) | direct |
 | Milvus (IP / COSINE) | IP / cosine | direct |
 | Milvus (L2) | distance euclidienne au carré | score `1 - d/2`, rayon `2(1 - threshold)` |
 | Elasticsearch v8 | script_score cosineSimilarity | direct |

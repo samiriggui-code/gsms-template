@@ -10,12 +10,9 @@ Les moteurs sont enregistrés dans `registerWebSearchProviders` (`internal/conta
 
 ```go
 registry.Add(infra_web_search.Spec{Type: "duckduckgo", Search: infra_web_search.NewDuckDuckGoProvider})
-// ... google, bing, tavily, ollama, baidu, searxng, keenable, zhipu, exa, metaso, bocha idem
+// ... google, bing, tavily, ollama, searxng, keenable, exa idem
 registry.Add(infra_web_search.Spec{Type: "brave", FilteredSearch: infra_web_search.NewBraveProvider})
 registry.Add(infra_web_search.Spec{Type: "serply", FilteredSearch: infra_web_search.NewSerplyProvider})
-registry.Add(infra_web_search.Spec{
-	Type: "deepseek", Search: infra_web_search.NewDeepSeekProvider, Fetch: infra_web_search.NewDeepSeekFetch,
-})
 ```
 
 Le type de fournisseur détermine le flux : les moteurs enregistrés via `FilteredSearch` font passer `country` / `freshness` à `web_search` ; ceux avec `Fetch` lisent la page via leur API ; les autres utilisent la lecture locale.
@@ -27,26 +24,18 @@ Le type de fournisseur détermine le flux : les moteurs enregistrés via `Filter
 | Bing | `bing.go` | Oui | `https://api.bing.microsoft.com/v7.0/search` (codé en dur) | |
 | Tavily | `tavily.go` | Oui | `https://api.tavily.com/search` (codé en dur) | |
 | Ollama Web Search | `ollama.go` | Oui | `https://ollama.com/api/web_search` (codé en dur) | Max. 10 résultats |
-| Baidu Qianfan AI Search | `baidu.go` | Oui | `https://qianfan.baidubce.com/v2/ai_search/web_search` (codé en dur) | |
 | SearXNG | `searxng.go` | Non | `base_url` saisi par le locataire (instance auto-hébergée) | Seul moteur à adresse personnalisable ; validation SSRF |
 | Keenable | `keenable.go` | Optionnelle | `https://api.keenable.ai` (codé en dur) | Sans clé : endpoint public limité ; avec clé : limites levées |
-| Zhipu Search | `zhipu.go` | Oui | `https://open.bigmodel.cn/api/paas/v4/web_search` (codé en dur), moteur par défaut `search_std` | |
-| Metaso | `metaso.go` | Oui | `https://metaso.cn/api/v1/search` | `extra_config.scope` pour la portée ; défaut `webpage` |
 | Exa | `exa.go` | Oui | `https://api.exa.ai/search` | Highlights par défaut ; `extra_config.include_text` pour le corps |
-| Bocha | `bocha.go` | Oui | `https://api.bochaai.com/v1/web-search` | `extra_config.freshness`, `summary` |
 | Brave Search | `brave.go` | Oui | `https://api.search.brave.com/res/v1/web/search` | `country` / `freshness` par appel |
 | Serply | `serply.go` | Oui | `https://api.serply.io/v1/search` | Résultats Google ; `country` / `freshness` par appel (freshness : pd/pw/pm/py uniquement) |
-| DeepSeek | `deepseek.go` | Oui | `https://api.deepseek.com/v1/tools/search`, `/v1/tools/fetch` | Requête max. 128 caractères ; API de lecture ; `web_fetch` et `content=true` passent par DeepSeek Fetch |
 
-15 moteurs sont enregistrés au total.
+10 moteurs sont enregistrés au total.
 
 | Config. fournisseur | Valeurs |
 | --- | --- |
-| Metaso scope | webpage (défaut), document, scholar, podcast, video, image |
 | Exa include_text | Booléen chaîne, ex. `"true"` ; corps non récupéré par défaut |
-| Bocha freshness | noLimit (défaut), oneDay, oneWeek, oneMonth, oneYear |
-| Bocha summary | Résumé demandé par défaut ; `"false"` pour désactiver |
-| Filtres Brave par appel | `country` / `freshness` sont des paramètres de l’outil `web_search` (voir ci-dessous) ; sémantique différente des champs fixes Bocha |
+| Filtres Brave par appel | `country` / `freshness` sont des paramètres de l’outil `web_search` (voir ci-dessous) |
 | Filtres Serply par appel | Comme Brave ; `country` → `gl` Google ; `freshness` : pd/pw/pm/py uniquement, pas d’intervalle de dates |
 
 Hors SearXNG, tous les points de terminaison sont codés en dur et non configurables par le locataire — première barrière anti-SSRF (commentaire source : `Not configurable by tenants — prevents SSRF`).
@@ -61,7 +50,7 @@ Chaque espace de travail peut créer plusieurs instances de configuration (ex. �
 | `engine_id` | string | vide | Requis uniquement pour Google Custom Search |
 | `base_url` | string | vide | SearXNG uniquement : URL de l’instance auto-hébergée ; validée par `utils.ValidateURLForSSRF` ; adresses internes via `SSRF_WHITELIST` |
 | `proxy_url` | string | vide | Proxy HTTP/HTTPS sortant optionnel (tunnel uniquement, ne remplace pas l’endpoint API) ; validation SSRF |
-| `extra_config` | map[string]string | nil | Paramètres spécifiques : scope Metaso, include_text Exa, freshness/summary Bocha, etc. |
+| `extra_config` | map[string]string | nil | Paramètres spécifiques : include_text Exa, etc. |
 
 Routes CRUD (`RegisterWebSearchProviderRoutes`, `internal/router/routes_infra.go`) : CRUD sous `/web-search-providers`, `POST /test` (essai avec paramètres non enregistrés), `POST /:id/test` (config enregistrée), `PUT /:id/credentials` et `DELETE /:id/credentials/:field` ; tests et écritures réservés aux Admin ; `GET /web-search/providers` renvoie le catalogue des types de moteurs. Détail dans [API infrastructure](../04-api/02-api-infra.md).
 
@@ -119,7 +108,7 @@ Exemple d’appel :
 - HTML : Readability d’abord ; en succès conversion du texte extrait complet ; sinon repli main/article/body (évite la perte de paragraphes adjacents en ciblant `.content`). Markdown : titres, paragraphes, liens, tableaux, code. Liens relatifs résolus depuis l’URL HTTP finale ; ressources embarquées non téléchargées automatiquement.
 - Texte brut, Markdown, JSON/XML lus directement (évite de traiter `<...>` comme HTML). Binaires : `unsupported_content`.
 - HTTP en priorité, secours Chromium pour pages dynamiques. Requêtes via validation SSRF partagée, client sécurisé et DNS pinning.
-- Si le moteur courant a une API de lecture (DeepSeek aujourd’hui), `web_fetch` et `web_search` avec `content=true` passent par cette API. URL validée par `utils.ValidateURLForSSRF` avant envoi ; adresses internes non transmises au tiers ; clé refusée → `provider_auth_failed`. Config moteur indisponible → repli lecture locale.
+- Si le moteur courant a une API de lecture (enregistrée via `Fetch`), `web_fetch` et `web_search` avec `content=true` passent par cette API. URL validée par `utils.ValidateURLForSSRF` avant envoi ; adresses internes non transmises au tiers ; clé refusée → `provider_auth_failed`. Config moteur indisponible → repli lecture locale.
 - Max. 8 éléments par lot ; dédoublonnage URL normalisée + offset + limit. Chaque élément : `success` / `failed` / `skipped` ; échecs partiels, succès conservés.
 - `offset` : décalage Unicode depuis 0 ; `limit` défaut et plafond 8 000. Budget de sortie réparti par lot ; retour `offset`, `returned_chars`, `content_length`, `truncated` ; `next_offset` s’il reste du contenu.
 - Reprise avec la même URL et `offset=next_offset`. Cache mémoire : max. 8 instantanés de page pour la reprise dans le même run ; après éviction, `full_output_path` pour lire le corps complet sans re-fetch. Ancienne reprise : `snapshot_expired` réessayable (re-fetch offset 0 ou `read_file`) pour éviter de concaténer des versions différentes. Reprises dans un lot attendent la fin du premier fetch.
@@ -201,4 +190,4 @@ func (r *Registry) NewSearcher(providerType string, params types.WebSearchProvid
 2. Constante `WebSearchProviderType` dans `internal/types/web_search_provider.go`.
 3. Dans `registerWebSearchProviders()` (`internal/container/container.go`) : `infra_web_search.Spec{Type: "<engine>", Search: ...}` ; `Filters: true` si filtres ; `Fetch` si API de lecture intégrée.
 4. Validation clé/paramètres extra dans le service provider (modèle `ValidateSearxngBaseURL`) ; métadonnées pour `GET /web-search/providers`.
-5. Tests unitaires type `searxng_test.go` / `zhipu_test.go` avec `httptest`.
+5. Tests unitaires type `searxng_test.go` / `exa_test.go` avec `httptest`.

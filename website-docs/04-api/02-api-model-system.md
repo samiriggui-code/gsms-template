@@ -1,6 +1,6 @@
 # Référence API : modèles et initialisation
 
-Gestion des modèles, tests de connectivité, initialisation des bases de connaissances et lancement de tâches d’évaluation. Les points WeKnoraCloud servent à l’intégration du service cloud associé.
+Gestion des modèles, tests de connectivité, initialisation des bases de connaissances et lancement de tâches d’évaluation.
 
 Les interfaces d’information système et d’administration plateforme (`/system`, `/system/admin`) sont décrites dans [Système et administration plateforme](./02-api-system.md).
 
@@ -21,7 +21,7 @@ Réponse : 200 `{"success":true,"data":[ModelProviderDTO]}`, chaque entrée :
 | `api` / `auth` / `requiresAuth` | Protocole par défaut (`openai-completions`, etc.), mode d’authentification, clé requise ou non |
 | `defaultUrls` / `modelTypes` | URL par défaut et types supportés par type de modèle. `defaultUrls` n’est renvoyé qu’à Admin+ (ou clé API full-access / `manage_tenant_settings`) ; vide pour les autres appelants |
 | `extraFields` | Définition des champs de configuration supplémentaires (`key,label,labels,type,required,default,placeholder,options,model_types,secret`), valeurs stockées dans `parameters.extra_config` |
-| `credentialLabels` | Libellés et aides des champs d’identifiants pour certains types (ex. Volcengine, LKEAP rerank : la colonne API Key correspond en réalité à Access Key ID / SecretId) |
+| `credentialLabels` | Libellés et aides des champs d’identifiants pour certains types (quand la colonne API Key désigne en réalité un autre identifiant) |
 | `models` | Catalogue intégré (`id,name,type,api,reasoning,input,context_window,max_output_tokens,dimension,thinking_levels,cost,source`) ; `source` = lien vers la doc fournisseur des paramètres du modèle |
 | `thinking` | Résumé du codage « thinking » au niveau fournisseur (`format`, `levels`) |
 | `order` | Valeur de tri dans la liste |
@@ -39,7 +39,7 @@ Paramètres (query en GET, corps JSON en POST, mêmes champs) : `provider` (ID f
 Réponse : 200 `{"success":true,"data":{provider,api,remote_model,cataloged,model,capabilities,base_url,url}}`, où `capabilities` vaut `{provider,api,cataloged,reasoning,thinking_levels,thinking_format,input,context_window,max_output_tokens,max_tokens_field}`. `base_url` et `url` (URL de requête effective, renvoyée seulement pour les fournisseurs qui la calculent, ex. Azure) ne sont retournés qu’à Admin+ (ou clé full-access / `manage_tenant_settings`). Échec de résolution → 400. La même structure `capabilities` apparaît aussi dans `ModelResponse.capabilities` pour les modèles distants dialogue / vision.
 
 ```bash
-curl "$BASE/api/v1/models/catalog/resolve?provider=deepseek&model=deepseek-v4-pro" -H "Authorization: Bearer $TOKEN"
+curl "$BASE/api/v1/models/catalog/resolve?provider=openrouter&model=anthropic/claude-sonnet-4.5" -H "Authorization: Bearer $TOKEN"
 ```
 
 ### POST /api/v1/models
@@ -188,31 +188,6 @@ Réponse : 204 No Content
 curl -X DELETE $BASE/api/v1/models/m-1/credentials/api_key -H "Authorization: Bearer $TOKEN"
 ```
 
-## WeKnoraCloud
-
-Handler : `internal/handler/weknoracloud.go`. Clé API : `manage_models` / full.
-
-### POST /api/v1/weknoracloud/credentials
-
-Rôle : Enregistrer les identifiants SaaS WeKnoraCloud. Permissions : Admin+. Corps : `{"app_id":"...","app_secret":"..."}` (tous `binding:"required"`).
-
-Réponse : 200 `{"success":true,"message":"Identifiants enregistrés"}`
-
-```bash
-curl -X POST $BASE/api/v1/weknoracloud/credentials -H "Authorization: Bearer $TOKEN" \
-  -H 'Content-Type: application/json' -d '{"app_id":"app","app_secret":"secret"}'
-```
-
-### GET /api/v1/models/weknoracloud/status
-
-Rôle : Sonde d’état de préparation WeKnoraCloud. Permissions : Viewer+.
-
-Réponse : 200, objet d’état du service.
-
-```bash
-curl $BASE/api/v1/models/weknoracloud/status -H "Authorization: Bearer $TOKEN"
-```
-
 ## Initialisation (`/api/v1/initialization`)
 
 Handler : `internal/handler/initialization.go`. Config KB : clé API `manage_kbs` (écriture) / `retrieve` (lecture) ; tests de modèles : `manage_models` (ou full-access).
@@ -244,7 +219,7 @@ Champs principaux (`InitializationRequest`) :
 | `embedding.source` / `embedding.modelName` | string | oui | Modèle d’embedding |
 | `embedding.baseUrl` / `embedding.apiKey` / `embedding.dimension` | — | non | Connexion et dimension |
 | `rerank.enabled` + `rerank.modelName/baseUrl/apiKey` | — | non | Config rerank |
-| `multimodal.enabled` + `multimodal.vlm.*` + `multimodal.storageType` + `multimodal.cos.*\|minio.*` | — | non | Multimodal et stockage d’images |
+| `multimodal.enabled` + `multimodal.vlm.*` + `multimodal.storageType` + `multimodal.minio.*` | — | non | Multimodal et stockage d’images |
 | `documentSplitting.chunkSize` / `separators` | int / []string | oui | Découpage |
 | `documentSplitting.chunkOverlap` | int | non | Chevauchement |
 | `nodeExtract.*` | — | non | Extraction graphe (`enabled`, `text`, `tags`, `nodes`, `relations`) |
@@ -362,7 +337,7 @@ curl -X POST $BASE/api/v1/initialization/remote/check -H "Authorization: Bearer 
 
 ### POST /api/v1/initialization/multimodal/test
 
-Rôle : Test de bout en bout multimodal (VLM + stockage d’images). Permissions : Admin+. Champs multipart : `image` (obligatoire), `vlm_model`, `vlm_base_url` (obligatoire), `vlm_api_key`, `vlm_interface_type`, `storage_type` (`cos` \| `minio`, obligatoire) et champs `cos_*` / `minio_*`, `chunk_size`, `chunk_overlap`, `separators`.
+Rôle : Test de bout en bout multimodal (VLM + stockage d’images). Permissions : Admin+. Champs multipart : `image` (obligatoire), `vlm_model`, `vlm_base_url` (obligatoire), `vlm_api_key`, `vlm_interface_type`, `storage_type` (`minio`, obligatoire) et champs `minio_*`, `chunk_size`, `chunk_overlap`, `separators`.
 
 Réponse : 200 `{"success":true,"data":{"success","caption","ocr","processing_time"}}`
 
@@ -437,4 +412,4 @@ curl "$BASE/api/v1/evaluation?task_id=task-1" -H "Authorization: Bearer $TOKEN"
 
 ## Référence d’implémentation
 
-Enregistrement des routes : `internal/router/router.go` appelle `RegisterModelRoutes`, `RegisterInitializationRoutes`, `RegisterEvaluationRoutes`, `RegisterWeKnoraCloudRoutes` (définies dans `internal/router/routes_infra.go`). Handlers : `internal/handler/model.go`, `internal/handler/model_catalog.go`, `internal/handler/model_credentials.go`, `internal/handler/initialization.go`, `internal/handler/evaluation.go`, `internal/handler/weknoracloud.go`.
+Enregistrement des routes : `internal/router/router.go` appelle `RegisterModelRoutes`, `RegisterInitializationRoutes`, `RegisterEvaluationRoutes` (définies dans `internal/router/routes_infra.go`). Handlers : `internal/handler/model.go`, `internal/handler/model_catalog.go`, `internal/handler/model_credentials.go`, `internal/handler/initialization.go`, `internal/handler/evaluation.go`.

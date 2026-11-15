@@ -1,8 +1,7 @@
 //go:build e2b_integration
 
-// E2B integration tests use a dedicated build tag so they can run independently
-// of the legacy Cube integration suite, which currently has a separate
-// newCubeClient compile blocker in this workspace.
+// E2B integration tests use a dedicated build tag so they only run against a
+// real E2B control plane when explicitly requested.
 //
 // Run with:
 //

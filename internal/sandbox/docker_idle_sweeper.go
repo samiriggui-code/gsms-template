@@ -1,6 +1,6 @@
 // Idle reclamation for the docker backend.
 //
-// Every other backend gets this for free. Cube and E2B are told an idle
+// Every other backend gets this for free. E2B is told an idle
 // timeout at creation and the provider pauses or kills the sandbox when it
 // elapses, which is why SessionBoundManager never reaps anything itself. The
 // Docker daemon has no such concept: a container runs until something stops

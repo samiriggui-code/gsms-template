@@ -133,6 +133,6 @@ func TestSpeechSurfacesVendorError(t *testing.T) {
 }
 
 func TestVendorWithoutSpeechIsRefused(t *testing.T) {
-	_, err := NewTTS(&Config{Provider: "deepseek", ModelName: "deepseek-chat"})
+	_, err := NewTTS(&Config{Provider: "jina", ModelName: "jina-embeddings-v3"})
 	require.ErrorContains(t, err, "does not offer text to speech")
 }

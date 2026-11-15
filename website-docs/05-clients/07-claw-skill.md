@@ -55,4 +55,4 @@ Pour Q&R, outils Wiki ou limitation fine outils/bases, préférez le serveur MCP
 
 - Identifiants et restriction des capacités : [Espace, utilisateurs et authentification](../03-features/01-tenant-auth.md)
 - Interfaces sous-jacentes : [Vue d’ensemble API](../04-api/01-api-overview.md)
-- Autres intégrations : [Extension Chrome](06-chrome-extension.md), [Intégration MCP](../03-features/08-mcp.md)
+- Autres intégrations : [Intégration MCP](../03-features/08-mcp.md)
