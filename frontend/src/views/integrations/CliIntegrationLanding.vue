@@ -120,21 +120,21 @@ const steps = computed(() => [
     key: 'install',
     command: availablePlatforms.value.length
       ? buildCLIInstallCommand(apiBaseUrlDisplay.value, platform.value)
-      : 'cd cli\ngo build -o weknora .',
+      : 'cd cli\ngo build -o gsknora .',
   },
   { key: 'connect', command: buildCLIConnectCommand(apiBaseUrlDisplay.value, window.location.origin) },
-  { key: 'verify', command: 'weknora doctor\nweknora kb list' },
+  { key: 'verify', command: 'gsknora doctor\ngsknora kb list' },
 ])
 const examples = [
   {
     key: 'commands',
-    command: 'weknora doc upload ./document.pdf --kb "KB_ID"\nweknora search chunks "query" --kb "KB_ID"\nweknora chat "question" --kb "KB_ID" --format text\nweknora agent list',
+    command: 'gsknora doc upload ./document.pdf --kb "KB_ID"\ngsknora search chunks "query" --kb "KB_ID"\ngsknora chat "question" --kb "KB_ID" --format text\ngsknora agent list',
   },
   {
     key: 'mcp',
     command: JSON.stringify({
       mcpServers: {
-        weknora: { command: 'weknora', args: ['--profile', 'weknora', 'mcp', 'serve'] },
+        gsknora: { command: 'gsknora', args: ['--profile', 'gsknora', 'mcp', 'serve'] },
       },
     }, null, 2),
   },

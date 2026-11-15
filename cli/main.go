@@ -1,4 +1,4 @@
-// Command weknora is a CLI for Tencent WeKnora knowledge bases.
+// Command gsknora is a CLI for Tencent GsKnora knowledge bases.
 package main
 
 import (

@@ -115,7 +115,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
                 -X github.com/Tencent/WeKnora/cli/internal/build.Version=${VERSION_ARG:-dev} \
                 -X github.com/Tencent/WeKnora/cli/internal/build.Commit=${COMMIT_ID_ARG:-none} \
                 -X 'github.com/Tencent/WeKnora/cli/internal/build.Date=${BUILD_TIME_ARG:-unknown}'" \
-            -o /app/cli-dist/weknora-$os-$arch$ext . || exit 1; \
+            -o /app/cli-dist/gsknora-$os-$arch$ext . || exit 1; \
     done
 
 # Final stage

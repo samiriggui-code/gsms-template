@@ -27,7 +27,7 @@ func cliRouter() *gin.Engine {
 func TestCLIDownloadsServeBuiltBinaries(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("CLI_DIST_DIR", dir)
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "weknora-linux-amd64"), []byte("ELF-binary"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "gsknora-linux-amd64"), []byte("ELF-binary"), 0o755))
 	r := cliRouter()
 
 	w := httptest.NewRecorder()
@@ -48,7 +48,7 @@ func TestCLIDownloadsServeBuiltBinaries(t *testing.T) {
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/cli/download?platform=linux-amd64", nil))
 	require.Equal(t, http.StatusOK, w.Code)
 	assert.Equal(t, "ELF-binary", w.Body.String())
-	assert.Contains(t, w.Header().Get("Content-Disposition"), `filename="weknora-linux-amd64"`)
+	assert.Contains(t, w.Header().Get("Content-Disposition"), `filename="gsknora-linux-amd64"`)
 
 	w = httptest.NewRecorder()
 	r.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/v1/cli/download?platform=darwin-arm64", nil))

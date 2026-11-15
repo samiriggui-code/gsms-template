@@ -115,6 +115,6 @@ func TestConfigView_EnvCredentialSurfaced(t *testing.T) {
 	t.Setenv("WEKNORA_HOST", "https://env-override.example.com")
 
 	env := runViewJSON(t, networkFreeFactory(t))
-	assert.Contains(t, env.Data.AuthSource, "WEKNORA_API_KEY env")
+	assert.Contains(t, env.Data.AuthSource, "GSKNORA_API_KEY env")
 	assert.Equal(t, "https://env-override.example.com", env.Data.Host, "host must be the env override, not the profile host")
 }

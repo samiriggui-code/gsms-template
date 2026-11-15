@@ -9,14 +9,14 @@ package cmdutil
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/Tencent/WeKnora/cli/internal/envcompat"
 	"io"
-	"os"
 
 	"github.com/spf13/cobra"
 )
 
 // AgentHelp is the structured help blob emitted when an agent invokes
-// `weknora <command> --help` with WEKNORA_AGENT_HELP=1. Distinct from
+// `gsknora <command> --help` with GSKNORA_AGENT_HELP=1. Distinct from
 // cobra's human help text — agent-readable JSON keyed by stable fields
 // so an LLM doesn't need to scrape the human help table.
 //
@@ -32,23 +32,23 @@ type AgentHelp struct {
 }
 
 // agentHelpAnnotation stores the marshaled AgentHelp on the command so the
-// `weknora schema` command can introspect any command's contract without
-// invoking its help func (and toggling WEKNORA_AGENT_HELP). Shares the
+// `gsknora schema` command can introspect any command's contract without
+// invoking its help func (and toggling GSKNORA_AGENT_HELP). Shares the
 // annotations map with SetRisk (distinct keys).
-const agentHelpAnnotation = "weknora.agent_help"
+const agentHelpAnnotation = "gsknora.agent_help"
 
 // SetAgentHelp attaches agent-targeted help metadata to a command.
 //
 // Routing:
-//   - WEKNORA_AGENT_HELP=1: emit the AgentHelp JSON blob to stdout and
+//   - GSKNORA_AGENT_HELP=1: emit the AgentHelp JSON blob to stdout and
 //     return — agents get clean parseable JSON, no trailing prose.
 //   - Otherwise (human help path): if cmd has risk annotations from SetRisk,
 //     prepend "Risk: <action> (<level>)" line; then render the normal human
 //     help via origHelp; then append the "AI agents:" Warnings block.
 //
-// The AgentHelp is also recorded as a JSON annotation so `weknora schema` can
+// The AgentHelp is also recorded as a JSON annotation so `gsknora schema` can
 // surface it as a first-class, discoverable command (not only via the
-// WEKNORA_AGENT_HELP env toggle on --help).
+// GSKNORA_AGENT_HELP env toggle on --help).
 func SetAgentHelp(cmd *cobra.Command, ah AgentHelp) {
 	if b, err := json.Marshal(ah); err == nil {
 		if cmd.Annotations == nil {
@@ -58,7 +58,7 @@ func SetAgentHelp(cmd *cobra.Command, ah AgentHelp) {
 	}
 	origHelp := cmd.HelpFunc()
 	cmd.SetHelpFunc(func(c *cobra.Command, args []string) {
-		if os.Getenv("WEKNORA_AGENT_HELP") == "1" {
+		if envcompat.Getenv("AGENT_HELP") == "1" {
 			emitAgentHelp(c.OutOrStdout(), ah)
 			return
 		}

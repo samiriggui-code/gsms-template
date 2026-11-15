@@ -1,8 +1,8 @@
 // Package projectlink reads and writes the per-project link file
-// .weknora/project.yaml that anchors a working directory to a profile+KB.
+// .gsknora/project.yaml that anchors a working directory to a profile+KB.
 //
 // Discovery walks up from the start directory until either (a) a
-// .weknora/project.yaml is found, (b) the filesystem root is reached, or
+// .gsknora/project.yaml is found, (b) the filesystem root is reached, or
 // (c) the walk exceeds a 64-level depth limit (cycle protection for
 // pathological symlink setups). Pattern matches `cargo`, `npm`, and `git`
 // - find-the-project's-root walks; mount-boundary crossing is allowed
@@ -20,18 +20,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Project is the on-disk schema of .weknora/project.yaml.
+// Project is the on-disk schema of .gsknora/project.yaml.
 type Project struct {
 	Profile   string    `yaml:"profile,omitempty"`
 	KBID      string    `yaml:"kb_id"`
 	CreatedAt time.Time `yaml:"created_at"`
 }
 
-// FileName is the project link file basename relative to .weknora/.
+// FileName is the project link file basename relative to .gsknora/.
 const FileName = "project.yaml"
 
 // DirName is the project-link directory name.
-const DirName = ".weknora"
+const DirName = ".gsknora"
+
+// LegacyDirName is the directory name used before the CLI was renamed; still
+// found by Discover so existing project links keep working.
+const LegacyDirName = ".weknora"
 
 const maxWalkDepth = 64
 
@@ -48,6 +52,9 @@ func Discover(startDir string) (string, bool, error) {
 		info, err := os.Stat(candidate)
 		if err == nil && !info.IsDir() {
 			return candidate, true, nil
+		}
+		if legacy := filepath.Join(dir, LegacyDirName, FileName); fileExists(legacy) {
+			return legacy, true, nil
 		}
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			// Permission errors etc. - keep walking up; missing read access
@@ -79,7 +86,7 @@ func Load(path string) (*Project, error) {
 }
 
 // Save writes the project link to path atomically (0600 perms).
-// Creates parent .weknora/ directory if missing.
+// Creates parent .gsknora/ directory if missing.
 func Save(path string, p *Project) error {
 	return xdg.WriteAtomicYAML(path, p)
 }
@@ -92,4 +99,9 @@ func Remove(path string) error {
 		return fmt.Errorf("remove project link: %w", err)
 	}
 	return nil
+}
+
+func fileExists(p string) bool {
+	info, err := os.Stat(p)
+	return err == nil && !info.IsDir()
 }

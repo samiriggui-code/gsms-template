@@ -12,7 +12,7 @@ export function buildCLIConnectCommand(apiBaseUrl: string, origin: string): stri
   }
   // POSIX shell quoting prevents URL characters from becoming shell syntax.
   const quotedHost = `'${host.replace(/'/g, `'"'"'`)}'`
-  return `weknora profile add weknora --host ${quotedHost} --use &&\nweknora auth login`
+  return `gsknora profile add gsknora --host ${quotedHost} --use &&\ngsknora auth login`
 }
 
 /** Platforms the server image builds the CLI for (internal/handler/cli_download.go). */
@@ -37,8 +37,8 @@ export function cliDownloadUrl(apiBaseUrl: string, platform: CLIPlatform): strin
 export function buildCLIInstallCommand(apiBaseUrl: string, platform: CLIPlatform): string {
   const url = cliDownloadUrl(apiBaseUrl, platform)
   if (platform.startsWith('windows')) {
-    return `Invoke-WebRequest "${url}" -OutFile weknora.exe\n.\weknora.exe version`
+    return `Invoke-WebRequest "${url}" -OutFile gsknora.exe\n.\gsknora.exe version`
   }
   const quoted = `'${url.replace(/'/g, `'"'"'`)}'`
-  return `curl -fL ${quoted} -o weknora\nchmod +x weknora\nsudo mv weknora /usr/local/bin/weknora\nweknora version`
+  return `curl -fL ${quoted} -o gsknora\nchmod +x gsknora\nsudo mv gsknora /usr/local/bin/gsknora\ngsknora version`
 }

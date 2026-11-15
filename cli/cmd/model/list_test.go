@@ -112,7 +112,10 @@ func TestModelList_SourceFilter(t *testing.T) {
 // TestModelList_InvalidEnum: a typo'd --type / --source is rejected up front
 // (input.invalid_argument) instead of silently returning an empty set.
 func TestModelList_InvalidEnum(t *testing.T) {
-	for _, tc := range []struct{ name string; opts ListOptions }{
+	for _, tc := range []struct {
+		name string
+		opts ListOptions
+	}{
 		{"type", ListOptions{Type: "bogus", Limit: 30}},
 		{"source", ListOptions{Source: "bogus", Limit: 30}},
 	} {

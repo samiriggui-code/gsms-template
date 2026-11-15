@@ -22,11 +22,11 @@ var cliPlatforms = []struct {
 	ID   string `json:"id"`
 	File string `json:"file"`
 }{
-	{"windows-amd64", "weknora-windows-amd64.exe"},
-	{"darwin-arm64", "weknora-darwin-arm64"},
-	{"darwin-amd64", "weknora-darwin-amd64"},
-	{"linux-amd64", "weknora-linux-amd64"},
-	{"linux-arm64", "weknora-linux-arm64"},
+	{"windows-amd64", "gsknora-windows-amd64.exe"},
+	{"darwin-arm64", "gsknora-darwin-arm64"},
+	{"darwin-amd64", "gsknora-darwin-amd64"},
+	{"linux-amd64", "gsknora-linux-amd64"},
+	{"linux-arm64", "gsknora-linux-arm64"},
 }
 
 // cliDistDir is where the image puts the binaries; CLI_DIST_DIR overrides it.

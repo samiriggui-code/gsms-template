@@ -143,46 +143,46 @@ func printErrorEnvelope(w io.Writer, err error) {
 
 // defaultHint returns a canonical actionable hint for known error codes
 // when the call site didn't set one. `auth.unauthenticated` always points
-// at `weknora auth login` - covers the broad surface (auth status / kb
+// at `gsknora auth login` - covers the broad surface (auth status / kb
 // list / kb view / search) without per-command hint plumbing.
 //
 // Empty string for codes without a stable canonical hint.
 func defaultHint(code ErrorCode) string {
 	switch code {
 	case CodeAuthUnauthenticated, CodeAuthBadCredential:
-		return "run `weknora auth login`"
+		return "run `gsknora auth login`"
 	case CodeAuthTokenExpired:
-		return "your session expired; run `weknora auth login` to re-authenticate"
+		return "your session expired; run `gsknora auth login` to re-authenticate"
 	case CodeAuthForbidden:
 		return "active profile lacks permission for this resource"
 	case CodeAuthCrossTenantBlocked, CodeAuthTenantMismatch:
-		return "verify tenant profile with `weknora auth status`"
+		return "verify tenant profile with `gsknora auth status`"
 	case CodeNetworkError:
-		return "check base URL reachability with `weknora doctor`"
+		return "check base URL reachability with `gsknora doctor`"
 	case CodeServerIncompatibleVersion:
-		return "run `weknora doctor` to see version skew details"
+		return "run `gsknora doctor` to see version skew details"
 	case CodeServerRateLimited:
 		return "rate-limited; retry after a few seconds"
 	case CodeServerTimeout:
-		return "request timed out; retry, or run `weknora doctor` to check connectivity"
+		return "request timed out; retry, or run `gsknora doctor` to check connectivity"
 	case CodeResourceNotFound:
 		return "verify the resource ID and try again"
 	case CodeInputInvalidArgument, CodeInputMissingFlag:
-		return "see `weknora <command> --help` for valid usage"
+		return "see `gsknora <command> --help` for valid usage"
 	case CodeInputConfirmationRequired:
 		return "high-risk write - re-run with -y/--yes after the user explicitly approves"
 	case CodeLocalKeychainDenied:
 		return "verify keyring access; falls back to file storage"
 	case CodeLocalConfigCorrupt:
-		return "remove ~/.config/weknora/config.yaml and re-run `weknora auth login`"
+		return "remove ~/.config/gsknora/config.yaml and re-run `gsknora auth login`"
 	case CodeLocalFileIO:
-		return "check file permissions under $XDG_CONFIG_HOME/weknora/"
+		return "check file permissions under $XDG_CONFIG_HOME/gsknora/"
 	case CodeKBIDRequired:
-		return "run `weknora link` to bind this directory to a knowledge base, or pass --kb"
+		return "run `gsknora link` to bind this directory to a knowledge base, or pass --kb"
 	case CodeKBNotFound:
-		return "list available with `weknora kb list`"
+		return "list available with `gsknora kb list`"
 	case CodeProjectLinkCorrupt:
-		return "remove .weknora/project.yaml and run `weknora link` again"
+		return "remove .gsknora/project.yaml and run `gsknora link` again"
 	case CodeUserAborted:
 		return "no action taken; pass -y/--yes to skip the confirmation prompt"
 	case CodeUploadFileNotFound:
@@ -205,13 +205,13 @@ func defaultHint(code ErrorCode) string {
 func defaultRetryArgv(code ErrorCode) []string {
 	switch code {
 	case CodeAuthUnauthenticated, CodeAuthBadCredential, CodeAuthTokenExpired:
-		return []string{"weknora", "auth", "login"}
+		return []string{"gsknora", "auth", "login"}
 	case CodeKBIDRequired:
-		return []string{"weknora", "link"}
+		return []string{"gsknora", "link"}
 	case CodeNetworkError, CodeServerTimeout:
-		return []string{"weknora", "doctor"}
+		return []string{"gsknora", "doctor"}
 	case CodeProjectLinkCorrupt:
-		return []string{"weknora", "link"} // re-bind the project to a KB
+		return []string{"gsknora", "link"} // re-bind the project to a KB
 	case CodeLocalConfigCorrupt:
 		// Recovery is two steps (delete config + re-login); the prose hint
 		// already spells it out, so the retry argv stays nil.

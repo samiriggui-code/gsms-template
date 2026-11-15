@@ -11,12 +11,12 @@ import {
 test('CLI hosts preserve proxy prefixes and omit the SDK API suffix', () => {
   for (const [base, origin, host] of [
     ['https://kb.example.com/api/v1', 'https://ui.example.com', 'https://kb.example.com'],
-    ['/app/weknora/api/v1', 'https://kb.example.com', 'https://kb.example.com/app/weknora'],
+    ['/app/gsknora/api/v1', 'https://kb.example.com', 'https://kb.example.com/app/gsknora'],
     ['http://127.0.0.1:19321/api/v1/', 'wails://wails.localhost', 'http://127.0.0.1:19321'],
     ['http://127.0.0.1:19321/api/v1', 'null', 'http://127.0.0.1:19321'],
   ]) {
     const command = buildCLIConnectCommand(base!, origin!)
-    assert.ok(command.includes(`--host '${host}' --use &&\nweknora auth login`))
+    assert.ok(command.includes(`--host '${host}' --use &&\ngsknora auth login`))
   }
 })
 
@@ -46,9 +46,9 @@ test('downloads come from this server and install with the native shell', () => 
   const api = 'https://app.global-it-ss.com/api/v1/'
   assert.equal(cliDownloadUrl(api, 'linux-amd64'), 'https://app.global-it-ss.com/api/v1/cli/download?platform=linux-amd64')
   const posix = buildCLIInstallCommand(api, 'darwin-arm64')
-  assert.match(posix, /^curl -fL 'https:\/\/app\.global-it-ss\.com\/api\/v1\/cli\/download\?platform=darwin-arm64' -o weknora/)
-  assert.match(posix, /chmod \+x weknora/)
+  assert.match(posix, /^curl -fL 'https:\/\/app\.global-it-ss\.com\/api\/v1\/cli\/download\?platform=darwin-arm64' -o gsknora/)
+  assert.match(posix, /chmod \+x gsknora/)
   const windows = buildCLIInstallCommand(api, 'windows-amd64')
-  assert.match(windows, /^Invoke-WebRequest "https:\/\/app\.global-it-ss\.com\/api\/v1\/cli\/download\?platform=windows-amd64" -OutFile weknora\.exe/)
+  assert.match(windows, /^Invoke-WebRequest "https:\/\/app\.global-it-ss\.com\/api\/v1\/cli\/download\?platform=windows-amd64" -OutFile gsknora\.exe/)
   assert.doesNotMatch(posix + windows, /github\.com\/Tencent/)
 })

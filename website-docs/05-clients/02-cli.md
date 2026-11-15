@@ -1,16 +1,18 @@
-# CLI GsKnora (outil en ligne de commande `weknora`)
+# CLI GsKnora (outil en ligne de commande `gsknora`)
 
-GsKnora CLI (commande `weknora`) gère bases de connaissances et documents, exécute la recherche et la Q&R en flux. En interactif, sortie lisible optionnelle ; pour scripts et agents IA : JSON, erreurs typées, prévisualisation `--dry-run` et contrat `weknora schema` ; `weknora mcp serve` expose un serveur MCP.
+> **Ancien nom.** La CLI s’appelait `weknora`. Les anciens réglages restent lus : dossier `~/.config/weknora/` s’il n’existe pas encore de `~/.config/gsknora/`, dossier de projet `.weknora/`, variables `WEKNORA_…` (les variables `GSKNORA_…` ont priorité) et secrets déjà enregistrés dans le trousseau (`weknora:<profile>:<key>`).
+
+GsKnora CLI (commande `gsknora`) gère bases de connaissances et documents, exécute la recherche et la Q&R en flux. En interactif, sortie lisible optionnelle ; pour scripts et agents IA : JSON, erreurs typées, prévisualisation `--dry-run` et contrat `gsknora schema` ; `gsknora mcp serve` expose un serveur MCP.
 
 Sources : `cli/`, module Go indépendant (`github.com/Tencent/WeKnora/cli`), build source Go 1.26+. Entrée : `cli/cmd/root.go`.
 
 Depuis v0.8.2, « Paramètres → Intégrations de publication → CLI » propose un guide avec commandes copiables pour le déploiement courant :
 
 1. **Installation** : téléchargement de la CLI compilée par le serveur pour Windows, macOS (Apple Silicon ou Intel) ou Linux (x86-64 ou ARM64), avec le système du navigateur présélectionné et la commande d'installation prête à copier (`curl` sous macOS / Linux, PowerShell sous Windows). Le serveur sert les binaires sans authentification sur `/api/v1/cli/downloads` (liste) et `/api/v1/cli/download?platform=…`. Sans binaire (instance de développement), la page indique de compiler depuis `cli/` avec Go 1.26+ ;
-2. **Connexion** : `weknora profile add weknora --host '<adresse du service>' --use && weknora auth login` — profile nommé `weknora`, connexion email/mot de passe. Conserver le préfixe de chemin du reverse proxy ; pas de `/api/v1` en suffixe ; renommer le profile s’il existe déjà ;
-3. **Vérification** : `weknora doctor` et `weknora kb list`.
+2. **Connexion** : `gsknora profile add gsknora --host '<adresse du service>' --use && gsknora auth login` — profile nommé `gsknora`, connexion email/mot de passe. Conserver le préfixe de chemin du reverse proxy ; pas de `/api/v1` en suffixe ; renommer le profile s’il existe déjà ;
+3. **Vérification** : `gsknora doctor` et `gsknora kb list`.
 
-Le panneau droit liste aussi des commandes courantes (upload, recherche, Q&R, agents) et un exemple MCP (`"args": ["--profile", "weknora", "mcp", "serve"]`).
+Le panneau droit liste aussi des commandes courantes (upload, recherche, Q&R, agents) et un exemple MCP (`"args": ["--profile", "gsknora", "mcp", "serve"]`).
 
 <Screenshot
   src="/screenshots/integration-cli.png"
@@ -22,7 +24,7 @@ Le panneau droit liste aussi des commandes courantes (upload, recherche, Q&R, ag
 ```mermaid
 flowchart TB
     subgraph entry["Entrée (cli/main.go → cli/cmd/root.go)"]
-        R["Commande racine weknora<br/>flags globaux: --format / --jq / --profile / --log-level / -y"]
+        R["Commande racine gsknora<br/>flags globaux: --format / --jq / --profile / --log-level / -y"]
     end
 
     subgraph groups["Groupes (cli/cmd/*)"]
@@ -38,7 +40,7 @@ flowchart TB
         F["cmdutil.Factory<br/>(Config / Client / Secrets / Prompter paresseux)"]
         C["config<br/>config.yaml multi-profile"]
         S["secrets<br/>keyring OS / repli fichier 0600"]
-        P["projectlink<br/>.weknora/project.yaml"]
+        P["projectlink<br/>.gsknora/project.yaml"]
         O["output + format<br/>envelope JSON / NDJSON / jq"]
     end
 
@@ -63,16 +65,16 @@ Pas de binaire précompilé ni `go install` officiel pour l’instant.
 
 ```bash
 git clone https://github.com/Tencent/WeKnora.git
-cd WeKnora/cli
-go build -o weknora .
-sudo mv weknora /usr/local/bin/   # ou tout répertoire du $PATH
+cd GsKnora/cli
+go build -o gsknora .
+sudo mv gsknora /usr/local/bin/   # ou tout répertoire du $PATH
 ```
 
 ### `cli/Makefile`
 
 | target | Rôle |
 |---|---|
-| `make build` | Compile `./bin/weknora`, ldflags Version/Commit/Date |
+| `make build` | Compile `./bin/gsknora`, ldflags Version/Commit/Date |
 | `make test` | `go test ./...` |
 | `make test-coverage` | Couverture |
 | `make lint` | `go vet ./...` |
@@ -87,7 +89,7 @@ Pas de cible `install` — déplacer le binaire manuellement dans `$PATH`.
 
 ### Fichier et chemins
 
-`cli/internal/config/config.go` : `$XDG_CONFIG_HOME/weknora/config.yaml` (sinon `~/.config/weknora/config.yaml` ; `cli/internal/xdg/xdg.go`, XDG aussi sur macOS). Écriture atomique, mode 0600.
+`cli/internal/config/config.go` : `$XDG_CONFIG_HOME/gsknora/config.yaml` (sinon `~/.config/gsknora/config.yaml` ; `cli/internal/xdg/xdg.go`, XDG aussi sur macOS). Écriture atomique, mode 0600.
 
 Schéma disque (`config.Config` / `config.Profile`) :
 
@@ -112,15 +114,15 @@ defaults:
 Les credentials **ne sont pas** dans `config.yaml`, seulement des refs. `cli/internal/secrets/` :
 
 - **KeyringStore** : keyring OS, espace `weknora:<profile>:<key>` (`access` / `refresh` / `api_key`) ;
-- **FileStore** : repli `$XDG_CONFIG_HOME/weknora/secrets/<profile>/<key>` (0600) ; avertissement stderr unique à `auth login`.
+- **FileStore** : repli `$XDG_CONFIG_HOME/gsknora/secrets/<profile>/<key>` (0600) ; avertissement stderr unique à `auth login`.
 
 ### Priorité de résolution du profile
 
 `Factory.ActiveProfile` (`cli/internal/cmdutil/factory.go`) :
 
 1. `--profile <name>` (session, non persisté) ;
-2. `WEKNORA_PROFILE` ;
-3. `current_profile` dans `config.yaml` (`weknora profile use`).
+2. `GSKNORA_PROFILE` ;
+3. `current_profile` dans `config.yaml` (`gsknora profile use`).
 
 ### Credentials par variables d’environnement (CI / agent)
 
@@ -128,22 +130,22 @@ Les credentials **ne sont pas** dans `config.yaml`, seulement des refs. `cli/int
 
 | Variable | Rôle |
 |---|---|
-| `WEKNORA_TOKEN` | JWT Bearer (prioritaire sur API key) |
-| `WEKNORA_API_KEY` | Clé API |
-| `WEKNORA_HOST` | Hôte (sinon profile actif) |
-| `WEKNORA_PROFILE` | Override profile |
-| `WEKNORA_KB_ID` | ID base explicite |
-| `WEKNORA_FORMAT` | text / json / ndjson |
-| `WEKNORA_LOG_LEVEL` | error / warn / info / debug |
-| `WEKNORA_AGENT_HELP=1` | `--help` → JSON AgentHelp |
+| `GSKNORA_TOKEN` | JWT Bearer (prioritaire sur API key) |
+| `GSKNORA_API_KEY` | Clé API |
+| `GSKNORA_HOST` | Hôte (sinon profile actif) |
+| `GSKNORA_PROFILE` | Override profile |
+| `GSKNORA_KB_ID` | ID base explicite |
+| `GSKNORA_FORMAT` | text / json / ndjson |
+| `GSKNORA_LOG_LEVEL` | error / warn / info / debug |
+| `GSKNORA_AGENT_HELP=1` | `--help` → JSON AgentHelp |
 
 ### Chaîne de résolution `--kb`
 
 `Factory.ResolveKB` (4 niveaux) :
 
 1. `--kb` (UUID ou nom → `ListKnowledgeBases`, `cli/internal/cmdutil/kb.go`) ;
-2. `WEKNORA_KB_ID` ;
-3. `.weknora/project.yaml` (`weknora link`, remontée max 64 niveaux) ;
+2. `GSKNORA_KB_ID` ;
+3. `.gsknora/project.yaml` (`gsknora link`, remontée max 64 niveaux) ;
 4. sinon `local.kb_id_required`.
 
 Profile JWT : `AuthRetryTransport` sur 401 → `/api/v1/auth/refresh` ; pas de refresh pour clé API / env seuls.
@@ -156,12 +158,12 @@ Profile JWT : `AuthRetryTransport` sur 401 → `/api/v1/auth/refresh` ; pas de r
 
 | Flag | Alias | Description |
 |---|---|---|
-| `--format` | | `text` \| `json` \| `ndjson`. **Défaut `json`** (agent-first). Priorité : `--format` > `WEKNORA_FORMAT` > json |
+| `--format` | | `text` \| `json` \| `ndjson`. **Défaut `json`** (agent-first). Priorité : `--format` > `GSKNORA_FORMAT` > json |
 | `--jq` | `-q` | Filtre jq (json/ndjson uniquement) |
 | `--profile` | | Override profile (non persisté) |
 | `--log-level` | | Logs SDK |
 | `--yes` | `-y` | Sans confirmation destructive |
-| `--version` | | = `weknora version` |
+| `--version` | | = `gsknora version` |
 
 `--dry-run` sur la plupart des mutations : `meta.dry_run=true` + `meta.plan`.
 
@@ -177,14 +179,14 @@ Erreur stderr :
 
 ```json
 {"ok": false, "error": {"type": "auth.unauthenticated", "message": "...", "exit_code": 3,
-  "hint": "...", "retry_argv": ["weknora","auth","login"], "retryable": false}}
+  "hint": "...", "retry_argv": ["gsknora","auth","login"], "retryable": false}}
 ```
 
 Types : `auth.*`, `resource.*`, `input.*`, `server.*`, `network.error`, `operation.*`, `local.*`, `internal.error`.
 
 `ndjson` pour `chat` / `session ask` / `session resume` : ligne `init` CLI puis événements SSE.
 
-### Codes de sortie (`weknora exit-codes`)
+### Codes de sortie (`gsknora exit-codes`)
 
 | Code | Signification | Types | Action agent |
 |---|---|---|---|
@@ -204,8 +206,8 @@ Types : `auth.*`, `resource.*`, `input.*`, `server.*`, `network.error`, `operati
 
 ### Introspection machine
 
-- `weknora schema` : index ou contrat d’une commande ;
-- `WEKNORA_AGENT_HELP=1 weknora <cmd> --help` ;
+- `gsknora schema` : index ou contrat d’une commande ;
+- `GSKNORA_AGENT_HELP=1 gsknora <cmd> --help` ;
 - Sous-commande inconnue → `input.unknown_subcommand` + suggestions.
 
 ---
@@ -224,8 +226,8 @@ Types : `auth.*`, `resource.*`, `input.*`, `server.*`, `network.error`, `operati
 `add` : `--host` (requis), `--user`, `--use`.
 
 ```bash
-weknora profile add prod --host=https://kb.example.com --use
-weknora profile list --format json
+gsknora profile add prod --host=https://kb.example.com --use
+gsknora profile list --format json
 ```
 
 ### auth (`cli/cmd/auth/`)
@@ -240,9 +242,9 @@ weknora profile list --format json
 | token | `token` | Credential brut sur stdout |
 
 ```bash
-weknora auth login
-echo "$WEKNORA_API_KEY" | weknora auth login --with-token
-weknora auth status --format json
+gsknora auth login
+echo "$GSKNORA_API_KEY" | gsknora auth login --with-token
+gsknora auth status --format json
 ```
 
 `auth login` n’accepte pas `--host` — `profile add ... --use` d’abord.
@@ -254,19 +256,19 @@ weknora auth status --format json
 | view | `view` | Config résolue + **source** de chaque valeur, sans requête réseau |
 
 ```bash
-weknora config view --format json --jq '.data.kb_source'
+gsknora config view --format json --jq '.data.kb_source'
 ```
 
 ### link / unlink (`cli/cmd/link/`)
 
 | Commande | Use | Description |
 |---|---|---|
-| link | `link [kb]` | `.weknora/project.yaml` ; `--kb` ou arg ; interactif si TTY ; `--dry-run` |
+| link | `link [kb]` | `.gsknora/project.yaml` ; `--kb` ou arg ; interactif si TTY ; `--dry-run` |
 | unlink | `unlink` | Supprime le lien |
 
 ```bash
-weknora link engineering
-weknora link --kb a32a63ff-fb36-4874-bcaa-30f48570a694
+gsknora link engineering
+gsknora link --kb a32a63ff-fb36-4874-bcaa-30f48570a694
 ```
 
 ### kb (`cli/cmd/kb/`)
@@ -285,8 +287,8 @@ weknora link --kb a32a63ff-fb36-4874-bcaa-30f48570a694
 | config set | `set <kb-id>` | `--chat-model` + `--embedding-model` requis ; exit-10 |
 
 ```bash
-weknora kb create docs --embedding-model text-embedding-3 --chat-model gpt-4o
-weknora kb config set <kb-id> --chat-model <id> --embedding-model <id> -y
+gsknora kb create docs --embedding-model text-embedding-3 --chat-model gpt-4o
+gsknora kb config set <kb-id> --chat-model <id> --embedding-model <id> -y
 ```
 
 ### doc (`cli/cmd/doc/`)
@@ -303,8 +305,8 @@ weknora kb config set <kb-id> --chat-model <id> --embedding-model <id> -y
 | wait | `wait` | Poll index ; `--timeout` (déf. 10m, code 124), `--interval` |
 
 ```bash
-weknora doc upload ./design.pdf --kb docs
-weknora doc wait <doc-id> --timeout 5m && weknora search chunks "RRF" --kb docs
+gsknora doc upload ./design.pdf --kb docs
+gsknora doc wait <doc-id> --timeout 5m && gsknora search chunks "RRF" --kb docs
 ```
 
 ### chunk (`cli/cmd/chunk/`)
@@ -325,7 +327,7 @@ weknora doc wait <doc-id> --timeout 5m && weknora search chunks "RRF" --kb docs
 | sessions | `sessions "<query>"` | Sessions (match client) |
 
 ```bash
-weknora search chunks "rate limiting design" --kb docs --limit 5 --format json --jq '.data[].content'
+gsknora search chunks "rate limiting design" --kb docs --limit 5 --format json --jq '.data[].content'
 ```
 
 ### chat (`cli/cmd/chat/chat.go`)
@@ -335,8 +337,8 @@ weknora search chunks "rate limiting design" --kb docs --limit 5 --format json -
 Flags : `--kb`, `--session`, `--reference`, `--verbose`.
 
 ```bash
-weknora chat "What is RRF?" --kb a32a63ff-fb36-4874-bcaa-30f48570a694
-weknora chat "Continue" --session sess_abc --format ndjson
+gsknora chat "What is RRF?" --kb a32a63ff-fb36-4874-bcaa-30f48570a694
+gsknora chat "Continue" --session sess_abc --format ndjson
 ```
 
 ### session (`cli/cmd/session/`)
@@ -352,8 +354,8 @@ weknora chat "Continue" --session sess_abc --format ndjson
 | tool-approval resolve | `resolve <pending-id>` | `--reject`, `--reason`, `--modified-args` |
 
 ```bash
-weknora session ask "Résumer cette base" --agent agt_123 --format ndjson
-weknora session tool-approval resolve <pending-id> --reject --reason "Écriture non autorisée" -y
+gsknora session ask "Résumer cette base" --agent agt_123 --format ndjson
+gsknora session tool-approval resolve <pending-id> --reject --reason "Écriture non autorisée" -y
 ```
 
 ### message (`cli/cmd/message/`)
@@ -369,8 +371,8 @@ weknora session tool-approval resolve <pending-id> --reject --reason "Écriture 
 CRUD + `status` / `check` ; `create` avec `--model`, prompts, `--attach-kb`, `--config-file`, `--generate-skeleton`, etc.
 
 ```bash
-weknora agent create researcher --model gpt-4o --attach-kb <kb-id> --system-prompt-file ./prompt.md
-weknora agent update agt_123 --add-kb <kb-id2> --temperature 0.3
+gsknora agent create researcher --model gpt-4o --attach-kb <kb-id> --system-prompt-file ./prompt.md
+gsknora agent update agt_123 --add-kb <kb-id2> --temperature 0.3
 ```
 
 ### model (`cli/cmd/model/`)
@@ -378,8 +380,8 @@ weknora agent update agt_123 --add-kb <kb-id2> --temperature 0.3
 list / view / create / update / delete ; types Embedding, Rerank, KnowledgeQA, etc. ; `--api-key-stdin`.
 
 ```bash
-weknora model create bge-m3 --type Embedding --source local --base-url http://localhost:11434 --dimension 1024
-echo "$OPENAI_KEY" | weknora model create gpt-4o --type chat --source remote --provider openai --api-key-stdin
+gsknora model create bge-m3 --type Embedding --source local --base-url http://localhost:11434 --dimension 1024
+echo "$OPENAI_KEY" | gsknora model create gpt-4o --type chat --source remote --provider openai --api-key-stdin
 ```
 
 ### api (`cli/cmd/api/api.go`)
@@ -397,9 +399,9 @@ echo "$OPENAI_KEY" | weknora model create gpt-4o --type chat --source remote --p
 DELETE exit-10 ; PUT/PATCH confirmation ; `--dry-run` (non-GET).
 
 ```bash
-weknora api /api/v1/knowledge-bases
-weknora api /api/v1/knowledge-bases -d '{"name":"foo"}'
-weknora api /api/v1/knowledge-bases/<id> -X DELETE -y
+gsknora api /api/v1/knowledge-bases
+gsknora api /api/v1/knowledge-bases -d '{"name":"foo"}'
+gsknora api /api/v1/knowledge-bases/<id> -X DELETE -y
 ```
 
 ### mcp (`cli/cmd/mcp/`)
@@ -413,7 +415,7 @@ weknora api /api/v1/knowledge-bases/<id> -X DELETE -y
 ```json
 {
   "mcpServers": {
-    "weknora": { "command": "weknora", "args": ["mcp", "serve"] }
+    "gsknora": { "command": "gsknora", "args": ["mcp", "serve"] }
   }
 }
 ```
@@ -430,7 +432,7 @@ weknora api /api/v1/knowledge-bases/<id> -X DELETE -y
 4 checks : URL, auth, version, stockage secrets. `--no-cache`, `--offline`.
 
 ```bash
-weknora doctor --format json --jq '.data.summary.all_passed'
+gsknora doctor --format json --jq '.data.summary.all_passed'
 ```
 
 ### Commandes racine
@@ -458,7 +460,7 @@ Tag `acceptance_e2e` :
 
 ```bash
 cd cli
-WEKNORA_E2E_HOST=https://kb.example.com WEKNORA_E2E_TOKEN=eyJ... \
+GSKNORA_E2E_HOST=https://kb.example.com GSKNORA_E2E_TOKEN=eyJ... \
   go test -tags=acceptance_e2e -v ./acceptance/e2e/...
 ```
 
@@ -472,20 +474,20 @@ Tests transverses dans `cli/cmd/` : positional, dry-run, agenthelp, unknown subc
 
 ```bash
 # 1. Profile serveur
-weknora profile add prod --host https://kb.example.com --use
+gsknora profile add prod --host https://kb.example.com --use
 
 # 2. Auth
-weknora auth login
+gsknora auth login
 
 # 3. Doctor
-weknora doctor
+gsknora doctor
 
 # 4. Base, modèles, document, index
-weknora kb create docs --embedding-model <emb> --chat-model <llm>
-weknora doc upload ./design.pdf --kb docs
-weknora doc wait <doc-id>
+gsknora kb create docs --embedding-model <emb> --chat-model <llm>
+gsknora doc upload ./design.pdf --kb docs
+gsknora doc wait <doc-id>
 
 # 5. Recherche et Q&R
-weknora search chunks "rate limiting" --kb docs
-weknora chat "Résumer ce document de conception" --kb docs
+gsknora search chunks "rate limiting" --kb docs
+gsknora chat "Résumer ce document de conception" --kb docs
 ```
