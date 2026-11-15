@@ -225,6 +225,8 @@ import WebSearchSettings from './WebSearchSettings.vue'
 import ChatHistorySettings from './ChatHistorySettings.vue'
 import MemorySettings from './MemorySettings.vue'
 import EnvVarSettings from './EnvVarSettings.vue'
+import { listMyEnvVars } from '@/api/env-vars'
+import { sandboxGroupsWithVars, skillSecretCards } from './envVarState'
 import MemoryWorkspaceSettings from './MemoryWorkspaceSettings.vue'
 import DefaultSettings from './DefaultSettings.vue'
 import AssistantSettings from './AssistantSettings.vue'
@@ -278,6 +280,19 @@ function envNavLabel(): string {
 }
 
 const currentSection = ref<string>('general')
+
+/** Vrai dès qu'une compétence demande une clé ou qu'une valeur est déjà enregistrée. */
+const envVarsUseful = ref(false)
+async function refreshEnvVarsUseful() {
+  try {
+    const res = await listMyEnvVars()
+    const groups = res?.data || []
+    envVarsUseful.value = skillSecretCards(groups, '').length > 0 || sandboxGroupsWithVars(groups).length > 0
+  } catch {
+    envVarsUseful.value = false
+  }
+}
+void refreshEnvVarsUseful()
 const currentSubSection = ref<string>('')
 const expandedMenus = ref<string[]>([])
 
@@ -332,7 +347,13 @@ const isSectionSupported = (key: string): boolean => {
       INTEGRATION_TAB_CAPABILITY[integrationTabFromSection(key)],
     )
   }
-  if (key === 'skills' || key === 'envvars') {
+  if (key === 'envvars') {
+    // Masqué tant qu'aucune compétence installée ne demande de clé et qu'aucune valeur n'est
+    // enregistrée : la page serait vide. Toujours visible si on y arrive par un lien direct.
+    return skillSettingsSupported(deploymentCapabilities.capabilities)
+      && (envVarsUseful.value || currentSection.value === 'envvars')
+  }
+  if (key === 'skills') {
     return skillSettingsSupported(deploymentCapabilities.capabilities)
   }
   return deploymentCapabilities.isSupported(SETTINGS_SECTION_CAPABILITY[key])

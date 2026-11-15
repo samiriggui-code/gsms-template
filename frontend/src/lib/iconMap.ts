@@ -22,7 +22,7 @@ import {
   SquareCheck, Columns2, Database, FileCode, FileSpreadsheet, ClipboardPaste, FileType, Presentation,
   FolderSymlink, Layers, Camera, Store, Sun, Bold, Italic, Strikethrough, Wallet, Building2,
   UserCheck, Headset, Gauge, Library, Hammer, Text, WrapText, Play, Pause, Maximize, Minimize,
-  Minus, Mic, WifiOff,
+  Minus, Mic, WifiOff, KeyRound,
 } from '@lucide/vue'
 
 export const ICON_MAP: Record<string, Component> = {
@@ -45,7 +45,7 @@ export const ICON_MAP: Record<string, Component> = {
   'folder-open': FolderOpen, 'format-vertical-align-center': AlignVerticalJustifyCenter,
   'git-branch': GitBranch, 'help-circle': CircleHelp, history: History, home: Home, image: Image,
   'image-error': ImageOff, 'info-circle': Info, 'info-circle-filled': Info, internet: Globe, jump: Undo2,
-  keyboard: Keyboard, lightbulb: Lightbulb, 'line-height': WrapText, link: Link, loading: LoaderCircle,
+  key: KeyRound, keyboard: Keyboard, lightbulb: Lightbulb, 'line-height': WrapText, link: Link, loading: LoaderCircle,
   location: MapPin, 'lock-on': Lock, logout: LogOut, mail: Mail, 'minus-circle': CircleMinus,
   more: MoreHorizontal, notification: Bell, 'pause-circle': CirclePause, pin: Pin, 'pin-filled': PinOff,
   'play-circle': CirclePlay, poweroff: Power, qrcode: QrCode, queue: ListOrdered, refresh: RefreshCw,
