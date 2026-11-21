@@ -1,8 +1,9 @@
 <template>
-  <Teleport to="body">
+  <!-- Dans le panneau d'Ève, la conversation vocale reste dans le panneau ; ailleurs elle couvre la page. -->
+  <Teleport defer :to="inPanel ? '.assistant-panel' : 'body'">
     <!-- Paused for an approval: the overlay steps aside so the card in the
          chat can be answered by hand. Never answered by voice. -->
-    <div v-if="active && paused" class="voice-pill gs-ui" role="status" data-testid="voice-conversation-paused">
+    <div v-if="active && paused" :class="['voice-pill gs-ui', { 'is-panel': inPanel }]" role="status" data-testid="voice-conversation-paused">
       <span class="voice-pill__icon" aria-hidden="true"><AudioLines class="size-4" /></span>
       <span class="voice-pill__text">
         {{ awaitingInput ? $t('voice.conversation.pausedForApproval') : $t('voice.conversation.pausedReady') }}
@@ -16,7 +17,7 @@
       </Button>
     </div>
 
-    <div v-else-if="active" class="voice-overlay gs-ui" role="dialog" aria-modal="true"
+    <div v-else-if="active" :class="['voice-overlay gs-ui', { 'is-panel': inPanel }]" role="dialog" aria-modal="true"
       :aria-label="$t('voice.conversation.title')" data-testid="voice-conversation-overlay"
       :data-state="machine.state" :style="{ '--voice-level': level.toFixed(3) }">
       <header class="voice-overlay__top">
@@ -86,6 +87,9 @@ import { useI18n } from 'vue-i18n'
 import { useVoiceConversation, type VoiceScope } from '@/composables/useVoiceConversation'
 
 const props = withDefaults(defineProps<{ scope?: VoiceScope }>(), { scope: 'page' })
+// Dans le panneau d'Ève, la conversation vocale reste dans le panneau ; s'il n'y en a pas (autre usage intégré), elle
+// couvre la page comme avant.
+
 const { t } = useI18n()
 const {
   active: voiceActive, scope: voiceScope, machine, muted, level, caption, errorDetail, pendingAnswer, awaitingInput,
@@ -93,6 +97,8 @@ const {
 } = useVoiceConversation()
 // Only the chat whose button was pressed shows the voice screen.
 const active = computed(() => voiceActive.value && voiceScope.value === props.scope)
+// Recalculé quand la conversation démarre (active), une fois le panneau affiché.
+const inPanel = computed(() => active.value && props.scope === 'panel' && typeof document !== 'undefined' && !!document.querySelector('.assistant-panel'))
 
 // L'orbe (three.js) n'est chargée qu'à l'ouverture de la conversation vocale.
 const Orb = defineAsyncComponent(() => import('@/components/elevenlabs/orb/Orb.vue'))
@@ -415,6 +421,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   justify-content: center;
   gap: var(--app-space-3);
   margin-top: var(--app-space-2);
+}
+
+/* Dans le panneau d'Ève : le panneau (position: relative) borne la conversation vocale. */
+.voice-overlay.is-panel {
+  position: absolute;
+  min-height: 0;
+  height: 100%;
+  z-index: 20;
+  border-radius: inherit;
+}
+.voice-pill.is-panel {
+  position: absolute;
+  z-index: 20;
+  width: calc(100% - 32px);
 }
 
 /* Paused pill: sits under the chat header, above nothing the approval card

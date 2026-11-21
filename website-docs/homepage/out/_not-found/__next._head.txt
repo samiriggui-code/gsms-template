@@ -1,0 +1,6 @@
+1:"$Sreact.fragment"
+2:I[99399,["/docs/_home/_next/static/chunks/296-3xev7-x68.js","/docs/_home/_next/static/chunks/1k5lyraubaojj.js"],"ViewportBoundary"]
+3:I[99399,["/docs/_home/_next/static/chunks/296-3xev7-x68.js","/docs/_home/_next/static/chunks/1k5lyraubaojj.js"],"MetadataBoundary"]
+4:"$Sreact.suspense"
+5:I[67522,["/docs/_home/_next/static/chunks/296-3xev7-x68.js","/docs/_home/_next/static/chunks/1k5lyraubaojj.js"],"IconMark"]
+0:{"rsc":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L2",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","div",null,{"hidden":true,"children":["$","$L3",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"WeKnora — 帮你找到答案，并将知识付诸实践"}],["$","meta","1",{"name":"description","content":"腾讯开源知识框架 WeKnora，集 RAG 问答、Agent 推理与自动 Wiki 于一体。v0.8.3 新增画廊、多模态 Embedding、原文引用定位、附件按需读取和平台用户管理；支持私有化部署。"}],["$","link","2",{"rel":"icon","href":"/docs/favicon.ico"}],["$","$L5","3",{}]]}]}]}],null]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"gAc64DtXxpk4X1bSpxIhi"}

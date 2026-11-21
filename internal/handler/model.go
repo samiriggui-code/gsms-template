@@ -728,6 +728,49 @@ func (h *ModelHandler) DebugModel(c *gin.Context) {
 	}
 }
 
+// modelVoicePreviewRequest is the voice to try on a saved text-to-speech model.
+type modelVoicePreviewRequest struct {
+	Voice string `json:"voice"`
+}
+
+// PreviewModelVoice reads a sample sentence with a saved text-to-speech model and the voice typed in its form,
+// before the form is saved: the administrator hears the voice the identifier stands for.
+func (h *ModelHandler) PreviewModelVoice(c *gin.Context) {
+	ctx := c.Request.Context()
+	id := secutils.SanitizeForLog(c.Param("id"))
+	var req modelVoicePreviewRequest
+	if err := c.ShouldBindJSON(&req); err != nil || len([]rune(req.Voice)) > 100 {
+		c.Error(errors.NewBadRequestError("Identifiant de voix invalide"))
+		return
+	}
+	model, err := h.service.GetModelByID(ctx, id)
+	if err != nil {
+		if err == service.ErrModelNotFound {
+			c.Error(errors.NewNotFoundError("Model not found"))
+			return
+		}
+		c.Error(errors.NewInternalServerError(err.Error()))
+		return
+	}
+	if model.Type != types.ModelTypeTTS {
+		c.Error(errors.NewBadRequestError("Ce modèle n'est pas un modèle de synthèse vocale"))
+		return
+	}
+	instance, err := h.service.GetTTSModel(ctx, id)
+	if err != nil {
+		c.Error(errors.NewServiceUnavailableError(service.ProviderErrorMessage(err)))
+		return
+	}
+	out, err := instance.Synthesize(ctx, service.VoicePreviewText, strings.TrimSpace(req.Voice))
+	if err != nil {
+		logger.Warnf(ctx, "voice preview failed for model %s: %v", id, err)
+		c.Error(errors.NewServiceUnavailableError(service.ProviderErrorMessage(err)))
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.Data(http.StatusOK, out.ContentType, out.Audio)
+}
+
 // UpdateModelRequest defines the structure for model update requests
 // Contains fields that can be updated for an existing model
 type UpdateModelRequest struct {

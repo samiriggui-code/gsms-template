@@ -295,3 +295,9 @@ export async function deleteModelCredentialField(
 ): Promise<void> {
   await del(`/api/v1/models/${id}/credentials/${field}`)
 }
+
+// previewModelVoice reads a sample sentence with a saved text-to-speech model and the given voice, before the
+// model form is saved.
+export function previewModelVoice(id: string, voice: string): Promise<Blob> {
+  return post(`/api/v1/models/${id}/voice-preview`, { voice }, { responseType: 'blob', timeout: 60000 }) as unknown as Promise<Blob>
+}

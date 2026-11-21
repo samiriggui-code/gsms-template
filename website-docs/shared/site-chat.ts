@@ -33,6 +33,7 @@ export async function mountSiteChat(placement: SitePlacement, appUrl: string): P
       position: config.position,
       primaryColor: config.primaryColor,
       title: config.title,
+      avatar: config.avatar,
     });
   } catch {
     // The chat is optional: the page must keep working without it.
