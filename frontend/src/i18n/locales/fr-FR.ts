@@ -3797,6 +3797,8 @@ export default {
     }
   },
   embedPublish: {
+    avatar: 'Avatar de l\'assistant',
+    avatarDesc: 'Portrait affiché dans le panneau et dans le bouton de la bulle de votre site. Il s\'applique à l\'agent relié à ce canal.',
     followTheme: 'Suivre le thème de l\'espace',
     followThemeDesc: 'La bulle prend la couleur principale du thème choisi dans Paramètres généraux. Désactivez pour choisir une couleur fixe.',
     create: 'Nouveau canal d\'intégration',
@@ -8182,6 +8184,11 @@ export default {
     }
   },
   agentEditor: {
+    avatar: {
+      label: 'Avatar',
+      desc: 'Portrait affiché dans le chat et dans la bulle du site. Sans portrait, l\'initiale du nom est utilisée.',
+      none: 'Initiale'
+    },
     builtinHint: 'Il s\'agit d\'un agent intégré. Son nom et sa description ne peuvent pas être modifiés, mais ses paramètres de configuration peuvent être ajustés.',
     navGroups: {
       basic: 'Informations de base',

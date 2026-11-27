@@ -3805,6 +3805,8 @@ export default {
     },
   },
   embedPublish: {
+    avatar: 'Assistant avatar',
+    avatarDesc: 'Portrait shown in the panel and in your website bubble button. It applies to the agent linked to this channel.',
     followTheme: 'Follow the workspace theme',
     followThemeDesc: 'The bubble uses the main colour of the theme chosen in General settings. Turn off to pick a fixed colour.',
     create: 'New embed channel',
@@ -8195,6 +8197,11 @@ export default {
     }
   },
   agentEditor: {
+    avatar: {
+      label: 'Avatar',
+      desc: 'Portrait shown in the chat and in the website bubble. Without a portrait, the name\'s initial is used.',
+      none: 'Initial'
+    },
     builtinHint: 'This is a built-in agent. Name and description cannot be modified, but configuration parameters can be adjusted.',
     navGroups: {
       basic: 'Basics',
