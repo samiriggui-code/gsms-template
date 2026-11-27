@@ -121,8 +121,31 @@
                   <AppIcon :name="isAgentMode ? 'control-platform' : 'chat'" :size="24" />
                 </div>
                 <!-- 自定义智能体使用 AgentAvatar -->
+                <img v-else-if="formData.avatar" :src="formData.avatar" alt="" class="agent-avatar-photo" />
                 <AgentAvatar v-else :name="formData.name || '?'" size="medium" />
                 <Input v-model="formData.name" :placeholder="$t('agent.editor.namePlaceholder')" class="name-input" :disabled="isBuiltinAgent" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Avatar : portraits 3D proposés, affichés dans le chat et dans la bulle du site -->
+          <div v-if="!isBuiltinAgent" class="setting-row">
+            <div class="setting-info">
+              <label>{{ $t('agentEditor.avatar.label') }}</label>
+              <p class="desc">{{ $t('agentEditor.avatar.desc') }}</p>
+            </div>
+            <div class="setting-control">
+              <div class="agent-avatar-choices" role="radiogroup" :aria-label="$t('agentEditor.avatar.label')">
+                <button type="button" role="radio" :aria-checked="!formData.avatar" class="agent-avatar-choice"
+                  :class="{ 'is-selected': !formData.avatar }" :title="$t('agentEditor.avatar.none')"
+                  @click="formData.avatar = ''">
+                  <AgentAvatar :name="formData.name || '?'" size="medium" />
+                </button>
+                <button v-for="path in AGENT_AVATAR_LIBRARY" :key="path" type="button" role="radio"
+                  :aria-checked="formData.avatar === path" class="agent-avatar-choice"
+                  :class="{ 'is-selected': formData.avatar === path }" @click="formData.avatar = path">
+                  <img :src="path" alt="" class="agent-avatar-photo" />
+                </button>
               </div>
             </div>
           </div>
@@ -1877,6 +1900,7 @@ import { useDeploymentCapabilitiesStore } from '@/stores/deploymentCapabilities'
 import { HOST_SKILL_TARGET_ID, hostSkillTargetRecord, hostSkillsOnly } from '@/utils/skillTarget';
 import { useEditorResourcesStore } from '@/stores/editorResources';
 import AgentAvatar from '@/components/AgentAvatar.vue';
+import { AGENT_AVATAR_LIBRARY } from '@/utils/agentAvatars';
 import PromptTemplateSelector from '@/components/PromptTemplateSelector.vue';
 import ModelSelector from '@/components/ModelSelector.vue';
 import SandboxSkillsPanel from '@/components/SandboxSkillsPanel.vue';
@@ -2866,6 +2890,7 @@ const navGroups = computed(() => {
 const defaultFormData = {
   name: '',
   description: '',
+  avatar: '',
   is_builtin: false,
   config: {
     // 基础设置
@@ -6403,6 +6428,40 @@ const handleSave = async () => {
 }
 
 // 内置智能体头像
+.agent-avatar-photo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.agent-avatar-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.agent-avatar-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+
+  &.is-selected {
+    border-color: var(--td-brand-color, #c6a15b);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--td-brand-color, #c6a15b);
+    outline-offset: 2px;
+  }
+}
+
 .builtin-avatar {
   display: flex;
   align-items: center;

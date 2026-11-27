@@ -232,6 +232,22 @@
           </div>
 
           <div class="form-item">
+            <label class="form-label">{{ $t('embedPublish.avatar') }}</label>
+            <div class="embed-avatar-choices" role="radiogroup" :aria-label="$t('embedPublish.avatar')">
+              <button type="button" role="radio" :aria-checked="!agentAvatar" :disabled="!isAdmin"
+                class="embed-avatar-choice" :class="{ 'is-selected': !agentAvatar }" @click="agentAvatar = ''">
+                <AppIcon name="chat" />
+              </button>
+              <button v-for="path in AGENT_AVATAR_LIBRARY" :key="path" type="button" role="radio"
+                :aria-checked="agentAvatar === path" :disabled="!isAdmin" class="embed-avatar-choice"
+                :class="{ 'is-selected': agentAvatar === path }" @click="agentAvatar = path">
+                <img :src="path" alt="" class="embed-avatar-photo" />
+              </button>
+            </div>
+            <p class="form-desc">{{ $t('embedPublish.avatarDesc') }}</p>
+          </div>
+
+          <div class="form-item">
             <label class="form-label">{{ $t('embedPublish.headerTitleMode') }}</label>
             <GsSelect v-model="form.header_title_mode" :disabled="!isAdmin" :options="headerTitleModeOptions" />
             <p class="form-desc">{{ $t('embedPublish.headerTitleModeDesc') }}</p>
@@ -273,7 +289,8 @@
                 <!-- Aperçu décoratif du lanceur : simple pastille, pas un contrôle. -->
                 <span class="preview-launcher"
                   :style="{ background: form.primary_color || defaultPrimaryColor }" aria-hidden="true">
-                  <AppIcon name="chat" />
+                  <img v-if="agentAvatar" :src="agentAvatar" alt="" class="embed-avatar-photo" />
+                  <AppIcon v-else name="chat" />
                 </span>
               </div>
             </div>
@@ -467,7 +484,8 @@ import {
   validateAllowedOrigins,
   type AllowedOriginsValidationError,
 } from '@/utils/embedAllowedOrigins'
-import type { CustomAgent } from '@/api/agent'
+import { getAgentById, updateAgent, type CustomAgent } from '@/api/agent'
+import { AGENT_AVATAR_LIBRARY } from '@/utils/agentAvatars'
 import { useChatResourcesStore } from '@/stores/chatResources'
 import IntegrationsAgentFilter from '@/components/IntegrationsAgentFilter.vue'
 
@@ -529,6 +547,20 @@ const drawerAgentId = computed(() => {
 const drawerAgent = computed(() =>
   agents.value.find((agent) => agent.id === drawerAgentId.value),
 )
+
+// Avatar de l'agent relié au canal, choisi à l'étape Apparence ; enregistré sur l'agent avec le canal.
+const agentAvatar = ref('')
+watch(drawerAgent, (agent) => { agentAvatar.value = agent?.avatar || '' }, { immediate: true })
+
+async function saveAgentAvatar(agentId: string) {
+  const current = agents.value.find((agent) => agent.id === agentId)
+  if (!agentId || (current?.avatar || '') === agentAvatar.value) return
+  // La mise à jour d'un agent remplace sa configuration : on repart de l'agent complet.
+  const full = (await getAgentById(agentId))?.data
+  if (!full) return
+  await updateAgent(agentId, { name: full.name, description: full.description, avatar: agentAvatar.value, config: full.config })
+  if (current) current.avatar = agentAvatar.value
+}
 
 const agentWebSearchEnabledEffective = computed(() =>
   drawerAgent.value?.config?.web_search_enabled === true,
@@ -1002,6 +1034,7 @@ const saveForm = async () => {
     if (editingId.value) {
       const previousAgentId = drawerChannel.value?.agent_id
       const res = await updateEmbedChannel(editingId.value, payload)
+      await saveAgentAvatar(createAgentId.value)
       toast.success(t('embedPublish.updated'))
       const saved = res?.data
       await load()
@@ -1023,6 +1056,7 @@ const saveForm = async () => {
         return
       }
       const res = await createEmbedChannel(targetAgentId, payload)
+      await saveAgentAvatar(targetAgentId)
       if (res?.data?.publish_token) {
         revealedTokens[res.data.id] = true
         toast.success(t('embedPublish.createdWithToken'))
@@ -1553,6 +1587,46 @@ const toggleEnabled = async (ch: EmbedChannel, enabled: boolean) => {
   background: var(--td-bg-color-container);
   border: 1px solid var(--td-component-stroke);
   overflow: hidden;
+}
+
+.embed-avatar-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.embed-avatar-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--muted, transparent);
+  cursor: pointer;
+
+  &.is-selected {
+    border-color: var(--primary, currentColor);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary, currentColor);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: .6;
+  }
+}
+
+.embed-avatar-photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .preview-launcher {
