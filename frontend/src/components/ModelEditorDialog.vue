@@ -343,6 +343,16 @@
               </InputGroupAddon>
             </InputGroup>
             <Input :model-value="formData.extraConfig[field.key] || ''" v-else :placeholder="extraFieldDisplayPlaceholder(field)" @update:model-value="(v: string | number) => setExtraConfig(field.key, String(v))" />
+            <!-- Voix d'un modèle de synthèse vocale : écouter l'identifiant saisi avant d'enregistrer le formulaire. -->
+            <div v-if="field.key === 'voice' && activeModelType === 'tts'" class="voice-preview">
+              <Button type="button" variant="outline" size="sm" :disabled="!props.modelData?.id || voicePreviewing" @click="playModelVoicePreview">
+                <AppIcon name="sound" :size="14" aria-hidden="true" />
+                {{ voicePreviewing ? $t('model.editor.voicePreviewLoading') : $t('model.editor.voicePreview') }}
+              </Button>
+              <p v-if="!props.modelData?.id" class="form-desc">{{ $t('model.editor.voicePreviewSaveFirst') }}</p>
+              <audio v-if="voicePreviewUrl" :src="voicePreviewUrl" controls autoplay class="voice-preview-audio" />
+              <p v-if="voicePreviewError" class="voice-preview-error" role="alert">{{ voicePreviewError }}</p>
+            </div>
           </div>
 
           <!-- 自定义 HTTP Header（类似 OpenAI Python SDK 的 extra_headers） -->
@@ -599,6 +609,7 @@ import {
   deleteModelCredentialField,
   type ModelCredentialField,
   type ModelSpecOverride,
+  previewModelVoice,
 } from '@/api/model'
 import { useI18n } from 'vue-i18n'
 import { useUIStore } from '@/stores/ui'
@@ -722,6 +733,30 @@ const emit = defineEmits<{
 const draftModelType = ref<EditorModelType>(props.modelType)
 
 const isEdit = computed(() => !!props.modelData)
+
+// Écoute de la voix saisie, sur le modèle enregistré (sa clé reste côté serveur), avant d'enregistrer le formulaire.
+const voicePreviewing = ref(false)
+const voicePreviewUrl = ref('')
+const voicePreviewError = ref('')
+async function playModelVoicePreview() {
+  const id = props.modelData?.id
+  if (!id) return
+  voicePreviewing.value = true
+  voicePreviewError.value = ''
+  try {
+    const audio = await previewModelVoice(id, (formData.value.extraConfig.voice || '').trim())
+    if (voicePreviewUrl.value) URL.revokeObjectURL(voicePreviewUrl.value)
+    voicePreviewUrl.value = URL.createObjectURL(audio)
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : ''
+    voicePreviewError.value = t('model.editor.voicePreviewError') + (detail ? ` (${detail})` : '')
+  } finally {
+    voicePreviewing.value = false
+  }
+}
+onUnmounted(() => {
+  if (voicePreviewUrl.value) URL.revokeObjectURL(voicePreviewUrl.value)
+})
 
 // A model cannot be its own fallback.
 const fallbackChoices = computed(() =>
@@ -2113,6 +2148,23 @@ const handleCancel = () => {
 </script>
 
 <style lang="less" scoped>
+.voice-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+.voice-preview-audio {
+  width: 100%;
+  max-width: 360px;
+  height: 36px;
+}
+.voice-preview-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--destructive);
+}
 .provider-doc-link {
   margin-top: 6px;
 }

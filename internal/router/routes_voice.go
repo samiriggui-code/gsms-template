@@ -18,5 +18,7 @@ func RegisterVoiceRoutes(r *gin.RouterGroup, h *handler.VoiceHandler, g *rbacGua
 		group.GET("/status", g.Viewer(), h.GetStatus)
 		group.POST("/transcriptions", g.Viewer(), h.Transcribe)
 		group.POST("/speech", g.Viewer(), h.Speak)
+		// Aperçu d'une voix avant de l'enregistrer : réservé à ceux qui modifient les réglages de l'espace.
+		group.POST("/preview", g.Admin(), h.PreviewVoice)
 	}
 }

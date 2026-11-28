@@ -92,3 +92,27 @@ func (h *VoiceHandler) Speak(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Data(http.StatusOK, out.ContentType, out.Audio)
 }
+
+type voicePreviewRequest struct {
+	Voice string `json:"voice"`
+}
+
+// maxVoiceNameChars bounds a voice name or identifier, as the workspace setting does.
+const maxVoiceNameChars = 100
+
+// PreviewVoice reads a sample sentence with the given voice, before it is saved in the workspace settings.
+func (h *VoiceHandler) PreviewVoice(c *gin.Context) {
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxSpeechRequestBytes)
+	var req voicePreviewRequest
+	if err := c.ShouldBindJSON(&req); err != nil || len([]rune(req.Voice)) > maxVoiceNameChars {
+		_ = c.Error(errors.NewBadRequestError("Identifiant de voix invalide"))
+		return
+	}
+	out, err := h.svc.Preview(c.Request.Context(), req.Voice)
+	if err != nil {
+		h.fail(c, err, "Échec de l'aperçu de la voix")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.Data(http.StatusOK, out.ContentType, out.Audio)
+}

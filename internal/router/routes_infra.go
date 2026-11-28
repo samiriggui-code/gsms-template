@@ -32,6 +32,8 @@ func RegisterModelRoutes(
 		models.GET("", g.Viewer(), handler.ListModels)
 		// 调试已保存模型会发起真实上游调用并产生费用 — Admin+
 		models.POST("/:id/debug", g.Admin(), handler.DebugModel)
+		// Écouter une voix sur un modèle de synthèse vocale enregistré, avant d'enregistrer le formulaire.
+		models.POST("/:id/voice-preview", g.Admin(), handler.PreviewModelVoice)
 		// 复制模型配置（含已存凭证）— Admin+
 		models.POST("/:id/copy", g.Admin(), handler.CopyModel)
 		// 获取单个模型 — Viewer+

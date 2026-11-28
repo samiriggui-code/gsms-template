@@ -95,8 +95,19 @@
           <label>{{ t('defaultSettings.voice.voiceName.label') }}</label>
           <p class="desc">{{ t('defaultSettings.voice.voiceName.description') }}</p>
         </div>
-        <div class="setting-control model-control">
+        <div class="setting-control model-control voice-control">
           <Input v-model="voiceNameDraft" :maxlength="100" :disabled="!canEdit || saving || !settingsLoaded || !voice.read_aloud" :placeholder="t('defaultSettings.voice.voiceName.placeholder')" @blur="onVoiceChange('voice_name', voiceNameDraft.trim())" @keydown.enter="onVoiceChange('voice_name', voiceNameDraft.trim())" />
+          <!-- Aperçu : écouter la voix saisie avant de l'enregistrer (mousedown.prevent : le champ ne perd pas le focus,
+               donc rien n'est enregistré en cliquant). -->
+          <div class="voice-preview">
+            <Button type="button" variant="outline" size="sm" :disabled="!canEdit || !settingsLoaded || previewing"
+              @mousedown.prevent @click="playVoicePreview">
+              <AppIcon name="sound" :size="14" aria-hidden="true" />
+              {{ previewing ? t('defaultSettings.voice.voiceName.previewLoading') : t('defaultSettings.voice.voiceName.preview') }}
+            </Button>
+            <audio v-if="previewUrl" :src="previewUrl" controls autoplay class="voice-preview-audio" />
+            <p v-if="previewError" class="voice-preview-error" role="alert">{{ previewError }}</p>
+          </div>
         </div>
       </div>
     </div>
@@ -127,7 +138,8 @@ import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'vue-sonner'
 import AppIcon from '@/components/gs/AppIcon.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { previewVoice } from '@/api/voice'
 import { useI18n } from 'vue-i18n'
 import ModelSelector from '@/components/ModelSelector.vue'
 import type { ModelConfig } from '@/api/model'
@@ -196,6 +208,28 @@ const voice = reactive<VoiceSettings>({
   language: '',
 })
 const voiceNameDraft = ref('')
+const previewing = ref(false)
+const previewUrl = ref('')
+const previewError = ref('')
+
+// Écoute la voix saisie (pas encore enregistrée) avec le modèle de synthèse vocale de l'espace.
+async function playVoicePreview() {
+  previewing.value = true
+  previewError.value = ''
+  try {
+    const audio = await previewVoice(voiceNameDraft.value.trim())
+    if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+    previewUrl.value = URL.createObjectURL(audio)
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : ''
+    previewError.value = t('defaultSettings.voice.voiceName.previewError') + (detail ? ` (${detail})` : '')
+  } finally {
+    previewing.value = false
+  }
+}
+onBeforeUnmount(() => {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+})
 
 const models = computed<ModelConfig[]>(() => chatResources.allModels.filter((m) => m.status === 'active'))
 
@@ -379,6 +413,27 @@ onMounted(() => {
 </script>
 
 <style lang="less" scoped>
+.voice-control {
+  flex-direction: column;
+  align-items: stretch;
+}
+.voice-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+}
+.voice-preview-audio {
+  width: 100%;
+  max-width: 360px;
+  height: 36px;
+}
+.voice-preview-error {
+  margin: 0;
+  font-size: 12px;
+  color: var(--destructive);
+}
 @import (reference) '@/components/css/settings-section.less';
 
 .default-settings {

@@ -160,3 +160,21 @@ func TestProviderErrorMessageHidesVendorReply(t *testing.T) {
 	assert.Contains(t, ProviderErrorMessage(&api.HTTPError{StatusCode: 429}), "trop de demandes")
 	assert.Contains(t, ProviderErrorMessage(fmt.Errorf("dial tcp: timeout")), "injoignable")
 }
+
+// L'aperçu lit la phrase d'exemple avec la voix demandée, même quand la lecture à voix haute est coupée.
+func TestVoicePreviewUsesRequestedVoice(t *testing.T) {
+	speaker := &fakeTTS{}
+	svc := NewVoiceService(&voiceModels{list: voiceModelList(), ttsModel: speaker})
+	ctx := voiceCtx(&types.DefaultSettings{Voice: &types.VoiceSettings{ReadAloud: false, VoiceName: "enregistree"}})
+	out, err := svc.Preview(ctx, "  HuLbOdhRlvQQN8oPP0AJ  ")
+	if err != nil {
+		t.Fatalf("aperçu refusé : %v", err)
+	}
+	if speaker.voice != "HuLbOdhRlvQQN8oPP0AJ" || speaker.text != VoicePreviewText || string(out.Audio) != "mp3" {
+		t.Fatalf("aperçu inattendu : voix %q, texte %q", speaker.voice, speaker.text)
+	}
+	noTTS := NewVoiceService(&voiceModels{list: voiceModelList()[:2]})
+	if _, err := noTTS.Preview(ctx, "x"); err == nil {
+		t.Fatal("sans modèle de synthèse vocale, l'aperçu doit être refusé")
+	}
+}
