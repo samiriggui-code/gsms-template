@@ -4,7 +4,8 @@
     <template v-else-if="config">
       <header v-if="sessionId" class="embed-header">
         <span class="embed-header__badge" :style="badgeStyle">
-          <span v-if="config.agent_avatar" class="embed-header__avatar">{{ config.agent_avatar }}</span>
+          <img v-if="isImageAvatar(config.agent_avatar)" :src="config.agent_avatar" alt="" class="embed-header__avatar embed-header__avatar--img" />
+          <span v-else-if="config.agent_avatar" class="embed-header__avatar">{{ config.agent_avatar }}</span>
           <AppIcon v-else :name="headerIcon" size="18px" />
         </span>
         <div class="embed-header__text">
@@ -65,6 +66,8 @@ import { applyWorkspaceTheme } from '@/theme/applyColorTheme'
 const { t } = useI18n()
 const route = useRoute()
 const channelId = ref(String(route.params.channelId || ''))
+// Avatar de l'agent : une image (chemin du site ou https) s'affiche en portrait, sinon le texte (émoji).
+const isImageAvatar = (a?: string) => !!a && /^(\/(?!\/)|https:\/\/)\S+$/.test(a.trim())
 const sessionTitle = ref('')
 const chatHasMessages = ref(false)
 
@@ -222,6 +225,14 @@ watch(headerTitle, (title) => {
   &__avatar {
     font-size: var(--app-text-3xl);
     line-height: 1;
+  }
+
+  &__avatar--img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: none;
   }
 
   &__text {

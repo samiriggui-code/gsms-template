@@ -132,6 +132,11 @@
     var position = normalizePosition(opts.position);
     var primaryColor = opts.primaryColor || opts.primary_color || DEFAULT_COLOR;
     var title = opts.title || DEFAULT_TITLE;
+    // Portrait de l'assistant sur le bouton (image du même site, ou https) ; sinon l'icône de discussion.
+    var avatar = typeof opts.avatar === 'string' && /^(\/(?!\/)|https:\/\/)[^"'<>\s]+$/.test(opts.avatar) ? opts.avatar : '';
+    var OPEN_ICON = avatar
+      ? '<img src="' + avatar + '" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover;display:block">'
+      : CHAT_ICON;
     var baseUrl = (opts.baseUrl || opts.base || '').replace(/\/$/, '');
     if (!baseUrl) {
       var script = document.currentScript;
@@ -161,19 +166,19 @@
     var launcher = document.createElement('button');
     launcher.type = 'button';
     launcher.setAttribute('aria-label', title);
-    launcher.innerHTML = CHAT_ICON;
+    launcher.innerHTML = OPEN_ICON;
     launcher.style.cssText = [
       'position:fixed',
       'z-index:2147483000',
-      'width:56px',
-      'height:56px',
+      'width:' + (avatar ? 64 : 56) + 'px',
+      'height:' + (avatar ? 64 : 56) + 'px',
       'border-radius:50%',
       'border:none',
       'cursor:pointer',
       'display:flex',
       'align-items:center',
       'justify-content:center',
-      'padding:0',
+      'padding:' + (avatar ? '3px' : '0'),
       'box-shadow:0 4px 16px rgba(0,0,0,.18)',
       'background:' + primaryColor,
       'color:#fff',
@@ -340,7 +345,7 @@
     function setOpen(next) {
       panelOpen = !!next;
       panel.style.display = panelOpen ? 'block' : 'none';
-      launcher.innerHTML = panelOpen ? CLOSE_ICON : CHAT_ICON;
+      launcher.innerHTML = panelOpen ? CLOSE_ICON : OPEN_ICON;
       if (panelOpen) {
         emit('open', { channelId: channelId });
       } else {
