@@ -22,11 +22,11 @@ L’accès aux données d’autres espaces passe par `CanAccessAllTenants`. Le s
 
 Sur un déploiement neuf :
 
-1. Enregistrer un compte via le flux habituel ;
-2. Définir `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<email du compte>` pour le service app, redémarrer ;
-3. Au démarrage, si aucun admin système n’existe encore, l’utilisateur correspondant est promu.
+1. Définir `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<e-mail de l’administrateur>` pour le service app ;
+2. S’inscrire normalement avec cet e-mail : tant qu’aucun admin système n’existe, le compte devient admin système dès la fin de l’inscription, sans redémarrage ;
+3. Si le compte existait avant la variable, il est promu au prochain démarrage de l’app.
 
-Le bootstrap ne crée pas de compte : email inconnu → alerte journal, nouvelle tentative au redémarrage ; erreur de config sans bloquer le service. Une fois un admin système présent, la variable n’accorde plus de droits.
+Le bootstrap ne promeut qu’un compte réellement inscrit, il n’en crée pas ; une erreur de config ne bloque pas le service. Une fois un admin système présent, la variable n’accorde plus de droits.
 
 Ensuite, promotion/révocation dans l’interface. Impossible de se révoquer soi-même ni le dernier admin système actif. API : `POST /system/admin/promote` et `/revoke` ; révocation d’un non-admin → 200, audit `changed=false`.
 
