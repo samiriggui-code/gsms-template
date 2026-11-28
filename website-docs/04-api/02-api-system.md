@@ -215,6 +215,24 @@ Réponse : 200 `{"success":true}`
 curl -X DELETE $BASE/api/v1/system/admin/settings/default_storage_quota -H "Authorization: Bearer $TOKEN"
 ```
 
+### GET /api/v1/system/admin/runtime/documents
+
+Rôle : progression enregistrée de chaque document, pour l'administrateur système (clé plateforme : `system_runtime_read`). Paramètres : `status` (`unfinished` par défaut, ou `all`, `failed`, `completed`), `page` (1 à 10 000), `page_size` (1 à 100, 25 par défaut), `kb_id`, `search` (titre, nom de fichier ou nom de la base, 200 caractères au plus).
+
+Réponse : `data.documents`, `total`, `page`, `page_size`. Chaque document donne sa tentative en cours (`attempt`), `ingestion_status`, `wiki_status`, `wiki_pending`, `wiki_retries`, `failure_count`, `can_start` et les étapes (`stages`). `ingestion_status=ready` veut dire que l'import principal est terminé ; `wiki_status` donne l'état du Wiki à part. Le nombre d'échecs passés ne dépend pas de l'état actuel.
+
+### GET /api/v1/system/admin/runtime/documents/:knowledge_id
+
+Mêmes droits que la liste. Réponse : `data.document`, `failures` et `has_more_failures`. Les échecs sont du plus récent au plus ancien, 50 au plus, message limité à 2 048 caractères. Ni le contenu des tâches ni les entrées et sorties des étapes ne sont renvoyés. Document absent ou supprimé : 404.
+
+### POST /api/v1/system/admin/runtime/documents/wiki-start
+
+Rôle : lancer le travail Wiki déjà en attente (clé plateforme : `system_runtime_manage`). Un document : `{"knowledge_id":"doc-id","count":1}` ; par lot : `{"count":10,"knowledge_base_id":"kb-id","search":"recherche facultative"}`, de 1 à 100.
+
+Seuls les documents à l'import principal terminé et dont la base a le Wiki activé sont lancés, dans l'ordre du plus ancien travail en attente, avec 1 000 candidats examinés au plus par appel ; ceux en cours de traitement ou déjà lancés sont sautés. Aucun travail n'est créé, aucun compteur d'échecs remis à zéro, aucun historique effacé. Réponse : `data.requested`, `started` (documents acceptés cette fois) et `already_queued` (lancements déjà présents parmi les candidats). Le nombre ne limite que cet appel : la file automatique continue.
+
+File indisponible en cours de route : 503, avec dans `data` le nombre déjà accepté. L'identifiant de tâche stable évite les doublons ; l'avancement se lit avec la route de progression. Les limites de concurrence par base et par modèle s'appliquent ; chaque lancement accepté est inscrit au journal d'audit système.
+
 ### GET /api/v1/system/admin/runtime/queues
 
 Rôle : Profondeur des files asynq et état de concurrence (mode Lite → `available:false` ; clé plateforme : `system_runtime_read|manage`).
