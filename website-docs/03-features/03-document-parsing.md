@@ -393,6 +393,8 @@ Règles explicites prioritaires ; sinon anydoc pour formats complexes si lié ; 
 | 404/405 | ≤3.x `/file_parse` sync |
 | 503 | V1 non prêt |
 
+Formats proposés : `pdf`, images (`jpg`, `jpeg`, `png`, `bmp`, `tiff`), `doc`, `docx`, `ppt`, `pptx` et `xlsx` (format Office natif de MinerU depuis la 3.1.0). `xls` n'est pas proposé : seule la doc de MinerU 4 le cite et la version du serveur n'est pas détectée. MinerU Cloud n'est pas concerné.
+
 Mapping des paramètres `ParserEngineConfig` entre 4.0 et 3.x (voir doc source). Détails V1 : sha256 dédup, API key même origine, poll backoff, DELETE job on cancel, état en RAM, test connexion avec job list.
 
 ---

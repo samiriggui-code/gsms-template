@@ -243,6 +243,7 @@ Le nom du modèle vectoriel ne vient pas d’une variable d’environnement seul
 | `WEKNORA_AUDIT_RETENTION_DAYS` | 90 | Rétention logs d’audit |
 | `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL` | vide | Premier admin système : **ne crée pas l’utilisateur** ; tant qu’aucun admin n’existe, l’e-mail est promu dès son inscription (sans redémarrage), ou au prochain démarrage s’il était inscrit avant la variable ; ignoré si admin existe — voir [Locataires, utilisateurs et auth](../03-features/01-tenant-auth.md) |
 | `OIDC_AUTH_ENABLE` et `OIDC_AUTH_*` / `OIDC_USER_INFO_MAPPING_*` | false / vide | OIDC complet |
+| `OIDC_AUTH_PKCE_ENABLED` | false | PKCE S256 pour les fournisseurs d'identité qui l'exigent ; le vérificateur reste dans un cookie HttpOnly de courte durée. Désactivé par défaut : l'activer seulement si le fournisseur le demande ou le recommande |
 | `SSRF_WHITELIST` / `SSRF_WHITELIST_EXTRA` | vide / `searxng,qdrant,milvus,weaviate,doris-fe,doris-be,minio` (app seulement) | Liste blanche SSRF sortante. `SSRF_WHITELIST` partagé app/docreader ; compose ne met `SSRF_WHITELIST_EXTRA` que sur app |
 | `SSRF_DNS_WHITELIST_ONLY` | false | Sorties uniquement liste blanche (app et docreader). Hosts hors liste refusés **avant DNS** ; IP directe hors liste refusée à la validation URL ; CIDR n’appliquent pas aux noms de domaine. Booléen (`1/t/true` on) ; **valeur non vide non parsable = activé**. Préparation ci-dessous |
 | `IMAGE_HOST_KEEP_URL` | vide | Domaines conservant l’URL originale des images |
