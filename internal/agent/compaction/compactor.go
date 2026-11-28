@@ -150,15 +150,12 @@ func (c *Compactor) summarizeHistory(ctx context.Context, p *Preparation) (strin
 	if p.PreviousSummary != "" {
 		instructions = updateSummarizationInstructions
 	}
+	budget := c.settings.summaryBudget()
 	text, err := c.summarize(
-		ctx, p.MessagesToSummarize, p.OmittedHistory, p.PreviousSummary, instructions, c.settings.summaryBudget(),
+		ctx, p.MessagesToSummarize, p.OmittedHistory, p.PreviousSummary, instructions, budget,
 	)
 	if err != nil {
-		// The previous summary is still the best record of everything
-		// before this span, so the archive is appended to it rather than
-		// replacing it.
-		return joinNonEmpty(p.PreviousSummary,
-			rawArchive(p.MessagesToSummarize, c.settings.summaryBudget(), c.estimator)), true
+		return c.fallbackSummary(p.PreviousSummary, p.MessagesToSummarize, budget), true
 	}
 	return text, false
 }
@@ -169,13 +166,14 @@ func (c *Compactor) appendTurnPrefix(ctx context.Context, p *Preparation, histor
 	if !p.IsSplitTurn || len(p.TurnPrefixMessages) == 0 {
 		return history, false
 	}
+	budget := c.settings.turnPrefixBudget()
 	degraded := false
 	prefix, err := c.summarize(
-		ctx, p.TurnPrefixMessages, p.OmittedTurnPrefix, "", turnPrefixInstructions, c.settings.turnPrefixBudget(),
+		ctx, p.TurnPrefixMessages, p.OmittedTurnPrefix, "", turnPrefixInstructions, budget,
 	)
 	if err != nil {
 		degraded = true
-		prefix = rawArchive(p.TurnPrefixMessages, c.settings.turnPrefixBudget(), c.estimator)
+		prefix = c.fallbackSummary("", p.TurnPrefixMessages, budget)
 	}
 	if history == "" {
 		history = "No prior history."
