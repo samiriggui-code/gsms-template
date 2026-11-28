@@ -56,6 +56,7 @@
 @source "../../components/DictationButton.vue";
 @source "../../components/EmbedInputField.vue";
 @source "../../components/Input-field.vue";
+@source "../../components/HostApprovalModeSelect.vue";
 @source "../../components/MentionSelector.vue";
 @source "../../components/ReadAloudButton.vue";
 @source "../../components/VoiceConversationButton.vue";

@@ -2413,6 +2413,10 @@ export default {
       saveFailed: 'L\'enregistrement a échoué',
       unknownError: 'Erreur inconnue',
       requestFailed: 'La requête a échoué'
+    },
+    hostApprovalDefault: {
+      title: 'Validation des actions par défaut',
+      description: 'Quand l\'agent supprime un fichier ou écrit hors de l\'espace de travail, choisissez s\'il vous demande à chaque fois ou si un modèle valide à votre place. Les nouvelles conversations partent de ce réglage ; pour la conversation en cours, utilisez le sélecteur à gauche de la zone de saisie.'
     }
   },
   webSearchSettings: {
@@ -3714,7 +3718,14 @@ export default {
     voiceDecodeError: 'Impossible de traiter l\'enregistrement. Réessayez.',
     voiceTranscribeFailed: 'La transcription a échoué. Vérifiez le modèle de reconnaissance vocale (ASR) de l\'agent.',
     voiceEmptyResult: 'Aucune parole détectée',
-    goToAgentSettings: 'Aller aux paramètres de l\'agent'
+    goToAgentSettings: 'Aller aux paramètres de l\'agent',
+    hostApprovalMode: {
+      ask: 'Me demander',
+      askHint: 'Vous demande avant une suppression ou une écriture hors de l\'espace de travail',
+      auto: 'Valider pour moi',
+      autoHint: 'Un modèle décide à votre place, sans vous interrompre',
+      switchFailed: 'Impossible de changer le mode de validation'
+    }
   },
   createChat: {
     title: 'Bonjour, je suis votre assistant : vos connaissances, à portée de main',
@@ -7683,8 +7694,7 @@ export default {
     },
     hostApproval: {
       titleDelete: 'Confirmer avant de supprimer des fichiers',
-      titleDangerous: 'Confirmer une opération dangereuse',
-      titleDenied: 'Le bac à sable a bloqué cette commande ; elle nécessite l\'accès à',
+      titleDenied: 'GsKnora demande l\'accès au dossier suivant',
       titleGeneric: 'Votre confirmation est requise',
       command: 'Commande',
       cwd: 'Répertoire',
@@ -7702,7 +7712,25 @@ export default {
       rejectedTag: 'Refusé',
       submitted: 'Envoyé',
       submitFailed: 'Échec de l\'envoi',
-      userRejected: 'Refusé par l\'utilisateur'
+      userRejected: 'Refusé par l\'utilisateur',
+      titleFileWrite: 'Écrire un fichier hors de l\'espace de travail',
+      fileOnly: 'Seul ce fichier est ouvert',
+      writeMode: 'Mode',
+      writeModeOverwrite: 'Remplacer',
+      writeModeAppend: 'Ajouter à la fin',
+      writeModeEdit: 'Modifier',
+      writeBytes: '{bytes} octets',
+      preview: 'Contenu',
+      previewTruncated: 'Seuls les 64 premiers Ko sont affichés',
+      env: 'Variables d\'environnement',
+      skillName: 'Compétence',
+      stdin: 'Entrée standard',
+      script: 'Script lancé par cette commande'
+    },
+    hostReview: {
+      reviewing: 'Validation automatique en cours…',
+      approved: 'Validé automatiquement : {reason}',
+      denied: 'Refusé par la validation automatique : {reason}'
     },
     mcpOAuth: {
       waiting: 'En attente d\'autorisation · {target}',
