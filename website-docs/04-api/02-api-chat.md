@@ -445,7 +445,8 @@ Rôle : Recherche documentaire sans session (non streamée), interface privilég
 
 | Champ | Type | Obligatoire | Description |
 | --- | --- | --- | --- |
-| `query` | string | oui (`binding:"required"`) | Requête |
+| `query` | string | oui, sauf si `query_image` est fourni | Requête texte |
+| `query_image` | string | non | Image de requête en base64 ou URI `data:` (PNG, JPEG, WebP ou GIF, 8 Mo au plus). Seule, elle cherche les passages visuellement proches (modèle d'embedding multimodal requis) ; une image illisible ou d'un autre type renvoie 400 |
 | `knowledge_base_id` | string | non | Une base (compatibilité) |
 | `knowledge_base_ids` | []string | non | Plusieurs bases |
 | `knowledge_ids` | []string | non | Fichiers ciblés, union avec `knowledge_base_id(s)` (voir ci-dessous) |
@@ -454,6 +455,7 @@ Rôle : Recherche documentaire sans session (non streamée), interface privilég
 | `vector_threshold` / `keyword_threshold` | float | non | Seuils de rappel ; si omis, config de recherche de l’espace (défaut 0,15 / 0,3) |
 | `match_count` | int | non | Nombre de résultats, plafond 200 ; si omis, `rerank_top_k` de l’espace (défaut 10). Profondeur de rappel augmentée au minimum à cette valeur |
 | `disable_keywords_match` / `disable_vector_match` | bool | non | Désactiver une voie de rappel ; les deux à `true` → 400 |
+| `parent_slot_aggregation` | bool | non | Plusieurs sous-morceaux touchés sous un même morceau parent n'occupent qu'une place du top-k : le texte du parent est renvoyé, `sub_chunk_id` garde le sous-morceau touché et le score est le meilleur du groupe. `false` par défaut, sans effet sur les morceaux ordinaires |
 | `rerank` | object | non | Surcharge rerank ; `{"enabled":false}` désactive le rerank. Champs : [objet rerank](./01-api-overview.md#retrieval-api). Si `rerank.top_k` est aussi fourni, il prime sur `match_count` |
 
 Champs omis : config de recherche de l’espace (`GET /tenants/kv/retrieval-config`) ; sans nouveau champ, comportement inchangé.

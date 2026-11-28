@@ -33,7 +33,7 @@ Règles et différences selon le déploiement :
 ::: tip Espace vs plateforme
 L’Owner gère membres, modèles et bases de son espace. Paramètres globaux, files plateforme et audit inter-espaces exigent le rôle administrateur système — indépendant de l’Owner.
 
-Pour le premier admin système : inscrivez-vous, configurez `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<e-mail>` sur app et redémarrez. Uniquement tant qu’aucun admin système n’existe. Voir [Administration plateforme](../03-features/20-platform-admin.md).
+Pour le premier admin système : configurez `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<e-mail>` sur app, puis inscrivez-vous avec cet e-mail : le compte devient admin système tout de suite, sans redémarrage (un compte inscrit avant la variable est promu au prochain démarrage). Uniquement tant qu’aucun admin système n’existe. Voir [Administration plateforme](../03-features/20-platform-admin.md).
 :::
 
 ## Créer une base et configurer les modèles {#_3-creer-une-base-et-configurer-les-modeles}

@@ -2413,6 +2413,10 @@ export default {
       saveFailed: 'L\'enregistrement a échoué',
       unknownError: 'Erreur inconnue',
       requestFailed: 'La requête a échoué'
+    },
+    hostApprovalDefault: {
+      title: 'Validation des actions par défaut',
+      description: 'Quand l\'agent supprime un fichier ou écrit hors de l\'espace de travail, choisissez s\'il vous demande à chaque fois ou si un modèle valide à votre place. Les nouvelles conversations partent de ce réglage ; pour la conversation en cours, utilisez le sélecteur à gauche de la zone de saisie.'
     }
   },
   webSearchSettings: {
@@ -3714,7 +3718,14 @@ export default {
     voiceDecodeError: 'Impossible de traiter l\'enregistrement. Réessayez.',
     voiceTranscribeFailed: 'La transcription a échoué. Vérifiez le modèle de reconnaissance vocale (ASR) de l\'agent.',
     voiceEmptyResult: 'Aucune parole détectée',
-    goToAgentSettings: 'Aller aux paramètres de l\'agent'
+    goToAgentSettings: 'Aller aux paramètres de l\'agent',
+    hostApprovalMode: {
+      ask: 'Me demander',
+      askHint: 'Vous demande avant une suppression ou une écriture hors de l\'espace de travail',
+      auto: 'Valider pour moi',
+      autoHint: 'Un modèle décide à votre place, sans vous interrompre',
+      switchFailed: 'Impossible de changer le mode de validation'
+    }
   },
   createChat: {
     title: 'Bonjour, je suis votre assistant : vos connaissances, à portée de main',
@@ -5125,6 +5136,72 @@ export default {
       lanUrlDescription: 'Affichée une fois « Autoriser l\'accès depuis le réseau local » activé et l\'application redémarrée. Si l\'IP est incorrecte, remplacez l\'hôte par l\'IPv4 de votre machine indiquée dans les paramètres réseau du système.',
       lanUrlCopyTitle: 'Copier l\'URL de l\'API réseau local',
       lanUrlUnavailable: 'L\'API écoute sur toutes les interfaces, mais aucune IPv4 du réseau local n\'a pu être détectée automatiquement. Trouvez votre IPv4 dans les paramètres réseau et construisez manuellement http://VOTRE_IP:PORT/api/v1.'
+    }
+  },
+  documentProgress: {
+    queueView: 'Tâches en file',
+    title: 'Progression des documents et du Wiki',
+    description: 'L\'import et le Wiki en cours sont suivis séparément. L\'historique des échecs reste consultable après une reprise réussie.',
+    refresh: 'Actualiser',
+    search: 'Rechercher un document ou une base',
+    searchButton: 'Rechercher',
+    filter: 'Filtre de progression',
+    count: 'Nombre de documents (1 à 100)',
+    batchLimit: 'Taille du lot',
+    totalCount: '{count} documents',
+    batchStart: 'Lancer le Wiki par lot',
+    confirmBatchScoped: 'Lancer le Wiki pour au plus {count} documents en attente correspondant à « {search} », les plus anciens d\'abord ?',
+    confirmBatchAll: 'Lancer le Wiki pour au plus {count} documents en attente dans tous les espaces, les plus anciens d\'abord ?',
+    batchDisabledStatus: 'Choisissez « En cours » ou « Tous les documents » pour lancer un lot',
+    batchDisabledEmpty: 'Aucun document ne correspond au filtre',
+    confirmOne: 'Lancer le Wiki pour « {title} » à partir de sa progression actuelle ?',
+    attempt: 'Tentative {value}',
+    pendingOps: '{count} opérations en attente · {retries} nouvelles tentatives',
+    historyCount: '{count} échecs',
+    details: 'Détails',
+    startNow: 'Lancer le Wiki',
+    currentStatus: 'État actuel',
+    stagesTitle: 'Étapes du traitement',
+    noStages: 'Aucune étape enregistrée pour l\'instant.',
+    emptyTitle: 'Aucun document ne correspond',
+    emptyUnfinished: 'Aucun document en cours ni travail Wiki en attente pour le moment.',
+    viewAll: 'Voir tous les documents',
+    clearSearch: 'Effacer la recherche',
+    history: 'Historique des échecs',
+    historyDescription: 'Ce sont les échecs bruts, y compris ceux suivis d\'une reprise réussie. Ils ne veulent pas dire que le document est encore en échec.',
+    noHistory: 'Aucun échec archivé pour ce document.',
+    failureAttempts: '{count} tentatives en échec',
+    historyLimit: 'Seuls les 50 derniers échecs sont affichés ; l\'historique complet est conservé.',
+    unfinished: 'En cours',
+    all: 'Tous les documents',
+    document: 'Document',
+    ingestion: 'Import',
+    wiki: 'Wiki',
+    actions: 'Actions',
+    loadError: 'Impossible de charger la progression des documents. Actualisez pour réessayer.',
+    started: '{count} documents lancés ; {queued} déjà en file. La progression existante est conservée.',
+    startError: '{count} documents acceptés avant l\'arrêt de la file. Actualisez avant de lancer les autres.',
+    states: {
+      ready: 'Importé',
+      pending: 'En attente',
+      processing: 'En cours',
+      finalizing: 'Finalisation',
+      completed: 'Terminé',
+      failed: 'En échec',
+      skipped: 'Ignoré',
+      cancelled: 'Annulé',
+      deleting: 'Suppression',
+      queued: 'En file',
+      retrying: 'Nouvelle tentative',
+      disabled: 'Désactivé',
+      notStarted: 'Pas commencé'
+    },
+    stages: {
+      docreader: 'Analyse du document',
+      chunking: 'Découpage',
+      embedding: 'Indexation',
+      multimodal: 'Traitement des images',
+      postprocess: 'Post-traitement'
     }
   },
   system: {
@@ -7683,8 +7760,7 @@ export default {
     },
     hostApproval: {
       titleDelete: 'Confirmer avant de supprimer des fichiers',
-      titleDangerous: 'Confirmer une opération dangereuse',
-      titleDenied: 'Le bac à sable a bloqué cette commande ; elle nécessite l\'accès à',
+      titleDenied: 'GsKnora demande l\'accès au dossier suivant',
       titleGeneric: 'Votre confirmation est requise',
       command: 'Commande',
       cwd: 'Répertoire',
@@ -7702,7 +7778,25 @@ export default {
       rejectedTag: 'Refusé',
       submitted: 'Envoyé',
       submitFailed: 'Échec de l\'envoi',
-      userRejected: 'Refusé par l\'utilisateur'
+      userRejected: 'Refusé par l\'utilisateur',
+      titleFileWrite: 'Écrire un fichier hors de l\'espace de travail',
+      fileOnly: 'Seul ce fichier est ouvert',
+      writeMode: 'Mode',
+      writeModeOverwrite: 'Remplacer',
+      writeModeAppend: 'Ajouter à la fin',
+      writeModeEdit: 'Modifier',
+      writeBytes: '{bytes} octets',
+      preview: 'Contenu',
+      previewTruncated: 'Seuls les 64 premiers Ko sont affichés',
+      env: 'Variables d\'environnement',
+      skillName: 'Compétence',
+      stdin: 'Entrée standard',
+      script: 'Script lancé par cette commande'
+    },
+    hostReview: {
+      reviewing: 'Validation automatique en cours…',
+      approved: 'Validé automatiquement : {reason}',
+      denied: 'Refusé par la validation automatique : {reason}'
     },
     mcpOAuth: {
       waiting: 'En attente d\'autorisation · {target}',

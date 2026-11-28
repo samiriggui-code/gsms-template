@@ -97,7 +97,10 @@ Depuis v0.8.2, [Lite bureau](../05-clients/05-desktop.md) sur macOS isole comman
 - **Répertoire de travail** : nouvelle conversation « Choisir projet », sélecteur système ; nom projet dans la barre de titre. Sinon « Espace temporaire » sous `~/.weknora/sessions/session-*`. Interdit : home, parent du home, sous `~/Library`.
 - **Chemins** : vrais chemins locaux, pas `/workspace`, `/workspace/input`, `/workspace/output`. L’agent modifie le projet ; fichiers hors liste livrables ; supprimer la conversation ne supprime pas le dossier local.
 - **Limites** : pas de réseau par défaut, écriture dans le projet seulement, `.git` du projet en lecture seule. Hors home sauf chaînes dev courantes (`.nvm`, `.pyenv`, `.cargo`) ; `.ssh`, `.aws`, trousseaux illisibles.
-- **Approbation** : suppressions locales et commandes élargissant la sandbox → confirmation. Une approbation ≠ accès local illimité.
+- **Approbation** : suppressions locales, écritures d'outils hors de l'espace de travail et commandes élargissant la sandbox → confirmation. Une approbation ≠ accès local illimité. La suppression de `/` ou du dossier personnel est toujours refusée.
+- **Mode de validation** : « Me demander » (par défaut) ou « Valider pour moi ». En « Valider pour moi », un modèle (celui de la conversation, appel isolé sans outil) juge l'action d'après les seuls messages de l'utilisateur et ne l'accepte que si le risque est faible ou moyen et que l'utilisateur l'a clairement demandée ; sinon le refus revient à l'agent, pas à l'utilisateur. Le mode se change pour la conversation en cours avec le sélecteur à gauche de la zone de saisie (`GET/PUT /api/v1/sessions/:id/host-approval-mode`), et sa valeur par défaut dans Paramètres → Général. La trace de chaque validation automatique s'affiche dans la conversation.
+- **Écriture hors de l'espace de travail** : l'autorisation ne vaut que pour le fichier visé (pas son dossier), pour le contenu montré dans la carte, revérifiée après résolution des liens symboliques.
+- **Configuration** : Lite lit sa configuration et son `.env` uniquement à côté de l'exécutable (`ENV_FILE`, puis `.env.lite` et `.env`), jamais dans le dossier d'où il est lancé.
 - **Rewind** : ne restaure pas les fichiers projet ; utiliser Git si besoin.
 
 ### Installer des skills locaux sur Lite bureau

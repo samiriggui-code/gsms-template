@@ -22,11 +22,11 @@ L’accès aux données d’autres espaces passe par `CanAccessAllTenants`. Le s
 
 Sur un déploiement neuf :
 
-1. Enregistrer un compte via le flux habituel ;
-2. Définir `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<email du compte>` pour le service app, redémarrer ;
-3. Au démarrage, si aucun admin système n’existe encore, l’utilisateur correspondant est promu.
+1. Définir `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<e-mail de l’administrateur>` pour le service app ;
+2. S’inscrire normalement avec cet e-mail : tant qu’aucun admin système n’existe, le compte devient admin système dès la fin de l’inscription, sans redémarrage ;
+3. Si le compte existait avant la variable, il est promu au prochain démarrage de l’app.
 
-Le bootstrap ne crée pas de compte : email inconnu → alerte journal, nouvelle tentative au redémarrage ; erreur de config sans bloquer le service. Une fois un admin système présent, la variable n’accorde plus de droits.
+Le bootstrap ne promeut qu’un compte réellement inscrit, il n’en crée pas ; une erreur de config ne bloque pas le service. Une fois un admin système présent, la variable n’accorde plus de droits.
 
 Ensuite, promotion/révocation dans l’interface. Impossible de se révoquer soi-même ni le dernier admin système actif. API : `POST /system/admin/promote` et `/revoke` ; révocation d’un non-admin → 200, audit `changed=false`.
 
@@ -38,7 +38,7 @@ Dans « Paramètres », barre latérale réservée aux admins système :
 | --- | --- | --- |
 | Paramètres système | Interrupteurs runtime globaux (inscription, politique espaces, concurrence, liste blanche SSRF, etc.), règles d’effet par clé — tableau ci-dessous | `GET/PUT/DELETE /system/admin/settings[/:key]` |
 | Catalogue modèles | Modèles du catalogue, source, édition/ajout/JSON batch (effet immédiat), restauration par version ; voir [Gestion du catalogue](06-models.md) | `/system/admin/model-catalog*` |
-| Files de tâches | Backlog asynq en direct, retry/archivage/suppression par tâche, purge des archivées ; mode Lite → `available=false` | `/system/admin/runtime/queues*` |
+| Files de tâches | Backlog asynq en direct, retry/archivage/suppression par tâche, purge des archivées ; mode Lite → `available=false`. Progression document par document de l'import et du Wiki, avec l'historique des échecs ; lancement du Wiki en attente pour un document ou par lot. La progression des documents reste lisible en mode Lite | `/system/admin/runtime/queues*`, `/system/admin/runtime/documents*` |
 | Clés API plateforme | Clés scope platform pour l’automatisation control plane : `system_tenants_read/manage`, `system_settings_read/manage`, `system_runtime_read/manage`, `system_audit_read` | `/system/admin/api-keys` |
 | Journal d’audit système | Événements plateforme `tenant_id = 0` (paramètres, promote/revoke, files, etc.). Les API d’audit d’espace filtrent par tenant et n’affichent pas ces lignes | `GET /system/admin/audit-log` |
 
@@ -46,6 +46,16 @@ Autres actions réservées :
 
 - **Réinitialiser le mot de passe utilisateur** (`POST /system/admin/users/reset-password`) : remplace le mot de passe local cible et révoque toutes ses sessions. **Pas sur soi-même** — changement personnel exige l’ancien mot de passe ;
 - **Appliquer le quota stockage par défaut** (`POST /system/admin/tenants/apply-default-storage-quota`) : écrit le quota par défaut courant sur tous les espaces existants.
+
+### Suivre chaque document et lancer le Wiki
+
+Dans « Files de tâches », la vue « Documents » cherche dans le titre, le nom de fichier et le nom de la base, et filtre les documents en cours, en échec ou terminés. L'import et le Wiki ont chacun leur statut. Le détail montre seulement les étapes de la tentative en cours et les 50 derniers échecs bruts (2 048 caractères au plus par message). Un échec reste dans l'historique après une reprise réussie : le nombre d'échecs passés ne dit pas l'état actuel. Ni le texte des documents, ni le contenu des tâches, ni les entrées et sorties des étapes ne sont renvoyés.
+
+Un document dont le Wiki a du travail en attente, dont l'import principal est terminé et dont la base a le Wiki activé peut être lancé tout de suite (« Lancer le Wiki »). Le lancement par lot prend de 1 à 100 documents dans la recherche en cours, en commençant par ceux qui attendent depuis le plus longtemps ; un document déjà pris par un worker est sauté. Une requête répétée ne crée pas de doublon (identifiant de tâche stable). Le nombre renvoyé est celui des documents acceptés par la file : il faut suivre ensuite l'avancement du Wiki.
+
+Le lancement passe par les workers existants et respecte la concurrence par base et les limites des modèles ; le travail en attente, le nombre de tentatives et les échecs archivés sont conservés. Un document en échec sans travail Wiki en attente se relance par la reprise habituelle du document. Si la file est en partie indisponible, le message donne le nombre de documents déjà acceptés : actualiser puis relancer.
+
+Cette vue est réservée aux administrateurs système ; une clé API plateforme demande `system_runtime_read` pour lire et `system_runtime_manage` pour lancer. La progression est lue directement en base : elle reste lisible en mode Lite et quand l'inspecteur Redis n'est pas disponible.
 
 ### Gestion des utilisateurs plateforme
 

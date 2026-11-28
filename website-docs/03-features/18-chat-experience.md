@@ -27,6 +27,8 @@ Clic sur une citation base de connaissances : le panneau ouvre le fichier source
 | Audio | Lecture depuis l’horodatage cité (segments ASR, ex. whisper-1) |
 | Import web | Extrait + lien vers le fragment sur la page |
 
+Sous le titre du document, le panneau indique la base de connaissances d'où vient la citation (utile quand une réponse cite plusieurs bases ou une base partagée par un autre espace).
+
 Le surlignage cible la phrase citée. Documents indexés avant cette fonctionnalité : recherche textuelle ou message ; reparse pour précision. Saisie manuelle et FAQ : pas de fichier original, liste de citations. « Toutes les citations » en haut du panneau ; « Voir l’original » sur les cartes. Canaux embed : pas de lecture fichier, liste seulement.
 
 <Screenshot

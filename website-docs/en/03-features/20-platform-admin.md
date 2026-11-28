@@ -22,11 +22,11 @@ Access to other workspaces’ data goes through `CanAccessAllTenants`. System ad
 
 On a new deployment:
 
-1. Register an account through the usual flow;
-2. Set `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<account email>` for the app service, restart;
-3. At startup, if no system admin exists yet, the matching user is promoted.
+1. Set `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<admin email>` for the app service;
+2. Register normally with that email: while no system admin exists, the account becomes system admin as soon as sign-up completes, with no restart;
+3. If the account was registered before the variable was set, it is promoted at the next app start.
 
-Bootstrap does not create an account: unknown email → log alert, retry on restart; config error without blocking the service. Once a system admin exists, the variable no longer grants rights.
+Bootstrap only promotes a really registered account; it never creates one. A config error does not block the service. Once a system admin exists, the variable no longer grants rights.
 
 Then promote/revoke in the UI. Cannot revoke yourself or the last active system admin. API: `POST /system/admin/promote` and `/revoke`; revoking a non-admin → 200, audit `changed=false`.
 

@@ -34,7 +34,7 @@ Chaque KB peut avoir sa propre chaîne de traitement ; les questions peuvent cib
 
 À la création, choisissez le type de contenu, les modèles et l’indexation, puis importez fichiers, pages web ou Markdown. Documents courants → bibliothèque document ; Q&R standard → [bibliothèque FAQ](17-faq.md). Le vector store est figé après création : le choisir avant la création.
 
-La page de confirmation d’upload permet tags et options d’analyse du lot, dont le résumé document (activé par défaut ; désactivé, le reste du pipeline continue). Priorité : overrides par document > config KB > défauts de l’espace. Les documents existants exigent un reparse pour appliquer un nouveau découpage.
+La page de confirmation d’upload permet tags et options d’analyse du lot, dont le résumé document (activé par défaut ; désactivé, le reste du pipeline continue). Priorité : overrides par document > config KB > défauts de l’espace. Les documents existants exigent un reparse pour appliquer un nouveau découpage. Pendant un reparse, l'ancien contenu reste consultable par la recherche et les agents jusqu'à ce que le nouveau soit analysé ; si l'analyse échoue, l'ancien contenu est gardé. Un reparse dont le moteur d'analyse n'est pas disponible est refusé avant toute suppression.
 
 En upload groupé, le panneau en bas à droite agrège les fichiers : 3 transferts simultanés max, octets envoyés, temps restant, compteurs « searchable / en cours / échec / déjà présent ». Annulation ou retry par fichier ; une fois tout envoyé, vous pouvez quitter — l’analyse continue en arrière-plan. Timeout d’upload prolongé automatiquement pour les gros fichiers.
 

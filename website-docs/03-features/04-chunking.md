@@ -43,7 +43,7 @@ GsKnora découpe **côté Go** (`internal/infrastructure/chunker`) : profil docu
 | `chunk_overlap` | int | 80 (~15 %) | Chevauchement entre blocs adjacents. Données atomiques : 0 ; récits : 150–200. Plafonné à `chunk_size/2` |
 | `separators` | []string | `["\n\n", "\n", "\u3002"]` | Priorité des séparateurs pour le découpage récursif (dernier : point idéographique U+3002) |
 | `strategy` | string | `""` (= legacy) | `auto` / `heading` / `heuristic` / `recursive` / `legacy` — voir [Stratégie adaptive](#_2-strategie-adaptive-trois-tiers-repli) |
-| `token_limit` | int | 0 (désactivé) | Plafond approximatif en tokens ; >0 convertit en budget caractères (×0,9) |
+| `token_limit` | int | 0 (désactivé) | Plafond en tokens ; >0 convertit en budget caractères (×0,9) et devient un plafond strict : aucun morceau ne le dépasse |
 | `languages` | []string | vide (auto) | Indice langue pour l’heuristique, ex. `["zh"]`, `["en","de"]` |
 | `enable_parent_child` | bool | false | Découpage parent-enfant — voir [Parent-Child](#_5-decoupage-parent-enfant) |
 | `parent_chunk_size` | int | 4096 | Taille parent (mode parent-enfant) |
@@ -68,6 +68,7 @@ const (
 
 - `TokenLimit > 0` : `charBudget = CharsForTokenLimit(...)` remplace `ChunkSize` si plus petit (`tokens.go` : en 4,0, de 4,5, zh 1,7, mixed 3,0, ×0,9) ;
 - `ChunkOverlap > ChunkSize/2` → plafonné à la moitié.
+- `TokenLimit > 0` est aussi un plafond strict (`budget.go`) : un passage resté plus long que le budget (séparateurs épuisés, tableau ou bloc de code protégé) est coupé au budget de caractères, sans perte de texte ni décalage des positions dans le document source. Sans `token_limit`, rien ne change. Le calcul reste une estimation par caractères : un modèle d'embedding au plafond exact doit encore être vérifié à l'appel.
 
 #### IndexingStrategy et découpage {#_1-3-indexingstrategy-et-decoupage}
 

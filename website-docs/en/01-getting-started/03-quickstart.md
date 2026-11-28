@@ -33,7 +33,7 @@ Rules and deployment differences:
 ::: tip Workspace vs platform
 Workspace Owners manage members, models, and knowledge bases in their space. Global system settings, platform job queues, and cross-tenant audit require system administrator—separate grants.
 
-For the first system admin: register, then set `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<that email>` on app and restart. Applies only while no system admin exists. See [Platform admin](../03-features/20-platform-admin.md).
+For the first system admin: set `WEKNORA_BOOTSTRAP_SYSTEM_ADMIN_EMAIL=<email>` on app, then register with that email: the account becomes system admin at once, with no restart (an account registered before the variable is promoted at the next start). Applies only while no system admin exists. See [Platform admin](../03-features/20-platform-admin.md).
 :::
 
 ## Create a knowledge base and configure models {#create-a-knowledge-base-and-configure-models}

@@ -489,3 +489,15 @@ func TestExtractMarkdownZipResolvesEncodedAndNestedPaths(t *testing.T) {
 	assert.Equal(t, []byte("p1"), refs[0].ImageData)
 	assert.Equal(t, "image/jpeg", refs[1].MimeType)
 }
+
+func TestMinerUV1MimeTypeXlsx(t *testing.T) {
+	cases := map[string]string{
+		"book.xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+		"BOOK.XLSX": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	}
+	for name, want := range cases {
+		if got := minerUV1MimeType(name); got != want {
+			t.Errorf("minerUV1MimeType(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

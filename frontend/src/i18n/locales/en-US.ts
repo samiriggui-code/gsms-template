@@ -2422,6 +2422,10 @@ export default {
       saveFailed: 'Save failed',
       unknownError: 'Unknown error',
       requestFailed: 'Request failed'
+    },
+    hostApprovalDefault: {
+      title: 'Default execution approval',
+      description: 'When the agent deletes a file or writes outside the workspace, this chooses whether to ask you each time or let the model approve it. New chats start here; switch the current chat to the left of the input box.'
     }
   },
   webSearchSettings: {
@@ -3722,7 +3726,14 @@ export default {
     voiceDecodeError: 'Could not process the recording. Please try again.',
     voiceTranscribeFailed: "Transcription failed. Check the agent's ASR model settings.",
     voiceEmptyResult: 'No speech detected',
-    goToAgentSettings: 'Go to agent settings'
+    goToAgentSettings: 'Go to agent settings',
+    hostApprovalMode: {
+      ask: 'Ask me',
+      askHint: 'Asks you before deletes and writes outside the workspace',
+      auto: 'Approve for me',
+      autoHint: 'A model decides for you without interrupting',
+      switchFailed: 'Could not switch the approval mode'
+    }
   },
   createChat: {
     title: 'Hi, I am your assistant — your knowledge, within reach',
@@ -5139,7 +5150,72 @@ export default {
       lanUrlUnavailable: 'The API is listening on all interfaces, but no LAN IPv4 could be detected automatically. Find your IPv4 in network settings and build http://YOUR_IP:PORT/api/v1 manually.'
     }
   },
-  system: {
+  documentProgress: {
+    queueView: 'Queue tasks',
+    title: 'Document and Wiki progress',
+    description: 'Inspect current ingestion and Wiki work separately. Failure history remains available after recovery.',
+    refresh: 'Refresh',
+    search: 'Search document or knowledge base',
+    searchButton: 'Search',
+    filter: 'Progress filter',
+    count: 'Number of documents (1–100)',
+    batchLimit: 'Batch limit',
+    totalCount: '{count} documents',
+    batchStart: 'Start Wiki batch',
+    confirmBatchScoped: 'Schedule up to {count} eligible waiting documents matching “{search}”, oldest first?',
+    confirmBatchAll: 'Schedule up to {count} eligible waiting documents across all workspaces, oldest first?',
+    batchDisabledStatus: 'Switch to Unfinished or All documents to start a Wiki batch',
+    batchDisabledEmpty: 'No documents match the current filter',
+    confirmOne: 'Schedule Wiki work for “{title}” using its existing progress?',
+    attempt: 'Attempt {value}',
+    pendingOps: '{count} pending operations · retry count {retries}',
+    historyCount: '{count} records',
+    details: 'Details',
+    startNow: 'Start Wiki now',
+    currentStatus: 'Current status',
+    stagesTitle: 'Processing stages',
+    noStages: 'No stage records yet.',
+    emptyTitle: 'No matching documents',
+    emptyUnfinished: 'There are no unfinished documents or pending Wiki tasks right now.',
+    viewAll: 'View all documents',
+    clearSearch: 'Clear search',
+    history: 'Failure history',
+    historyDescription: 'These are original failure records, including failures followed by later recovery. They do not mean the document is still failing.',
+    noHistory: 'No archived failures for this document.',
+    failureAttempts: '{count} failed attempts',
+    historyLimit: 'Showing the latest 50 records; original history is retained.',
+    unfinished: 'Unfinished',
+    all: 'All documents',
+    document: 'Document',
+    ingestion: 'Ingestion',
+    wiki: 'Wiki',
+    actions: 'Actions',
+    loadError: 'Unable to load document progress. Refresh to try again.',
+    started: '{count} documents scheduled; {queued} already queued. Existing progress is retained.',
+    startError: '{count} documents accepted before the queue handoff stopped. Refresh before scheduling the remaining documents.',
+    states: {
+      ready: 'Ingested',
+      pending: 'Pending',
+      processing: 'Processing',
+      finalizing: 'Finalizing',
+      completed: 'Completed',
+      failed: 'Failed',
+      skipped: 'Skipped',
+      cancelled: 'Cancelled',
+      deleting: 'Deleting',
+      queued: 'Queued',
+      retrying: 'Retrying',
+      disabled: 'Disabled',
+      notStarted: 'Not started'
+    },
+    stages: {
+      docreader: 'Document parsing',
+      chunking: 'Chunking',
+      embedding: 'Indexing',
+      multimodal: 'Image processing',
+      postprocess: 'Post-processing'
+    }
+  },  system: {
     title: 'System Information',
     sectionDescription: 'View system version information and user account configuration',
     loadingInfo: 'Loading information...',
@@ -7696,8 +7772,7 @@ export default {
     },
     hostApproval: {
       titleDelete: 'Confirm before deleting files',
-      titleDangerous: 'Confirm a dangerous operation',
-      titleDenied: 'The sandbox blocked this command; it needs access to',
+      titleDenied: 'GsKnora wants to access the following directory',
       titleGeneric: 'Needs your confirmation',
       command: 'Command',
       cwd: 'Directory',
@@ -7715,7 +7790,25 @@ export default {
       rejectedTag: 'Rejected',
       submitted: 'Submitted',
       submitFailed: 'Submission failed',
-      userRejected: 'Rejected by user'
+      userRejected: 'Rejected by user',
+      titleFileWrite: 'Write a file outside the workspace',
+      fileOnly: 'Only this file is opened',
+      writeMode: 'Mode',
+      writeModeOverwrite: 'Overwrite',
+      writeModeAppend: 'Append',
+      writeModeEdit: 'Edit',
+      writeBytes: '{bytes} bytes',
+      preview: 'Content',
+      previewTruncated: 'Showing the first 64 KB',
+      env: 'Environment variables',
+      skillName: 'Skill',
+      stdin: 'Standard input',
+      script: 'Script this command runs'
+    },
+    hostReview: {
+      reviewing: 'Auto review in progress…',
+      approved: 'Auto-approved: {reason}',
+      denied: 'Auto review denied: {reason}'
     },
     mcpOAuth: {
       waiting: 'Awaiting authorization · {target}',
