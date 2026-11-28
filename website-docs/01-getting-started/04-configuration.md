@@ -122,7 +122,7 @@ Segments présents dans `Config`, ajoutables à `config.yaml` (souvent aussi via
 | `auth` | `AuthConfig` | `registration_mode` : `self_serve` (défaut, inscription ouverte) / `invite_register` (sur invitation) / `invite_only` (inscription interdite, avec `DISABLE_REGISTRATION=true`) ; `default_tenant_mode` : `create_personal` (défaut) / `tenantless` |
 | `audit` | `AuditConfig` | `retention_days` : rétention des logs d’audit, 90 si omis ; 0 désactive le nettoyage ; <0 erreur de validation (env `WEKNORA_AUDIT_RETENTION_DAYS`) |
 | `oidc_auth` | `OIDCAuthConfig` | `enable`, `issuer_url`, `jwks_uri`, `discovery_url` (sinon dérivé de issuer + `/.well-known/openid-configuration`), `client_id`, `client_secret`, endpoints, `scopes` (défaut `openid profile email`), `user_info_mapping.username` (défaut `name`) / `email` (défaut `email`) ; tout surchargeable via `OIDC_AUTH_*` |
-| `agent` | `AgentConfig` | `llm_call_timeout` : timeout appel LLM en secondes (défaut 120, env `WEKNORA_AGENT_LLM_TIMEOUT`) ; `tool_approval_timeout_seconds` : attente approbation outil MCP (défaut 600, env `WEKNORA_AGENT_TOOL_APPROVAL_TIMEOUT`) |
+| `agent` | `AgentConfig` | `llm_call_timeout` : timeout appel LLM en secondes (défaut 120, env `WEKNORA_AGENT_LLM_TIMEOUT`) ; `tool_approval_timeout_seconds` : attente approbation outil MCP (défaut 600, env `WEKNORA_AGENT_TOOL_APPROVAL_TIMEOUT`) ; `mcp_directory_max_age_seconds` : au-delà de cette durée, un répertoire d'outils MCP enregistré est relu en arrière-plan au prochain usage (défaut 3600, négatif = jamais, env `WEKNORA_AGENT_MCP_DIRECTORY_MAX_AGE`) |
 | `im` | `IMConfig` | Concurrence Q&R canaux IM : `workers` (5), `global_max_workers` (0=illimité, Redis requis), `max_queue_size` (50), `max_per_user` (3), `rate_limit_window` (60s), `rate_limit_max` (10) |
 | `docreader` | `DocReaderConfig` | `addr` (gRPC ex. `docreader:50051` ou URL HTTP), `transport` : `grpc` (défaut) / `http` ; souvent `DOCREADER_ADDR` / `DOCREADER_TRANSPORT` |
 | `vector_database` | `VectorDatabaseConfig` | `driver` (souvent env `RETRIEVE_DRIVER`) |
@@ -321,6 +321,7 @@ Base de connaissances : prétraitement `off` / `auto` / `always`. Retour image o
 | `WEKNORA_AGENT_LLM_TIMEOUT` | 120s | Timeout appel LLM Agent |
 | `WEKNORA_WEB_FETCH_TIMEOUT` | 3m | Budget `web_fetch` par page (HTTP et chromedp partagent ce budget). Vide/invalide → défaut ; couche outil +5s. Pipeline quick-answer reste 15s |
 | `WEKNORA_AGENT_TOOL_APPROVAL_TIMEOUT` / `_FAIL_OPEN` | 600s / fail-close | Approbation outil MCP |
+| `WEKNORA_AGENT_MCP_DIRECTORY_MAX_AGE` | 1h | Âge maximal d'un répertoire d'outils MCP enregistré ; au-delà, il est relu en arrière-plan au prochain usage (durée Go ou secondes, négatif = jamais). Un changement de version ou d'instructions du serveur, ou un appel refusé pour outil inconnu ou paramètres invalides, déclenche aussi une relecture, voir [répertoire persistant MCP](../03-features/08-mcp.md#mcp-tool-directory) |
 | `WEKNORA_CHAT_ATTACHMENT_TTL_HOURS` / `_WAIT_TIMEOUT_SEC` / `_OCR_CONCURRENCY` / `_OCR_MAX_PAGES` | 24 / 60 / 8 / 8 | TTL pièces non référencées, attente lecture/OCR ; pièces en session/fork non purgées par TTL |
 | `WEKNORA_HOUSEKEEPING_ENABLED` | activé | Nettoie données bloquées en processing |
 | `WEKNORA_DOCUMENT_PROCESS_TIMEOUT` / `WEKNORA_DOCREADER_CALL_TIMEOUT` | 2h / 30m | Tâche document et RPC |

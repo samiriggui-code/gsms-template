@@ -389,6 +389,16 @@ Dans les paramètres : enregistrer la connexion, puis éditer les instructions d
 
 À l’exécution, `list_tools(refresh=true)` repull l’amont et tente de sauver l’instantané du principal courant, pas seulement relire la base. Timeout et taille de répertoire plafonnés ; en échec l’état d’erreur est conservé — un cache réussi n’implique pas que l’amont est joignable maintenant. Services sans répertoire complet avant migration : première sync obligatoire.
 
+Quand le serveur MCP est redéployé, le répertoire enregistré est aussi relu automatiquement, pour le principal courant, sans qu'un administrateur ait à rafraîchir chaque service (les répertoires OAuth sont enregistrés par utilisateur, qu'un administrateur ne peut de toute façon pas rafraîchir à sa place) :
+
+| Déclencheur | Moment |
+| --- | --- |
+| La connexion utilisée a fait sa poignée de main après l'enregistrement du répertoire, et son `serverInfo.version` ou ses instructions diffèrent (y compris quand le répertoire n'avait pas de version) | Le résultat de l'appel revient normalement, la relecture se fait en arrière-plan |
+| Le serveur refuse l'appel pour outil inconnu ou paramètres invalides (JSON-RPC `-32602`/`-32601`, ou « outil absent du répertoire » des versions récentes du protocole) | Relecture immédiate pendant cet appel en échec ; le message d'erreur ne propose de redécouvrir les outils que si l'outil manque ou a changé de paramètres dans le nouveau répertoire |
+| Le répertoire lu est plus ancien que la durée maximale (`agent.mcp_directory_max_age_seconds`, 1 heure par défaut, `WEKNORA_AGENT_MCP_DIRECTORY_MAX_AGE`) | Le répertoire enregistré sert pour cet usage, la relecture se fait en arrière-plan et compte au prochain usage |
+
+La relecture ouvre une nouvelle connexion (poignée de main puis `tools/list`) : une connexion existante est réutilisée tant qu'elle vit, et après le redéploiement d'un serveur sans état elle garde les informations de l'ancienne version. Sur chaque instance, un même espace, service et principal est relu au plus une fois toutes les 5 minutes (échecs compris), et les déclenchements simultanés n'en font qu'un. La relecture n'ouvre jamais de fenêtre OAuth : si une autorisation est nécessaire, elle abandonne et garde l'ancien répertoire, comme en cas d'échec. L'heure enregistrée est celle du début de la relecture, comme pour le rafraîchissement depuis les paramètres, donc une relecture commencée plus tôt n'écrase pas un résultat plus récent.
+
 #### Approbation manuelle des outils (issue #1173) {#approbation-manuelle-outils-mcp}
 
 **Granularité** : triplet `(tenant_id, service_id, tool_name)` ; une ligne `MCPToolApproval` avec `enabled` et `require_approval` fixe disponibilité et obligation d’approbation. La liste d’outils vient de MCP `ListTools` ; la table ne stocke que des surcharges (`internal/types/mcp.go`). Le dépôt (`internal/application/repository/mcp_tool_approval_repository.go`) fait un Upsert atomique `ON CONFLICT (tenant_id, service_id, tool_name)` ; `IsRequired` sans ligne ⇒ pas d’approbation.
