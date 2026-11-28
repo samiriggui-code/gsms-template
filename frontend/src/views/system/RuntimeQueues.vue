@@ -16,17 +16,43 @@
           variant="ghost"
           size="icon-xs"
           class="size-5 text-muted-foreground hover:bg-secondary hover:text-primary disabled:opacity-70"
-          :disabled="loading"
+          :disabled="activeRefreshLoading"
           :title="t('system.globalSettings.runtime.refresh')"
           :aria-label="t('system.globalSettings.runtime.refresh')"
-          @click="reload"
+          @click="reloadActiveView"
         >
           <AppIcon
-            :name="loading ? 'loading' : 'refresh'"
-            :class="{ 'rq-refresh-spin': loading }" />
+            :name="activeRefreshLoading ? 'loading' : 'refresh'"
+            :class="{ 'rq-refresh-spin': activeRefreshLoading }" />
         </Button>
       </div>
     </header>
+
+    <Tabs v-model="activeView" class="rq-view-tabs">
+      <TabsList
+        class="h-auto w-full justify-start gap-4 rounded-none border-b border-border bg-transparent p-0"
+        :aria-label="t('system.globalSettings.runtime.title')"
+      >
+        <TabsTrigger
+          v-for="view in RUNTIME_VIEWS"
+          :key="view.value"
+          :value="view.value"
+          class="relative h-auto flex-none rounded-none border-0 px-1 py-2.5 font-normal text-muted-foreground hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent dark:data-[state=active]:text-primary after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:rounded-t-sm after:bg-primary after:opacity-0 data-[state=active]:after:opacity-100"
+        >
+          {{ t(view.label) }}
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+
+    <DocumentProgress
+      v-if="documentsVisited"
+      v-show="activeView === 'documents'"
+      :refresh-seq="documentsRefreshSeq"
+      :silent-refresh-seq="documentsSilentRefreshSeq"
+      @loading-change="documentsLoading = $event"
+    />
+
+    <div v-show="activeView === 'queues'">
 
     <div v-if="loading && !loadedOnce" class="rq-loading" aria-live="polite">
       <div class="rq-loading-metrics">
@@ -380,6 +406,7 @@
         </div>
       </section>
     </SettingDrawer>
+    </div>
   </div>
 </template>
 
@@ -398,6 +425,7 @@ import AppIcon from '@/components/gs/AppIcon.vue'
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import SettingDrawer from '@/components/settings/SettingDrawer.vue'
+import DocumentProgress from './DocumentProgress.vue'
 import { mergeRuntimeTaskPage } from './runtimeTaskPagination'
 import {
   getRuntimeTasks,
@@ -426,6 +454,18 @@ const loadedOnce = ref(false)
 const error = ref('')
 const autoRefresh = ref(true)
 const updatedAt = ref('')
+const RUNTIME_VIEWS = [
+  { value: 'queues', label: 'documentProgress.queueView' },
+  { value: 'documents', label: 'documentProgress.title' },
+] as const
+const activeView = ref<string | number>('queues')
+const documentsVisited = ref(false)
+const documentsLoading = ref(false)
+const documentsRefreshSeq = ref(0)
+const documentsSilentRefreshSeq = ref(0)
+const activeRefreshLoading = computed(() =>
+  activeView.value === 'documents' ? documentsLoading.value : loading.value,
+)
 const taskDrawerVisible = ref(false)
 const taskQueue = ref<QueueStat | null>(null)
 const taskState = ref<RuntimeTaskState>('archived')
@@ -811,10 +851,22 @@ function reload() {
   load(true)
 }
 
+function reloadActiveView() {
+  if (activeView.value === 'documents') {
+    documentsRefreshSeq.value++
+    return
+  }
+  load(true)
+}
+
 function startPolling() {
   stopPolling()
   if (!autoRefresh.value) return
   pollTimer = setInterval(() => {
+    if (activeView.value === 'documents') {
+      if (!documentsLoading.value) documentsSilentRefreshSeq.value++
+      return
+    }
     // Silent background refresh — no spinner so the table doesn't flash.
     if (!loading.value) load(false)
   }, POLL_INTERVAL_MS)
@@ -826,6 +878,12 @@ function stopPolling() {
     pollTimer = null
   }
 }
+
+watch(activeView, (view) => {
+  if (view === 'documents') {
+    documentsVisited.value = true
+  }
+})
 
 watch(autoRefresh, (on) => {
   if (on) startPolling()
@@ -883,7 +941,7 @@ onUnmounted(() => {
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 
   h2 {
     margin: 0 0 8px;
@@ -902,6 +960,10 @@ onUnmounted(() => {
     line-height: 1.6;
     text-wrap: pretty;
   }
+}
+
+.rq-view-tabs {
+  margin-bottom: 20px;
 }
 
 .rq-actions {

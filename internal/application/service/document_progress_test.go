@@ -320,3 +320,84 @@ func TestDocumentWikiStartIsBoundedIdempotentAndRetainsDurableProgress(t *testin
 	require.NoError(t, db.Order("id").Find(&after).Error)
 	require.Equal(t, before, after)
 }
+
+func TestDocumentProgressHandlesTypesCancelledAndLikeEscaping(t *testing.T) {
+	db := progressTestDB(t)
+	require.NoError(t, db.FirstOrCreate(&types.Tenant{ID: 1, Name: "test workspace"}).Error)
+
+	// The socle has no manual-only Wiki (upstream #4707): every Wiki-enabled
+	// knowledge base generates its pages, so the manual-KB cases are not ported.
+	autoKB := types.KnowledgeBase{
+		ID:               "kb-auto-wiki",
+		TenantID:         1,
+		Name:             "Auto Wiki KB",
+		IndexingStrategy: types.IndexingStrategy{WikiEnabled: true},
+	}
+	require.NoError(t, db.Create(&autoKB).Error)
+	require.NoError(t, db.Create(&types.Knowledge{
+		ID: "file-url-doc", TenantID: 1, KnowledgeBaseID: autoKB.ID, Type: "file_url",
+		Title: "100% Real Report", FileName: "report.pdf", ParseStatus: types.ParseStatusCompleted,
+	}).Error)
+	require.NoError(t, db.Create(&types.Knowledge{
+		ID: "passage-doc", TenantID: 1, KnowledgeBaseID: autoKB.ID, Type: "passage",
+		Title: "1000 Other Report", FileName: "other.txt", ParseStatus: types.ParseStatusCompleted,
+	}).Error)
+	require.NoError(t, db.Create(&types.Knowledge{
+		ID: "cancelled-doc", TenantID: 1, KnowledgeBaseID: autoKB.ID, Type: "file",
+		Title: "Cancelled Doc", FileName: "cancel.pdf", ParseStatus: types.ParseStatusCancelled,
+	}).Error)
+	require.NoError(t, db.Create(&types.Knowledge{
+		ID: "deleting-doc", TenantID: 1, KnowledgeBaseID: autoKB.ID, Type: "file",
+		Title: "Deleting Doc", FileName: "deleting.pdf", ParseStatus: types.ParseStatusDeleting,
+	}).Error)
+	// Add a pre-attempt-2 dead letter without an attempt field to verify it does not poison attempt 2.
+	require.NoError(t, db.Create(&types.Knowledge{
+		ID: "recovered-doc", TenantID: 1, KnowledgeBaseID: autoKB.ID, Type: "file",
+		Title: "Recovered Doc", FileName: "rec.pdf", ParseStatus: types.ParseStatusCompleted,
+	}).Error)
+	oldFailure := time.Now().Add(-2 * time.Hour)
+	attemptStart := time.Now().Add(-time.Hour)
+	attemptEnd := time.Now().Add(-30 * time.Minute)
+	require.NoError(t, db.Create(&types.TaskDeadLetter{
+		TenantID: 1, TaskType: types.TypeWikiIngest, Scope: types.TaskScopeKnowledgeBase,
+		ScopeID: autoKB.ID, RelatedID: "recovered-doc",
+		Payload:   json.RawMessage(`{"knowledge_base_id":"kb-auto-wiki","knowledge_id":"recovered-doc"}`),
+		LastError: "legacy asynqdl failure", FailCount: 3, FailedAt: oldFailure,
+	}).Error)
+	require.NoError(t, db.Create(&types.KnowledgeProcessingSpan{
+		KnowledgeID: "recovered-doc", Attempt: 2, SpanID: "rec-2-stage",
+		Name: types.StageDocReader, Kind: types.SpanKindStage, Status: types.SpanStatusDone,
+		StartedAt: &attemptStart, FinishedAt: &attemptEnd,
+	}).Error)
+
+	queue := &progressTestQueue{}
+	s := NewDocumentProgressService(db, queue)
+
+	// Unfinished must include file_url, passage, and recovered-doc (wiki not started yet),
+	// but exclude cancelled-doc and deleting-doc.
+	unfinished, err := s.List(context.Background(), DocumentProgressFilter{Status: "unfinished", Page: 1, PageSize: 25})
+	require.NoError(t, err)
+	unfinishedIDs := make([]string, 0, len(unfinished.Documents))
+	for _, d := range unfinished.Documents {
+		unfinishedIDs = append(unfinishedIDs, d.ID)
+	}
+	require.ElementsMatch(t, []string{"file-url-doc", "passage-doc", "recovered-doc"}, unfinishedIDs)
+
+	// Nothing is completed: every remaining document still waits for its Wiki.
+	completed, err := s.List(context.Background(), DocumentProgressFilter{Status: "completed", Page: 1, PageSize: 25})
+	require.NoError(t, err)
+	require.Empty(t, completed.Documents)
+
+	// Legacy attempt-0 dead letter older than attempt 2 must not mark recovered-doc as failed.
+	failed, err := s.List(context.Background(), DocumentProgressFilter{Status: "failed", Page: 1, PageSize: 25})
+	require.NoError(t, err)
+	require.Empty(t, failed.Documents)
+
+	// LIKE wildcard escaping: searching "100%" must match only "100% Real Report", not "1000 Other Report".
+	escaped, err := s.List(context.Background(), DocumentProgressFilter{
+		Status: "all", Search: "100%", Page: 1, PageSize: 25,
+	})
+	require.NoError(t, err)
+	require.Len(t, escaped.Documents, 1)
+	require.Equal(t, "file-url-doc", escaped.Documents[0].ID)
+}

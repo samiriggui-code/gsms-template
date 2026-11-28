@@ -207,6 +207,7 @@ const MIGRATED = [
   'views/system/PlatformAPIKeys.vue',
   'views/system/ResetPasswordDialog.vue',
   'views/system/RuntimeQueues.vue',
+  'views/system/DocumentProgress.vue',
   'views/system/SystemAuditLog.vue',
   'views/system/SystemSettings.vue',
   'views/system/UserManagement.vue',
