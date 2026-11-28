@@ -3387,6 +3387,30 @@ const getImgSrc = (url: string) => {
 }
 .control-bar.is-embedded .control-left {
   flex-wrap: nowrap;
+  min-width: 0;
+}
+/* Le nom du modèle se raccourcit (…) plutôt que de passer sous les boutons du micro, de la voix et de l'envoi. */
+.control-bar.is-embedded .model-display {
+  flex-shrink: 1;
+  min-width: 0;
+}
+/* Écran étroit (téléphone, panneau d'Ève) : deux lignes — réglages en haut, micro, voix et envoi en bas à droite. */
+@media (max-width: 520px) {
+  .control-bar.is-embedded {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  .control-bar.is-embedded .control-left {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .control-bar.is-embedded .control-right {
+    margin-left: auto;
+  }
+  .control-bar.is-embedded .model-display .text-xs {
+    display: none;
+  }
 }
 
 /* Boutons icônes : gris au repos, couleur principale quand l'option est active. */

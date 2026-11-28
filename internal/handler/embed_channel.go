@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -307,7 +308,10 @@ func (h *EmbedChannelHandler) GetSiteWidget(c *gin.Context) {
 	ctx := c.Request.Context()
 	disabled := gin.H{"enabled": false}
 	placement := c.Param("placement")
-	if !types.IsEmbedSitePlacement(placement) || origin == "" {
+	// Un site servi à la même adresse que l'appli (IchiVol : accueil, documentation et appli sur un seul domaine)
+	// n'envoie pas d'en-tête Origin pour une lecture : le navigateur le signale par Sec-Fetch-Site.
+	sameOrigin := origin == "" && c.GetHeader("Sec-Fetch-Site") == "same-origin"
+	if !types.IsEmbedSitePlacement(placement) || (origin == "" && !sameOrigin) {
 		c.JSON(http.StatusOK, disabled)
 		return
 	}
@@ -317,7 +321,10 @@ func (h *EmbedChannelHandler) GetSiteWidget(c *gin.Context) {
 		c.JSON(http.StatusOK, disabled)
 		return
 	}
-	if ch == nil || !embedpolicy.Allows(origin, ch.AllowedOriginsList()) {
+	if ch != nil && sameOrigin {
+		origin = sameHostOrigin(c.Request.Host, ch.AllowedOriginsList())
+	}
+	if ch == nil || origin == "" || !embedpolicy.Allows(origin, ch.AllowedOriginsList()) {
 		c.JSON(http.StatusOK, disabled)
 		return
 	}
@@ -335,7 +342,20 @@ func (h *EmbedChannelHandler) GetSiteWidget(c *gin.Context) {
 		"position":     ch.WidgetPosition,
 		"primaryColor": h.launcherColor(ctx, ch),
 		"title":        ch.PageTitle,
+		"avatar":       imageAvatar(h.embedSvc.PublicConfig(context.WithValue(ctx, types.TenantIDContextKey, ch.TenantID), ch).AgentAvatar),
 	})
+}
+
+// imageAvatar is the agent's avatar when it is an image (a path on this site or an https address), else "": the
+// launcher on the host page shows it instead of the chat icon. An emoji avatar stays inside the chat window.
+func imageAvatar(avatar string) string {
+	a := strings.TrimSpace(avatar)
+	if (strings.HasPrefix(a, "/") && !strings.HasPrefix(a, "//")) || strings.HasPrefix(a, "https://") {
+		if !strings.ContainsAny(a, "\"'<> ") {
+			return a
+		}
+	}
+	return ""
 }
 
 // launcherColor is the colour of the chat launcher drawn on the host page: the
@@ -960,4 +980,20 @@ func writeEmbedMgmtError(c *gin.Context, err error) {
 		logger.Error(c.Request.Context(), "embed channel management failed", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "operation failed"})
 	}
+}
+
+// sameHostOrigin is the allowed origin whose host is the request's host, or "" when none is. HTTPS ends before the
+// app (Traefik, then nginx), so only the host is compared; the origin returned is one the channel declared.
+func sameHostOrigin(host string, allowed []string) string {
+	host = strings.ToLower(strings.TrimSpace(host))
+	if host == "" {
+		return ""
+	}
+	for _, o := range allowed {
+		u, err := url.Parse(strings.TrimSpace(o))
+		if err == nil && u.Host != "" && strings.EqualFold(u.Host, host) {
+			return strings.TrimRight(o, "/")
+		}
+	}
+	return ""
 }

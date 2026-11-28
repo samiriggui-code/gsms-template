@@ -15,4 +15,7 @@ type VoiceService interface {
 	Transcribe(ctx context.Context, audio []byte, fileName string) (string, error)
 	// Speak reads one answer aloud.
 	Speak(ctx context.Context, text string) (*types.VoiceSpeech, error)
+	// Preview reads a short sample sentence with the given voice (empty: the model's default voice), so an
+	// administrator hears a voice before saving it in the workspace settings. Works even when reading aloud is off.
+	Preview(ctx context.Context, voice string) (*types.VoiceSpeech, error)
 }

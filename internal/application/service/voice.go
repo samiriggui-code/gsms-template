@@ -151,6 +151,28 @@ func (s *voiceService) Speak(ctx context.Context, text string) (*types.VoiceSpee
 	return &types.VoiceSpeech{Audio: out.Audio, ContentType: out.ContentType, Truncated: truncated}, nil
 }
 
+// VoicePreviewText is the sentence read by Preview.
+const VoicePreviewText = "Bonjour, voici un aperçu de cette voix. C'est ainsi que les réponses seront lues à voix haute."
+
+// Preview reads VoicePreviewText with the given voice, before it is saved: the administrator checks that the
+// identifier is the one they meant. It uses the workspace's text-to-speech model, as Speak does.
+func (s *voiceService) Preview(ctx context.Context, voice string) (*types.VoiceSpeech, error) {
+	cfg, _ := voiceSettings(ctx)
+	modelID := s.modelFor(ctx, cfg.TTSModelID, types.ModelTypeTTS)
+	if modelID == "" {
+		return nil, errors.NewBadRequestError("Aucun modèle de synthèse vocale n'est disponible dans cet espace")
+	}
+	model, err := s.models.GetTTSModel(ctx, modelID)
+	if err != nil {
+		return nil, err
+	}
+	out, err := model.Synthesize(ctx, VoicePreviewText, strings.TrimSpace(voice))
+	if err != nil {
+		return nil, providerError(ctx, "speech", err)
+	}
+	return &types.VoiceSpeech{Audio: out.Audio, ContentType: out.ContentType}, nil
+}
+
 // providerError turns a speech vendor failure into a message a member can
 // act on. The vendor's reply stays in the server log: it may name the
 // account, the plan or the request, and members are not administrators.

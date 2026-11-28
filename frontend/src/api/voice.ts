@@ -30,3 +30,8 @@ export async function transcribeDictation(audio: Blob, fileName: string): Promis
 export function speakText(text: string): Promise<Blob> {
   return post<Blob>('/api/v1/voice/speech', { text }, { responseType: 'blob', timeout: 120000 }) as unknown as Promise<Blob>
 }
+
+// previewVoice reads a sample sentence with the given voice (empty: the model's default voice), before it is saved.
+export function previewVoice(voice: string): Promise<Blob> {
+  return post<Blob>('/api/v1/voice/preview', { voice }, { responseType: 'blob', timeout: 60000 }) as unknown as Promise<Blob>
+}
