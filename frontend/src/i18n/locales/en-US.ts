@@ -9298,7 +9298,7 @@ export default {
       desc: 'Publish this agent to IM platforms or websites. Manage in Integrations.'
     },
     claw: {
-      title: 'WeKnora Skill',
+      title: 'GsKnora Skill',
       subtitle: 'Import documents and run hybrid retrieval (vector + keyword) via the GsKnora REST API—for uploads, URL imports, Markdown entries, and cross-KB search.',
       capabilitiesTitle: 'Skill capabilities',
       capabilities: {
@@ -9348,7 +9348,7 @@ export default {
       copyCmdSuccess: 'Install command copied',
       ecosystemNote: 'Skill hosted on ClawHub ({\'@\'}lyingbug/weknora). See the ClawHub page for full API docs and version history.',
       installCta: 'Open ClawHub',
-      installCtaHint: 'Install WeKnora Skill · opens in a new tab',
+      installCtaHint: 'Install GsKnora Skill · opens in a new tab',
       hubMeta: 'ClawHub · {\'@\'}lyingbug/weknora · MIT-0'
     }
   },
