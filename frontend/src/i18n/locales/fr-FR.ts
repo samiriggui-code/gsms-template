@@ -9293,7 +9293,7 @@ export default {
       desc: 'Publiez cet agent sur des messageries ou des sites web. Gestion dans Intégrations.'
     },
     claw: {
-      title: 'Compétence WeKnora',
+      title: 'Compétence GsKnora',
       subtitle: 'Importez des documents et lancez une recherche hybride (vectorielle + mot-clé) via l\'API REST GsKnora : imports de fichiers, d\'URL, entrées Markdown et recherche multi-bases.',
       capabilitiesTitle: 'Capacités de la compétence',
       capabilities: {
@@ -9343,7 +9343,7 @@ export default {
       copyCmdSuccess: 'Commande d\'installation copiée',
       ecosystemNote: 'Compétence hébergée sur ClawHub ({\'@\'}lyingbug/weknora). Consultez la page ClawHub pour la documentation complète de l\'API et l\'historique des versions.',
       installCta: 'Ouvrir ClawHub',
-      installCtaHint: 'Installer la compétence WeKnora · s\'ouvre dans un nouvel onglet',
+      installCtaHint: 'Installer la compétence GsKnora · s\'ouvre dans un nouvel onglet',
       hubMeta: 'ClawHub · {\'@\'}lyingbug/weknora · MIT-0'
     }
   },

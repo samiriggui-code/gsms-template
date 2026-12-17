@@ -1,3 +1,9 @@
+> **Note Global-IT-SS :** ce fichier est la documentation amont **WeKnora** (Tencent), conservée pour la synchronisation. La marque produit de ce dépôt est **GsKnora**. Voir `README.md` et `website-docs/01-getting-started/07-licences-credits.md`.
+>
+> **Global-IT-SS note:** this file is the upstream **WeKnora** (Tencent) README, kept for sync. This repository’s product brand is **GsKnora**. See `README.md` and the licences page.
+
+
+
 <p align="center">
   <a href="https://weknora.weixin.qq.com">
     <picture>

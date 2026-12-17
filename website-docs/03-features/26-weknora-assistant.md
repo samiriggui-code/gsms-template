@@ -2,7 +2,7 @@
 
 L’assistant GsKnora répond aux questions sur les mises à jour, l’usage, la configuration et le dépannage GsKnora, et peut aussi, depuis la page courante et avec votre identité, créer des agents, planifier des tâches, organiser les connaissances et ajuster la configuration. Cliquez l’entrée assistant à côté du logo en haut à gauche : un panneau de conversation s’ouvre à droite ; posez une question ou décrivez directement ce que vous voulez accomplir. Il utilise vos droits et ressources, sans privilèges administrateur supplémentaires.
 
-<Screenshot src="/screenshots/assistant-release-guide.png" caption="Demander les nouveautés WeKnora v0.9.0 et comment les utiliser via la doc produit" />
+<Screenshot src="/screenshots/assistant-release-guide.png" caption="Demander les nouveautés GsKnora v0.9.0 et comment les utiliser via la doc produit" />
 
 <Screenshot src="/screenshots/assistant-overview.png" caption="Traiter un problème concret de préparation d’événement avec les documents de la KB courante" />
 

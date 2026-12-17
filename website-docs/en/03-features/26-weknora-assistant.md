@@ -2,7 +2,7 @@
 
 The GsKnora Assistant answers questions about GsKnora version updates, feature usage, configuration, and troubleshooting, and can also—using the current page and your identity—create agents, schedule tasks, organize knowledge, and adjust configuration. Click the assistant entry next to the logo in the top-left corner to open a conversation panel on the right; ask a question or describe what you want to accomplish. It uses your permissions and resources and does not gain extra administrator privileges.
 
-<Screenshot src="/screenshots/assistant-release-guide.png" caption="Ask about WeKnora v0.9.0 new features and how to use them from product documentation" />
+<Screenshot src="/screenshots/assistant-release-guide.png" caption="Ask about GsKnora v0.9.0 new features and how to use them from product documentation" />
 
 <Screenshot src="/screenshots/assistant-overview.png" caption="Handle a concrete event-prep problem using documents from the current knowledge base" />
 
